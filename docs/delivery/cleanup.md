@@ -1,0 +1,258 @@
+# Cleaning up Foundry artefacts after a delivery
+
+This workshop never deletes anything. Notebooks 34-35 create prompt agents;
+facilitator scripts provision the Toolbox, attempt the Foundry Skill, and deploy
+the hosted agents used by notebook 36. Those artefacts remain in the real Foundry
+project for inspection.
+
+This page is the deliberate, human counterpart to that policy: what accumulates,
+why we chose accumulation over teardown, and the exact commands to reclaim the
+project when you actually want to.
+
+## Why nothing self-deletes
+
+The Azure SDK samples this workshop is built from all end the same way:
+
+```python
+finally:
+    project_client.agents.delete_version(agent_name=agent_name, agent_version=v, force=True)
+```
+
+That is right for a sample and wrong for a workshop.
+
+- **Delegates inspect the portal after the lab, not during it.** The portal is a
+  separate browser tab. Someone runs notebook 34, goes to lunch, opens Foundry, sees an
+  empty agent list, and concludes the lab did not work. They will not connect the
+  empty list to a `finally:` block that ran twenty minutes earlier.
+- **The project is shared.** Other people's agents live in it. A teardown loop that
+  matches on a name prefix is one typo away from deleting something that was not ours.
+- **The artefacts are the evidence.** "Claude runs on the Agents API" is a claim.
+  A running `fsi-nb34-fraud-analyst` you can open, inspect and re-run is proof.
+
+REJECTED: teardown at the end of each notebook, because the artefact is the
+deliverable. The cost is that the project fills up. That cost is real and this page
+is how you pay it.
+
+REJECTED: a `--cleanup` flag on `scripts/provision_foundry_agents.py`, because a
+flag that deletes from a shared project will eventually be run by someone who
+thought it only touched their own agents. Deletion stays manual and explicit.
+
+## What a delivery leaves behind
+
+After provisioning and one full run of notebooks 34-36 against a project - that is
+`34-claude-agents-in-foundry.ipynb`, `35-toolbox-and-skills.ipynb` and
+`36-hosted-claude-agent.ipynb`:
+
+| Artefact | Names | Notes |
+|---|---|---|
+| Prompt agents | `fsi-analyst-tools`, `fsi-quant-code`, `fsi-fraud-triage`, `fsi-credit-memo-opus` | created by `scripts/provision_foundry_agents.py` |
+| Prompt agents | `fsi-nb34-fraud-analyst`, `fsi-nb34-tools`, `fsi-nb34-quant`, `fsi-nb34-research` | created by notebook 34 as delegates run cells - four per clean run, more if the probe cells are re-run |
+| Prompt agent | `fsi-nb35-grounded-fraud` | created by notebook 35 to demonstrate a toolbox-grounded agent |
+| Hosted agent | `fsi-hosted-analyst` | deployed by the facilitator for notebook 36 (Messages API container); CPU and memory are billed while a session is active |
+| Hosted agent | `fsi-hosted-agent-sdk` | deployed by the facilitator for notebook 36 (Claude Agent SDK container); same active-session meter |
+| Toolbox | `fsi-claude-toolbox` | created by `scripts/provision_foundry_agents.py`, used by notebook 35; one new version per provisioning run |
+| Skill | `fsi-fraud-triage-procedure` | attempted by provisioning; creation returns HTTP 500 and leaves it stuck in `Creating` - see the un-cleanable leftovers below |
+| Assistants | `fsi-assistants-probe-<deployment>` | created by the legacy-API trap demo in notebook 34, one per deployment probed |
+
+**Older runs used different names.** Agents created before the notebooks were renumbered
+carry the `fsi-lab22-*` and `fsi-lab23-*` prefixes - `fsi-lab22-fraud-analyst`,
+`fsi-lab23-grounded-fraud` and their siblings. Those are the same agents under their previous
+names, and they are **still sitting in the project**, because nothing in this workshop deletes
+anything and that is deliberate. Expect to see both generations in the inventory of any project
+that has hosted more than one delivery, and do not assume an `fsi-lab*` agent belongs to someone
+else - check it against this table before you leave it alone.
+
+**Treat that table as illustrative, not authoritative.** It is hand-maintained, so
+it drifts the moment anyone adds a lab or runs a probe. When we last inventoried
+our own project, nine agents (`probe-mcp-*`, `probe-newapi-*`, `probe-tool-*`)
+were sitting there that this table never mentioned - created while developing the
+compatibility matrix, invisible to every name list we had written. Discover what
+is actually there before you delete anything.
+
+Two things to know before you count them:
+
+- **Agent versions accumulate, agents do not.** Re-running provisioning creates
+  version 2, 3, 4 of the same agent. The agent list stays short while the version
+  count grows. `list_versions` is where the sprawl actually shows up.
+- **Toolbox versions behave the same way**, and creating one does not promote it.
+  See `create_toolbox(..., make_default=True)` in `src/fsi_workshop/foundry_agents.py`.
+
+## Cost while artefacts and sessions exist
+
+- **Prompt agents, toolboxes, skills: no idle cost.** They are control-plane records.
+  You pay for the model tokens when someone runs them, and nothing when nobody does.
+- **Hosted-agent registration is not indefinite compute billing.** The deployment
+  script creates two hosted agents by default. Each invoked agent gets its own
+  sandbox session, and CPU plus memory are billed while that session is active,
+  including the warm window after a request. The timeout is 5 to 60 minutes,
+  default 15. Foundry then deprovisions compute and documents no cost while the
+  agent is not serving requests. A later invocation provisions compute again.
+  The source is Microsoft Learn's
+  [hosted-agent platform details](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents#platform-details).
+
+  We have not measured the active-session rate for this project, so this page does
+  not quote one. Check current pricing for your region and CPU/memory shape. Keep or
+  remove the registered versions based on ownership, data retention, and project
+  hygiene - not on a false claim that an unused endpoint bills forever.
+
+## Taking inventory
+
+Always look before you delete. Both of these are read-only:
+
+```bash
+python scripts/provision_foundry_agents.py --list   # fsi- prefixed only
+python scripts/provision_foundry_agents.py --all    # everything, before a cleanup
+```
+
+`--list` shows the workshop's own agents plus toolbox versions and the default
+version. It filters on the `fsi-` prefix, which is right for provisioning and
+**wrong for cleanup** - anything the workshop created under another name simply
+does not appear, so it never gets removed.
+
+`--all` is the one to use before deleting. It lists every agent in the project and
+sorts them into three groups: the `fsi-` workshop agents, `probe-*` agents (ours,
+from development probing), and everything else, which it labels
+`NOT OURS - leave alone`.
+
+That third group is not hypothetical. When we inventoried our project it held 81
+agents: 12 with the `fsi-` prefix, 9 of our own `probe-*` leftovers, and **60
+belonging to a different workshop sharing the same Foundry project** - names like
+`BankingAssistantAgent` and `bank-teller-workflow`. A teardown loop written
+against a remembered prefix would have taken someone else's work with it.
+
+Skills and toolboxes are listed too, and they mix owners the same way:
+`fsi-claude-toolbox` is ours, `atd-recovery-tools` is not.
+
+## The delete calls
+
+These are **not** in the repository. Deleting is a decision, so it is typed by a
+human who has just read the inventory above. `tests/contract/test_no_delete_policy.py`
+fails the build if any of this is committed as live code.
+
+Delete one agent version:
+
+```python
+from fsi_workshop.foundry_agents import project_client
+
+with project_client() as p:
+    p.agents.delete_version(agent_name="fsi-nb34-tools", agent_version="1", force=True)
+```
+
+Delete an agent and all of its versions:
+
+```python
+with project_client() as p:
+    p.agents.delete(agent_name="fsi-nb34-tools")
+```
+
+Delete the hosted agents (do these two):
+
+```python
+with project_client() as p:
+    p.agents.delete(agent_name="fsi-hosted-analyst")
+    p.agents.delete(agent_name="fsi-hosted-agent-sdk")
+```
+
+Delete a toolbox:
+
+```python
+with project_client() as p:
+    p.toolboxes.delete("fsi-claude-toolbox")
+```
+
+Legacy assistants from the notebook 34 trap demo use the other API entirely:
+
+```python
+with project_client() as p:
+    oai = p.get_openai_client()
+    for a in oai.beta.assistants.list().data:
+        if a.name and a.name.startswith("fsi-assistants-probe"):
+            oai.beta.assistants.delete(a.id)
+```
+
+## Reclaiming quota: delete is not enough, purge is
+
+Deleting artefacts inside a project does not release model quota. Deleting the
+**Foundry account** does not release it either, not immediately: Azure AI Services
+accounts are soft-deleted, and a soft-deleted account **holds its TPM allocation for
+up to 48 hours**. A teardown done the evening before a delivery is still holding your
+capacity when the room arrives, and the symptom is a quota request that appears to
+succeed while `preflight` keeps reporting no headroom.
+
+If you tore the environment down and are standing it back up, purge explicitly:
+
+```bash
+# 1. What is soft-deleted and still holding quota
+az cognitiveservices account list-deleted -o table
+
+# 2. Purge it - this is irreversible
+az cognitiveservices account purge \
+  --name <account-name> \
+  --resource-group <resource-group> \
+  --location <region>
+```
+
+If the environment was provisioned with `azd`, tear it down with the purge in one step:
+
+```bash
+azd down --force --purge
+```
+
+REJECTED: telling facilitators to "just request more quota" when preflight fails after
+a teardown, because the quota is not missing - it is held by an account they think they
+already deleted, and a quota request takes days while a purge takes minutes.
+
+Purge the day you tear down, not the day you rebuild. This is also a T-1 checklist item
+in [the facilitator guide](../facilitator/README.md).
+
+## Known un-cleanable leftovers
+
+Be aware of these before you go looking for them.
+
+- **Skills stuck in `Creating`.** Skill creation returns HTTP 500 in this project
+  (see `config/known-issues.yaml`). A failed create leaves the skill in state
+  `Creating` with no versions, and it does not time out into `Failed`. Names from
+  our runs: `fsi-fraud-triage-procedure`, `probe-skill-1`, `probe-skill-2`,
+  `probe-skill-3`, `probe-skill-shape` - but read the `skills:` line from
+  `--all` rather than trusting that list, since the project also holds skills
+  from other work (`credit-risk-assessment`, `regulatory-guidance` and others
+  that are not ours).
+
+  A stuck skill cannot be deleted through `p.beta.skills` while it is mid-create.
+  They are inert - they cost nothing and nothing references them - but they will sit
+  in the skills list looking like a failure someone should fix. They are a service
+  defect, not yours.
+
+- **Agent identities and their role assignments.** Each hosted agent gets its own
+  platform-created Entra identity - two agents means two identities, each needing
+  its own `Foundry User` (or `Cognitive Services User`) assignment on the AI account.
+  Deleting the agent is expected to remove the identity; we have not verified that
+  it does, and we have not verified that the role assignment goes with it. If you
+  delete the agents, check `az role assignment list --scope <account-id>` for
+  orphaned principal IDs that no longer resolve to a name.
+
+## Recommended routine
+
+After a delivery:
+
+1. `python scripts/provision_foundry_agents.py --all` - see everything that is
+   there, including agents this page does not name, and confirm which rows are
+   marked `NOT OURS`.
+2. `python scripts/deploy_hosted_agent.py --status` - see which hosted agents exist
+   and how many versions each has. Read-only.
+3. Decide whether to retain `fsi-hosted-analyst` and `fsi-hosted-agent-sdk`.
+   Registered but unserved agents have no managed-hosting compute charge after the
+   idle timeout. Delete only for explicit ownership, retention, or hygiene reasons.
+4. Leave the prompt agents and the toolbox if the same project runs the workshop
+   again. Provisioning is idempotent and will reuse them.
+5. Delete the `fsi-nb34-*` and `fsi-nb35-*` agents only when the version count gets noisy.
+   They are free to keep. The same applies to any `fsi-lab22-*` or `fsi-lab23-*` agents left
+   over from deliveries that ran before the renumbering - they are inert, and clearing them is
+   the one piece of housekeeping worth doing when a project has hosted several workshops.
+6. Delete any `probe-*` agents. They are development leftovers with no teaching
+   value, and unlike the lab agents nothing in the workshop recreates them.
+
+Delete by the names step 1 printed, one at a time. Do not write a loop over a
+prefix - in a project that also held 60 agents belonging to someone else, a
+prefix that looked safe when you typed it is the failure mode this whole page
+exists to prevent.

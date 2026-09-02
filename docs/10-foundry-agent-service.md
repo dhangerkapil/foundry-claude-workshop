@@ -1,0 +1,420 @@
+# 10 - Foundry Agent Service
+
+**Labs:** [34 - Claude agents in Foundry Agent Service](../09-foundry-agent-service/README.md),
+[35 - Toolbox and Skills](../09-foundry-agent-service/README.md),
+[36 - Hosted agents](../09-foundry-agent-service/README.md)
+**Read first:** [09 - The Claude Agent SDK](09-agent-sdk.md)
+
+This is the one area where **Hosted on Azure is better than Hosted on Anthropic**, because
+Foundry Agent Service has no Anthropic-hosted equivalent. It is Foundry's own agent runtime -
+agents as first-class project resources, with managed tools, a shared toolbox over MCP, and the
+option to deploy your own container as a managed agent.
+
+It is also the area where the documentation is furthest behind reality, so most of what follows
+comes from **live probes rather than published pages**.
+
+---
+
+## Claude agents work, and the docs do not say so
+
+Claude is absent from the Learn model enumeration for prompt agents. Reading only the
+documentation, you would conclude Claude agents are not supported.
+
+**They are.** A live probe created and ran Claude prompt agents on the v1 `/agents` surface
+against a `claude-sonnet-5` deployment. **Function calling, code interpreter and web search all
+executed.** Six FSI agents created by notebook 34 across repeated probe runs were still
+resolvable at re-verification - a single clean run of the notebook registers four.
+
+The absence of Claude from the model list is a documentation gap, not a platform limit - and it
+is itself one of the Foundry gaps this workshop reports. This row was previously marked
+pessimistically on documentation evidence alone; the probe corrected it. That is the compatibility
+process working, and it is worth noticing which direction the correction went.
+
+### The dead end: the legacy `/assistants` surface
+
+There are **two agent surfaces**, and the distinction is the teaching point of notebook 34.
+
+The legacy `/assistants` surface **accepts a create call with a Claude deployment** and then
+fails the **run** with `invalid_deployment`. The failure is late, and the error arrives after
+you have already built a working-looking agent.
+
+An identical GPT-4o control run on the same surface **succeeded**, which isolates the cause to the
+model rather than to the request. That control is what turns "something is broken" into a
+diagnosis, and notebook 34 reproduces both sides deliberately. Recorded as known issue
+`assistants-api-rejects-claude`.
+
+**Use the v1 `/agents` surface. Treat `/assistants` as a dead end for Claude.**
+
+---
+
+## Toolbox over MCP
+
+Toolboxes are created and managed in Foundry, but they are not limited to Foundry agents:
+
+> Any MCP-compatible runtime or client can use a toolbox.
+
+The consumer endpoint is
+`{project_endpoint}/toolboxes/{name}/mcp?api-version=v1`, over streamable-HTTP MCP, with an Entra
+bearer token at scope `https://ai.azure.com/.default`.
+
+**Nothing in that contract is model-specific.** So a Claude-backed agent reaches Toolbox directly,
+without depending on the Responses path. That is a genuinely useful architectural fact: shared,
+governed, centrally managed tools, consumed by a runtime you control.
+
+Two caveats found by probing, both worth knowing before you design around it:
+
+**The endpoint does not block `tools/call` when a tool sets `require_approval=always`.** Approval
+enforcement is entirely the agent runtime's responsibility. Reading `require_approval` and
+assuming the platform enforces it gives you an approval gate that is not there. For FSI this is
+an excellent human-in-the-loop teaching point and a real trap in equal measure. Notebook 24
+builds the application-layer approval pattern; notebook 35 focuses on Toolbox authentication
+and grounding and does not claim that Toolbox enforces approval.
+
+**`prompts/list` returns 500.** Pass `load_prompts=False`.
+
+One further caveat from notebook 35: `tool_search` can end a run unexpectedly - known issue
+`toolbox-tool-search-ends-run`.
+
+---
+
+## Hosted agents: bring your own runtime
+
+You can deploy your own container into a Foundry project and invoke it over the Responses
+protocol, with a managed identity. The facilitator script deploys two for notebook 36 to invoke:
+one running a raw Anthropic Messages API loop, one running the Claude Agent SDK.
+
+This is where "Claude Agent SDK" and "Foundry-managed agent" stop being alternatives and become
+the same deployment.
+
+**Verified deployment shape:** `create_version_from_code` with `remote_build`, runtime
+`python_3_13`, cpu `1` / memory `2Gi`. Roughly 5 to 12 minutes per deploy. The 240 MB
+`claude-agent-sdk` payload did not break remote build.
+
+### Four traps that produce silent or misleading failures
+
+These were all found by probing, and each one costs an hour if you meet it cold.
+
+**The sample's default model does not exist on Azure hosting.** The official sample's
+`azure.yaml` pins `ANTHROPIC_MODEL` to `claude-opus-4-7`, which is Hosted-on-Anthropic **only**.
+Override it with your deployment name. This is the same class of defect as
+`claude-code-default-deployments` in [Models and hosting](01-models-and-hosting.md).
+
+**The runtime identity needs an account-scope role, not a project-scope one.** Foundry User or
+Cognitive Services User on **the account behind the project endpoint**. Deploying with
+project-scope permissions succeeds, reports `active`, and then returns a bare **500 on invoke**
+minutes later. And because a resource group often contains several Cognitive Services accounts,
+`az cognitiveservices account list --query "[0].id"` silently picks the wrong one. Match the
+account name to the host in your project endpoint. RBAC propagation takes 2 to 5 minutes.
+
+**Project skills are discovered only at `<cwd>/.claude/skills/<name>/SKILL.md`.** A plain
+`skills/` directory is not scanned, even with `setting_sources=["project"]`. This fails
+**silently**: tools work, every skill call returns "Unknown skill", and the model answers from
+general knowledge instead. The output looks fine. (The discovery paths were string-extracted from
+the bundled binary to confirm this.)
+
+**Tool results arrive as `UserMessage`.** So a skill invocation returns the whole `SKILL.md` body
+on the message stream. Concatenating every text block echoes the entire procedure into the reply -
+which **passes a format check while being unusable**. Filter to `AssistantMessage`, or read
+`ResultMessage.result`.
+
+Note that three of those four failures are silent or misleading rather than loud. That is the
+character of this area, and it is why notebook 36 is gated.
+
+### Deployment contract details
+
+- The zip carries `main.py` and `requirements.txt` **at the root**, with no manifest inside.
+- Maximum 250 MB.
+- cpu/memory are **Kubernetes-style pairs** (`"0.5"`/`"1Gi"`, `"1"`/`"2Gi"`, `"2"`/`"4Gi"`), not
+  the `ContainerMemoryLimit` enum used by Code Interpreter.
+- The uploaded stream **must expose a `.name` ending in `.zip`** or the service rejects it with
+  "Code part filename must end with .zip". `io.BytesIO` has no `__dict__`, so you cannot set the
+  attribute - subclass it.
+- The build-state field is **`status`, not `provisioning_state`**, and it is an enum. `str()`
+  yields `"AgentVersionStatus.ACTIVE"`, so read `.value`. Either mistake produces an identical
+  false hang on a build that has already finished.
+- Unlike toolboxes, a new hosted agent gets a default traffic rule of `@latest` at 100%, so no
+  promotion step is needed. Version selection is **not consistent across resource types** in this
+  API.
+- Requires `allow_preview` on the project client so the `Foundry-Features` header is sent.
+- Logs come from `agents.get_session_log_stream(agent_name, version, session_id)`, which is a
+  **live blocking stream** - run it in a separate process from the invoke.
+
+---
+
+## Capabilities in this area
+
+<!-- BEGIN GENERATED: capability-table -->
+<!-- Regenerate with: python scripts/render_concepts.py
+     Source of truth: config/compatibility.yaml -->
+
+**5 tracked capabilities in this area.**
+
+On Hosted on Azure: 4 native, 1 partial.
+
+3 of these behave differently depending on hosting type: `foundry-hosted-agent-code-deployment`, `foundry-prompt-agents-claude`, `foundry-responses-api-claude`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
+
+| Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
+| --- | --- | --- | --- | --- |
+| `foundry-hosted-agent-claude-agent-sdk` | Native | Native | gated<br>(has a prerequisite or caveat) | works; four separate silent failure modes on the way there |
+| `foundry-hosted-agent-code-deployment` | Native | Missing | gated<br>(has a prerequisite or caveat) | **Azure:** create_version_from_code + remote_build; ~5-12 min per deploy **Anthropic:** no equivalent - Anthropic does not host your container |
+| `foundry-prompt-agents-claude` | Native | Not documented | core<br>(taught in the main path) | **Azure:** confirmed live with function calling, code interpreter and web search **Anthropic:** no Anthropic-infrastructure deployment was available to probe |
+| `foundry-responses-api-claude` | Partial | Not documented | core<br>(taught in the main path) | **Azure:** the v1 /agents surface accepts Claude; the legacy /assistants surface rejects it **Anthropic:** no Anthropic-infrastructure deployment was available to probe |
+| `foundry-toolbox-over-mcp` | Native | Native | extension<br>(self-paced extension) | reachable from any MCP client, including a Claude-backed hosted agent |
+
+Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
+
+<!-- END GENERATED: capability-table -->
+
+---
+
+## The FSI framing
+
+Three labs, three shapes of the same fraud and surveillance problem:
+
+**Notebook 34 - card fraud triage desk.** Four Claude agents registered in the project, plus a live
+reproduction of the `/assistants` failure with a GPT control. The lesson is as much about
+diagnosis as about agents: when a platform fails on one model and not another, the control run is
+what tells you which.
+
+**Notebook 35 - grounded fraud pattern lookup.** An FSI Toolbox grounded on Azure AI Search, attached
+to a Claude agent over MCP, plus a skill exposed as an MCP resource. Because Anthropic ships no
+embeddings model ([Messages API](02-messages-api.md)), the retrieval side is a separate Foundry
+model - this lab is where that mixed-model architecture becomes concrete rather than a caveat.
+
+**Notebook 36 - surveillance analyst assistant on a managed identity.** Two containers deployed into
+the project, both serving Agent Skills, invoked over the Responses protocol. The deployed agent
+produces a skill-formatted surveillance decision: structuring identified at 96 to 99% of the
+10,000 EUR threshold within 72 hours, escalated to the MLRO.
+
+That output is the point. A surveillance decision that a compliance officer can act on has to
+follow a defined procedure, and Agent Skills are how the procedure is encoded and kept out of the
+prompt. Notebook 36 is gated at 55 minutes and needs additional RBAC - read its README first.
+
+---
+
+## Notebooks that exercise this
+
+<!-- BEGIN GENERATED: notebooks -->
+<!-- Regenerate with: python scripts/render_concepts.py
+     Sources: config/lab-catalog.yaml + each notebook's own H1 -->
+
+**Claude agents in Foundry Agent Service** - 30 min, 1 notebook(s). FSI scenario: Card fraud triage desk.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`34-claude-agents-in-foundry.ipynb`](../09-foundry-agent-service/34-claude-agents-in-foundry.ipynb) | Claude agents in Foundry Agent Service |
+
+**Toolbox and Skills for Claude agents** - 30 min, 1 notebook(s). FSI scenario: Grounded fraud pattern lookup.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`35-toolbox-and-skills.ipynb`](../09-foundry-agent-service/35-toolbox-and-skills.ipynb) | Toolbox and Skills for Claude agents |
+
+**Hosted agents - bring your own Claude runtime** - 40 min, 1 notebook(s). FSI scenario: Surveillance analyst assistant on a managed identity.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`36-hosted-claude-agent.ipynb`](../09-foundry-agent-service/36-hosted-claude-agent.ipynb) | Hosted agents: bring your own Claude runtime |
+
+**Total: 3 notebook(s), about 100 minutes.** Run them in order; each assumes the previous one's setup.
+
+<!-- END GENERATED: notebooks -->
+
+## Running this in practice
+
+Carried over from the per-module lab guides. These are the details a facilitator and a risk reviewer ask for: what it costs, what data it touches, where you can safely stop, and whether you actually understood it.
+
+### Claude agents in Foundry Agent Service
+
+#### Prerequisites and cost ceiling
+
+| Item | Value |
+| --- | --- |
+| Model role | `sonnet` resolves to `claude-sonnet-5` in the reference environment |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| No deployment | No Haiku deployment exists in the verified environment |
+| Authentication | Entra token via `DefaultAzureCredential` |
+| API-key fallback | None. The reference Foundry resource has `disableLocalAuth: true` |
+| Measured cost | Not captured in the executed notebook |
+| Measured tokens | Captured per run in the executed notebook - read the token counts printed by its final cell |
+| Cost ceiling | No numeric lab-level ceiling was captured in the executed notebook |
+
+Do not invent a token or dollar budget for this lab. Agent Service runs bill model tokens like
+other model calls, and server-side tools may add their own charges. In particular,
+[Code Interpreter](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/code-interpreter)
+has an additional session charge; Microsoft documents a one-hour active session with a
+30-minute idle timeout, and concurrent conversations create separate sessions. The executed
+notebook captured token counts, not billing totals.
+
+#### Data classification
+
+Synthetic throughout. The prompts describe card-testing fraud patterns, transaction IDs and analyst roles, but they are workshop examples. Do not paste real cardholder data, PANs, fraud case notes, merchant investigation material or customer records into the shared workshop project.
+
+The lab deliberately leaves agents in the project. That is useful for audit inspection, but it also means prompt text, tool definitions and descriptions are visible to project members. Keep all lab content synthetic.
+
+#### Minimum live path and safe stop point
+
+If time is short, run the legacy assistants probe and the versioned prompt-agent run. Those two cells teach the core point: the legacy assistants API cannot run Claude, while the versioned agents API can.
+
+Safe stop point is after the fraud analyst agent returns `status=completed`. The server-side tools are valuable, but they can be assigned as take-home work if the room already understands the two-API trap.
+
+If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has budgeted for it. The verified environment has `claude-opus-5` at 40 RPM / 40,000 TPM.
+
+#### Knowledge check
+
+1. Which API accepted a Claude-backed assistant and then failed every run?
+2. What was the error code from the failed Claude assistant run?
+3. Which API path created and ran a Claude agent successfully?
+4. Why is the GPT control important evidence?
+5. Which tool type returns a call that your application must fulfil rather than executing the business function in Foundry?
+
+Answer to 2: `invalid_deployment`.
+
+#### Stretch challenge
+
+Add a second synthetic prompt agent that uses `model_role="opus"` and asks for a short fraud-policy critique. Keep the prompt synthetic, record the output types and token counts, then compare it with the Sonnet run without claiming one model is better from a single sample.
+
+REJECTED: switching the whole lab to Opus by default, because the verified Sonnet deployment is the intended core path and Opus has different quota and pricing characteristics.
+
+#### Accessibility notes
+
+- The main evidence is printed as text: `create_status`, `run_status`, `run_error_code`, output types and token counts.
+- The architecture diagram is a summary. The numbered steps and expected output carry the same information in text.
+- When presenting, read the Claude and GPT rows aloud before explaining the conclusion.
+- Do not rely on colour in the Foundry portal. Name the agent and version shown on screen.
+
+### Toolbox and Skills
+
+#### Prerequisites and cost ceiling
+
+| Item | Value |
+| --- | --- |
+| Model role | `sonnet` resolves to `claude-sonnet-5` in the reference environment |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| No deployment | No Haiku deployment exists in the verified environment |
+| Authentication | Entra token via `DefaultAzureCredential` |
+| API-key fallback | None. The reference Foundry resource has `disableLocalAuth: true` |
+| Required provisioning | `scripts/provision_foundry_agents.py` creates or refreshes the toolbox and agents |
+| Measured cost | Not captured in the executed notebook |
+| Measured tokens | Captured for the grounded MCP run - read the token counts printed by its final cell |
+| Cost ceiling | No numeric lab-level ceiling was captured in the executed notebook |
+
+Do not quote a fabricated cost table. The executed notebook captured token counts for the grounded run and configuration output for the toolbox. It did not capture billing totals.
+
+#### Data classification
+
+Synthetic and workshop-scoped. The Azure AI Search index contains synthetic fraud-pattern reference content. Do not point the workshop toolbox at real case notes, customer records, suspicious-activity material or non-public fraud investigations in a shared project.
+
+The working lab auth pattern stores a short-lived token in an agent definition. That is an explicit downside, not a recommended customer pattern.
+
+#### Minimum live path and safe stop point
+
+If time is short, run the endpoint-shape cell, the MCP tool-definition cell, the grounded MCP run and the output-type check. Those cells teach the required MCP URL, the working auth field and the evidence that the tool was actually called.
+
+Safe stop point is after `mcp_call count` prints greater than zero. The skills and tool-search cells are important, but they can be discussed from this README if the live endpoint is slow.
+
+If the raw token expires during the session, recreate the agent with a fresh token rather than adding API-key auth. The reference resource has no API-key fallback.
+
+#### Knowledge check
+
+1. Why can a client outside Foundry use a Foundry Toolbox?
+2. What exact query-string suffix is required on the MCP URL?
+3. Which auth property works, and what must not be prefixed to its value?
+4. Why is `headers` rejected?
+5. Why does a skill not appear in `tools/list`?
+6. What happens when `toolbox_search` finds zero matching tools in the measured lab?
+
+Answer to 3: `authorization` works with a raw token and no `Bearer` prefix.
+
+#### Stretch challenge
+
+Add a second Azure AI Search-backed tool to the toolbox, create a new toolbox version, and deliberately leave it unpromoted. Confirm that consumers still see the old default. Then promote the new version with `toolboxes.update(name, default_version=...)` and re-run the agent.
+
+REJECTED: adding `toolbox_search` as the stretch path for this small toolbox, because the measured zero-result behaviour turns an ordinary miss into a failed run.
+
+#### Accessibility notes
+
+- The important evidence is printed as text: URL suffix, default version, output types, token counts and skill names.
+- The architecture diagram is a summary. The step list and expected output provide the same information in text.
+- When presenting, read the `mcp_list_tools` and `mcp_call` counts aloud.
+- Do not rely on colour or portal icons to distinguish tools from skills. State that tools are callable and skills are resources.
+
+### Hosted agents
+
+#### Prerequisites and cost ceiling
+
+| Item | Value |
+| --- | --- |
+| Model role | `sonnet` (resolves to `claude-sonnet-5` in the reference environment) |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| No deployment | No Haiku deployment exists in the verified environment |
+| Container size | `cpu="1"`, `memory="2Gi"` |
+| Runtime | `python_3_13` |
+| Deploy time, measured | 5 to 12 minutes per version, dominated by `remote_build` |
+| Notebook execution, measured | 307.5 seconds on 2026-08-31, including two cold starts |
+| Extra Azure permission needed | Ability to create a role assignment on the AI account |
+
+**This lab adds an active-session compute meter.** Managed hosting bills CPU and memory while
+a hosted-agent session is active, including the warm window after a request. The idle timeout
+is configurable from 5 to 60 minutes and defaults to 15. When it elapses, Foundry deprovisions
+the compute and Microsoft documents no cost while the agent is not serving requests.
+
+The exact active-session rate has **not** been measured and is deliberately not quoted here.
+Do not quote a number to a customer that you have not verified against Microsoft pricing for
+their region and CPU/memory shape. A prompt agent does not use this managed-container meter,
+though model and tool usage still incurs its normal charges.
+
+#### Data classification
+
+Synthetic throughout. The customer records, KYC dates, PEP flags and transactions are workshop fixtures written into `main.py`.
+
+They are shaped like real surveillance data on purpose, because that is what makes the structuring pattern recognisable. That shape is also exactly why you must not swap in real data: this container is deployed into a shared Foundry project, its logs are readable by anyone with project access, and the session log stream shows request content.
+
+#### Minimum live path and safe stop point
+
+If time is short, deploy nothing live. Walk through sections 1 to 4 of the notebook against agents deployed before the session, then show section 8's trap list. The deployment itself is 5 to 12 minutes of waiting and teaches less than the failure modes do.
+
+Safe stop point is after section 7, once both FSI queries have run and the credit query has been shown not to inherit the surveillance format.
+
+This lab is an extension for a reason. It needs an extra Azure permission (creating a role
+assignment), adds active-session CPU and memory charges, and leaves persistent agent versions
+and session state. Do not put it in a core track without checking that delegates can actually
+create role assignments in the target subscription.
+
+#### Knowledge check
+
+1. A prompt agent and a hosted agent both run Claude. What actually moves between them?
+2. Your agent deployed with `status: active` and every invoke returns 500. What are the two things to check first?
+3. Where must project skills live for the Claude Agent SDK to find them?
+4. Why does the smoke test assert on output format rather than on HTTP 200?
+5. Which lab path adds an active-session compute meter, and when does that meter stop?
+6. Why is `dontAsk` an acceptable permission mode for this container?
+
+Answer to 2: whether the container crashed for a missing dependency (`azure.identity.aio` needs `aiohttp`, which `azure-identity` does not declare), and whether the agent's identity has a data-plane role on the correct account. Neither cause appears in the 500.
+
+#### Stretch challenge
+
+Add a third skill - a sanctions-screening escalation procedure - and route to it with a customer who has `sanctions_match: True`. Then verify two things: that the new skill fires for the sanctions case, and that it does **not** leak its format into the surveillance case. Cross-contamination between skills is the failure mode that matters, and it only shows up when you have more than two.
+
+REJECTED: adding a skill that instructs the model to file a report or freeze an account, because a customer-impacting action behind a procedure file is exactly the control failure notebooks 22-25 exist to prevent.
+
+#### Accessibility notes
+
+- Every result is printed as text: `status`, `identity`, marker counts, `DECISION:` and `GAPS:`.
+- The pass criterion is a printed count (`6/6`), not a colour or an icon.
+- Deploy progress is announced in words before the wait, so a long silence is expected rather than alarming.
+- When presenting, say the marker names and the version numbers aloud. Do not say "the highlighted line".
+- Build waits are minutes long. Say so before starting, so screen-reader users are not left guessing whether the session has stalled.
+
+## Sources
+
+All claims are rows in [`config/compatibility.yaml`](../config/compatibility.yaml) with source
+URLs, probe evidence and verification dates. Rows in this area carry `live_evidence` from probes
+against a real project - see the "What we actually observed" section of
+[the compatibility matrix](compatibility.md).
+
+Known issues referenced here: `assistants-api-rejects-claude`, `toolbox-tool-search-ends-run`.
+See the [compatibility matrix](compatibility.md), whose
+`known_issue` qualifiers carry the current status of each gap.
+
+**Next:** [11 - Microsoft Agent Framework](11-agent-framework.md)

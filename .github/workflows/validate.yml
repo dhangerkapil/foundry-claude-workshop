@@ -1,0 +1,99 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install package with dev extras
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run ruff
+        run: ruff check .
+
+      - name: Run unit and contract tests
+        run: pytest tests/unit tests/contract -q
+
+      # The published compatibility matrix is generated from
+      # config/compatibility.yaml. If someone edits the markdown by hand, or
+      # edits the YAML without regenerating, the two drift apart and the
+      # "living document" stops being trustworthy. This gate makes that a
+      # build failure rather than a slow rot.
+      - name: Check the compatibility matrix is regenerated
+        run: python scripts/render_matrix.py --check
+
+      # Each concept deep dive embeds a capability table generated from the same
+      # YAML. The prose around it is hand-written, so only the marked block is
+      # generated - which is exactly why it can drift silently without a gate.
+      - name: Check the concept capability tables are regenerated
+        run: python scripts/render_concepts.py --check
+
+      # The README structure tree, learning path and per-track indexes are
+      # generated from config/lab-catalog.yaml. A contributor adding a notebook
+      # without re-rendering would leave the front door of the repo lying.
+      - name: Check the README navigation blocks are regenerated
+        run: python scripts/render_readme.py --check
+
+      # Notebooks are build artefacts of notebooks_src/*.py. Committing a
+      # hand-edited .ipynb would be invisible in review, so fail if any
+      # notebook does not match its spec.
+      - name: Check notebooks are rebuilt from their specs
+        run: python scripts/build_notebooks.py --check
+
+      # `notebooks_src` is excluded from `ruff check .` because a spec is not
+      # parseable Python. This lints the code cells inside the specs so the
+      # Python learners actually run is not the only unchecked code in the repo.
+      - name: Lint notebook code cells
+        run: python scripts/build_notebooks.py --lint
+
+      # Reports capabilities the matrix promises to teach that no lab mentions.
+      # Not --strict: a gap is information for the maintainer, and blocking
+      # every PR on it would push people to quietly downgrade the treatment
+      # field instead of filling the gap.
+      - name: Report capability coverage gaps
+        run: python scripts/check_coverage.py
+
+      # Fast, offline check of the links this repository actually controls.
+      # lychee below covers external URLs; this one fails in a second and gives
+      # a precise file and target, which is what a contributor needs.
+      - name: Check relative markdown links
+        run: python scripts/check_links.py
+
+      # Audits committed notebook execution artifacts. This does NOT run the
+      # notebooks - CI has no Foundry credentials and must not have any. It
+      # reads what the last real run produced and fails if any cell errored.
+      #
+      # The point is that "the notebooks execute" is a weaker claim than it
+      # sounds: a notebook can pass with every interesting cell swallowed by a
+      # try/except that printed "skipped". This step distinguishes the two.
+      #
+      # It reports SKIP when .artifacts/executed is absent, because that
+      # directory is gitignored - so this gate is real only where someone has
+      # executed the notebooks. Treat a skip as "unverified", not "passed".
+      #
+      # The absent-evidence branch lives in check_executed.py rather than in a
+      # bash conditional here, so the same rule applies to a laptop, this
+      # workflow, and validation_report.py. Add --require in any job that is
+      # expected to carry execution evidence.
+      - name: Audit executed notebook artifacts
+        run: python scripts/check_executed.py
+
+      - name: Check markdown links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --verbose --no-progress './**/*.md'
+          fail: true

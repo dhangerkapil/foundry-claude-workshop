@@ -1,0 +1,45 @@
+{
+  "name": "Claude on Microsoft Foundry - FSI Workshop",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {
+      "version": "latest"
+    }
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-toolsai.jupyter",
+        "charliermarsh.ruff",
+        "ms-azuretools.vscode-azureresourcegroups",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.testing.pytestEnabled": true,
+        "jupyter.askForKernelRestart": false,
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff"
+        }
+      }
+    }
+  },
+
+  "postCreateCommand": "pip install --no-cache-dir -e '.[dev,notebooks,agent-sdk,agents]' && cp -n .env.example .env && cp -n config/models.example.yaml config/models.yaml",
+
+  "postAttachCommand": {
+    "next-steps": "echo '\\nNext: az login --use-device-code   then   python -m fsi_workshop.cli preflight\\n'"
+  },
+
+  "remoteEnv": {
+    "PYTHONPATH": "${containerWorkspaceFolder}/src",
+    "PYTHONIOENCODING": "utf-8"
+  },
+
+  "//agent-sdk": "The claude-agent-sdk wheel supplies its Claude Code binary; this workshop does not require Node.",
+
+  "//devcontainer-auth": "No API key is baked in and none should be. Auth is Entra ID via 'az login --use-device-code', which works inside a container where a browser redirect does not. A managed identity is not available in a plain devcontainer, so device code is the only path that does not reintroduce a key."
+}

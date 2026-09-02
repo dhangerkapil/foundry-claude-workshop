@@ -1,0 +1,50 @@
+# Claude Agent SDK
+
+The harness behind Claude Code, used as a library. It brings its own loop, tools, permissions and sessions.
+
+| | |
+| --- | --- |
+| SDK | `claude-agent-sdk` |
+| Runs where | Your machine, but through the Claude Code harness |
+| Concept background | [09-agent-sdk.md](../docs/09-agent-sdk.md) |
+
+**Read the deep dive first.** A notebook that runs is not the same as a notebook you understand.
+
+**Extra install.** These notebooks need a package the base install does not pull in:
+
+```bash
+pip install -e ".[notebooks,agent-sdk]"
+```
+
+Without it they fail with `ModuleNotFoundError: claude_agent_sdk`, which looks like a broken notebook but is a missing dependency.
+
+**Why this is not folded into the earlier folders.** The SDK points `ANTHROPIC_BASE_URL` at the same Foundry *inference* endpoint every notebook before it uses - it is a harness running on your laptop, not another service. It gets its own folder because the SDK is a different dependency and a different programming model, not because it talks to something else.
+
+## Before you start
+
+Complete [00-setup](../00-setup/README.md) and get a green `python -m fsi_workshop.cli preflight`.
+
+These notebooks assume the earlier folders. Numbering is global across the repository, so run in number order.
+
+## Notebooks
+
+<!-- BEGIN GENERATED: track-index -->
+<!-- Regenerate with: python scripts/render_readme.py
+     Source: config/lab-catalog.yaml + each notebook's own H1 -->
+
+**Claude Agent SDK** - 4 notebooks, 125 min. FSI scenario: KYC and fraud case review - concept: [09-agent-sdk.md](../docs/09-agent-sdk.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`30-agent-sdk-on-foundry.ipynb`](30-agent-sdk-on-foundry.ipynb) | Claude Agent SDK on Microsoft Foundry |
+| [`31-custom-tools-and-mcp.ipynb`](31-custom-tools-and-mcp.ipynb) | Streaming client and in-process MCP tools |
+| [`32-permissions-and-hooks.ipynb`](32-permissions-and-hooks.ipynb) | Permissions, hooks and sandbox boundaries |
+| [`33-sessions-and-subagents.ipynb`](33-sessions-and-subagents.ipynb) | Sessions, plugins and subagents |
+
+**4 notebooks, about 2.1 hours.**
+
+<!-- END GENERATED: track-index -->
+
+---
+
+Next: see the [learning path](../README.md#learning-path). First notebook here is `30-agent-sdk-on-foundry.ipynb`.

@@ -1,0 +1,10 @@
+# The Agent SDK wheel bundles a self-contained `claude` binary (~250 MB), so no
+# Node and no npm install step is needed. That is why the official Foundry sample
+# lists it here with runtime python_3_13 and nothing else.
+#
+# Pinned. Foundry rebuilds this container on every deploy, so an unpinned range
+# means a deploy that worked in the morning can fail in the afternoon for reasons
+# unrelated to anything you changed.
+claude-agent-sdk==0.2.144
+azure-ai-agentserver-responses==2.1.0
+httpx<1.0

@@ -1,0 +1,123 @@
+# Weekly source watch for config/compatibility.yaml.
+#
+# This keeps the living document alive: the contract test fails when rows pass
+# next_review, source URLs are probed before generated docs drift, and an issue is
+# opened or updated with the stale rows that need owner action.
+
+name: Link and source watch
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 9 * * 1"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  link-and-source-watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install package with dev extras
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run next-review contract test
+        id: stale_contract
+        continue-on-error: true
+        run: pytest tests/contract/test_compatibility_schema.py::test_compatibility_rows_are_not_past_next_review -q
+
+      - name: Check compatibility source URLs and collect stale rows
+        id: source_watch
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from __future__ import annotations
+
+          from datetime import date
+          from pathlib import Path
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+          import os
+          import yaml
+
+          raw = yaml.safe_load(Path("config/compatibility.yaml").read_text(encoding="utf-8"))
+          rows = raw["capabilities"]
+          today = date.today()
+
+          stale = []
+          broken = []
+          for row in rows:
+              next_review = row["next_review"]
+              if not isinstance(next_review, date):
+                  next_review = date.fromisoformat(str(next_review))
+              if next_review < today:
+                  stale.append(f"- {row['capability']} - next_review {next_review.isoformat()} - owner {row['owner']}")
+              for url in row["source_urls"]:
+                  try:
+                      request = Request(url, method="HEAD", headers={"User-Agent": "foundry-workshop-source-watch"})
+                      with urlopen(request, timeout=20) as response:
+                          if response.status >= 400:
+                              broken.append(f"- {row['capability']} - {url} - HTTP {response.status}")
+                  except HTTPError as exc:
+                      if exc.code == 405:
+                          try:
+                              request = Request(url, method="GET", headers={"User-Agent": "foundry-workshop-source-watch"})
+                              with urlopen(request, timeout=20) as response:
+                                  if response.status >= 400:
+                                      broken.append(f"- {row['capability']} - {url} - HTTP {response.status}")
+                          except Exception as get_exc:  # noqa: BLE001
+                              broken.append(f"- {row['capability']} - {url} - {type(get_exc).__name__}: {get_exc}")
+                      else:
+                          broken.append(f"- {row['capability']} - {url} - HTTP {exc.code}")
+                  except (TimeoutError, URLError) as exc:
+                      broken.append(f"- {row['capability']} - {url} - {type(exc).__name__}: {exc}")
+
+          body = ["# Compatibility source watch", ""]
+          if stale:
+              body += ["## Rows past next_review", *stale, ""]
+          if broken:
+              body += ["## Source URLs that did not resolve", *broken, ""]
+          if not stale and not broken:
+              body += ["No stale rows or broken source URLs were found."]
+
+          Path("source-watch.md").write_text("\n".join(body) + "\n", encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"has_findings={'true' if stale or broken else 'false'}\n")
+          if broken:
+              raise SystemExit("One or more compatibility source URLs did not resolve")
+          PY
+
+      - name: Open or update source-watch issue
+        if: steps.source_watch.outputs.has_findings == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const title = 'Compatibility matrix source watch';
+            const body = fs.readFileSync('source-watch.md', 'utf8');
+            const {owner, repo} = context.repo;
+            const {data: issues} = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const existing = issues.find(issue => issue.title === title);
+            if (existing) {
+              await github.rest.issues.update({owner, repo, issue_number: existing.number, body});
+            } else {
+              await github.rest.issues.create({owner, repo, title, body});
+            }
+
+      - name: Fail if next-review contract failed
+        if: steps.stale_contract.outcome == 'failure' || steps.source_watch.outcome == 'failure'
+        run: exit 1

@@ -1,0 +1,506 @@
+# 00-setup - Workshop readiness
+
+| Field | Value |
+| --- | --- |
+| Tier | Core |
+| Duration | 30 minutes |
+| Live priority | Required |
+| Capability status | `stable` - workshop code, no preview dependencies |
+| Last verified | 2026-08-31 against the reference Foundry resource (East US 2, Hosted on Azure) |
+| Deliverable | A passing preflight report that contains no secrets |
+| Concepts | [Workshop overview](../docs/README.md) |
+
+## 1. Learning objectives
+
+By the end of this lab you can:
+
+1. Authenticate to Microsoft Foundry with Microsoft Entra ID and no API key.
+2. Explain why this workshop has no key-based fallback, and what that costs you.
+3. Run `fsi-workshop preflight` and read every line of its report.
+4. Identify the two capacity numbers that decide whether a live class will work.
+5. Recognise a leaked-credential failure before it reaches a commit.
+
+## 2. FSI scenario and business role
+
+You are a **platform engineer at Meridian Financial Group**, a mid-size bank and
+insurer. Meridian's architecture review board has approved a time-boxed PoC using
+Claude models on Microsoft Foundry. Before any of the analytics or operations
+teams write a line of prompt code, you have to prove the environment is sound:
+the right identity, the right models, enough capacity, and no long-lived secrets
+anywhere.
+
+This is the unglamorous lab. It is also the one that prevents the 36 notebooks from
+failing in ways that look like model problems but are really identity, quota or
+configuration problems.
+
+## 3. Architecture
+
+```mermaid
+flowchart LR
+    A["Learner workstation<br/>fsi-workshop CLI"] -->|"1 - az login<br/>device code or browser"| B["Microsoft Entra ID"]
+    B -->|"2 - bearer token<br/>scope cognitiveservices"| A
+    A -->|"3 - POST /anthropic/v1/messages<br/>Authorization: Bearer"| C["Microsoft Foundry<br/><your-resource>.services.ai.azure.com"]
+    C -->|"4 - RBAC check<br/>Cognitive Services User"| D["Deployment<br/>claude-sonnet-5"]
+    D -->|"5 - response + usage"| A
+    C -.->|"local auth disabled<br/>API keys rejected"| E["(no key path)"]
+```
+
+**Alt text:** A five-step flow from the learner workstation to Microsoft Foundry.
+The workstation signs in to Microsoft Entra ID, receives a bearer token, calls the
+Foundry Anthropic endpoint with that token, Foundry performs an RBAC check, and
+the Claude Sonnet deployment returns a response. A dashed branch shows that the
+API-key path is disabled.
+
+**Text-equivalent description.** There is exactly one authentication path in this
+workshop. The learner runs `az login`, which establishes a Microsoft Entra ID
+session on the workstation. The `fsi-workshop` CLI then asks that session for a
+bearer token scoped to `https://cognitiveservices.azure.com/.default`. Every call
+to the Foundry Anthropic-compatible endpoint carries that token in an
+`Authorization: Bearer` header. Foundry validates the token, checks that the
+signed-in identity holds a role that permits inference on the account, and routes
+the request to the named deployment. The second, dashed branch in the diagram is
+the API-key path that most Anthropic tutorials use. It is greyed out because the
+Foundry account has `disableLocalAuth` set to true - keys are refused by the
+platform, not merely discouraged by this repository.
+
+## 4. Prerequisites and cost ceiling
+
+| Requirement | How to check |
+| --- | --- |
+| Python 3.10 or later | `py -3 --version` on Windows, `python3 --version` elsewhere |
+| Azure CLI 2.60 or later | `az version` |
+| An Azure subscription that is not a Free Trial | preflight checks this for you |
+| A role granting inference on the Foundry account | preflight checks this for you |
+| Two Claude deployments | preflight checks this for you |
+
+**Cost ceiling for this lab: under $0.001 per learner.** Preflight makes exactly
+one inference call, capped at 16 output tokens on `claude-sonnet-5`. At $2 per
+million input tokens and $10 per million output tokens that is roughly two
+hundredths of a cent. Every other check is a control-plane call, which is free.
+
+If you run preflight repeatedly while debugging, you are still spending
+fractions of a cent. Do not let cost anxiety stop you re-running it.
+
+### 4.1 Subscription eligibility - check this at T-14, not on the day
+
+"An Azure subscription" is not sufficient. Claude on Microsoft Foundry has
+subscription-type exclusions, and they are not obvious from the portal until a
+deployment fails.
+
+| Subscription type | Can deploy Claude |
+| --- | --- |
+| Paid (Pay-as-you-go, MCA, EA) | Yes |
+| Free trial | No |
+| Student | No |
+| Credit-based | No |
+| Enterprise accounts in South Korea | No |
+| CSP | No |
+
+There is a second, separate restriction that catches the same people. A
+Marketplace-wide prerequisite blocks Student, Visual Studio Enterprise and Free
+credit subscriptions from purchasing SaaS offers at all. That is where the
+"my MSDN subscription will not work" problem actually lives, and it is a
+different rule from the Claude-specific list above. Cite both when a learner
+asks, because fixing one does not fix the other.
+
+Pay-as-you-go is eligible but its **default quota is frequently too small for a
+synchronised cohort**. Eligibility and capacity are different questions, and
+passing the first tells you nothing about the second. See the capacity
+arithmetic in the facilitator guide.
+
+REJECTED: telling learners to bring their own subscription, because the
+combination of these exclusions and default quota means a predictable minority
+of a class cannot participate, and you discover which minority at T-0. The
+workshop assumes an instructor-provisioned tenant.
+
+### 4.2 The first deployment signs a commercial agreement
+
+This is a procurement fact, not a setup detail, and it is the strongest single
+argument for an instructor-provisioned lab tenant.
+
+In the portal, the first Claude deployment in a subscription requires reviewing
+Azure Marketplace terms, selecting an industry, and choosing **Agree and
+Proceed**. That click accepts Anthropic's commercial terms on behalf of the
+organisation.
+
+In infrastructure-as-code it is worse, because there is no click. Both the Bicep
+and Terraform variants of the official Azure starter kit send a
+`modelProviderData` block containing `organizationName`, `countryCode` and
+`industry`, and the Cognitive Services resource provider uses it to auto-sign
+the Marketplace offer for Anthropic Claude with no manual click-through.
+
+Two consequences a facilitator must be able to state plainly:
+
+- **Running `azd up` accepts a vendor commercial agreement on your
+  organisation's behalf.** A learner running that command in a corporate
+  subscription has done something their procurement function may reasonably
+  expect to have been asked about.
+- **The attestation fields must be truthful.** `organizationName`, `countryCode`
+  and `industry` are an attestation, not form-filling.
+
+Operational trap: `industry` must be **lowercase** or deployment fails with
+`AnthropicOrganizationCreationException`. Auto-signing is also conditional on
+subscription entitlement; where it does not apply, pre-accept the offer with
+`az term accept` before the event rather than during it.
+
+## 5. Data classification
+
+**No data is used in this lab.** Preflight sends a single fixed string
+(`Reply with the single word READY.`) and receives a single word back. Nothing
+from your machine, your tenant or any dataset is transmitted.
+
+All datasets used in later labs are synthetic, generated deterministically by
+`src/fsi_workshop/generate_data.py`. See `data/synthetic/README.md`.
+
+## 6. Environment variables and authentication path
+
+Copy `.env.example` to `.env` and fill in the four values that identify your
+environment:
+
+```text
+AZURE_SUBSCRIPTION_ID=<your subscription guid>
+AZURE_TENANT_ID=<your tenant guid>
+AZURE_RESOURCE_GROUP=<the resource group holding the Foundry account>
+WORKSHOP_ENV_NAME=<a label for your environment, used in report headers>
+```
+
+Then copy `config/models.example.yaml` to `config/models.yaml` and set your
+deployment names.
+
+**There is no `ANTHROPIC_API_KEY` in this workshop, and adding one will make
+preflight fail.** That is deliberate, and it is a check rather than a preference
+because the reference Foundry account rejects keys outright.
+
+Note that `foundry.base_url` and `foundry.resource` are **mutually exclusive** in
+the Anthropic SDK. Set one. Setting both raises
+`ValueError: base_url and resource are mutually exclusive` before any network
+call happens. Preflight catches this for you.
+
+## 7. Step-by-step exercise
+
+### Step 1 - Create the environment
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev,notebooks,agent-sdk,agents]"
+```
+
+On macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev,notebooks,agent-sdk,agents]"
+```
+
+**Install all four extras, not just `dev`.** They are not interchangeable and
+each one is load-bearing:
+
+| Extra | Gives you | Without it |
+| --- | --- | --- |
+| `dev` | pytest, ruff, mypy | gates and tests do not run |
+| `notebooks` | jupyter, ipykernel | **you cannot open a single lab** - every lab in this workshop is a notebook |
+| `agent-sdk` | `claude-agent-sdk` | notebooks 30 to 33 and the SDK-based hosted-agent comparison in notebook 36 fail with `ModuleNotFoundError` |
+| `agents` | `azure-ai-projects` and its HTTP runtime dependency | notebooks 34 to 36 and the facilitator provisioning scripts fail with `ModuleNotFoundError` |
+
+`agent-framework` is deliberately **not** in that list. It is a prerelease group
+pinned on a separate compatibility branch, and the standalone Agent Framework
+modules are roadmap material rather than shipped notebooks. Install it only if
+you are developing those modules.
+
+Expect `agent-sdk` to be slow: it downloads about **240 MB**, almost all of it a
+bundled Claude Code binary (`claude_agent_sdk/_bundled/claude.exe` on Windows,
+239 MB). That is also why you do not need Node installed for that track. Run
+this install before the workshop starts, not during it.
+
+REJECTED: folding `notebooks` into the base dependencies so the command is
+shorter. Jupyter pulls a large tree, and the `src/fsi_workshop` package is
+importable and testable without it - CI installs `dev` alone and stays fast.
+The cost of keeping them separate is that the setup instruction has to be
+explicit, which is what the table above is for.
+
+### Step 2 - Sign in
+
+```powershell
+az login --tenant <your tenant guid>
+az account set --subscription <your subscription guid>
+```
+
+### Step 3 - Configure
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item config\models.example.yaml config\models.yaml
+```
+
+Edit both. `config/models.yaml` is gitignored because it contains your
+deployment names and your negotiated capacity numbers, which are environment
+detail rather than shareable content.
+
+### Step 4 - Validate the configuration offline
+
+```powershell
+fsi-workshop validate-config
+```
+
+This makes no network calls. It checks that your YAML parses, that every role
+maps to a deployment, and that you have not set a locator twice.
+
+### Step 5 - Run preflight
+
+```powershell
+fsi-workshop preflight --class-size 12
+```
+
+Pass the real number of learners. The capacity checks are only meaningful with a
+real class size.
+
+### Step 6 - Read every line
+
+Do not skim. Preflight is the only place in the workshop where the whole
+environment is described in one screen. In particular, find:
+
+- the **hosting version** line, which decides which features exist for you at all
+- the two **capacity** lines, which decide whether a live class will hit 429s
+- any line marked `[warn]`, which is a real limitation you will meet later
+
+## 8. Why this works
+
+Microsoft Entra ID issues a short-lived bearer token for a specific audience.
+`azure-identity` obtains that token from the credential chain, and the Anthropic
+SDK's `azure_ad_token_provider` parameter accepts a zero-argument callable that
+returns a fresh token string. The SDK calls that callable on every request, so
+expiry is handled without any refresh logic in the workshop code.
+
+Two design decisions are worth stating explicitly.
+
+**REJECTED: an API-key fallback for learners who cannot get RBAC in time,
+because** the reference Foundry account sets `disableLocalAuth: true`, so a key
+path would be dead code that teaches a pattern the platform refuses. Worse, it
+would give learners a habit that fails their own security review later. The cost
+of this decision is real: a learner blocked on role assignment cannot proceed at
+all, and the facilitator must have a pre-provisioned identity ready. That
+trade-off is the subject of notebook 01.
+
+**REJECTED: `DefaultAzureCredential` as the first credential, because** in a
+classroom it silently picks up a stale managed identity or a leftover
+environment-variable service principal and produces a 401 that looks like a
+Foundry problem. The workshop tries `AzureCliCredential` first, so the identity
+in the report is the identity the learner just signed in as, and falls back to
+`DefaultAzureCredential` for CI and devcontainers. The cost is that a learner
+using only VS Code sign-in has to also run `az login`.
+
+## 9. Failure injection
+
+Deliberately break the environment three ways and observe what preflight says.
+Each of these mirrors a real support ticket.
+
+### 9.1 Leak a credential
+
+```powershell
+$env:ANTHROPIC_API_KEY = "intentionally-invalid-demo-value"
+fsi-workshop preflight
+```
+
+Expected: the `Entra-only credentials` check moves to `[fail]` and names the
+variable. Unset it with `Remove-Item Env:ANTHROPIC_API_KEY` before continuing.
+
+### 9.2 Point at a deployment that does not exist
+
+In `config/models.yaml`, change the `sonnet` role's `deployment` to
+`claude-sonnet-9`. Re-run preflight.
+
+Expected: `Role 'sonnet' -> claude-sonnet-9` moves to `[fail]` with a remediation
+naming the deployments that do exist. Revert the change.
+
+### 9.3 Set both locators
+
+In `config/models.yaml`, set both `resource:` and `base_url:` under `foundry:`.
+Re-run preflight.
+
+Expected: the `Foundry locator` check fails before any network call. This is the
+single most common first-run error, because the SDK also reads
+`ANTHROPIC_FOUNDRY_RESOURCE` and `ANTHROPIC_FOUNDRY_BASE_URL` from the
+environment, so you can trip it without editing YAML at all. Revert.
+
+## 10. Security and responsible-AI checkpoint
+
+- [ ] `.env` is listed in `.gitignore` and is not staged.
+- [ ] `config/models.yaml` is gitignored.
+- [ ] No token, key or connection string appears in your terminal scrollback. The
+      preflight token check prints `<redacted: N chars, starts eyJ0...>` and never
+      the token itself. If you copy a preflight report into an issue, that
+      redaction is what makes it safe.
+- [ ] You can state which identity made the smoke call, and which role permitted
+      it.
+- [ ] You understand that the single smoke call was billed to your subscription.
+
+## 11. Knowledge check
+
+1. Preflight passes every check but the smoke call returns 401. Name two causes
+   that preflight cannot detect and explain how you would distinguish them.
+2. Your class has 20 learners. Sonnet is 20 RPM and 20,000 TPM. Assuming an
+   average of 2,500 tokens per request and 80 percent of learners running the
+   same cell at once, does the class fit? Show the arithmetic.
+3. Why does the repository refuse to ship a key-based fallback even though a key
+   would be simpler for a two-hour workshop?
+4. What is the difference between `foundry.resource` and `foundry.base_url`, and
+   why can you not set both?
+
+## 12. Stretch challenge
+
+Add a preflight check of your own. A good candidate: verify that the Application
+Insights connection string in `.env`, if present, belongs to a resource in the
+same subscription. Follow the existing pattern in `src/fsi_workshop/cli.py` -
+add a `Check` with a status, a detail and a remediation, and make sure the
+detail never contains a secret.
+
+## 13. Expected output
+
+An abbreviated, secret-free example. Your resource names, roles and capacity
+numbers will differ.
+
+```text
++--------+----------------------------------+------------------------------------------+
+|        | Check                            | Detail                                   |
++--------+----------------------------------+------------------------------------------+
+| [ ok ] | Python version                   | 3.14.5                                   |
+| [ ok ] | anthropic SDK                    | 1.0.0 (AnthropicFoundry available)       |
+| [ ok ] | Entra-only credentials           | no Foundry key/token variables set       |
+| [ ok ] | Foundry locator                  | base_url set                             |
+| [ ok ] | Secret hygiene: .gitignore       | .env is ignored                          |
+| [ ok ] | Azure CLI sign-in                | you@example.com | your-subscription     |
+| [ ok ] | Foundry resource                 | <your-resource> (eastus2) kind=AIServices     |
+| [ ok ] | API key authentication           | disabled at the resource (Entra enforced)|
+| [ ok ] | Role 'sonnet' -> claude-sonnet-5 | claude-sonnet-5 v2 | 20 RPM / 20,000 TPM |
+| [warn] | Role 'small' downgraded          | no Haiku deployment; runs on Sonnet      |
+| [ ok ] | Hosting version                  | azure (confirmed)                        |
+| [ ok ] | Entra token                      | <redacted: 2840 chars, starts eyJ0...>   |
+| [ ok ] | Inference smoke call             | claude-sonnet-5 -> 'READY' (in 16/out 4) |
++--------+----------------------------------+------------------------------------------+
+```
+
+Status is shown as a word in brackets as well as a colour, so the report is
+readable in a monochrome terminal and by a screen reader.
+
+## 14. Automated validation
+
+```powershell
+fsi-workshop preflight --class-size <n> --json .artifacts/preflight.json
+pytest tests/unit -q
+```
+
+Preflight exits non-zero if any check fails. The JSON output is the artifact to
+attach to a support request; it is already redacted.
+
+## 15. Cleanup
+
+Nothing to clean up. This lab creates no cloud resources. If you want to reset
+your local state, delete `.venv`, `.env`, `config/models.yaml` and `.artifacts/`.
+
+### 15.1 Facilitator teardown - the 48-hour quota hold
+
+This subsection is for whoever provisioned the environment, not for learners.
+It is the most common cause of the *second* workshop in a series failing.
+
+Deleting a Foundry account does not immediately release its quota. A deleted
+account sits in soft-delete and **continues to count against your per-model TPM
+quota for up to 48 hours**. Run two events on the same subscription in the same
+week and the second one fails a capacity check for reasons that look nothing
+like the cause, because the pool is being held by an account that no longer
+appears in the portal.
+
+Tear down with the purge flag, always:
+
+```powershell
+azd down --force --purge
+```
+
+If the account was created by hand rather than by `azd`, reclaim it manually:
+
+```powershell
+az cognitiveservices account list-deleted
+az cognitiveservices account purge --name <account> --resource-group <rg> --location <region>
+```
+
+`az cognitiveservices account list-deleted` is also the diagnostic. If preflight
+reports less quota than you believe you have, run it before you raise a support
+request - the answer is usually sitting in that list.
+
+## 16. Primary sources
+
+| Topic | URL |
+| --- | --- |
+| Azure Identity for Python | https://learn.microsoft.com/python/api/overview/azure/identity-readme |
+| Microsoft Foundry documentation | https://learn.microsoft.com/azure/ai-foundry/ |
+| Intro to Claude | https://platform.claude.com/docs/en/intro |
+| Claude pricing | https://platform.claude.com/docs/en/about-claude/pricing |
+| Claude subscription eligibility and hosting comparison | https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison |
+| Models from partners, including Marketplace prerequisites | https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-from-partners |
+| Claude in Microsoft Foundry, including Marketplace terms | https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry |
+| Official Claude on Azure starter kit (`modelProviderData`, `--purge`) | https://github.com/Azure-Samples/claude |
+
+Sections 4.1, 4.2 and 15.1 are derived from those last four sources and were
+last verified on 2026-08-30. They describe platform and procurement behaviour
+that changes without notice - re-verify before delivering. The full
+capability-by-capability record, including what has and has not been tested
+against a live endpoint, is in
+[the compatibility matrix](../docs/compatibility.md).
+
+## 17. Accessibility notes
+
+- Every status is a word (`[ ok ]`, `[fail]`, `[warn]`, `[man ]`, `[skip]`) as
+  well as a colour. Nothing in this lab depends on distinguishing red from green.
+- The entire lab is keyboard-only. No step requires a mouse or the Azure portal.
+- If your terminal wraps the table badly, use `--json` and read the file instead.
+- The Mermaid diagram above has both alt text and a prose text-equivalent in
+  section 3, so it can be skipped without losing information.
+
+## 18. Minimum live path and safe stop point
+
+This lab is **required**. Nothing later works without it.
+
+**Safe stop point:** after Step 5 produces a report. If preflight fails only on a
+capacity check, you may still proceed through notebooks 01-05 as an individual - capacity
+failures are about synchronised classes, not about whether a single call works.
+If preflight fails on identity, resource or deployment checks, stop and fix them.
+
+## 19. Negative tests
+
+These are the exact platform responses this environment returns. They are
+recorded here because a learner who sees them later should recognise them as
+expected behaviour rather than a broken lab.
+
+| Trigger | Expected result |
+| --- | --- |
+| `ANTHROPIC_API_KEY` set in the environment | preflight `Entra-only credentials` fails |
+| Both `resource` and `base_url` configured | `ValueError: base_url and resource are mutually exclusive` |
+| Neither `api_key` nor `azure_ad_token_provider` passed | `AnthropicError` raised by the SDK constructor |
+| API key sent to an account with `disableLocalAuth: true` | 401 from the platform, regardless of key validity |
+
+## 20. What this lab does not cover
+
+Preflight proves your environment can reach a Claude deployment as you. It does
+not prove much beyond that, and the difference matters when someone asks whether
+the workshop is "ready".
+
+It does not provision anything. It reads state and reports; it will not create a
+resource group, deploy a model, raise a quota or grant you a role. Every failure
+it reports is one a human has to go and fix.
+
+It does not check the other identities involved. Notebooks 34-36 register agents in
+Foundry, and notebook 36's hosted agents authenticate with their **own** managed
+identities, which need their own role assignments. Preflight knows nothing about
+those - it checks the identity running the notebook.
+
+It does not validate the room. A green preflight on the facilitator's laptop says
+nothing about twelve learners on a conference network behind a proxy, and the
+capacity check models simultaneous load arithmetically rather than by generating
+it. Nor does it check network egress, corporate TLS interception, or whether the
+Jupyter kernel your IDE picked is the virtual environment you installed into -
+the most common cause of "preflight passed but the notebook cannot import
+anything".
+
+Finally, it does not tell you anything about cost. See
+[docs/delivery/cost-model.md](../docs/delivery/cost-model.md).

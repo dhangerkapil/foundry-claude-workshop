@@ -1,0 +1,60 @@
+# Required GitHub secrets:
+# - AZURE_CLIENT_ID: app registration or managed identity client ID configured for GitHub OIDC federation.
+# - AZURE_TENANT_ID: Microsoft Entra tenant ID that owns the Foundry resource.
+# - AZURE_SUBSCRIPTION_ID: Azure subscription ID containing the Foundry resource.
+# - FSI_WORKSHOP_MODELS_YAML: full contents of config/models.yaml for the shared
+#   reference Foundry resource, including deployment names, capacity, and pricing.
+#
+# The federated credential is created on the app registration or managed identity
+# for this repository/environment, then granted the least-privilege role needed
+# to call the reference Foundry model deployments. No Azure client secret is used.
+
+name: Live smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * 1"
+
+permissions:
+  contents: read
+  id-token: write
+
+# The reference resource has zero spare quota; never let two smoke runs collide.
+concurrency:
+  group: live-smoke-shared-foundry-quota
+  cancel-in-progress: false
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    env:
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      FSI_WORKSHOP_LIVE: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Azure login with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install package with dev extras
+        run: python -m pip install -e ".[dev]"
+
+      - name: Prepare models config
+        env:
+          FSI_WORKSHOP_MODELS_YAML: ${{ secrets.FSI_WORKSHOP_MODELS_YAML }}
+        run: python -c "from pathlib import Path; import os; Path('config/models.yaml').write_text(os.environ['FSI_WORKSHOP_MODELS_YAML'], encoding='utf-8')"
+
+      - name: Run live smoke tests
+        run: pytest -m live -q

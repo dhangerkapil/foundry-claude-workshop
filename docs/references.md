@@ -1,0 +1,69 @@
+# Primary sources
+
+This workshop cites primary sources only. Any claim made in a lab README, in the compatibility matrix, or in governance documentation must trace to one of the sources listed here, or to a dated reproducible probe (see `CONTRIBUTING.md` for the evidence standard).
+
+If a link has moved, that is a signal to re-verify the claim it supported - not just to fix the URL. A moved page often means the content has changed.
+
+---
+
+## Claude platform
+
+| Topic | Source | URL | Why it matters |
+|-------|--------|-----|----------------|
+| Intro to Claude | Anthropic platform docs | https://platform.claude.com/docs/en/intro | Entry point for Claude API concepts and capabilities |
+| Claude Cookbook | Anthropic platform docs | https://platform.claude.com/cookbook | Worked examples for common Claude patterns |
+| Pricing | Anthropic platform docs | https://platform.claude.com/docs/en/about-claude/pricing | Token costs per model - used to calculate per-lab cost ceilings |
+| Models overview | Anthropic platform docs | https://platform.claude.com/docs/en/about-claude/models/overview | Canonical model names, context windows, and feature support |
+| Prompt caching | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/prompt-caching | Cache breakpoints, TTL, and pricing implications |
+| Tool use | Anthropic platform docs | https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview | Tool schema, invocation, and result formats |
+| Extended thinking | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/extended-thinking | Budget tokens, streaming, and when to use it |
+| Structured outputs | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/structured-outputs | JSON mode and schema enforcement |
+| Citations | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/citations | Source grounding for RAG use cases |
+| Token counting | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/token-counting | Client-side token counting before sending a request |
+
+---
+
+## Claude Agent SDK and Claude Code
+
+| Topic | Source | URL | Why it matters |
+|-------|--------|-----|----------------|
+| Agent SDK overview | Claude Code docs | https://code.claude.com/docs/en/agent-sdk/overview | Architecture and concepts for the Claude Agent SDK |
+| Python SDK repository | GitHub - anthropics | https://github.com/anthropics/claude-agent-sdk-python | Source, changelog, and issue tracker for the Python SDK |
+| Claude Code docs | Claude Code docs | https://code.claude.com/docs | Top-level documentation for Claude Code and the Agent SDK |
+
+---
+
+## Microsoft Foundry
+
+| Topic | Source | URL | Why it matters |
+|-------|--------|-----|----------------|
+| Foundry documentation | Microsoft Learn | https://learn.microsoft.com/azure/ai-foundry/ | Platform documentation for Microsoft Foundry - endpoints, deployment types, quotas |
+| foundry-samples hosted agents | GitHub - microsoft-foundry | https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents | Reference samples for hosted agents on Foundry |
+| azure-ai-projects Python samples | GitHub - Azure SDK | https://github.com/Azure/azure-sdk-for-python/tree/main/sdk/ai/azure-ai-projects/samples | SDK samples for `azure-ai-projects`, the Python client for Foundry |
+
+---
+
+## Microsoft Agent Framework
+
+| Topic | Source | URL | Why it matters |
+|-------|--------|-----|----------------|
+| Agent Framework Python samples | GitHub - microsoft | https://github.com/microsoft/agent-framework/tree/main/python/samples | Reference implementations using the Microsoft Agent Framework |
+| Agent Framework case samples | GitHub - microsoft | https://github.com/microsoft/Agent-Framework-Samples/tree/main/09.Cases | Industry-specific case samples including FSI patterns |
+
+---
+
+## Azure identity
+
+| Topic | Source | URL | Why it matters |
+|-------|--------|-----|----------------|
+| azure-identity Python docs | Microsoft Learn | https://learn.microsoft.com/python/api/overview/azure/identity-readme | Credential types, DefaultAzureCredential chain, and managed identity - the authentication layer this workshop depends on |
+
+---
+
+## Verification cadence
+
+Links are checked by CI on a scheduled basis. A link returning 404 is flagged as a failing check and must be resolved before the next release.
+
+The compatibility matrix (`config/compatibility.yaml`) is re-verified on a cadence documented in the matrix itself. Because Foundry capabilities change, a claim that was accurate at release may not be accurate six months later. The matrix entry includes the last-verified date for exactly this reason.
+
+When a link moves, open an issue, fix the URL, and re-read the page to confirm the claim the link was supporting is still accurate. Do not close the issue until both the URL and the claim have been verified.

@@ -1,0 +1,33 @@
+# Line-ending policy.
+#
+# This repository is authored on Windows and run in CI on Linux, which is the
+# exact combination that silently corrupts shell scripts. A CRLF in a .sh file
+# makes the Linux kernel look for an interpreter literally named
+# "/usr/bin/env\r", and the error it produces - "bad interpreter: No such file
+# or directory" - names a file that plainly exists. It is a bad half hour.
+#
+# Default: let git normalise text files in the repository to LF.
+* text=auto eol=lf
+
+# Shell scripts must be LF on disk, always, on every platform. Do not let a
+# core.autocrlf=true clone hand a developer a broken workshop.sh.
+*.sh text eol=lf
+
+# PowerShell is the mirror image: CRLF is expected on Windows, and the .ps1
+# wrapper is only ever run there.
+*.ps1 text eol=crlf
+
+# Notebooks are generated JSON. Treat them as text so diffs are readable, but
+# pin LF so a Windows checkout does not rewrite every line of every .ipynb and
+# make `build_notebooks.py --check` fail for a reason that has nothing to do
+# with the notebooks.
+*.ipynb text eol=lf
+
+# Data fixtures are compared byte-for-byte by some tests.
+*.jsonl text eol=lf
+
+# Binary, never touch.
+*.png binary
+*.jpg binary
+*.pdf binary
+*.xlsx binary

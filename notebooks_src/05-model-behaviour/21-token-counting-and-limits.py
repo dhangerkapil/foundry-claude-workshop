@@ -1,0 +1,91 @@
+#%% md
+# 21 - Token counting and shared limits
+
+**Duration** 25 minutes | **Tier** Core | **Path** count_tokens, TPM arithmetic and safe 429 handling
+
+## What you will learn
+
+1. How to count tokens before sending a request.
+2. Why per-token comparisons across model generations can mislead.
+3. How to reason about the 20,000 TPM Sonnet ceiling without causing a 429 storm.
+
+## FSI scenario
+
+A workshop facilitator needs to know whether a class exercise will exceed a shared Sonnet deployment before everyone runs it together.
+
+The prompt uses synthetic filing text.
+
+#%% md
+## 1. Setup
+
+The live facts for this tenant say role small maps to Sonnet 5 with 20 RPM and 20,000 TPM. This notebook uses arithmetic and at most one normal request. It does not deliberately create a sustained 429.
+
+REJECTED: load-testing the shared reference resource, because it has no spare quota and would disrupt other users.
+
+#%% code
+import os
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path.cwd()
+while not (REPO_ROOT / "src" / "fsi_workshop").exists():
+    if REPO_ROOT.parent == REPO_ROOT:
+        raise RuntimeError("Could not locate the repo root from this notebook.")
+    REPO_ROOT = REPO_ROOT.parent
+sys.path.insert(0, str(REPO_ROOT / "src"))
+os.environ.pop("ANTHROPIC_API_KEY", None)
+
+from fsi_workshop.budget import projected_class_load
+from fsi_workshop.clients import workshop_client
+from fsi_workshop.data import load_text
+from fsi_workshop.telemetry import timed
+
+client, model, cfg = workshop_client("small")
+doc = load_text("meridian_10k_risk_factors.md")
+messages = [{"role": "user", "content": "Summarize these synthetic risk factors in five bullets.\n\n" + doc}]
+print(f"role 'small' resolves to deployment : {model.deployment}")
+
+#%% code
+try:
+    count = client.messages.count_tokens(model=model.deployment, messages=messages)
+    input_tokens = count.input_tokens
+    print(f"count_tokens input_tokens={input_tokens}")
+except Exception as exc:
+    input_tokens = 2200
+    print("count_tokens failed; using conservative fallback for arithmetic")
+    print(f"observed error type: {type(exc).__name__}")
+    print(str(exc)[:800])
+
+print(f"deployment RPM={model.rpm} TPM={model.tpm}")
+for learners in [5, 10, 20, 30]:
+    projection = projected_class_load(model, class_size=learners, avg_tokens_per_request=input_tokens + 300, synchronised_fraction=1.0)
+    print(f"learners={learners:<2} tokens_needed={projection['tokens_per_minute_needed']:<6.0f} tpm_util={projection['tpm_utilisation']:.1f} rpm_util={projection['rpm_utilisation']:.1f} binding={projection['binding_constraint']}")
+
+#%% code
+with timed() as t:
+    msg = client.messages.create(
+        model=model.deployment,
+        max_tokens=120,
+        messages=messages,
+    )
+print(f"normal request stop_reason={msg.stop_reason} latency_ms={t['ms']:.0f}")
+print(f"usage input={msg.usage.input_tokens} output={msg.usage.output_tokens}")
+print("The 120-token output cap is deliberate: this lab measures quota and usage, not answer quality.")
+print("A 429 is a rate-limit response. In the Python SDK it is surfaced as an exception rather than a Message with stop_reason.")
+print("No deliberate 429 was triggered in this run.")
+
+#%% md
+## Tokenizer generation note
+
+Claude 4.7 and later can produce roughly 30 percent more tokens for the same text than earlier generations. That means a same-price-per-token comparison can understate the newer model cost for a fixed piece of prose. This notebook verifies the current deployment count only; it does not have an older deployment in this tenant for a live cross-generation comparison.
+
+## What this notebook did not cover
+
+It did not create a 429 storm. If a single controlled 429 is observed during normal class use, capture the exception type, request id and retry-after metadata, then stop.
+
+## Primary sources
+
+- Anthropic token counting documentation
+- Microsoft Foundry quota documentation - RPM and TPM concepts
+- Anthropic Messages API reference - errors and stop_reason
+- config/compatibility.yaml - model behavior and quota rows

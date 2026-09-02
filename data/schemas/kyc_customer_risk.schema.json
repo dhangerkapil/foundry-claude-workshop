@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Structured customer-risk record extracted from a KYC onboarding file.",
+  "properties": {
+    "application_id": {
+      "pattern": "^KYC-[0-9]{4}-[0-9]+$",
+      "type": "string"
+    },
+    "enhanced_due_diligence_required": {
+      "type": "boolean"
+    },
+    "entity_type": {
+      "enum": [
+        "individual",
+        "sole_proprietorship",
+        "private_limited_company",
+        "trust",
+        "partnership",
+        "other"
+      ],
+      "type": "string"
+    },
+    "evidence": {
+      "description": "Verbatim spans from the narrative supporting the rating.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "claim": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "quote": {
+            "maxLength": 400,
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim",
+          "quote"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "flags": {
+      "items": {
+        "enum": [
+          "sanctions_false_positive",
+          "pep_association",
+          "adverse_media",
+          "high_risk_jurisdiction",
+          "stale_proof_of_address",
+          "missing_source_of_funds",
+          "unsigned_ubo_declaration"
+        ],
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "risk_rating": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    },
+    "source_of_wealth": {
+      "maxLength": 200,
+      "type": "string"
+    }
+  },
+  "required": [
+    "application_id",
+    "entity_type",
+    "risk_rating",
+    "enhanced_due_diligence_required",
+    "flags",
+    "evidence"
+  ],
+  "title": "KycCustomerRisk",
+  "type": "object"
+}

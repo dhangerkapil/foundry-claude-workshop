@@ -1,0 +1,17 @@
+# Pinned, because the container is rebuilt by Foundry on every deploy and an
+# unpinned range means a deploy that worked in the morning can fail in the
+# afternoon for reasons unrelated to anything you changed.
+#
+# NOT listed here: claude-agent-sdk. Not because it cannot work - it can, the
+# wheel bundles a self-contained CLI - but because this container demonstrates the
+# raw Messages API deliberately. The sibling container ../fsi-claude-agent-sdk/
+# uses the Agent SDK.
+anthropic==1.2.0
+azure-ai-agentserver-responses==2.1.0
+azure-identity==1.25.3
+# Required and NOT declared by azure-identity. `azure.identity.aio` needs an
+# async transport, which azure-core only provides when aiohttp is installed
+# (the `azure-core[aio]` extra). Omit it and the container builds cleanly, starts
+# cleanly, and then fails on the first token acquisition - which surfaces to the
+# caller as a bare HTTP 500 from the agent endpoint with no mention of transport.
+aiohttp==3.14.3

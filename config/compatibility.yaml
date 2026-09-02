@@ -1,0 +1,2152 @@
+# Claude on Microsoft Foundry - machine-readable capability matrix
+#
+# Renders to docs/compatibility.md. This file is the source of truth.
+#
+# SCHEMA
+#   capability            kebab-case stable id; never renamed (history depends on it)
+#   status                exactly one enum value per hosting option. No prose, no parentheses.
+#                         native | partial | custom | missing | not_documented | preview | conflict
+#   qualifier             free text carrying model/version/hosting/framework/maturity detail.
+#                         Everything that is NOT an enum value belongs here.
+#   scope                 claude-model-api | claude-agent-sdk | agent-framework | foundry-platform
+#                         Which API surface owns the capability. The compatibility axis.
+#   area                  teaching group; see docs/. The learning axis.
+#                         One area per capability. Renders the table in that area's concept doc.
+#                         scope and area are deliberately different cuts of the same 100 rows:
+#                         scope answers "who ships it", area answers "which lesson teaches it".
+#   verification_method   fetched | probed | inferred
+#                         `inferred` MUST NOT support a terminal status (native or missing).
+#                         Downgrade to not_documented until fetched or probed.
+#   source_urls           primary sources only. Learn or Anthropic docs, or a pinned GitHub blob.
+#   source_pin            optional: blob/commit SHA or the page's ms.date, for GitHub/Learn sources
+#   last_verified         ISO date the evidence was actually retrieved
+#   evidence              short quotation or precise paraphrase of what the source says
+#   workshop_treatment    core | extension | demo | excluded | gated
+#   owner                 accountable maintainer
+#   next_review           ISO date; enforcement follows meta.freshness_policy
+#   meta.executive_excerpt stable capability ids rendered into the canonical plan's short table
+#
+# CONVENTIONS
+#   - Foundry exposes hosting as a MODEL VERSION: version 1 = Hosted on Anthropic,
+#     version 2 = Hosted on Azure. The portal's "Default settings" silently selects
+#     version 2 when both exist.
+#   - "missing" means an authoritative source explicitly says unavailable.
+#     Absence of documentation is "not_documented". Never infer one from the other.
+#
+# Verified 2026-08-30 against primary sources with network egress enabled.
+# Microsoft Learn serves markdown via ?accept=text/markdown (the .md suffix 404s).
+# Anthropic serves markdown at any doc URL + .md; page index at platform.claude.com/llms.txt
+
+meta:
+  schema_version: 1
+  last_full_review: 2026-08-30
+  default_owner: kapil-dhanger
+  hosting_options:
+    hosted_on_azure: "Version 2. Anthropic-operated service on Azure infrastructure. Prompts and completions remain within Azure; only usage metadata and safety-flagged content egress to Anthropic."
+    hosted_on_anthropic: "Version 1. Anthropic-operated service on Anthropic infrastructure. Data may be processed outside Azure."
+  azure_hosted_models: [claude-opus-5, claude-opus-4-8, claude-sonnet-5, claude-haiku-4-5]
+  status_enum: [native, partial, custom, missing, not_documented, preview, conflict]
+  # Teaching areas. Order is the reading order of docs/.
+  # `doc` is the concept document; the generator writes that area's capability
+  # table into it and `--check` fails CI if the table drifts from these rows.
+  # `labs` lists the lab ids (from config/lab-catalog.yaml) that practise this
+  # area. scripts/render_concepts.py turns it into the "Notebooks that exercise
+  # this" index, reading each notebook's own H1 for the description, so a
+  # renamed or added notebook cannot leave the concept doc stale. Labs still in
+  # `state: designed` are reported as "no notebooks yet" rather than omitted.
+  areas:
+    - id: models-and-hosting
+      title: Models and hosting
+      doc: docs/01-models-and-hosting.md
+      labs: [1]
+      summary: Which Claude models exist on Foundry, the two hosting types, and the auth, quota, region and billing constraints that surround them.
+    - id: messages-api
+      title: The Messages API
+      doc: docs/02-messages-api.md
+      labs: [2]
+      summary: The single call every other capability is built on - request shape, multi-turn history, stop reasons, sampling and token accounting.
+    - id: prompting-and-context
+      title: Prompting and context engineering
+      doc: docs/03-prompting-and-context.md
+      labs: [3]
+      summary: Making a long context affordable and durable - prompt caching, context editing, compaction and the memory tool.
+    - id: structured-outputs
+      title: Structured outputs
+      doc: docs/04-structured-outputs.md
+      labs: [4]
+      summary: Getting schema-valid JSON out of Claude reliably enough to feed a downstream system.
+    - id: documents-and-citations
+      title: Documents, vision and citations
+      doc: docs/05-documents-and-citations.md
+      labs: [5]
+      summary: Feeding PDFs and images to Claude and getting answers that point back at the source span.
+    - id: model-behaviour
+      title: Model behaviour - thinking, effort and streaming
+      doc: docs/06-model-behaviour.md
+      labs: [6]
+      summary: Controlling how hard Claude thinks before it answers, and how the answer reaches your application.
+    - id: tool-use
+      title: Tool use
+      doc: docs/07-tool-use.md
+      labs: [7]
+      summary: Letting Claude call your code, Anthropic's server-side tools, or an MCP server - and what of that survives on Foundry.
+    - id: safety-and-evaluation
+      title: Safety and evaluation
+      doc: docs/08-safety-and-evaluation.md
+      labs: [8]
+      summary: The platform controls Foundry adds, the refusal path Claude exposes, and why most FSI safety work is practice rather than API surface.
+    - id: agent-sdk
+      title: The Claude Agent SDK
+      doc: docs/09-agent-sdk.md
+      labs: [13]
+      summary: Anthropic's agent harness - loop, permissions, hooks, subagents, skills and sessions - pointed at a Foundry endpoint.
+    - id: foundry-agent-service
+      title: Foundry Agent Service
+      doc: docs/10-foundry-agent-service.md
+      labs: [22, 23, 24]
+      summary: Foundry's own agent runtime with Claude behind it - Responses API, prompt agents, the toolbox over MCP, and hosted agent deployment.
+    - id: agent-framework
+      title: Microsoft Agent Framework
+      doc: docs/11-agent-framework.md
+      labs: [9, 10]
+      summary: Microsoft's multi-agent orchestration library talking to Claude, and where Purview middleware fits.
+  freshness_policy:
+    core: {max_age_days: 45, release_blocking: true}
+    gated: {max_age_days: 30, release_blocking: true}
+    extension: {max_age_days: 90, release_blocking: false}
+    demo: {max_age_days: 90, release_blocking: false}
+    excluded: {max_age_days: 180, release_blocking: false}
+  executive_excerpt:
+    - subscription-eligibility
+    - structured-outputs-with-citations
+    - extended-thinking-legacy
+    - code-execution
+    - files-api
+    - foundry-content-filtering
+    - foundry-responses-api-claude
+    - foundry-prompt-agents-claude
+    - foundry-toolbox-over-mcp
+    - foundry-hosted-agent-claude-agent-sdk
+    - private-networking
+    - zero-data-retention
+
+capabilities:
+
+  # ---------------------------------------------------------------- core API
+
+  - capability: messages-api
+    area: messages-api
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "POST /anthropic/v1/messages; header anthropic-version: 2023-06-01"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: "ms.date 2026-08-17"
+    last_verified: 2026-08-30
+    evidence: "Learn lists exactly two supported APIs for Claude in Foundry: Messages and Token counting."
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: token-counting
+    area: messages-api
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "POST /anthropic/v1/messages/count_tokens; free, separate rate limits"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "One of only two APIs Learn lists as supported. Required for the cost preflight."
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Confirmed live, with a caveat worth teaching. On a measured comparison the `count_tokens`
+      endpoint and the subsequent `messages` call both reported 297 input tokens - an exact
+      match, not an approximation. Do not build cost tooling that assumes a systematic delta in
+      either direction; measure it for your own prompt shapes.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: structured-outputs
+    area: structured-outputs
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier:
+      hosted_on_azure: "GA. Additionally accepts the legacy output_format parameter."
+      hosted_on_anthropic: "GA. Current parameter is output_config.format."
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/overview
+      - https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Three sources agree it is GA on both hosting options. Anthropic's feature matrix lists it as
+      azureAi unlabelled; the structured-outputs page lists Microsoft Foundry under Platforms with a
+      caveat only for Bedrock; and it is absent from both Foundry exclusion lists. NOTE the parameter
+      moved from output_format to output_config.format and the structured-outputs-2025-11-13 beta
+      header is no longer required. Python SDK v1.0+ raises TypeError on the old kwarg.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: structured-outputs-with-citations
+    area: structured-outputs
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "mutually exclusive; returns 400"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/structured-outputs]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "Citations require interleaving citation blocks with text, which conflicts with strict JSON
+      schema constraints. Returns 400 error if citations enabled with output_config.format."
+      Prefilling is also incompatible with JSON outputs. Teach the two-pass pattern: cite, then structure.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: citations
+    area: documents-and-citations
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "GA"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "Listed azureAi unlabelled in the feature availability matrix."
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: search-result-blocks
+    area: documents-and-citations
+    status: {hosted_on_azure: conflict, hosted_on_anthropic: conflict}
+    qualifier: {both: "sources disagree; probe before teaching"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/overview
+      - https://platform.claude.com/docs/en/build-with-claude/search-results
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The feature availability matrix lists search results as azureAi (available on Foundry), but the
+      search-results page's own platform list names Claude API, Amazon Bedrock and Google Cloud and
+      omits Foundry. Unresolved. Affects the citation-grounded RAG lab.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: vision-and-pdf
+    area: documents-and-citations
+    status: {hosted_on_azure: partial, hosted_on_anthropic: native}
+    qualifier:
+      hosted_on_azure: "base64 or URL images only"
+      hosted_on_anthropic: "adds Files API file_id references"
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: '"Hosted on Azure deployments only accept base64 encoded or URL-based images."'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: streaming
+    area: model-behaviour
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "SSE"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "GA on all platforms."
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ------------------------------------------------- reasoning and cost dials
+
+  - capability: adaptive-thinking
+    area: model-behaviour
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "model-dependent; see extended-thinking-legacy for the breaking change"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Of the four Azure-hosted models, Opus 5, Opus 4.8 and Sonnet 5 accept adaptive only;
+      claude-haiku-4-5 is extended-thinking-only and REJECTS adaptive with 400. Any thinking lab must
+      branch on the model. On Opus 5 thinking may be disabled only at effort high or below.
+      On Opus 5, Sonnet 5, Opus 4.8, Opus 4.7, Fable 5 and Mythos 5, non-default temperature/top_p/top_k
+      return 400 on every request.
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Confirmed live: `thinking: {type: "adaptive"}` returns HTTP 200. The important and
+      undocumented part is that it is NON-DETERMINISTIC. Identical input on consecutive runs
+      produced a response whose first content block was a `thinking` block on one run and a
+      `text` block on the next. Any code that does `response.content[0].text` will crash
+      intermittently in a way that looks like a flaky network. Always iterate content blocks and
+      switch on `block.type`.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: extended-thinking-legacy
+    area: model-behaviour
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "model-dependent: rejected with 400 on Claude 4.7+; deprecated on 4.6; required on Haiku 4.5"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/extended-thinking]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "Claude 4.7 and later models do not support it and reject requests that use it, returning a 400
+      error." Error string: '"thinking.type.enabled" is not supported for this model. Use
+      "thinking.type.adaptive" and "output_config.effort" to control thinking behavior.'
+      This is a hard break on 4.7+ but not a platform-wide removal. Haiku 4.5 is extended-thinking-only
+      and rejects adaptive thinking, so workshop code must branch on model capability rather than apply
+      one migration rule to every deployment.
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Confirmed live. `thinking: {type: "enabled", budget_tokens: N}` returns HTTP 400 on
+      claude-sonnet-5. The replacement is `type: "adaptive"`.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: effort
+    area: model-behaviour
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "output_config.effort; low|medium|high|xhigh|max; default high; no beta header"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/effort]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Lives at output_config.effort, NOT inside the thinking object. Setting effort to "high" is
+      identical to omitting it. It is the primary cost/latency/quality dial on current models and is
+      covered by the core model-behavior lab.
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Confirmed live: `output_config: {effort: "low"}` returns HTTP 200 on claude-sonnet-5
+      alongside adaptive thinking.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: effort-xhigh-vs-max
+    area: model-behaviour
+    status: {hosted_on_azure: conflict, hosted_on_anthropic: conflict}
+    qualifier: {both: "Learn and Anthropic docs disagree on whether xhigh equals max"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://platform.claude.com/docs/en/build-with-claude/effort
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Learn states "The xhigh level produces the same result as max." Anthropic describes them as
+      distinct levels with different model support - Opus 4.6 and Sonnet 4.6 support max but not xhigh,
+      and xhigh is "a newer level; some models that support max don't support xhigh." Both cannot be
+      true. Do not teach them as interchangeable until resolved.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: sampling-controls-current-models
+    area: messages-api
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "model-dependent; current 4.7+ models reject legacy sampling settings"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-from-partners
+      - https://platform.claude.com/docs/en/build-with-claude/working-with-messages
+    source_pin: "Microsoft Learn fetched 2026-08-30"
+    last_verified: 2026-08-30
+    evidence: >-
+      The current Foundry model table says Opus 5, Opus 4.8 and Sonnet 5 do not support non-default
+      temperature or top_k and require top_p=0.99 when supplied. Earlier models have different rules.
+      Legacy tutorials that set temperature=0 can fail with 400. Central model-capability configuration
+      and a negative test are required.
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Confirmed, and the failure has two distinct layers that are easy to confuse. In anthropic
+      1.0.0 `temperature` and `top_k` are not parameters of `Messages.create` at all, so passing
+      either raises a client-side TypeError and no request is ever sent. Calling the same
+      endpoint over raw HTTPS, bypassing the SDK, returns HTTP 400 with "`temperature` is
+      deprecated for this model". A team that only tries the SDK will conclude the SDK is
+      broken; a team that only reads the docs will expect a 400 they never see.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ----------------------------------------------------------------- caching
+
+  - capability: prompt-caching
+    area: prompting-and-context
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "5m and 1h TTL; automatic and explicit breakpoints; workspace-level isolation"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/prompt-caching]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Minimum cacheable prompt varies by model and is a lab trap - Opus 5 512, Opus 4.8 and Sonnet 5
+      1,024, Haiku 4.5 4,096. Below the minimum nothing caches and NO ERROR IS RETURNED. Build the
+      caching lab above the largest minimum in the deployment set. Cache lifetime is measured from the
+      START of the request, not the end of its response. On Foundry, caches are workspace-isolated.
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Proven live, including the failure mode. With the stable 10-K document placed before
+      volatile per-request text, run 1 reported cache_creation_input_tokens=1,675 and run 2
+      reported cache_read_input_tokens=1,675 - a real hit. With the same content but volatile
+      text placed FIRST, run 1 reported cache_creation 1,706 and run 2 reported cache_creation
+      1,698, never a read. Volatile-first pays the cache-write premium on every single request
+      and never collects, which is strictly worse than not setting cache_control at all. The
+      test document was 1,676 tokens against Sonnet's 1,024-token minimum, so the margin is thin
+      enough that a small edit can silently drop a prompt below the threshold.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: prompt-cache-invalidation
+    area: prompting-and-context
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "behavioural; teach the invalidation table"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/prompt-caching]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Hierarchy tools -> system -> messages; a change at one level invalidates it and everything below.
+      Tool definitions invalidate everything. Web-search toggle, citations toggle and speed invalidate
+      system and messages. tool_choice and images invalidate messages. Changing output_config.effort
+      ALWAYS invalidates message blocks - a new failure mode absent from pre-2026 caching material.
+      Escape hatch on Fable 5, Mythos 5, Opus 4.8 and Opus 5 only - append a {"role":"system"} message
+      instead of editing top-level system, and the cached prefix survives. NOT available on Sonnet 5.
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Observed live as the direct consequence of block ordering: moving volatile content ahead
+      of the cached prefix invalidated it on every request. See the `prompt-caching` live
+      evidence for the measured token counts.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ------------------------------------------------------------------- tools
+
+  - capability: tool-use-client-side
+    area: tool-use
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "custom tools plus bash, text editor, memory"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "The client executes these tools and owns the safety boundary."
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: code-execution
+    area: tool-use
+    status: {hosted_on_azure: missing, hosted_on_anthropic: native}
+    qualifier: {hosted_on_azure: "400 Bad Request by design"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+      - https://platform.claude.com/docs/en/build-with-claude/overview
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      One of exactly four capabilities Anthropic footnotes as Anthropic-hosted-only. DEPENDENCY -
+      Agent Skills delivered via the Skills API run inside the code execution container, so
+      agent-skills-api cannot be marked available while this row is missing. The two must move together.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: agent-skills-api
+    area: tool-use
+    status: {hosted_on_azure: missing, hosted_on_anthropic: preview}
+    qualifier:
+      hosted_on_azure: "observed 500, not the documented 400"
+      hosted_on_anthropic: "beta; /skills endpoint"
+    scope: claude-model-api
+    verification_method: probed
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-31
+    evidence: >-
+      One of the four Anthropic-hosted-only capabilities. Depends on code-execution. A live call to
+      p.beta.skills.create against the Foundry endpoint returned HTTP 500, not the 400 the
+      unsupported-feature documentation implies, so the failure reads as a service fault rather than
+      a deliberate rejection - a real diagnosis trap. Recorded as known issue skill-create-returns-500;
+      whether this is tenant-specific or global is still open. Distinct from filesystem skills in the
+      Agent SDK and Claude Code, which are unaffected, remain teachable, and are built in notebook 36.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: programmatic-tool-calling
+    area: tool-use
+    status: {hosted_on_azure: missing, hosted_on_anthropic: native}
+    qualifier: {hosted_on_azure: "400 by design"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      One of the four Anthropic-hosted-only capabilities. Hosted-on-Azure requests fail by design.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: files-api
+    area: documents-and-citations
+    status: {hosted_on_azure: missing, hosted_on_anthropic: preview}
+    qualifier: {hosted_on_azure: "400 by design", hosted_on_anthropic: "beta; /files endpoint"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Fourth of the Anthropic-hosted-only capabilities. Use inline document blocks in the core track.
+      Files are workspace-scoped, not user- or session-scoped - never accept a file_id from untrusted input.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: web-search
+    area: tool-use
+    status: {hosted_on_azure: partial, hosted_on_anthropic: native}
+    qualifier: {hosted_on_azure: "web_search_20250305 only; no dynamic filtering, response inclusion or cache bypass"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "For Hosted on Azure deployments, only the web_search_20250305 tool version is supported."
+      SETTLED - the web_search_20260318 string reported elsewhere appears on none of the nine Learn
+      pages fetched. Billed $10 per 1,000 searches on top of tokens. Pin the version in config and
+      ship a deterministic fallback dataset for the lab.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: web-fetch
+    area: tool-use
+    status: {hosted_on_azure: conflict, hosted_on_anthropic: native}
+    qualifier: {hosted_on_azure: "Learn self-contradicts within a single cell"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The same Learn table cell says web fetch "requires a Hosted on Anthropic infrastructure
+      deployment" and then "For Hosted on Azure deployments, only the web_fetch_20250910 tool version
+      is supported." Intra-page contradiction, not cross-source. Probe before making it a live dependency.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: tool-search
+    area: tool-use
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {hosted_on_azure: "tool_search_tool_bm25_20251119 and tool_search_tool_regex_20251119, plus legacy aliases"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "For Hosted on Azure deployments, both the tool_search_tool_bm25_20251119 and
+      tool_search_tool_regex_20251119 tool versions are supported. The legacy aliases ... are also accepted."
+      BM25 and regex are variants, not versions; neither supersedes the other.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: computer-use-and-browser-use-toolsets
+    area: tool-use
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "computer_toolset_20260801 and browser_toolset_20260801 unavailable; legacy beta computer-use versions remain"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Explicitly listed as not supported for Claude in Microsoft Foundry regardless of hosting option.
+      Good teaching moment on hosting trade-offs; out of scope as a lab.
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: advisor-tool
+    area: tool-use
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "not supported on Foundry"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "Listed among features not supported for Claude in Microsoft Foundry. Customers will ask; answer with evidence."
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: mcp-connector-messages-api
+    area: tool-use
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "beta header mcp-client-2025-11-20; remote HTTP/SSE servers only"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "azureAiBeta in the feature matrix. mcp-client-2025-04-04 is deprecated."
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ------------------------------------------------------ context management
+
+  - capability: compaction
+    area: prompting-and-context
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "beta header compact-2026-01-12"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/compaction]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Now the recommended long-conversation strategy, ahead of context editing. Trigger minimum 50,000
+      tokens, default 150,000. NAMING TRAP - the header is compact-2026-01-12 with hyphens, the edit
+      type is compact_20260112 with underscores. Compaction usage is excluded from top-level token
+      counts, which silently breaks naive cost tracking.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: context-editing
+    area: prompting-and-context
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "beta header context-management-2025-06-27"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Strategies clear_tool_uses_20250919 and clear_thinking_20251015; when both are used
+      clear_thinking must be listed first. Foundry support is attested only by the feature matrix -
+      the context-editing page itself carries no platform list.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: one-million-context
+    area: messages-api
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "model-dependent; no beta header; standard pricing"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      1M on Fable 5, Opus 5, Opus 4.8, Opus 4.7, Opus 4.6, Sonnet 5 and Sonnet 4.6. 200K on
+      Haiku 4.5 and Sonnet 4.5. BREAKING CHANGE - since 2026-05-01, Sonnet 4.5 requests over 200K
+      carrying the context-1m-2025-08-07 header return an error. No 1M beta header exists any more.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ------------------------------------------------- reliability and refusals
+
+  - capability: refusal-stop-reason
+    area: safety-and-evaluation
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "behavioural; Fable 5 and Opus 5"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "A refusal is an HTTP 200, so monitoring built on error rates or 5xx responses never sees it."
+      stop_details.category is one of cyber, bio, frontier_llm, reasoning_extraction, general_harms.
+      Input tokens on a refused request are not billed. A genuine FSI reliability lesson and a
+      required branch in any robust application error handler.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: server-side-fallback
+    area: messages-api
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "fallbacks parameter unavailable on Foundry; use client-side fallback"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "not available on Amazon Bedrock, Google Cloud, or Microsoft Foundry. On those platforms, use
+      client-side fallback with the SDK middleware instead." Foundry users must hand-build the pattern.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: fallback-credit
+    area: messages-api
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "beta header fallback-credit-2026-07-01; IS available on Foundry"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "Fallback credit is in beta on the Claude API, Amazon Bedrock, Claude Platform on AWS, Google
+      Cloud, and Microsoft Foundry." Echoing the token on a manual retry avoids paying the cache-write
+      cost twice. Token expires five minutes after the refusal. Pairs with server-side-fallback being absent.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: rate-limit-headers
+    area: models-and-hosting
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "anthropic-ratelimit-* headers not returned"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "Foundry does not include Anthropic's standard rate limit headers ... Manage rate limiting through
+      Azure's monitoring tools instead." Retry logic that reads them degrades silently. Implement
+      exponential backoff explicitly - this is a required lab exercise, not an optional one.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ------------------------------------------------------- absent APIs
+
+  - capability: message-batches-api
+    area: messages-api
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "not supported on Foundry"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      COST CONSEQUENCE - the Batch API's 50% discount is unavailable on Foundry. Any cost comparison
+      against direct Claude API must say so. Teach a client-side concurrency and queue pattern instead.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: admin-compliance-models-apis
+    area: messages-api
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "Admin API, Compliance API and Models API all unsupported"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Governance and cost telemetry must come from Azure - Cost Management, Monitor, Log Analytics -
+      not from Anthropic's first-party surfaces. Shapes the observability lab materially.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: claude-managed-agents
+    area: tool-use
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "separate Anthropic hosted-agent product"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "Distinct from the Claude Agent SDK. Explain the distinction; exclude from labs."
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: fast-mode
+    area: model-behaviour
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "Claude API first-party only"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/about-claude/pricing]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: '"Fast mode is available on the Claude API (first-party) only; it is not available on Claude Platform on AWS or partner-operated cloud platforms."'
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: cache-diagnostics
+    area: prompting-and-context
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "Claude API only"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/api/beta-headers]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      cache-diagnosis-2026-04-07 is Claude-API-only. The cache-miss debugging tool is unavailable on
+      Foundry, so the caching lab must teach diagnosis from usage fields alone.
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: claude-embeddings
+    area: messages-api
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "Anthropic ships no embeddings model"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Not a Foundry gap but a model-family gap. Every RAG lab must pair Claude with a separately
+      selected Foundry embeddings model and document the mixed-model architecture explicitly.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # -------------------------------------------------------- foundry platform
+
+  - capability: foundry-content-filtering
+    area: safety-and-evaluation
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "no deployment-time content filter for Claude"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "Configure AI content safety during model inference, because Foundry doesn't provide built-in
+      content filtering for Claude models at deployment time." Claude carries Anthropic's own safety
+      systems; automatic safeguards may route flagged content to Anthropic Trust and Safety, reviewed
+      on an exceptions-only basis. Drives the application-layer guardrail lab.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: foundry-guardrails
+    area: safety-and-evaluation
+    status: {hosted_on_azure: not_documented, hosted_on_anthropic: not_documented}
+    qualifier: {both: "Claude model-deployment filtering is missing; Claude-backed hosted-agent guardrails remain unverified"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Microsoft Learn explicitly says Claude has no built-in content filtering at model deployment.
+      The Guardrails overview scopes model guardrails to models sold by Azure, while Claude is
+      Anthropic-sold. However, Foundry hosted agents are Agent Service agents and an official Claude
+      Agent SDK hosted-agent sample exists; the documentation does not explicitly say whether an
+      agent-level guardrail can wrap that custom runtime. Preserve not_documented and probe notebook 36.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: foundry-responses-api-claude
+    area: foundry-agent-service
+    status: {hosted_on_azure: partial, hosted_on_anthropic: not_documented}
+    qualifier:
+      hosted_on_azure: "the v1 /agents surface accepts Claude; the legacy /assistants surface rejects it"
+      hosted_on_anthropic: "no Anthropic-infrastructure deployment was available to probe"
+    scope: foundry-platform
+    verification_method: probed
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: ""
+    last_verified: 2026-08-31
+    evidence: >-
+      Superseded by a live probe. The documentation-only reading was too pessimistic. Two distinct
+      surfaces behave differently and the distinction is the teaching point. The legacy /assistants
+      surface accepts a create call with a Claude deployment and then fails the RUN with
+      invalid_deployment, which is a late and confusing failure; an identical GPT-4o control run
+      succeeded, isolating the cause to the model rather than the request. The current v1 /agents
+      surface runs Claude normally - see foundry-prompt-agents-claude. Recorded as known issue
+      assistants-api-rejects-claude. Teach the /agents surface and name /assistants as a dead end.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: foundry-prompt-agents-claude
+    area: foundry-agent-service
+    status: {hosted_on_azure: native, hosted_on_anthropic: not_documented}
+    qualifier:
+      hosted_on_azure: "confirmed live with function calling, code interpreter and web search"
+      hosted_on_anthropic: "no Anthropic-infrastructure deployment was available to probe"
+    scope: foundry-platform
+    verification_method: probed
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/overview
+    source_pin: ""
+    last_verified: 2026-08-31
+    evidence: >-
+      Superseded by a live probe; the earlier documentation-only reading was wrong to withhold this.
+      Claude prompt agents create and run on the v1 /agents surface against a claude-sonnet-5
+      deployment, and six FSI agents from notebook 34 were still resolvable at re-verification. Function
+      calling, code interpreter and web search all executed. The absence of Claude from the Learn
+      model enumeration is a documentation gap, not a platform limit - which is itself one of the
+      Foundry gaps this workshop reports. Note the tool_search caveat in known issue
+      toolbox-tool-search-ends-run.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: foundry-toolbox-over-mcp
+    area: foundry-agent-service
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "reachable from any MCP client, including a Claude-backed hosted agent"}
+    scope: foundry-platform
+    verification_method: probed
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox
+    source_pin: ""
+    last_verified: 2026-08-31
+    evidence: >-
+      "Toolboxes are created and managed in Microsoft Foundry, but they aren't limited to Foundry-based
+      agents. Any MCP-compatible runtime or client can use a toolbox." Consumer endpoint
+      {project_endpoint}/toolboxes/{name}/mcp?api-version=v1 over streamable-HTTP MCP with an Entra
+      bearer token at scope https://ai.azure.com/.default. Nothing in the contract is model-specific,
+      so Claude reaches Toolbox without relying on the Responses path. TWO CAVEATS - the endpoint
+      does NOT block tools/call when a tool sets require_approval=always, so approval enforcement is
+      entirely the agent runtime's responsibility (an excellent FSI human-in-the-loop teaching point);
+      and prompts/list returns 500, so pass load_prompts=False.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: inference-geo-parameter
+    area: models-and-hosting
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "parameter unsupported; US Data Zone Standard is the deployment-level equivalent"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/about-claude/pricing]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "Deployments hosted on Azure can use the US Data Zone Standard deployment type ... This is
+      equivalent to inference_geo: 'us' on the Claude API and applies the same 1.1x pricing multiplier."
+      Residency has a price. Teaching this wrong misleads FSI customers on both cost and residency.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: zero-data-retention
+    area: models-and-hosting
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "Anthropic-managed subscription setting; eligibility varies by model and feature"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+      - https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Microsoft cannot toggle Claude ZDR on a customer's behalf. Anthropic manages it at subscription
+      level, and features such as Files, batches, MCP connector, Skills, and code execution have
+      separate eligibility. Treat ZDR as a customer-specific preflight, not a Foundry portal switch.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: fine-tuning
+    area: models-and-hosting
+    status: {hosted_on_azure: not_documented, hosted_on_anthropic: not_documented}
+    qualifier: {both: "no Claude fine-tuning path found on any primary source"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "Absence of evidence, not evidence of absence. Do not claim unsupported. Teach prompting, RAG, tools and evaluation instead."
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: provisioned-throughput
+    area: models-and-hosting
+    status: {hosted_on_azure: not_documented, hosted_on_anthropic: not_documented}
+    qualifier: {both: "only Global Standard and Data Zone Standard are documented"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: "Do not promise reserved capacity. Teach quota planning against the published tier limits instead."
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: private-networking
+    area: models-and-hosting
+    status: {hosted_on_azure: not_documented, hosted_on_anthropic: not_documented}
+    qualifier: {both: "generic Foundry networking guidance is not Claude-specific evidence"}
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Claude provisioning steps mention optionally placing the resource in a virtual network, but
+      no Claude-specific private-endpoint behaviour is documented. A serious FSI PoC needs a dedicated
+      infrastructure spike, now scheduled in Phase 0.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: sovereign-cloud
+    area: models-and-hosting
+    status: {hosted_on_azure: not_documented, hosted_on_anthropic: not_documented}
+    qualifier: {both: "no Claude-specific source"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-from-partners]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Claude appears only in the Americas and Europe region tables, and in Europe only swedencentral.
+      No Claude rows exist in the Asia Pacific or Middle East and Africa tables. Do not claim
+      sovereign-cloud support.
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ---------------------------------------------------------- agent surfaces
+
+  - capability: claude-agent-sdk-on-foundry
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "CLAUDE_CODE_USE_FOUNDRY=1; Python and TypeScript only"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls:
+      - https://code.claude.com/docs/en/microsoft-foundry
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/configure-claude-code
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Claude Code detects Azure-hosted deployments and adapts its feature set automatically. Model
+      pinning via ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL is mandatory - unpinned aliases resolve
+      to versions that may not exist in the deployment. /login and /logout are disabled on Foundry.
+      Background-task model defaults to the PRIMARY model, not Haiku, unless the Haiku variable is set,
+      which is silently more expensive against a 40 RPM Opus ceiling.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: agent-sdk-setting-sources
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "omitted loads user, project and local; version-sensitive empty-list behaviour"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/python]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "When setting_sources is omitted or None, query() loads the same filesystem settings as the
+      Claude Code CLI - user, project, and local." No cross-host contradiction exists; platform.claude.com
+      and docs.claude.com both 307 to code.claude.com. REAL TRAP - "In Python SDK 0.1.59 and earlier,
+      an empty list was treated the same as omitting the option, so setting_sources=[] did not disable
+      filesystem settings." A least-privilege lab on an old pin silently inherits the learner's whole
+      configuration. Pin above 0.1.59 and assert it.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: agent-sdk-file-checkpointing
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "enable_file_checkpointing; rewind_files(user_message_id)"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/file-checkpointing]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Defaults to False. The filesystem counterpart to sessions - sessions persist the conversation,
+      checkpointing persists and restores files. The "undo" story an FSI risk reviewer asks about.
+      SCOPE LIMIT worth teaching - "Only changes made through the Write, Edit, and NotebookEdit tools
+      are tracked. Changes made through Bash commands ... are not captured", nor are subagent edits.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: foundry-hosted-agent-claude-agent-sdk
+    area: foundry-agent-service
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "works; four separate silent failure modes on the way there"}
+    scope: foundry-platform
+    verification_method: probed
+    source_urls:
+      - https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk
+    source_pin: "README.md blob 85be45c14928bed22a32feeaa7e52498a1f5303c"
+    last_verified: 2026-08-31
+    evidence: >-
+      PROBED. Deployed src/hosted_agents/fsi-claude-agent-sdk to this project as
+      fsi-hosted-agent-sdk with dependency_resolution remote_build, runtime python_3_13,
+      cpu 1 / memory 2Gi. Version 3 is active and returns a correct, skill-formatted FSI
+      surveillance decision (6/6 mandated markers, structuring identified at 96-99% of the
+      10,000 EUR threshold within 72h, escalation to MLRO).
+      CORRECTION TO AN EARLIER ENTRY - claude-agent-sdk does NOT need Node. The wheel ships
+      _bundled/claude, a self-contained 250,948,768-byte binary; the npm PATH search in
+      _internal/transport/subprocess_cli.py is only a fallback. Container logs confirm it:
+      "Using bundled Claude Code CLI: /app/pythonenv3.13/lib/python3.13/site-packages/
+      claude_agent_sdk/_bundled/claude". A 250 MB payload did not break remote_build.
+      DEFECT 1 - the sample's azure.yaml pins ANTHROPIC_MODEL to claude-opus-4-7, which is
+      Hosted-on-Anthropic ONLY and does not exist on an Azure-hosted resource. Override it
+      with your deployment name.
+      DEFECT 2 - the runtime identity needs a data-plane role at ACCOUNT scope, not just
+      project scope. Confirmed by probe - Foundry User (or Cognitive Services User) on the
+      account behind the project endpoint. TRAP - a resource group often holds several
+      Cognitive Services accounts, so `az cognitiveservices account list --query "[0].id"`
+      silently picks the wrong one. Match the account name to the host in
+      FOUNDRY_PROJECT_ENDPOINT. Symptom of getting this wrong is a bare 500 on invoke,
+      minutes after a deploy that reported status active. RBAC propagation 2-5 minutes.
+      DEFECT 3 (not in the sample docs) - project skills are discovered only at
+      <cwd>/.claude/skills/<name>/SKILL.md. A plain skills/ directory is not scanned, with
+      setting_sources=["project"] set. Fails silently - tools work, every Skill call returns
+      "Unknown skill", and the model answers from general knowledge. Discovery paths were
+      string-extracted from the bundled binary to confirm.
+      DEFECT 4 (SDK usage, not Foundry) - tool results arrive as UserMessage, so a Skill call
+      returns the whole SKILL.md body on the stream. Concatenating every text block echoes
+      the procedure into the reply; it scores full marks on a format check while being
+      unusable. Filter to AssistantMessage or read ResultMessage.result.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: foundry-hosted-agent-code-deployment
+    area: foundry-agent-service
+    status: {hosted_on_azure: native, hosted_on_anthropic: missing}
+    qualifier:
+      hosted_on_azure: "create_version_from_code + remote_build; ~5-12 min per deploy"
+      hosted_on_anthropic: "no equivalent - Anthropic does not host your container"
+    scope: foundry-platform
+    verification_method: probed
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/deploy-hosted-agent
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents#platform-details
+    source_pin: "probed against azure-ai-projects 2.0.0b1 on 2026-08-31"
+    last_verified: 2026-08-31
+    evidence: >-
+      PROBED. Two containers deployed to this project (fsi-hosted-analyst,
+      fsi-hosted-agent-sdk). Contract - zip carries main.py and requirements.txt at the
+      root, no manifest inside; max 250 MB; cpu/memory are Kubernetes-style pairs
+      ("0.5"/"1Gi", "1"/"2Gi", "2"/"4Gi"), NOT the ContainerMemoryLimit enum used by Code
+      Interpreter; runtime is python_3_13 or python_3_14.
+      TRAP - the uploaded stream must expose a .name ending in .zip or the service rejects
+      it with "Code part filename must end with .zip". io.BytesIO has no __dict__, so the
+      attribute cannot be set; subclass it.
+      TRAP - the build-state field is `status`, not `provisioning_state`, and it is an enum.
+      str() yields "AgentVersionStatus.ACTIVE", so read .value. Either mistake produces an
+      identical false hang on a build that has already finished.
+      Unlike toolboxes, a new hosted agent gets a default traffic rule of @latest at 100%,
+      so no promotion step is needed. Version selection is not consistent across resource
+      types in this API.
+      Requires allow_preview on the project client so the Foundry-Features header is sent.
+      Logs come from agents.get_session_log_stream(agent_name, version, session_id), which
+      is a LIVE blocking stream - run it in a separate process from the invoke.
+      BILLING - Microsoft documents CPU and memory consumption during active sessions.
+      Each request resets the configurable 5-60 minute idle timeout (default 15); after it
+      elapses, Foundry deprovisions compute and documents no cost while the agent is not
+      serving requests. A registered hosted-agent endpoint is therefore not an indefinite
+      idle compute charge.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: agent-framework-anthropic-provider
+    area: agent-framework
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "agent-framework-anthropic; prerelease only, no stable release"}
+    scope: agent-framework
+    verification_method: fetched
+    source_urls:
+      - https://pypi.org/project/agent-framework-anthropic/
+      - https://github.com/microsoft/agent-framework/tree/main/python/samples/02-agents/providers/anthropic
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Latest 1.0.0b260827. All 50 releases are prerelease betas - there is no stable version, in
+      contrast to agent-framework-core/-openai/-foundry which have shipped 1.0.0. Pin exactly, badge
+      the affected labs, and test upgrades on a scheduled branch. AnthropicFoundryClient is the
+      Foundry-configured client. The public import verified in the canonical sample is
+      `from agent_framework.foundry import AnthropicFoundryClient`; its implementation source lives in
+      `agent_framework_anthropic/_foundry_client.py`. Do not import the internal package path in labs.
+      AUTH RESOLVED - see docs/architecture/authentication.md. The samples are API-key based, but
+      Entra IS supported and is a first-class constructor parameter. Verified in
+      agent_framework_anthropic/_foundry_client.py - AnthropicFoundryClient.__init__ accepts
+      azure_ad_token_provider: Callable[[], str | Awaitable[str]] and passes it through to
+      AsyncAnthropicFoundry. The executable workshop path uses Entra ID.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: agent-framework-claude-agent
+    area: agent-framework
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "agent-framework-claude; wraps the Claude Agent SDK; requires the Claude Code CLI"}
+    scope: agent-framework
+    verification_method: fetched
+    source_urls: [https://pypi.org/project/agent-framework-claude/]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Latest 1.0.0b260813, prerelease only, and lagging agent-framework-anthropic by two weeks.
+      A distinct integration - ClaudeAgent treats Claude as an agent service, where
+      AnthropicFoundryClient treats it as a model. Requires the Claude Code CLI installed on the machine, which is a real
+      constraint for locked-down attendee laptops. Configured by CLAUDE_AGENT_* variables.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: agent-framework-purview-middleware
+    area: agent-framework
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "agent-framework-purview; beta; heavy tenant prerequisites"}
+    scope: agent-framework
+    verification_method: fetched
+    source_urls:
+      - https://pypi.org/project/agent-framework-purview/
+      - https://github.com/microsoft/agent-framework/tree/main/python/samples/05-end-to-end/purview_agent
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Microsoft Purview policy evaluation as agent middleware, enforced per turn on both ingress and
+      egress - "The LLM is never called for a blocked prompt." Import namespace is
+      agent_framework.microsoft, not agent_framework_purview. Highest-value FSI DLP story available.
+      NOT A CORE LAB - a real BLOCKED outcome needs M365 E5, an integrated-AI-app registration, an
+      active DLP policy scoped to the user, and three admin-consented Graph permissions. Without them
+      everything is silently allowed, which is a worse lesson than not teaching it. Demo with a
+      recorded golden path. Sample ships against gpt-4o-mini, so a Claude port is real work.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ------------------------------------------------------ commercial and ops
+
+  - capability: ccu-billing
+    area: models-and-hosting
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "$0.01 per CCU fixed; MACC-eligible; arrears only"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/about-claude/pricing
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "One hundred (100) CCU represents $1.00 USD of fees owed for the Services." The rate is on
+      Anthropic's pricing page, NOT on the Learn billing page, which defers to the Marketplace offer -
+      that asymmetry is why the figure is widely believed to be unpublished. Discounts are applied by
+      metering fewer CCUs, not by changing the CCU price. Azure Cost Management shows a single
+      aggregated CCU line; per-model detail is in the Foundry portal. No prepaid credits.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: quota-limits
+    area: models-and-hosting
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "subscription-scoped pool; tier-dependent; Free Trial is zero"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Pay-as-you-go - Opus 5/4.8 and Sonnet 5 at 40 RPM / 40K ITPM / 8K OTPM; Sonnet 4.6/4.5 and
+      Haiku 4.5 at 80 / 80K / 16K. Enterprise and MCA-E - 2,000 / 2M / 400K and 4,000 / 4M / 800K.
+      FREE TRIAL IS 0 ACROSS ALL THIRTEEN MODEL AND DEPLOYMENT-TYPE COMBINATIONS, so such a
+      subscription fails with a quota error rather than a permission error. claude-fable-5 is also 0
+      on pay-as-you-go. Since 2026-05-07 Global Standard deployments of the same model and version
+      share ONE pool across all regions in a subscription - deploying elsewhere is not extra capacity.
+      Only uncached input counts toward ITPM; cache reads and output do not. Anthropic models are the
+      only partner models that support quota-increase requests. Max 32 deployments per resource.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: subscription-eligibility
+    area: models-and-hosting
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "Paid eligible subscriptions are supported; Enterprise/MCA-E is a cohort-capacity choice, not an eligibility rule"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-from-partners
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Pay-as-you-go is supported but its default quota can be insufficient for a synchronized cohort.
+      Claude-specific exclusions - free trial, student, credit-based subscriptions, Enterprise accounts
+      in South Korea, and CSP. A separate Marketplace-wide prerequisite additionally blocks Student,
+      Visual Studio Enterprise and Free credit subscriptions from purchasing SaaS offers; that is where
+      the MSDN-shaped restriction actually lives, and it bites the same person. Cite both.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: region-availability
+    area: models-and-hosting
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {hosted_on_azure: "9 regions", hosted_on_anthropic: "eastus2 and swedencentral only"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-from-partners]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Azure-hosted version 2 - centralus, eastus, eastus2, northcentralus, southcentralus,
+      westcentralus, westus, westus3, swedencentral. Anthropic-hosted version 1 - eastus2 and
+      swedencentral only. Claude Data Zone Standard is US-only. NO Claude rows exist in the Asia Pacific
+      or Middle East and Africa tables; in Europe only swedencentral.
+      STALE MICROSOFT PAGE - the Configure Claude Code article states "Claude models are only available
+      in East US 2 and Sweden Central", which is true only for Anthropic-hosted. A learner who reads it
+      will wrongly abandon a westus3 deployment. Put this in the troubleshooting guide.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: auth-entra-id
+    area: models-and-hosting
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "supported on all four paths; the workshop is Entra-only by decision"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+      - https://code.claude.com/docs/en/microsoft-foundry
+      - https://github.com/microsoft/agent-framework/blob/main/python/packages/anthropic/agent_framework_anthropic/_foundry_client.py
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      DECISION - the workshop uses Entra ID everywhere and ships no API keys. See
+      docs/architecture/authentication.md. Verified on all four paths. (1) Anthropic SDK
+      AnthropicFoundry accepts azure_ad_token_provider. (2) Agent Framework AnthropicFoundryClient
+      accepts azure_ad_token_provider as a first-class constructor parameter - confirmed in client
+      source, though the Learn docs and samples show only API keys. Its public import is
+      `agent_framework.foundry.AnthropicFoundryClient`; `agent_framework_anthropic` is the internal
+      implementation package. (3) Claude Code and the Agent SDK need no
+      token plumbing - "When neither ANTHROPIC_FOUNDRY_API_KEY nor ANTHROPIC_FOUNDRY_AUTH_TOKEN is
+      set, Claude Code automatically uses the Azure SDK default credential chain." (4) Hosted agents
+      use managed identity. Scope is https://ai.azure.com/.default everywhere - no scope conflict exists.
+      SILENT HAZARD - precedence is ANTHROPIC_FOUNDRY_AUTH_TOKEN > ANTHROPIC_FOUNDRY_API_KEY >
+      credential chain, so a stray API key from an earlier experiment silently wins and the lab
+      appears keyless while it is not. Preflight must ASSERT ABSENCE of both variables, not just
+      presence of a token.
+      TOKEN EXPIRY - Entra tokens expire after ~1 hour, so a captured token string 401s mid-workshop.
+      Always use a provider (get_bearer_token_provider), never a static string.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: claude-code-default-deployments
+    area: models-and-hosting
+    status: {hosted_on_azure: conflict, hosted_on_anthropic: conflict}
+    qualifier: {both: "current sample defaults can name models unavailable on the selected hosting version"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/configure-claude-code
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://code.claude.com/docs/en/microsoft-foundry
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      One current Microsoft Learn example uses Opus 4.6 and Sonnet 4.6, which the model table makes
+      Hosted-on-Anthropic-only. The official hosted-agent sample similarly pins Opus 4.7. Always export
+      actual deployment names for the selected hosting version and fail startup if they do not resolve.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: foundry-base-url-examples
+    area: models-and-hosting
+    status: {hosted_on_azure: conflict, hosted_on_anthropic: conflict}
+    qualifier: {both: "canonical /anthropic base URL versus one /models/anthropic Agent Framework example"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+      - https://learn.microsoft.com/en-us/agent-framework/integrations/by-component/model-providers/anthropic
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Canonical Claude Foundry clients and deployment docs use
+      https://{resource}.services.ai.azure.com/anthropic. One Agent Framework custom-base-URL example
+      uses /models/anthropic. Prefer resource configuration and keep the alternate form behind a probe.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-09-15
+
+  - capability: auth-rbac-roles
+    area: models-and-hosting
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "inference, deployment and hosted-agent actions need different roles and scopes"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+      - https://code.claude.com/docs/en/microsoft-foundry
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Invoke a model - Foundry User (formerly Azure AI User) or Cognitive Services User, at ACCOUNT
+      scope. Deploy a model - Contributor or Owner on the resource group PLUS five
+      Microsoft.MarketplaceOrdering and Microsoft.SaaS actions at subscription scope. Deploy a hosted
+      agent - Foundry Project Manager at project scope. Hosted agent RUNTIME identity - Foundry User at
+      ACCOUNT scope, granted manually after azd deploy as a post-deploy gate. Least-privilege custom
+      role for inference is documented as dataActions
+      Microsoft.CognitiveServices/accounts/providers/*. Expect intermittent 401s for 1-3 minutes after
+      any RBAC change while the data plane propagates, 2-5 minutes for a new agent identity.
+      Base URL is https://{resource}.services.ai.azure.com/anthropic; the /models/anthropic form in one
+      Agent Framework example is a documentation defect. resource and base_url are mutually exclusive.
+      Claude Mythos 5 and Mythos Preview support Entra ID only.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: marketplace-terms-attestation
+    area: models-and-hosting
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "first deployment accepts Anthropic commercial terms; IaC can auto-sign"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+      - https://github.com/Azure-Samples/claude
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      In the portal, the first Claude deployment requires reviewing Marketplace terms, selecting an
+      industry, and choosing Agree and Proceed. In IaC, both the Bicep and Terraform variants of the
+      official starter kit send a modelProviderData block (organizationName, countryCode, industry)
+      and the Cognitive Services RP uses it to "auto-sign the Azure Marketplace offer for Anthropic
+      Claude on your behalf - no manual click-through." `industry` must be lowercase or deployment
+      fails with AnthropicOrganizationCreationException.
+      GOVERNANCE CONSEQUENCE - running azd up accepts a vendor commercial agreement on the
+      organization's behalf, and the attestation fields must be truthful. This is a procurement fact,
+      not a setup detail, and it is the strongest argument for the instructor-provisioned lab tenant.
+      Auto-signing is conditional on subscription entitlement; otherwise pre-accept with `az term accept`.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: teardown-quota-hold
+    area: models-and-hosting
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "soft-delete holds TPM quota up to 48 hours without --purge"}
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls: [https://github.com/Azure-Samples/claude]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "The --purge flag immediately releases the Foundry account from soft-delete; otherwise its TPM
+      quota stays reserved for up to 48 h." A deleted account "continues to count against your
+      per-model quota for up to 48 hours." Teardown must be `azd down --force --purge`. For a workshop
+      series on one subscription this silently exhausts the pool and the next event fails for reasons
+      that look nothing like the cause. Manual reclaim - `az cognitiveservices account list-deleted`
+      then `az cognitiveservices account purge`. Assert the exact command in the cleanup path.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  - capability: tokenizer-generation
+    area: messages-api
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "two tokenizer generations coexist in the Azure-hosted model set"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/about-claude/pricing]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "Claude 4.7 and later models ... use a newer tokenizer ... approximately 30% more tokens for the
+      same text. The exact increase depends on the content and workload shape. Claude Sonnet 4.6 and
+      earlier models use the previous tokenizer." Applied to the Azure-hosted set - Opus 5, Opus 4.8
+      and Sonnet 5 are new-tokenizer; claude-haiku-4-5 is OLD-tokenizer. Since the workshop routes
+      high-volume labs to Haiku, a flat +30% correction to the cost model would be wrong for a large
+      share of traffic. The cost model needs a per-model baseline calibrated with a live count_tokens
+      call.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-09-30
+
+  # ----------------------------------------------- expanded Claude API surface
+
+  - capability: memory-tool
+    area: prompting-and-context
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "memory_20250818; client-side persistence under /memories"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool
+      - https://platform.claude.com/docs/en/build-with-claude/overview
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Anthropic documents the memory tool as client-side: Claude requests file operations and the
+      application executes them against storage it controls. The feature matrix lists Memory as
+      available on Microsoft Foundry. Keep path traversal protection in the lab; memory is not magic
+      server state.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: bash-tool
+    area: tool-use
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "bash_20250124; client executes a persistent shell session"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool
+      - https://platform.claude.com/docs/en/build-with-claude/overview
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The bash tool is explicitly a client tool: Claude returns a tool_use block and the application
+      runs the command in a bash session it owns. The feature matrix lists Bash as available on
+      Microsoft Foundry. On Windows labs, wrap this carefully because the API tool is bash-shaped, not
+      PowerShell-shaped.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: text-editor-tool
+    area: tool-use
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "text_editor_20250728 for Claude 4+; client executes view/create/str_replace/insert"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The text editor page defines the Anthropic-schema tool named str_replace_based_edit_tool and its
+      view, str_replace, create and insert commands. The tool reference lists text editor as a client
+      tool with no beta header. Teach exact-match edit failures and file-boundary enforcement.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: parallel-tool-use
+    area: tool-use
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "multiple tool_use blocks in one assistant turn; application chooses execution order"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      "By default, Claude may call multiple tools in a single response." The application may run them
+      concurrently or sequentially, but must return one tool_result per tool_use together in the next
+      user message. Side-effecting tools remain an application-level ordering risk.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: tool-choice-control
+    area: tool-use
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "tool_choice controls auto, any, none or a named tool where supported"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/api/messages
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Messages API exposes tool_choice as part of the request contract, and the tool reference notes
+      concrete restrictions such as client toolsets rejecting a tool_choice of type tool. This is a
+      control surface, not an execution sandbox.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: strict-tool-use
+    area: structured-outputs
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "strict: true validates tool names and inputs; unavailable on selected toolsets"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Structured outputs includes strict tool use as the tool-input path for schema conformance. The
+      tool reference says strict is accepted on all tools except mcp_toolset, computer_toolset_20260801
+      and browser_toolset_20260801. Use it for deterministic PoC tool schemas, but do not imply it
+      validates business semantics.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: interleaved-thinking
+    area: model-behaviour
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "extended-thinking-only interaction; model-dependent"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/extended-thinking]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The extended-thinking page names interleaved thinking as the exception where budget_tokens can
+      exceed max_tokens because the budget spans all thinking blocks within one assistant turn. Current
+      Azure-hosted models mix adaptive-only and extended-thinking-only behavior, so mark partial and
+      branch by model.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: stop-sequences
+    area: messages-api
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "stop_sequences request parameter; stop_sequence echoed when used"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/api/messages]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Messages API request schema includes stop_sequences. Response metadata includes stop_reason
+      and, when a custom sequence stopped generation, stop_sequence. Keep this out of core prompts unless
+      the delimiter is proven not to occur in customer content.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: stop-reason-values
+    area: messages-api
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "end_turn, max_tokens, stop_sequence, tool_use, pause_turn, refusal and related values"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/api/messages]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Messages API response contract enumerates stop_reason values. Refusal is already tracked as a
+      workshop-specific row; this row is the generic parser contract. Applications must switch on the
+      value rather than treating every HTTP 200 as a final answer.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: messages-history-multiturn
+    area: messages-api
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "stateless multi-turn via prior user and assistant messages"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/api/messages]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Messages API can be used for stateless multi-turn conversations by passing prior user and
+      assistant turns in the messages array. It is not server-side chat memory; the application owns
+      history trimming, storage, privacy and replay.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: document-content-blocks
+    area: documents-and-citations
+    status: {hosted_on_azure: partial, hosted_on_anthropic: native}
+    qualifier:
+      hosted_on_azure: "inline text/content/PDF and URL PDF; file_id remains unavailable without Files API"
+      hosted_on_anthropic: "inline, URL and Files API file_id sources"
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/api/messages
+      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Messages schema has document blocks distinct from image blocks, including base64 PDF, plain
+      text, content-block, URL PDF and file_id sources. Foundry's Files API gap removes file_id sources
+      for Hosted-on-Azure, but inline document blocks remain part of the Messages API path.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: image-input-sources
+    area: documents-and-citations
+    status: {hosted_on_azure: partial, hosted_on_anthropic: native}
+    qualifier:
+      hosted_on_azure: "base64 and URL images only"
+      hosted_on_anthropic: "base64, URL and Files API file_id images"
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/api/messages
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Messages schema allows image sources by base64, URL or file_id. Microsoft Learn states that
+      Hosted on Azure deployments only accept base64 encoded or URL-based images, so file_id image input
+      stays tied to the Files API gap.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: usage-and-cost-admin-api
+    area: messages-api
+    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
+    qualifier: {both: "not supported on Microsoft Foundry; use Azure billing and monitoring"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+      - https://platform.claude.com/docs/en/build-with-claude/overview
+      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Anthropic's overview links the Usage and Cost API for first-party administration, while the
+      Microsoft Foundry page lists unsupported APIs including the Admin API family. For this workshop,
+      cost telemetry must come from Azure Cost Management and response usage fields.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: long-running-thinking-requests
+    area: model-behaviour
+    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
+    qualifier: {both: "thinking budgets above 32k can hit networking timeouts; batch guidance unavailable on Foundry"}
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls: [https://platform.claude.com/docs/en/build-with-claude/extended-thinking]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Anthropic advises batch processing for thinking budgets above 32k to avoid networking issues,
+      system timeouts and open-connection limits. Foundry does not support Message Batches, so the
+      practical workshop answer is smaller budgets, retries and explicit timeout handling.
+    workshop_treatment: gated
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  # --------------------------------------------- expanded Claude Agent SDK surface
+
+  - capability: agent-sdk-query-entry-point
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "query(prompt=..., options=...); async iterator; one-shot by default"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls:
+      - https://code.claude.com/docs/en/agent-sdk/python
+      - https://github.com/anthropics/claude-agent-sdk-python
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Python SDK reference says query() creates a new session for each interaction by default and
+      returns an AsyncIterator of messages. The GitHub README shows the same quick start. This is the
+      simplest Agent SDK entry point for bounded PoC tasks.
+    live_verified: 2026-08-30
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Verified working against Foundry. `claude_agent_sdk.query()` with
+      `ClaudeAgentOptions(model="claude-sonnet-5")` returned a correct answer through the
+      Foundry Anthropic endpoint. The SDK reads `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`
+      - DIFFERENT variable names from the Messages API labs, which use
+      `ANTHROPIC_FOUNDRY_BASE_URL` plus an Azure token provider. Two things make this fragile in
+      a bank: the CLI accepts a static token string rather than a refreshing provider, so a
+      session outlives its token after about an hour; and `ANTHROPIC_SMALL_FAST_MODEL` must be
+      pointed at an existing deployment, because the default Haiku name does not exist in a
+      tenant that only has Opus and Sonnet and the CLI fails at startup.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-streaming-client
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "ClaudeSDKClient; multi-turn streaming session with interrupts and dynamic controls"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls:
+      - https://code.claude.com/docs/en/agent-sdk/python
+      - https://github.com/anthropics/claude-agent-sdk-python
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      ClaudeSDKClient maintains a conversation session across multiple exchanges, supports streaming
+      input, receive_response, interrupts, set_permission_mode, set_model and MCP status operations.
+      Use it when the next action depends on Claude's prior response.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-in-process-mcp-tools
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "@tool plus create_sdk_mcp_server; no subprocess required"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls:
+      - https://code.claude.com/docs/en/agent-sdk/python
+      - https://github.com/anthropics/claude-agent-sdk-python
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The SDK defines @tool and create_sdk_mcp_server for in-process MCP servers. The README calls out
+      lower overhead, simpler deployment and easier debugging versus external MCP subprocesses. This is
+      client-side and works with Foundry-hosted models.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-hooks
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "Python supports core hook events; TypeScript has additional lifecycle hooks"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/hooks]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Hooks run callback code at agent lifecycle events such as PreToolUse, PostToolUse,
+      PostToolUseFailure, UserPromptSubmit, Stop, SubagentStart, SubagentStop, PreCompact,
+      PermissionRequest and Notification. Some events are TypeScript-only, so Python labs must avoid
+      promising full parity.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-permissions
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "hooks, deny rules, ask rules, permission mode, allow rules, can_use_tool"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/permissions]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The permissions guide documents evaluation order and the canUseTool/can_use_tool callback. It also
+      warns that auto-approved tools never reach the callback, so use PreToolUse hooks for checks that
+      must run on every tool call.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-permission-modes
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "default, dontAsk, acceptEdits, bypassPermissions, plan and auto"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/permissions]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The SDK supports global permission modes including plan mode. Plan mode lets Claude explore and
+      plan but routes file edits and shell writes to canUseTool rather than auto-approving them. Subagent
+      inheritance has important exceptions for bypassPermissions, acceptEdits and auto.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-subagents
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "programmatic AgentDefinition, filesystem agents and built-in general-purpose"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/subagents]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Subagents are separate agent instances for focused subtasks, context isolation, parallelization,
+      specialized instructions and tool restrictions. SDK applications can define them programmatically
+      through agents, load markdown agents from .claude/agents, or use the built-in general-purpose
+      subagent.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-filesystem-skills
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "SKILL.md files from user/project/add_dirs; controlled by skills option"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/skills]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Agent SDK skills are filesystem artifacts loaded from setting sources, not the server-side Skills
+      API. The SDK discovers metadata at startup and loads full skill content when invoked. This remains
+      teachable on Foundry even though the hosted Skills API row is missing for Azure-hosted models.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-plugins
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "local plugin paths only; package skills, agents, hooks and MCP servers"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/plugins]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The SDK loads plugins from local filesystem paths with type local. Plugins can include skills,
+      agents, hooks and MCP servers. The SDK skips nonexistent paths, so labs must assert plugin presence
+      from the system init message.
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-slash-commands
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "dispatch /commands in prompts; init message lists slash_commands"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/skills]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The SDK supports slash commands by sending /name in the prompt. The init message lists available
+      slash_commands, mixing built-ins, bundled skills, user-invocable skills and command files. Some
+      terminal-only commands do not appear.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-session-resume-fork
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "continue_conversation, resume, session_id, fork_session, resume_session_at"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/python]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      ClaudeAgentOptions includes continue_conversation, resume, session_id, fork_session,
+      resume_session_at and resume_drops_turn. The Python reference also exposes list_sessions,
+      get_session_messages, get_session_info, rename_session and tag_session for local session
+      management.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-streaming-input
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "prompt may be str or AsyncIterable[dict]"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/python]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      Both query() and ClaudeSDKClient accept a prompt as a string or async iterable for streaming mode.
+      The reference includes a ClaudeSDKClient example that streams multiple user message chunks and then
+      continues in the same session.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-system-prompt-output-style
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "system_prompt string, preset or file; output_format for structured responses"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/python]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      ClaudeAgentOptions supports system_prompt as a custom string, Claude Code preset with append, or a
+      file path for large prompts. The same options object exposes output_format for structured responses.
+      Treat output style as configuration, not a guarantee of factual quality.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-todo-tracking
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "task-tracking tools opt in through allowed_tools; task budget available"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls:
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+      - https://code.claude.com/docs/en/agent-sdk/python
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The permissions guide says naming one of the task-tracking tools in allowed_tools opts the session
+      in. ClaudeAgentOptions also exposes task_budget. Useful for long labs, but it is process-local
+      orchestration, not a customer task system.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-cost-usage-reporting
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "ResultMessage usage and total_cost_usd; max_budget_usd client-side estimate"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls:
+      - https://code.claude.com/docs/en/agent-sdk/python
+      - https://code.claude.com/docs/en/agent-sdk/cost-tracking
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      ClaudeAgentOptions includes max_budget_usd, described as stopping when the client-side cost
+      estimate reaches that USD value and pointing to total_cost_usd accuracy caveats. Use it as a guard
+      rail, not billing truth; Azure Cost Management remains authoritative for Foundry charges.
+    live_verified: 2026-08-31
+    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_evidence: >-
+      Observed 2026-08-31. Verified, and the cold-versus-warm gap is the story.
+      The Agent SDK labs run on claude-opus-5 because a cold session does not fit
+      inside the Sonnet TPM ceiling. On opus-5 a one-turn query with
+      allowed_tools=[] on a COLD session reported input_tokens=2,
+      cache_creation_input_tokens=17,742, output_tokens=58,
+      total_cost_usd=0.1123475. The equivalent Messages API call in notebook 02 used
+      about 300 input tokens. A WARM session in the same working directory
+      reported input_tokens=2, cache_creation_input_tokens=0,
+      cache_read_input_tokens=17,742, output_tokens=47, total_cost_usd=0.010056 -
+      about 11x cheaper, with the harness arriving as a cache read. An earlier
+      probe on sonnet-5 measured a larger harness at input_tokens=2,452 +
+      cache_creation_input_tokens=29,877 for total_cost_usd=0.0800, so harness
+      size varies with SDK configuration and neither cold figure is a constant.
+      Note the opus cold start costs MORE than the sonnet one while sending FEWER
+      tokens, because opus is priced $5/$25 per million against sonnet $2/$10.
+      Do not quote the cold number alone. The capacity risk is concentrated in
+      SIMULTANEOUS COLD STARTS: one cold start writes 18,000-30,000 tokens of
+      uncached input against a 20,000 TPM sonnet or 40,000 TPM opus ceiling.
+      Every measured run reported ephemeral_5m_input_tokens and none reported
+      ephemeral_1h, so a break of more than five minutes returns the room to cold.
+      NOT VERIFIED: whether one identity's cache write warms another identity's
+      session, and whether cache reads are genuinely exempt from ITPM as the
+      quota-limits row states.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-sandboxing-boundaries
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "cwd, add_dirs and sandbox settings bound tool access in the local runtime"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls:
+      - https://code.claude.com/docs/en/agent-sdk/python
+      - https://code.claude.com/docs/en/agent-sdk/permissions
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      ClaudeAgentOptions exposes cwd, add_dirs and sandbox. Permissions documentation explains path-rule
+      anchoring and warns that additional directories grant file access and project configuration loading.
+      This is a local boundary and not a substitute for OS or container isolation.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28
+
+  - capability: agent-sdk-mcp-server-configuration
+    area: agent-sdk
+    status: {hosted_on_azure: native, hosted_on_anthropic: native}
+    qualifier: {both: "stdio, SSE, streamable HTTP and in-process SDK MCP servers"}
+    scope: claude-agent-sdk
+    verification_method: fetched
+    source_urls: [https://code.claude.com/docs/en/agent-sdk/mcp]
+    source_pin: ""
+    last_verified: 2026-08-30
+    evidence: >-
+      The Agent SDK MCP guide documents local stdio servers, remote HTTP/SSE servers and in-process SDK
+      MCP servers. Programmatic mcp_servers accepts type http for streamable HTTP; JSON config may use
+      streamable-http as an alias. Prefer allowed_tools over broad bypassPermissions for MCP access.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2026-11-28

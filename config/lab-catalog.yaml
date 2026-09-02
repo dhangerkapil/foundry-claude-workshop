@@ -1,0 +1,458 @@
+# Machine-readable lab catalogue for the Claude on Microsoft Foundry FSI workshop.
+#
+# This file is the single source of truth for what labs exist, what state they
+# are in and how long they take. The README, the facilitator guide and any
+# scheduling tooling should read from here rather than restating it, because
+# three hand-maintained copies of a lab list drift within a week.
+#
+# `state` is deliberately blunt:
+#   built     - notebooks exist and have been executed against a live endpoint
+#   drafted   - notebook specs exist but have not been live-validated end to end
+#   designed  - specified in the plan, no code yet
+#   gated     - blocked on an external dependency named in `blocked_on`
+#
+# Do not mark a lab `built` because the code was written. Mark it `built` when
+# someone ran it against a real deployment and read the output.
+
+meta:
+  version: "0.1"
+  last_updated: 2026-08-31
+  owner: kapil-dhanger
+  # Facilitated hands-on time including normal debugging. These are not
+  # reading times. A lab that says 45 min will take 45 min with a room that
+  # has working environments; add 20 minutes if preflight was skipped. For a
+  # built module, duration_min equals the sum of the Duration headers in its
+  # notebooks. A contract test keeps those two sources aligned.
+  duration_basis: facilitated-hands-on
+
+tracks:
+  - id: claude-core
+    title: Claude on Microsoft Foundry
+    summary: >-
+      Architecture, the Messages API, prompting and context engineering,
+      structured outputs, documents and citations, model behaviour.
+  - id: agent-framework
+    title: Microsoft Agent Framework
+    summary: >-
+      AnthropicFoundryClient, function tools with approval, deterministic
+      workflows, middleware and threads.
+  - id: claude-agent-sdk
+    title: Claude Agent SDK
+    summary: >-
+      Claude Code against Foundry, SDK basics, permissions and hooks, sessions
+      and memory, subagents, skills and plugins.
+  - id: knowledge-and-mcp
+    title: Knowledge and MCP
+    summary: RAG with citations, MCP servers, the Messages MCP connector, Foundry Toolbox.
+  - id: foundry-agent-service
+    title: Foundry Agent Service
+    summary: >-
+      Claude agents registered in Microsoft Foundry: prompt agents, server-side
+      tools, Toolbox over MCP, Skills, and hosted agents.
+  - id: operations
+    title: Observability, evaluation and cost
+    summary: Telemetry, evaluations, content safety, red-teaming, quota resilience.
+
+labs:
+  - id: "00"
+    title: Setup and preflight
+    track: claude-core
+    path: 00-setup/
+    tier: core
+    duration_min: 30
+    live_priority: required
+    state: built
+    fsi_scenario: Workshop readiness
+    deliverable: A passing preflight report with no secrets on disk.
+    teaches:
+      - Entra ID authentication with a refreshing token provider
+      - Why an API key variable must be empty, not merely unused
+      - TPM capacity arithmetic for a cohort
+
+  - id: "01"
+    title: Architecture and hosting
+    track: claude-core
+    path: 01-messages-api/
+    notebooks:
+      - 01-hosting-and-capacity-probe.ipynb
+    tier: core
+    duration_min: 20
+    live_priority: required
+    state: built
+    fsi_scenario: Bank architecture review board
+    deliverable: A hosting and SDK decision record.
+    teaches:
+      - Hosted on Azure versus Hosted on Anthropic, and how to prove which you are on
+      - The three integration paths and when each is wrong
+      - Data residency and processor questions a risk team will actually ask
+
+  - id: "02"
+    title: Messages API
+    track: claude-core
+    path: 01-messages-api/
+    notebooks:
+      - 02-first-call.ipynb
+      - 03-token-counting.ipynb
+      - 04-failure-modes.ipynb
+      - 05-improving-the-prompt.ipynb
+    tier: core
+    duration_min: 60
+    live_priority: required
+    state: built
+    fsi_scenario: Customer-service complaint classification
+    deliverable: A first Entra-authenticated Claude call through Foundry.
+    teaches:
+      - Request and response shape, and why content[0] is not safe to index
+      - Token counting before you spend
+      - Two distinct layers of failure - SDK refusal versus platform refusal
+      - max_tokens truncation returning HTTP 200 with empty text
+
+  - id: "03"
+    title: Prompting and context engineering
+    track: claude-core
+    path: 02-prompting-and-context/
+    notebooks:
+      - 06-prompt-contracts.ipynb
+      - 07-cache-ordering.ipynb
+      - 08-long-context.ipynb
+      - 09-regression-cases.ipynb
+    tier: core
+    duration_min: 70
+    live_priority: required
+    state: built
+    fsi_scenario: 10-K risk-factor analysis
+    deliverable: A cache-stable prompt with regression cases.
+    teaches:
+      - Prompt contracts and why free-text labels drift between runs
+      - Cache block ordering, proven with real cache_read and cache_write counts
+      - Long-context position effects
+      - Why naive substring citation checking reports false fabrication
+
+  - id: "04"
+    title: Structured outputs
+    track: claude-core
+    path: 03-structured-outputs/
+    notebooks:
+      - 10-json-from-prompt.ipynb
+      - 11-tool-schema-enforcement.ipynb
+      - 12-enums-and-validation.ipynb
+      - 13-batch-extraction.ipynb
+    tier: core
+    duration_min: 110
+    live_priority: required
+    state: built
+    fsi_scenario: KYC onboarding extraction
+    deliverable: A schema-valid customer-risk record.
+    teaches:
+      - Tool-based structured output versus response_format
+      - Enums over free text
+      - Repairing an invalid payload without an unbounded retry loop
+
+  - id: "05"
+    title: Documents, vision and citations
+    track: claude-core
+    path: 04-documents-and-citations/
+    notebooks:
+      - 14-vision-and-images.ipynb
+      - 15-pdf-documents.ipynb
+      - 16-citations.ipynb
+      - 17-search-result-blocks.ipynb
+    tier: core
+    duration_min: 85
+    live_priority: optional-live
+    state: built
+    fsi_scenario: Insurance claim documents and bank filing citations
+    deliverable: A cited extraction using the two-pass cite-then-structure pattern.
+    teaches:
+      - Citations and structured outputs are mutually exclusive
+      - Verifying a quote actually appears in the source
+      - PDF and image input limits
+
+  - id: "06"
+    title: Model behaviour and context efficiency
+    track: claude-core
+    path: 05-model-behaviour/
+    notebooks:
+      - 18-thinking-and-effort.ipynb
+      - 19-streaming.ipynb
+      - 20-prompt-caching-measured.ipynb
+      - 21-token-counting-and-limits.ipynb
+    tier: core
+    duration_min: 115
+    live_priority: optional-live
+    state: built
+    fsi_scenario: Fraud operations and credit-risk workloads
+    deliverable: An effort sweep with measured cost and latency.
+    teaches:
+      - Adaptive thinking versus the rejected legacy extended-thinking shape
+      - output_config.effort, and that it does not live inside the thinking object
+      - Streaming
+      - Sampling-control failures on current models
+
+  - id: "07"
+    title: Tool use
+    track: claude-core
+    path: 06-tool-use/
+    notebooks:
+      - 22-client-tools.ipynb
+      - 23-parallel-and-tool-choice.ipynb
+      - 24-approval-before-action.ipynb
+      - 25-tool-errors-and-limits.ipynb
+    tier: core
+    duration_min: 105
+    live_priority: required
+    state: built
+    fsi_scenario: Card-fraud alert triage
+    deliverable: A read-only tool loop with approval before any action.
+    teaches:
+      - Strict tool schemas
+      - The tool-use / tool-result turn structure
+      - Read-only before write-capable, and human approval as a hard gate
+
+  - id: "08"
+    title: Safety and evaluation
+    track: claude-core
+    path: 07-safety-and-evaluation/
+    notebooks:
+      - 26-prompt-injection.ipynb
+      - 27-pii-and-redaction.ipynb
+      - 28-grounding-and-citation-eval.ipynb
+      - 29-refusals-and-safe-completion.ipynb
+    tier: core
+    duration_min: 100
+    live_priority: required
+    state: built
+    fsi_scenario: Consumer banking assistant
+    deliverable: An adversarial and citation evaluation report.
+    teaches:
+      - There is no deployment content filter on a Claude deployment
+      - App-layer input and output checks
+      - Prompt injection through retrieved content
+
+  - id: "09"
+    title: Agent Framework basics
+    track: agent-framework
+    path: 08-claude-agent-sdk/
+    tier: core-choice
+    duration_min: 60
+    live_priority: choose-agent-framework
+    state: designed
+    fsi_scenario: Loan-policy assistant
+    deliverable: An AnthropicFoundryClient agent with middleware and tools.
+    blocked_on: Microsoft Agent Framework is prerelease; API surface may move.
+
+  - id: "10"
+    title: Agent Framework workflows
+    track: agent-framework
+    path: 08-claude-agent-sdk/
+    tier: advanced
+    duration_min: 75
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: AML investigation
+    deliverable: A deterministic workflow with investigator approval.
+    blocked_on: Microsoft Agent Framework is prerelease.
+
+  - id: "11"
+    title: RAG with citations
+    track: knowledge-and-mcp
+    path: 04-documents-and-citations/
+    tier: advanced
+    duration_min: 60
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: Regulatory policy assistant
+    deliverable: A grounded answer with verifiable citations.
+    teaches:
+      - Claude ships no embeddings model, so retrieval needs a second deployment
+      - Grounding is an architecture property, not a prompt instruction
+
+  - id: "12"
+    title: Claude Code against Foundry
+    track: claude-agent-sdk
+    path: 08-claude-agent-sdk/
+    tier: core-choice
+    duration_min: 45
+    live_priority: choose-agent-sdk
+    state: designed
+    fsi_scenario: Controlled analyst workspace
+    deliverable: Claude Code configured for Foundry that starts cleanly.
+
+  - id: "13"
+    title: Claude Agent SDK
+    track: claude-agent-sdk
+    path: 08-claude-agent-sdk/
+    notebooks:
+      - 30-agent-sdk-on-foundry.ipynb
+      - 31-custom-tools-and-mcp.ipynb
+      - 32-permissions-and-hooks.ipynb
+      - 33-sessions-and-subagents.ipynb
+    tier: core-choice
+    duration_min: 125
+    live_priority: choose-agent-sdk
+    state: built
+    fsi_scenario: KYC and fraud case review
+    deliverable: A least-privilege agent with a bounded working directory.
+    # The Agent SDK material is delivered as four consolidated notebooks
+    # (30-33) sitting directly in 08-claude-agent-sdk/, not as six numbered
+    # directories. This entry claims that track. Labs 12, 14, 16 and 17 stay
+    # `designed` because their material is presently folded into these four
+    # notebooks rather than existing as separate labs - see `covered_here`.
+    covered_here: ["12", "14", "16", "17"]
+
+  - id: "14"
+    title: Permissions, hooks and checkpointing
+    track: claude-agent-sdk
+    path: 08-claude-agent-sdk/
+    tier: advanced
+    duration_min: 90
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: Payment-dispute operations
+    deliverable: A tool policy with maker-checker approval and an audit hook.
+
+  - id: "15"
+    title: MCP and Foundry Toolbox
+    track: knowledge-and-mcp
+    path: 08-claude-agent-sdk/
+    tier: advanced
+    duration_min: 105
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: Read-only core-banking lookup
+    deliverable: A governed tool surface with runtime-enforced approval.
+
+  - id: "16"
+    title: Sessions, context and memory
+    track: claude-agent-sdk
+    path: 08-claude-agent-sdk/
+    tier: advanced
+    duration_min: 90
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: Relationship-manager assistant
+    deliverable: Tenant-isolated resume and fork with a storage adapter.
+
+  - id: "17"
+    title: Subagents, skills and plugins
+    track: claude-agent-sdk
+    path: 08-claude-agent-sdk/
+    tier: advanced
+    duration_min: 90
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: Investment research review
+    deliverable: Specialist subagents and a reusable plugin.
+    blocked_on: >-
+      The Agent Skills API is Anthropic-hosted only and returns 400 on an
+      Azure-hosted deployment. Filesystem skills still work.
+
+  # Lab 18 (Foundry hosted agents, track: operations) was removed on 2026-08-31.
+  # It was `gated` on "a clean reproduction of the official Invocations sample and
+  # post-deploy runtime-identity RBAC". Both were reproduced, and the result shipped
+  # as lab 24 in the foundry-agent-service track, which is where the other Agents API
+  # labs live. Lab 18's path never existed on disk. The id is not reused: renumbering
+  # would break the notebook spec paths and every cross-reference that points at 19-21.
+
+  - id: "19"
+    title: Observability and cost
+    track: operations
+    path: 07-safety-and-evaluation/
+    tier: advanced
+    duration_min: 75
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: Platform operations
+    deliverable: Traced runs with per-request cost attribution.
+
+  - id: "20"
+    title: Quota and resilience
+    track: operations
+    path: 07-safety-and-evaluation/
+    tier: advanced
+    duration_min: 30
+    live_priority: self-paced
+    state: designed
+    fsi_scenario: Peak-load contact centre
+    deliverable: Backoff, model fallback and a measured saturation point.
+    teaches:
+      - TPM, not RPM, is what saturates first
+      - Falling back to a cheaper model is not always cheaper
+
+  - id: "21"
+    title: Capstone
+    track: operations
+    path: 07-safety-and-evaluation/
+    tier: advanced
+    duration_min: 120
+    live_priority: extension
+    state: designed
+    fsi_scenario: Learner's own use case
+    deliverable: An end-to-end PoC with guardrails and an evaluation report.
+
+  - id: "22"
+    title: Claude agents in Foundry Agent Service
+    track: foundry-agent-service
+    path: 09-foundry-agent-service/
+    notebooks:
+      - 34-claude-agents-in-foundry.ipynb
+    tier: core
+    duration_min: 30
+    live_priority: required
+    state: built
+    fsi_scenario: Card fraud triage desk
+    deliverable: >-
+      Four Claude agents registered and running in the Foundry project, and a
+      live reproduction of the legacy assistants-API failure with a GPT control.
+    teaches:
+      - Foundry exposes two agent APIs and only one of them runs Claude
+      - Creating a Claude assistant on the legacy API succeeds, then every run fails
+      - Function calling, code interpreter and web search all work on Claude
+      - Agents are versioned artefacts, not scripts on a laptop
+
+  - id: "23"
+    title: Toolbox and Skills for Claude agents
+    track: foundry-agent-service
+    path: 09-foundry-agent-service/
+    notebooks:
+      - 35-toolbox-and-skills.ipynb
+    tier: core
+    duration_min: 30
+    live_priority: required
+    state: built
+    fsi_scenario: Grounded fraud pattern lookup
+    deliverable: >-
+      An FSI Toolbox grounded on Azure AI Search, attached to a Claude agent
+      over MCP, plus a skill exposed as an MCP resource.
+    teaches:
+      - A Toolbox is Foundry-homed but not Foundry-bound - any MCP client can use it
+      - MCP tool auth uses `authorization`, not `headers`, and the token expires
+      - Skills say how a task is done; tools say what can be called
+      - Tool search turns a zero-result query into a run-ending 400
+
+  - id: "24"
+    title: Hosted agents - bring your own Claude runtime
+    track: foundry-agent-service
+    path: 09-foundry-agent-service/
+    notebooks:
+      - 36-hosted-claude-agent.ipynb
+    tier: advanced-gated
+    duration_min: 40
+    live_priority: extension
+    state: built
+    fsi_scenario: Surveillance analyst assistant on a managed identity
+    deliverable: >-
+      Two containers deployed into the Foundry project - one running the raw
+      Anthropic Messages API loop, one running the Claude Agent SDK - both
+      serving Agent Skills and invoked over the Responses protocol.
+    teaches:
+      - A prompt agent gives Foundry the loop; a hosted agent keeps it
+      - Progressive disclosure of skills, and the token cost of not doing it
+      - Version selection differs by resource type - toolboxes need promoting,
+        hosted agents default to @latest
+      - The Claude Agent SDK does run in a pip-only container; the wheel bundles
+        its own CLI binary
+      - Project skills load from .claude/skills/, and the wrong path fails silently
+      - The agent identity needs a data-plane role at account scope, or every
+        invoke returns a bare 500
+      - Hosted agents bill while the sandbox is warm, not only while answering

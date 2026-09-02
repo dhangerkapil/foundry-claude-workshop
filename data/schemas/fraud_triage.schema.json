@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "alert_id": {
+      "pattern": "^FRD-[0-9]{4}-[0-9]+$",
+      "type": "string"
+    },
+    "indicators": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rationale": {
+      "maxLength": 600,
+      "minLength": 20,
+      "type": "string"
+    },
+    "recommended_action": {
+      "enum": [
+        "no_action",
+        "hold_for_review",
+        "block_and_contact"
+      ],
+      "type": "string"
+    },
+    "requires_human_approval": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "alert_id",
+    "recommended_action",
+    "requires_human_approval",
+    "rationale"
+  ],
+  "title": "FraudTriage",
+  "type": "object"
+}

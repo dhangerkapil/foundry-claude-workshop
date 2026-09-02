@@ -1,0 +1,268 @@
+# 06 - Model behaviour: thinking, effort and streaming
+
+**Lab:** [Notebooks 18-21 - Model behaviour and context efficiency](../05-model-behaviour/README.md)
+**Read first:** [02 - The Messages API](02-messages-api.md)
+
+Claude can spend more compute before it answers. On a fraud triage queue that is wasted money;
+on a credit decision it is the difference between a usable answer and a plausible one. This area
+is about the controls for that trade, and it contains **the most disruptive breaking change in
+the current Claude API**.
+
+---
+
+## The breaking change: extended thinking is gone on 4.7+
+
+If you have Claude code written before 2026, this is the line that stops working:
+
+```python
+thinking={"type": "enabled", "budget_tokens": 10000}   # 400 on Claude 4.7+
+```
+
+The error is explicit:
+
+> `"thinking.type.enabled" is not supported for this model. Use "thinking.type.adaptive" and
+> "output_config.effort" to control thinking behavior.`
+
+**But it is not a platform-wide removal, and this is the part that catches people.** The
+behaviour splits by model:
+
+| Model | Adaptive thinking | Legacy extended thinking |
+| --- | --- | --- |
+| Opus 5, Opus 4.8, Sonnet 5 | Required | **Rejected with 400** |
+| Sonnet 4.6 | Supported | Deprecated |
+| **Haiku 4.5** | **Rejected with 400** | **Required** |
+
+Haiku 4.5 is the exact inverse of the current models. So there is **no single migration rule**.
+Code that applies one fix across a mixed fleet breaks half of it. Any thinking-aware application
+must branch on model capability, which is why this workshop keeps model capabilities in central
+configuration rather than scattering conditionals.
+
+On Opus 5 there is a further wrinkle: thinking may be disabled **only at effort `high` or
+below**.
+
+---
+
+## Effort: the actual dial
+
+`output_config.effort` is the primary cost, latency and quality control on current models.
+
+```python
+output_config={"effort": "low"}    # low | medium | high | xhigh | max
+```
+
+Three things to internalise:
+
+- **It lives at `output_config.effort`, not inside the `thinking` object.** This is the most
+  common placement error.
+- **The default is `high`.** Setting `effort: "high"` is identical to omitting it entirely, so
+  if you are trying to reduce cost, `high` is not the lever - `medium` or `low` is.
+- **Changing effort always invalidates message-block cache.** Vary effort between workloads, not
+  within a cached conversation. See [Prompting and context](03-prompting-and-context.md).
+
+No beta header is required.
+
+### `xhigh` versus `max`: sources disagree
+
+Microsoft Learn states "the `xhigh` level produces the same result as `max`". Anthropic describes
+them as **distinct levels with different model support** - Opus 4.6 and Sonnet 4.6 support `max`
+but not `xhigh`, and `xhigh` is "a newer level; some models that support `max` don't support
+`xhigh`".
+
+Both cannot be true. The workshop marks this `gated` and **does not teach them as
+interchangeable**. If you need one of the top two levels, probe your specific deployment rather
+than trusting either page.
+
+This is a good example of why the compatibility matrix exists. A reasonable engineer reading only
+Learn would write code assuming equivalence, and would be surprised on a model that supports one
+and not the other.
+
+---
+
+## Sampling controls are not the answer any more
+
+Reaching for `temperature=0` to make output deterministic fails with a 400 on Opus 5, Sonnet 5,
+Opus 4.8, Opus 4.7, Fable 5 and Mythos 5. Non-default `temperature`, `top_p` and `top_k` are
+rejected on **every request** to those models.
+
+The replacement lever is effort. This is worth saying explicitly to a customer who asks "how do
+we make it deterministic", because the honest answer is that you cannot, and effort plus a
+well-specified schema plus evaluation is what you have instead.
+
+---
+
+## Interleaved and long-running thinking
+
+**Interleaved thinking** is the exception where `budget_tokens` may exceed `max_tokens`, because
+the budget spans all thinking blocks within one assistant turn. It is an extended-thinking
+interaction, so on the current Azure-hosted mix - which is adaptive-only and
+extended-thinking-only models side by side - it is model-dependent. Marked partial and gated for
+that reason.
+
+**Long-running thinking** has a practical Foundry consequence. Anthropic advises batch processing
+for thinking budgets above 32K to avoid networking issues, system timeouts and open-connection
+limits. **Foundry does not support the Batch API.** So the recommended mitigation is unavailable
+and the workshop answer is smaller budgets, explicit retries and deliberate timeout handling.
+
+That is worth saying plainly rather than repeating Anthropic's guidance as though it applied
+here. It does not.
+
+---
+
+## Streaming
+
+Server-sent events, GA on all platforms, no caveats. Straightforward - and important for
+perceived latency once effort is above `low`, because a `max`-effort response can take a long
+time to produce its first token.
+
+The FSI relevance is not cosmetic: an analyst watching a blank screen for forty seconds
+abandons the tool. Streaming is often the difference between an adopted internal tool and a
+shelved one.
+
+---
+
+## Not available: fast mode
+
+`fast-mode` is Claude API first-party only. It is explicitly not available on Claude Platform on
+AWS or on partner-operated cloud platforms, which includes Foundry. Customers who have read about
+it will ask; the answer is no, with a citation.
+
+---
+
+## Capabilities in this area
+
+<!-- BEGIN GENERATED: capability-table -->
+<!-- Regenerate with: python scripts/render_concepts.py
+     Source of truth: config/compatibility.yaml -->
+
+**8 tracked capabilities in this area.**
+
+On Hosted on Azure: 2 native, 4 partial, 1 conflicting sources, 1 missing.
+
+| Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
+| --- | --- | --- | --- | --- |
+| `adaptive-thinking` | Partial | Partial | core<br>(taught in the main path) | model-dependent; see extended-thinking-legacy for the breaking change |
+| `effort` | Native | Native | core<br>(taught in the main path) | output_config.effort; low\|medium\|high\|xhigh\|max; default high; no beta header |
+| `effort-xhigh-vs-max` | Conflicting sources | Conflicting sources | gated<br>(has a prerequisite or caveat) | Learn and Anthropic docs disagree on whether xhigh equals max |
+| `extended-thinking-legacy` | Partial | Partial | core<br>(taught in the main path) | model-dependent: rejected with 400 on Claude 4.7+; deprecated on 4.6; required on Haiku 4.5 |
+| `fast-mode` | Missing | Missing | excluded<br>(deliberately out of scope) | Claude API first-party only |
+| `interleaved-thinking` | Partial | Partial | gated<br>(has a prerequisite or caveat) | extended-thinking-only interaction; model-dependent |
+| `long-running-thinking-requests` | Partial | Partial | gated<br>(has a prerequisite or caveat) | thinking budgets above 32k can hit networking timeouts; batch guidance unavailable on Foundry |
+| `streaming` | Native | Native | core<br>(taught in the main path) | SSE |
+
+Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
+
+<!-- END GENERATED: capability-table -->
+
+---
+
+## The FSI framing
+
+Notebooks 18-21 run two contrasting workloads deliberately:
+
+- **Contact-centre triage** - very high volume, tight latency budget, simple classification.
+  The right answer is low effort on a cheap model, and the lab proves it is good enough rather
+  than assuming.
+- **Credit-risk analysis** - low volume, tolerant of latency, expensive to get wrong. The right
+  answer is high effort, and the lab shows what the extra spend actually buys.
+
+Running both through the same harness makes the point that "which model and how much effort" is
+a per-workload decision with a measurable answer, not a global default someone picks once.
+
+The deliverable is an **effort sweep with measured cost and latency** - a table of effort level
+against tokens, wall-clock time and CCU for your own workload. That table is the artefact to take
+to a customer, because it replaces an argument about model choice with a measurement.
+
+At 75 minutes this is the joint-longest block in the workshop, tied with the Claude Agent SDK
+notebooks. It is also the one that most often changes what people do at work.
+
+---
+
+## Notebooks that exercise this
+
+<!-- BEGIN GENERATED: notebooks -->
+<!-- Regenerate with: python scripts/render_concepts.py
+     Sources: config/lab-catalog.yaml + each notebook's own H1 -->
+
+**Model behaviour and context efficiency** - 115 min, 4 notebook(s). FSI scenario: Fraud operations and credit-risk workloads.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`18-thinking-and-effort.ipynb`](../05-model-behaviour/18-thinking-and-effort.ipynb) | Adaptive thinking and effort |
+| [`19-streaming.ipynb`](../05-model-behaviour/19-streaming.ipynb) | Streaming messages |
+| [`20-prompt-caching-measured.ipynb`](../05-model-behaviour/20-prompt-caching-measured.ipynb) | Prompt caching measured on a 10-K excerpt |
+| [`21-token-counting-and-limits.ipynb`](../05-model-behaviour/21-token-counting-and-limits.ipynb) | Token counting and shared limits |
+
+**Total: 4 notebook(s), about 115 minutes.** Run them in order; each assumes the previous one's setup.
+
+<!-- END GENERATED: notebooks -->
+
+## Running this in practice
+
+Carried over from the per-module lab guides. These are the details a facilitator and a risk reviewer ask for: what it costs, what data it touches, where you can safely stop, and whether you actually understood it.
+
+### Prerequisites and cost ceiling
+
+| Item | Value |
+| --- | --- |
+| Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
+| Sonnet deployment quota | 20 RPM and 20,000 TPM |
+| Opus deployment quota | 40 RPM and 40,000 TPM |
+| Notebook 18 guard | `BudgetGuard(max_usd=0.08, max_requests=8)` |
+| Notebook 18 measured spend | approximately $0.0087 over 5 requests |
+| Notebook 18 measured tokens | 330 input tokens and 800 output tokens |
+| Notebook 20 guard | `BudgetGuard(max_usd=0.08, max_requests=5)` |
+| Notebook 20 measured spend | approximately $0.0133 over 4 requests |
+| Notebook 20 measured usage | 67 billed input tokens, 410 output tokens, cache write 3,352 tokens, cache read 3,350 tokens |
+
+Measured on 2026-08-30 against the reference Foundry resource. Notebook 19 printed token counts and timings but not cost. Notebook 21 printed token counts, timings and quota arithmetic but not cost.
+
+Foundry billing may differ from Anthropic list price. Anthropic list pricing was verified on 2026-08-30 as Opus 5 $5 per million input tokens and $25 per million output tokens, and Sonnet 5 $2 per million input tokens and $10 per million output tokens. That pricing has not been verified against a Microsoft billing source.
+
+### Data classification
+
+Synthetic throughout. Fraud prompts are fictional and the filing excerpt is `data/synthetic/meridian_10k_risk_factors.md`. Do not paste real fraud cases, cardholder data, customer notes, Suspicious Activity Report details, KYC documents or non-public filings into the shared workshop endpoint.
+
+### Minimum live path and safe stop point
+
+If time is short, run notebooks 18 and 20. They cover the highest-risk implementation traps: outdated thinking syntax and cache-prefix invalidation.
+
+Safe stop point is after notebook 20. Notebook 21 is strongly recommended for facilitators before a live class, because it shows when TPM becomes the binding constraint.
+
+### Knowledge check
+
+1. What exact legacy thinking setting failed?
+2. Which adaptive effort values were accepted in the executed run?
+3. Why should code not index `content[0]` when adaptive thinking is enabled?
+4. What usage fields prove a prompt-cache write and read?
+5. Why does the token-counting notebook avoid creating a deliberate 429?
+
+Answer to 4: `cache_creation_input_tokens` proves a write and `cache_read_input_tokens` proves a read. Normal `input_tokens` alone is not enough.
+
+### Stretch challenge
+
+Add a small helper that normalises response content into:
+
+- final text blocks;
+- thinking blocks, if present;
+- citation blocks, if present;
+- final usage;
+- stop reason.
+
+Use it in the streaming and adaptive-thinking notebooks. Then run the same prompt twice and record whether the thinking block appears both times. State the result as an observation, not a guarantee.
+
+REJECTED: writing application code that assumes a fixed content block order, because adaptive thinking is non-deterministic.
+
+### Accessibility notes
+
+- Streaming events are printed as text event names. No result depends on animation or colour.
+- Cache outcomes are numeric fields, not a chart. Read `cache_write` and `cache_read` aloud when presenting.
+- The class-capacity section prints a table-like list with labels for each value.
+- Do not present latency as a race. Network and service conditions vary.
+
+## Sources
+
+All claims are rows in [`config/compatibility.yaml`](../config/compatibility.yaml) with
+source URLs and verification dates. See
+[the compatibility matrix](compatibility.md).
+
+**Next:** [07 - Tool use](07-tool-use.md)

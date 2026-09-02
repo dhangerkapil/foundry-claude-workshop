@@ -1,0 +1,120 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fsi-workshop"
+version = "0.1.0"
+description = "Claude on Microsoft Foundry - FSI immersion workshop"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Claude on Foundry Workshop maintainers" }]
+keywords = ["claude", "anthropic", "microsoft-foundry", "fsi", "workshop"]
+
+# Runtime floor for every executable lab in the core path.
+# `anthropic>=1.0` is required: the structured-output parameter moved from
+# `output_format` to `output_config.format`, and pre-1.0 clients raise TypeError
+# on the current kwarg. See docs/compatibility/known-conflicts.md.
+dependencies = [
+    "anthropic>=1.0.0,<2.0.0",
+    "azure-identity>=1.19.0,<2.0.0",
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.3,<3.0",
+    "python-dotenv>=1.0,<2.0",
+    "PyYAML>=6.0,<7.0",
+    "rich>=13.7,<15.0",
+    "httpx>=0.27,<1.0",
+    "jsonschema>=4.22,<5.0",
+]
+
+[project.optional-dependencies]
+notebooks = [
+    "jupyter>=1.0",
+    "ipykernel>=6.29",
+    "notebook>=7.2",
+    # scripts/run_notebooks.py imports these two directly. They arrive
+    # transitively via `jupyter`, but a direct import deserves a direct
+    # declaration - otherwise a slimmer jupyter release silently breaks the
+    # notebook execution gate.
+    "nbformat>=5.10",
+    "nbclient>=0.10",
+]
+search = ["azure-search-documents>=11.5.0", "openai>=1.40"]
+telemetry = [
+    "azure-monitor-opentelemetry>=1.6.0",
+    "opentelemetry-sdk>=1.26.0",
+    "opentelemetry-instrumentation-httpx>=0.47b0",
+]
+agents = [
+    "azure-ai-projects>=2.5.0,<3.0.0",
+    "requests>=2.32.0,<3.0.0",
+]
+# PRERELEASE DEPENDENCY GROUP - not part of the v0.1 core path.
+# Pinned exactly and upgrade-tested on a scheduled compatibility branch.
+agent-framework = ["agent-framework-anthropic", "agent-framework"]
+agent-sdk = ["claude-agent-sdk>=0.1.0"]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-PyYAML",
+    "types-jsonschema",
+]
+
+[project.scripts]
+fsi-workshop = "fsi_workshop.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fsi_workshop"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+# notebooks_src holds notebook SPECS, not modules. A spec interleaves `#%% md`
+# markers with raw markdown, so it is not parseable Python and ruff reports
+# thousands of invalid-syntax errors on it. Built .ipynb files are excluded for
+# a different reason: ruff lints notebooks natively, but every notebook here is
+# a build artefact, so a finding in one is a duplicate of a finding in its spec
+# and "fixing" it is pointless because the next build overwrites it.
+#
+# The honest downside: excluding the directory means the Python inside code
+# cells is not linted by `ruff check .`. That is covered instead by
+# `python scripts/build_notebooks.py --lint`, which extracts the code cells and
+# lints those. Both run in CI.
+#
+# REJECTED: switching the spec format to comment-prefixed markdown (jupytext
+# percent format) so the whole file parses. It would make specs lintable in one
+# pass, but every markdown line would need a `# ` prefix, which makes prose
+# painful to write and review - and prose is most of a teaching notebook.
+extend-exclude = ["notebooks_src", ".artifacts", ".archive", "*.ipynb"]
+# Note: this is `extend-exclude`, not `exclude`. Setting `exclude` REPLACES
+# ruff's defaults, which silently pulls .venv into the lint and turns a clean
+# run into 74,000 errors.
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+# S101 assert-in-tests is fine; labs intentionally print results.
+ignore = ["S101", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"**" = ["S101", "E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "live: requires a real Foundry resource and consumes model quota",
+    "contract: validates repository config/doc invariants without network access",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.mypy]
+python_version = "3.10"
+packages = ["fsi_workshop"]
+mypy_path = "src"
+ignore_missing_imports = true
+warn_unused_ignores = true

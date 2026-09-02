@@ -1,0 +1,72 @@
+# ---- Secrets and local environment ----
+# `.env.example` is tracked; `.env` never is.
+.env
+.env.*
+!.env.example
+.envrc
+# Written by `validate-config` from your own deployment names.
+config/models.yaml
+config/*.local.yaml
+.claude/settings.local.json
+.claude/*.local.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.publishsettings
+.azure/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---- Notebooks ----
+.ipynb_checkpoints/
+
+# ---- Workshop run artifacts ----
+# Preflight output, executed notebook copies and generated FSI records can
+# carry deployment names and synthetic customer data. Regenerate, do not commit.
+.artifacts/
+runs/
+*.preflight.json
+
+# ---- Working material, not part of the taught workshop ----
+# Retained on disk so future iterations can pick the content back up, but not
+# published: it is planning chatter and superseded drafts, not teaching material.
+.archive/
+docs/planning/
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- Node (docs generators only) ----
+node_modules/
+package.json
+package-lock.json
+
+# NOTE ON WHAT IS DELIBERATELY *NOT* IGNORED
+#
+# notebooks_src/, scripts/ and tests/ are published on purpose.
+#
+# Every .ipynb in this repository is a build artefact of notebooks_src/*.py.
+# Hiding the sources would ship notebook JSON that no reader can review and no
+# contributor can regenerate - the exact failure mode the build step exists to
+# prevent. Hiding tests/ and scripts/ would remove the gates that keep the
+# compatibility matrix honest, which is the promise the repository makes.
+#
+# data/ is published because src/fsi_workshop/data.py reads it from disk at
+# run time; a cloned repo without it cannot run a single notebook.

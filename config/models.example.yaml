@@ -1,0 +1,107 @@
+# =============================================================================
+# models.example.yaml -> copy to config/models.yaml (gitignored) and edit.
+#
+#   python -m fsi_workshop.cli validate-config
+#
+# This file is the authoritative model contract for one environment. It maps
+# workshop-stable ROLES (opus / sonnet / small / embedding) onto the DEPLOYMENT
+# NAMES that exist in your Foundry resource, and records the capacity facts the
+# cost model and rate-limit backoff depend on.
+#
+# Roles exist so labs never hardcode a deployment name. A lab asks for the
+# "sonnet" role; this file decides what that means in your tenant.
+# =============================================================================
+
+schema_version: 1
+
+foundry:
+  resource: your-foundry-resource
+  base_url: https://your-foundry-resource.services.ai.azure.com/anthropic
+  project_endpoint: https://your-foundry-resource.services.ai.azure.com/api/projects/your-project
+  region: eastus2
+  # Hosting version of the Claude deployments in this resource.
+  #   azure     -> "Hosted on Azure". Anthropic-hosted-only features return 400.
+  #   anthropic -> "Hosted on Anthropic". Files API / Skills API / code execution
+  #                / programmatic tool calling become reachable.
+  # Verify, do not assume: `az cognitiveservices usage list` shows the consumed
+  # quota row. A consumed `...claude-sonnet-5.Azure` row means Hosted on Azure.
+  hosting_version: azure
+
+models:
+  opus:
+    deployment: claude-opus-5
+    model_id: claude-opus-5
+    model_version: "2"
+    # Requests and tokens per minute as reported by
+    # `az cognitiveservices account deployment show --query properties.rateLimits`.
+    # These are the real throttle, not an estimate.
+    rpm: 40
+    tpm: 40000
+    # USD per million tokens. Update from the Foundry pricing blade at release
+    # tagging time; docs/delivery/cost-model.md records the snapshot date.
+    input_cost_per_mtok: 5.00
+    output_cost_per_mtok: 25.00
+    cache_write_cost_per_mtok: 6.25   # 5-minute TTL; a write costs MORE than base input
+    cache_read_cost_per_mtok: 0.50
+    # Minimum cacheable prompt length. Below this, prompt caching silently does
+    # nothing and returns NO error - a cache_read of 0 is the only signal.
+    cache_min_tokens: 512
+    # Thinking modes this model accepts. Sending the wrong one is a 400.
+    thinking_modes: [adaptive]
+    # Sampling controls this model REJECTS with 400.
+    rejects_sampling: [temperature, top_k]
+
+  sonnet:
+    deployment: claude-sonnet-5
+    model_id: claude-sonnet-5
+    model_version: "2"
+    rpm: 20
+    tpm: 20000
+    input_cost_per_mtok: 2.00
+    output_cost_per_mtok: 10.00
+    cache_write_cost_per_mtok: 2.50
+    cache_read_cost_per_mtok: 0.20
+    cache_min_tokens: 1024
+    thinking_modes: [adaptive]
+    rejects_sampling: [temperature, top_k]
+
+  # The "small" role is what high-volume, low-stakes lab steps use.
+  # If no Haiku deployment exists, point this at Sonnet and set
+  # `is_downgraded: true` so the cost model reports the substitution instead of
+  # quietly under-reporting spend.
+  small:
+    deployment: claude-sonnet-5
+    model_id: claude-sonnet-5
+    model_version: "2"
+    rpm: 20
+    tpm: 20000
+    input_cost_per_mtok: 2.00
+    output_cost_per_mtok: 10.00
+    cache_write_cost_per_mtok: 2.50
+    cache_read_cost_per_mtok: 0.20
+    cache_min_tokens: 1024
+    thinking_modes: [adaptive]
+    rejects_sampling: [temperature, top_k]
+    is_downgraded: true
+    downgrade_note: >-
+      No Haiku deployment in this resource. The small-model role runs on Sonnet,
+      which costs materially more per token. Recalculate class cost before
+      scheduling a large cohort.
+
+  # Claude has no embeddings model. RAG labs need a non-Claude deployment.
+  embedding:
+    deployment: text-embedding-3-large
+    model_id: text-embedding-3-large
+    provider: openai
+    dimensions: 3072
+    input_cost_per_mtok: 0.13
+
+# Capacity planning inputs for `preflight --class-size N`.
+capacity:
+  # Tokens a single representative core-lab request consumes end to end.
+  avg_tokens_per_request: 2500
+  # Fraction of the class expected to fire a request in the same minute during
+  # a synchronised "everyone run this cell now" moment.
+  synchronised_fraction: 0.8
+  # Fail preflight if projected demand exceeds this share of the pool.
+  max_pool_utilisation: 0.75

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Triage decision for a retail banking complaint.",
+  "properties": {
+    "category": {
+      "enum": [
+        "billing_dispute",
+        "unauthorised_transaction",
+        "loan_servicing",
+        "account_access",
+        "debt_collection",
+        "fee_transparency",
+        "credit_reporting",
+        "wire_delay",
+        "other"
+      ],
+      "type": "string"
+    },
+    "complaint_id": {
+      "pattern": "^CMP-[0-9]{4}-[0-9]+$",
+      "type": "string"
+    },
+    "customer_impact_summary": {
+      "maxLength": 300,
+      "type": "string"
+    },
+    "rationale": {
+      "maxLength": 600,
+      "minLength": 20,
+      "type": "string"
+    },
+    "regulatory_flags": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "requires_human_review": {
+      "type": "boolean"
+    },
+    "severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "complaint_id",
+    "category",
+    "severity",
+    "requires_human_review",
+    "rationale"
+  ],
+  "title": "ComplaintTriage",
+  "type": "object"
+}

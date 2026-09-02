@@ -1,0 +1,555 @@
+"""Contract tests for the operational artifacts: known issues, eval thresholds,
+and the two facilitator wrapper scripts.
+
+These three files are the ones most likely to rot, because nothing imports them.
+`known-issues.yaml` is read by a human the morning of a delivery,
+`eval-thresholds.yaml` records what "passing" means in notebooks 26-29, and the wrappers
+are the only thing a facilitator types. Each therefore gets a test that fails
+loudly when it stops being true.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+KNOWN_ISSUES_PATH = Path("config") / "known-issues.yaml"
+THRESHOLDS_PATH = Path("config") / "eval-thresholds.yaml"
+CATALOG_PATH = Path("config") / "lab-catalog.yaml"
+PS_WRAPPER = Path("scripts") / "workshop.ps1"
+SH_WRAPPER = Path("scripts") / "workshop.sh"
+
+REQUIRED_ISSUE_KEYS = {
+    "id",
+    "title",
+    "severity",
+    "affects",
+    "observed",
+    "expires",
+    "evidence",
+    "workaround",
+    "owner",
+}
+VALID_SEVERITIES = {"blocking", "degraded", "cosmetic"}
+
+
+def _load(path: Path) -> Any:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# known-issues.yaml
+# ---------------------------------------------------------------------------
+
+
+def test_every_known_issue_has_the_full_schema() -> None:
+    issues = _load(KNOWN_ISSUES_PATH)["issues"]
+    assert issues, (
+        "known-issues.yaml has no entries; delete the file rather than "
+        "shipping an empty promise"
+    )
+
+    for issue in issues:
+        missing = REQUIRED_ISSUE_KEYS - set(issue)
+        assert not missing, f"issue {issue.get('id')!r} is missing keys: {sorted(missing)}"
+        assert issue["severity"] in VALID_SEVERITIES, (
+            f"issue {issue['id']!r} has severity {issue['severity']!r}, "
+            f"expected one of {sorted(VALID_SEVERITIES)}"
+        )
+
+
+def test_every_known_issue_expires_after_it_was_observed() -> None:
+    # An issue with no expiry becomes permanent folklore, and an issue that
+    # expires before it was observed is a typo that would silently mark the
+    # entry stale on day one.
+    for issue in _load(KNOWN_ISSUES_PATH)["issues"]:
+        observed = dt.date.fromisoformat(str(issue["observed"]))
+        expires = dt.date.fromisoformat(str(issue["expires"]))
+        assert expires > observed, (
+            f"issue {issue['id']!r} expires {expires} but was observed {observed}"
+        )
+
+
+def test_blocking_issues_carry_a_workaround() -> None:
+    # A blocking issue with workaround: null means a core lab cannot run and
+    # nobody has said what to do instead. That is not a record, it is a hole.
+    for issue in _load(KNOWN_ISSUES_PATH)["issues"]:
+        if issue["severity"] != "blocking":
+            continue
+        workaround = issue["workaround"]
+        assert workaround and str(workaround).strip(), (
+            f"issue {issue['id']!r} is blocking but has no workaround"
+        )
+
+
+def test_known_issues_reference_real_labs() -> None:
+    catalog_ids = {str(lab["id"]) for lab in _load(CATALOG_PATH)["labs"]}
+    for issue in _load(KNOWN_ISSUES_PATH)["issues"]:
+        for lab_id in issue["affects"]:
+            if lab_id == "all":
+                continue
+            assert str(lab_id) in catalog_ids, (
+                f"issue {issue['id']!r} affects lab {lab_id!r}, which is not in the catalogue"
+            )
+
+
+def test_known_issue_ids_are_unique() -> None:
+    ids = [issue["id"] for issue in _load(KNOWN_ISSUES_PATH)["issues"]]
+    duplicates = {i for i in ids if ids.count(i) > 1}
+    assert not duplicates, f"duplicate known-issue ids: {sorted(duplicates)}"
+
+
+class _DuplicateKeyDetector(yaml.SafeLoader):
+    """A SafeLoader that refuses to silently merge duplicate mapping keys."""
+
+
+def _no_duplicate_keys(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict[str, Any]:
+    seen: set[Any] = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node, deep=True)
+        if key in seen:
+            raise AssertionError(
+                f"duplicate key {key!r} at line {key_node.start_mark.line + 1}. "
+                "YAML silently keeps the last value, so the earlier entry is lost."
+            )
+        seen.add(key)
+    return loader.construct_mapping(node, deep=True)
+
+
+_DuplicateKeyDetector.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _no_duplicate_keys
+)
+
+
+DUPLICATE_KEY_FILES = [
+    KNOWN_ISSUES_PATH,
+    THRESHOLDS_PATH,
+    CATALOG_PATH,
+    Path("config") / "compatibility.yaml",
+]
+
+
+@pytest.mark.parametrize("path", DUPLICATE_KEY_FILES)
+def test_yaml_has_no_duplicate_keys(path: Path) -> None:
+    """A dropped list dash merges an entry into its predecessor, and nothing complains.
+
+    This is not hypothetical. `deleted-account-holds-tpm-quota` lost its `- id:`
+    line and YAML folded it into `version-create-does-not-promote`, overwriting
+    that entry's title, severity, evidence and workaround. The register still
+    parsed, still had every required key, and still had unique ids - so the
+    schema test, the expiry test and the uniqueness test all passed while one
+    documented defect had quietly ceased to exist.
+
+    Duplicate keys are always a mistake in these files, so they are an error.
+    """
+    # noqa justified: _DuplicateKeyDetector subclasses SafeLoader and only overrides
+    # the mapping constructor, so no arbitrary object instantiation is possible.
+    yaml.load(path.read_text(encoding="utf-8"), Loader=_DuplicateKeyDetector)  # noqa: S506
+
+
+# ---------------------------------------------------------------------------
+# eval-thresholds.yaml
+# ---------------------------------------------------------------------------
+
+
+def test_eval_thresholds_do_not_claim_to_be_wired_in_while_they_are_not() -> None:
+    # The file documents thresholds that guardrails.py does not yet read. That
+    # is acceptable and stated. What is not acceptable is flipping the flag to
+    # true without doing the wiring, so this test pins the claim to the code.
+    thresholds = _load(THRESHOLDS_PATH)
+    if not thresholds["adoption"]["wired_into_library"]:
+        return
+
+    guardrails = Path("src") / "fsi_workshop" / "guardrails.py"
+    source = guardrails.read_text(encoding="utf-8")
+    assert "eval-thresholds" in source, (
+        "eval-thresholds.yaml claims wired_into_library: true, but guardrails.py "
+        "never mentions the file. Either wire it in or set the flag back to false."
+    )
+
+
+def test_groundedness_calibration_warning_matches_the_measured_numbers() -> None:
+    # The calibration warning says the checker warned on every measured run.
+    # If somebody later lowers the threshold or re-measures, that prose becomes
+    # false while still reading as authoritative. Check it against the data.
+    grounded = _load(THRESHOLDS_PATH)["groundedness"]
+    observed = grounded["measured"]["overlap_observed"]
+    threshold = grounded["min_overlap"]
+    warned = sum(1 for value in observed if value < threshold)
+
+    assert warned == grounded["measured"]["warned"], (
+        f"measured.warned says {grounded['measured']['warned']} but "
+        f"{warned} of {len(observed)} observed values fall below min_overlap {threshold}"
+    )
+    assert grounded["measured"]["passed"] == len(observed) - warned
+
+
+def test_thresholds_that_were_not_measured_say_so() -> None:
+    # max_refusal_rate_on_benign is an intent, not a result. The comment in the
+    # YAML says so; this test makes sure the refusals block never grows a
+    # `measured` key claiming otherwise without someone touching this test.
+    refusals = _load(THRESHOLDS_PATH)["refusals"]
+    assert "max_refusal_rate_on_benign" in refusals["thresholds"]
+    assert "refusal_rate" not in refusals.get("measured", {}), (
+        "a measured refusal rate has appeared; update the YAML comment that "
+        "currently says this number is an intent rather than a result"
+    )
+
+
+# ---------------------------------------------------------------------------
+# workshop.ps1 / workshop.sh
+# ---------------------------------------------------------------------------
+
+
+def _powershell_verbs() -> set[str]:
+    text = PS_WRAPPER.read_text(encoding="utf-8")
+    match = re.search(r"\[ValidateSet\(([^)]*)\)\]", text, re.DOTALL)
+    assert match, "could not find the ValidateSet of verbs in workshop.ps1"
+    return set(re.findall(r"'([a-z-]+)'", match.group(1)))
+
+
+def _bash_verbs() -> set[str]:
+    text = SH_WRAPPER.read_text(encoding="utf-8")
+    body = text.split('case "$COMMAND" in', 1)[1]
+    verbs: set[str] = set()
+    for line in body.splitlines():
+        stripped = line.strip()
+        match = re.match(r"^([a-z|_-]+)\)", stripped)
+        if not match:
+            continue
+        for verb in match.group(1).split("|"):
+            if verb not in {"*", "-h", "--help"}:
+                verbs.add(verb)
+    return verbs
+
+
+def test_both_wrappers_expose_the_same_verbs() -> None:
+    # The plan requires the PowerShell and bash paths to stay behaviourally
+    # equivalent. Nothing else enforces that, and drift here means the Windows
+    # and Linux instructions in the README quietly stop matching.
+    ps_verbs = _powershell_verbs()
+    sh_verbs = _bash_verbs()
+    assert ps_verbs == sh_verbs, (
+        f"wrapper verbs differ - only in workshop.ps1: {sorted(ps_verbs - sh_verbs)}, "
+        f"only in workshop.sh: {sorted(sh_verbs - ps_verbs)}"
+    )
+
+
+def test_wrappers_only_call_cli_subcommands_that_exist() -> None:
+    # A wrapper verb that shells out to a subcommand the CLI does not have fails
+    # in front of the room. The plan text mentions `setup-permissions`, which
+    # was never built; this test is what stops it being wrapped anyway.
+    from fsi_workshop.cli import build_parser
+
+    parser = build_parser()
+    subcommands: set[str] = set()
+    for action in parser._subparsers._group_actions:  # noqa: SLF001
+        subcommands.update(action.choices)
+
+    for wrapper in (PS_WRAPPER, SH_WRAPPER):
+        text = wrapper.read_text(encoding="utf-8")
+        # Two call shapes to cover: bash writes `-m fsi_workshop.cli preflight`
+        # and PowerShell writes `@('-m', 'fsi_workshop.cli', 'preflight')`, so
+        # the separator can be whitespace, quotes or a comma. Matching only the
+        # bash shape made this test pass vacuously on the .ps1 file.
+        referenced = set(re.findall(r"fsi_workshop\.cli['\",\s]+([a-z-]+)", text))
+        assert referenced, f"{wrapper.name} appears to call no CLI subcommands at all"
+        unknown = referenced - subcommands
+        assert not unknown, (
+            f"{wrapper.name} calls CLI subcommands that do not exist: {sorted(unknown)}"
+        )
+
+
+def test_shell_scripts_use_lf_line_endings() -> None:
+    # A CRLF in a .sh file makes the Linux kernel look for an interpreter named
+    # literally "/usr/bin/env\r". The error it produces - "bad interpreter: No
+    # such file or directory" - names a file that plainly exists, which is a bad
+    # half hour to debug. This repository is authored on Windows and runs in CI
+    # on Linux, so the failure mode is not hypothetical: workshop.sh was written
+    # with 97 CRLF pairs the first time.
+    for script in Path("scripts").glob("*.sh"):
+        raw = script.read_bytes()
+        assert b"\r\n" not in raw, (
+            f"{script} contains CRLF line endings and will not run on Linux. "
+            "Rewrite it with newline='\\n'."
+        )
+
+
+def test_generated_notebooks_use_lf_line_endings() -> None:
+    # build_notebooks.py writes LF explicitly and .gitattributes pins .ipynb to
+    # LF. If either drifts, every notebook shows as modified in `git status`
+    # straight after a clean build, and reviewers start ignoring notebook diffs.
+    offenders = [
+        str(nb) for nb in Path().rglob("*.ipynb")
+        if ".venv" not in nb.parts
+        and ".artifacts" not in nb.parts
+        and b"\r\n" in nb.read_bytes()
+    ]
+    assert not offenders, f"notebooks written with CRLF: {sorted(offenders)[:5]}"
+
+COMPATIBILITY_PATH = Path("config") / "compatibility.yaml"
+
+
+def test_matrix_evidence_only_cites_known_issues_that_exist() -> None:
+    """The matrix and the known-issue register must not drift apart.
+
+    `known-issues.yaml` tells facilitators to *delete* entries once they are
+    fixed. Compatibility evidence cites those ids by name to justify a `probed`
+    verdict. Nothing links the two files, so a legitimate deletion would leave
+    the matrix citing an id that no longer exists - and the citation is the only
+    thing backing the claim. This fails when that happens.
+    """
+    issues = yaml.safe_load(KNOWN_ISSUES_PATH.read_text(encoding="utf-8"))["issues"]
+    known_ids = {issue["id"] for issue in issues}
+
+    capabilities = yaml.safe_load(COMPATIBILITY_PATH.read_text(encoding="utf-8"))["capabilities"]
+    # Only match ids we actually publish, so ordinary hyphenated prose is not
+    # mistaken for a citation.
+    pattern = re.compile("|".join(sorted(map(re.escape, known_ids))))
+
+    dangling: list[str] = []
+    cited: set[str] = set()
+    for row in capabilities:
+        evidence = str(row.get("evidence", ""))
+        for phrase in re.findall(r"known issue[s]?\s+([a-z0-9-]+)", evidence):
+            if phrase in known_ids:
+                cited.add(phrase)
+            else:
+                dangling.append(f"{row['capability']} cites unknown issue id '{phrase}'")
+        cited.update(pattern.findall(evidence))
+
+    if dangling:
+        joined = "\n".join(dangling)
+        msg = f"compatibility.yaml cites known-issue ids that do not exist:\n{joined}"
+        raise AssertionError(msg)
+    assert cited, "no compatibility row cites a known issue; the probe evidence link has been lost"
+
+
+README_PATH = Path("README.md")
+
+
+def test_readme_completeness_claims_match_the_data() -> None:
+    """The README publishes hard completeness numbers. Pin them to the source.
+
+    This exists because the honest-completeness table is the single easiest
+    place in the repository to quietly oversell. A lab getting built, or a
+    capability being added, silently turns a true statement into a false one.
+    Rather than trust a human to remember, fail here.
+    """
+    readme = README_PATH.read_text(encoding="utf-8")
+
+    capabilities = yaml.safe_load(COMPATIBILITY_PATH.read_text(encoding="utf-8"))["capabilities"]
+    catalog = yaml.safe_load(CATALOG_PATH.read_text(encoding="utf-8"))
+    labs = catalog["labs"] if "labs" in catalog else catalog
+    if isinstance(labs, dict):
+        labs = list(labs.values())
+
+    built = sum(1 for lab in labs if lab.get("state") == "built")
+    probed = sum(1 for row in capabilities if row.get("verification_method") == "probed")
+
+    # Reuse the coverage script's own alias logic so the README cannot claim a
+    # different definition of "exercised" than the gate enforces.
+    sys.path.insert(0, str(Path("scripts").resolve()))
+    import check_coverage as cc  # noqa: PLC0415
+
+    notebooks = cc._notebook_corpus()  # noqa: SLF001
+    exercised = sum(
+        1
+        for row in capabilities
+        if any(re.search(re.escape(t), notebooks) for t in cc._terms(row["capability"]))  # noqa: SLF001
+    )
+
+    expected = {
+        f"| Capabilities documented in the matrix | {len(capabilities)} of {len(capabilities)} |",
+        f"| Capabilities exercised in a runnable notebook | {exercised} of {len(capabilities)} |",
+        f"| Modules built, with notebooks you can run | {built} of {len(labs)} |",
+        f"| Modules specified but not yet built | {len(labs) - built} |",
+        (
+            "| Matrix rows verified by a live probe rather than by reading docs "
+            f"| {probed} |"
+        ),
+    }
+
+    # The README also summarises the known-issue register in prose. It said
+    # "Two entries are currently blocking" when exactly one was, which is the
+    # sort of error that costs a facilitator's trust in the one file they are
+    # told to read before delivering.
+    issues = yaml.safe_load(KNOWN_ISSUES_PATH.read_text(encoding="utf-8"))["issues"]
+    blocking = sum(1 for issue in issues if issue.get("severity") == "blocking")
+    expected.add(f"**{blocking} of the {len(issues)} entries is currently")
+    missing = sorted(line for line in expected if line not in readme)
+    if missing:
+        joined = "\n".join(missing)
+        msg = (
+            "README completeness table no longer matches config/. "
+            f"These exact rows are absent:\n{joined}"
+        )
+        raise AssertionError(msg)
+
+
+
+_INSTALL_RE = re.compile(r'pip install -e "\.\[([a-z0-9,\-]+)\]"')
+_EXCLUDED_DIRS = {".artifacts", ".venv", "node_modules", ".git"}
+
+
+def test_devcontainer_installs_the_complete_workshop() -> None:
+    """The supported default environment must not omit or mask dependencies."""
+    config = json.loads(Path(".devcontainer/devcontainer.json").read_text(encoding="utf-8"))
+    command = config["postCreateCommand"]
+    match = re.search(r"\.\[([a-z0-9,\-]+)\]", command)
+    assert match, "devcontainer postCreateCommand does not install project extras"
+
+    extras = set(match.group(1).split(","))
+    required = {"dev", "notebooks", "agent-sdk", "agents"}
+    assert required <= extras, f"devcontainer omits required extras: {sorted(required - extras)}"
+    assert "|| true" not in command, "devcontainer must not hide a failed dependency install"
+
+
+def test_documented_install_commands_include_the_notebooks_extra() -> None:
+    """Every documented install must be able to open a notebook.
+
+    Found by walking the workshop as an attendee: 00-setup, the facilitator
+    pre-event checklist and the take-home guide all said
+    `pip install -e ".[dev]"`. The `dev` extra is pytest/ruff/mypy - no Jupyter.
+    Every lab in this workshop is a notebook, so following the setup lab
+    literally left a learner unable to open notebooks 02-05, and the facilitator guide
+    pushed that same command out before the event to "save lab time".
+
+    The extras are a real packaging boundary and CI genuinely installs `dev`
+    alone, so the fix is not to merge them - it is to make sure no *human-facing
+    instruction* omits `notebooks`.
+    """
+    offenders: list[str] = []
+    for path in sorted(Path().rglob("*.md")):
+        if _EXCLUDED_DIRS & set(path.parts):
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for match in _INSTALL_RE.finditer(line):
+                extras = set(match.group(1).split(","))
+                if "notebooks" not in extras:
+                    offenders.append(f"{path.as_posix()}:{lineno}  {line.strip()}")
+
+    if offenders:
+        joined = "\n".join(offenders)
+        msg = (
+            "these documented install commands omit the 'notebooks' extra, so a reader "
+            "who follows them cannot open any lab:\n" + joined
+        )
+        raise AssertionError(msg)
+
+
+def test_full_workshop_installs_include_the_agents_extra() -> None:
+    """A documented full install must support the Foundry Agent Service labs."""
+    offenders: list[str] = []
+    for path in sorted(Path().rglob("*.md")):
+        if _EXCLUDED_DIRS & set(path.parts):
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for match in _INSTALL_RE.finditer(line):
+                extras = set(match.group(1).split(","))
+                if "dev" in extras and "agents" not in extras:
+                    offenders.append(f"{path.as_posix()}:{lineno}  {line.strip()}")
+
+    assert not offenders, (
+        "these full-workshop installs include 'dev' but omit the 'agents' extra, "
+        "so the Foundry Agent Service labs fail on a clean environment:\n"
+        + "\n".join(offenders)
+    )
+
+
+def test_agent_sdk_notebooks_tell_readers_to_install_the_extra() -> None:
+    """The SDK notebooks import a package no base install provides.
+
+    `claude-agent-sdk` is in the optional `agent-sdk` extra. Whichever folder
+    those notebooks live in is where a learner will look. If its README does
+    not say so, the failure surfaces as `ModuleNotFoundError` and reads like a
+    broken notebook rather than a missing extra.
+
+    The folder is found by searching rather than named, so moving the notebooks
+    again cannot quietly disarm this test.
+    """
+    specs = sorted(Path("notebooks_src").rglob("*.py"))
+    assert specs, "expected notebook specs under notebooks_src"
+
+    importers = [
+        spec
+        for spec in specs
+        if "import claude_agent_sdk" in spec.read_text(encoding="utf-8")
+    ]
+    if not importers:
+        return
+
+    folders = {spec.parent.name for spec in importers}
+    missing: list[str] = []
+    for folder in sorted(folders):
+        readme = Path(folder, "README.md")
+        if not readme.is_file() or "agent-sdk" not in readme.read_text(
+            encoding="utf-8"
+        ):
+            missing.append(folder)
+
+    assert not missing, (
+        f"{len(importers)} notebook(s) import claude_agent_sdk "
+        f"({', '.join(s.name for s in importers)}) but these folders' READMEs "
+        f"never mention the 'agent-sdk' extra that provides it: {missing}"
+    )
+
+
+def test_every_capability_folder_names_its_sdk_and_explains_itself() -> None:
+    """A folder name alone does not tell you which SDK it uses.
+
+    A reviewer asked why Foundry Agent Service gets its own folder when the
+    Claude Agent SDK does not, and then asked what the `anthropic` folders even
+    contain. Both answers were real but written down nowhere, so every attendee
+    would have had to ask the same questions.
+
+    Every capability folder must therefore name its SDK, and the two that are
+    genuinely different surfaces must say why. The folder list is discovered
+    from disk rather than hard-coded, so adding a tenth folder without a README
+    fails here.
+    """
+    folders = sorted(
+        p for p in Path().iterdir()
+        if p.is_dir() and re.match(r"^\d\d-", p.name) and p.name != "00-setup"
+    )
+    assert len(folders) >= 2, f"expected several capability folders, saw {folders}"
+
+    problems: list[str] = []
+    for folder in folders:
+        readme = folder / "README.md"
+        if not readme.is_file():
+            problems.append(f"{folder.name}/ has no README.md")
+            continue
+        text = readme.read_text(encoding="utf-8")
+        if "| SDK |" not in text:
+            problems.append(f"{folder.name}/README.md does not name its SDK")
+
+    # The two surfaces that are not just "another capability" owe an explanation.
+    for folder, needles in (
+        ("08-claude-agent-sdk", ("ANTHROPIC_BASE_URL", "harness")),
+        ("09-foundry-agent-service", ("project", "cleanup")),
+    ):
+        readme = Path(folder, "README.md")
+        if not readme.is_file():
+            problems.append(f"{folder}/README.md is missing")
+            continue
+        text = readme.read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in text:
+                problems.append(f"{folder}/README.md does not mention '{needle}'")
+
+    root = Path("README.md").read_text(encoding="utf-8")
+    for needle in ("inference", "project", "| Folder | SDK |"):
+        if needle not in root:
+            problems.append(f"README.md does not mention '{needle}'")
+
+    assert not problems, (
+        "the per-folder SDK rationale has gone missing: " + "; ".join(problems)
+    )
