@@ -268,6 +268,9 @@ INLINE_PATH = re.compile(
 # illustrative placeholders rather than real files.
 GENERATED_OR_TEMPLATE = {
     "config/lab-catalog.yaml",  # real; listed here only if it ever moves
+    # Created by the learner from models.example.yaml and deliberately gitignored
+    # because it contains deployment-specific names and capacity.
+    "config/models.yaml",
 }
 
 
