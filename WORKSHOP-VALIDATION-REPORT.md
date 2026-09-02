@@ -3,7 +3,7 @@
 
 # Workshop validation report
 
-**10 of 10 offline gates passed.** Generated 2026-09-02 11:18 on Windows 11, Python 3.14.5.
+**10 of 10 offline gates passed.** Generated 2026-09-02 16:24 on Windows 11, Python 3.14.5.
 
 This report covers the checks that run without credentials and without spending money. It does not, and cannot, tell you that the live labs work against your deployment - only `python -m fsi_workshop.cli preflight` and an actual notebook run can do that. Both sections matter; neither substitutes for the other.
 
@@ -39,7 +39,7 @@ All checks passed!
 ........................................................................ [ 54%]
 ........................................................................ [ 82%]
 ...............................................                          [100%]
-263 passed in 30.26s
+263 passed in 23.09s
 ```
 
 </details>
@@ -101,7 +101,7 @@ could run is only described.
 <details><summary>Relative markdown links resolve</summary>
 
 ```text
-checked 356 relative links across 60 markdown files
+checked 356 relative links across 59 markdown files
 no broken relative links
 ```
 

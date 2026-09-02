@@ -7,6 +7,9 @@
 # Written by `validate-config` from your own deployment names.
 config/models.yaml
 config/*.local.yaml
+# Notebook 33 generates a project skill while it runs. Keep that local runtime
+# artifact out of the release; hosted-agent skills under src/ remain tracked.
+/.claude/skills/
 .claude/settings.local.json
 .claude/*.local.json
 *.pem

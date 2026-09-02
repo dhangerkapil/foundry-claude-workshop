@@ -300,7 +300,8 @@ async def sessions_demo() -> None:
         "Synthetic local plugin folder for Agent SDK plugin path demonstration.\n",
         encoding="utf-8",
     )
-    skill_dir = root / ".claude" / "skills" / "fsi-audit-skill"
+    project_dir = root / ".artifacts" / "agent-sdk-project"
+    skill_dir = project_dir / ".claude" / "skills" / "fsi-audit-skill"
     skill_dir.mkdir(parents=True, exist_ok=True)
     (skill_dir / "SKILL.md").write_text(
         "---\n"
@@ -325,6 +326,7 @@ async def sessions_demo() -> None:
         plugins=[{"type": "local", "path": str(plugin_dir)}],
         skills=["fsi-audit-skill"],
         setting_sources=["project"],
+        cwd=project_dir,
         allowed_tools=[],
         max_turns=1,
         max_budget_usd=0.12,
