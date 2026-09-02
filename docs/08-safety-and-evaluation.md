@@ -5,13 +5,13 @@
 
 This is the shortest capability list in the workshop - three rows - and that is the point.
 
-**Foundry provides almost no safety surface for Claude.** Safety on this stack is something you
-build, not something you configure. A regulated-industry team expecting a content-filter toggle will not find
-one, and discovering that late is expensive.
+**Claude model deployments provide no built-in content-filter surface.** Direct API safety controls
+must be implemented in the application. Foundry hosted agents have a separate preview guardrail
+surface, described below.
 
 ---
 
-## The gap: no deployment-time content filtering
+## Model-deployment content filtering
 
 Microsoft Learn is explicit:
 
@@ -31,12 +31,16 @@ attach to the deployment, no severity thresholds to set, no blocklist to configu
 - **Application-layer guardrails you build.** Input validation, output checking, retrieval
   grounding, PII handling, and refusal handling. This is what notebooks 26-29 are about.
 
-**`foundry-guardrails` is marked `not_documented`, and that is a deliberate distinction.**
-Model-deployment filtering is definitively *missing*. But Foundry hosted agents are Agent Service
-agents, an official Claude Agent SDK hosted-agent sample exists, and the documentation does not
-say whether an **agent-level** guardrail can wrap that custom runtime. We do not know. Recording
-that as `not_documented` rather than `missing` is the honest position, and it is flagged for
-probing rather than asserted either way.
+**Foundry hosted-agent guardrails are a separate, documented surface.** Microsoft now documents
+attaching an RAI policy to a hosted agent; the platform screens the prompts the agent receives and
+the responses it returns. Agent guardrails are preview, and they do not change the documented
+absence of built-in filtering on a Claude model deployment. The compatibility matrix therefore
+tracks `foundry-guardrails` as `preview`, while `foundry-content-filtering` remains `missing`.
+
+Notebooks 26-29 call the Claude model endpoint directly, so they continue to implement
+application-layer input validation, PII handling, grounding checks and refusal handling. Hosted
+agents should add the documented Foundry guardrail where the deployment requires it and retain
+application-layer controls as defense in depth.
 
 ---
 
@@ -108,12 +112,12 @@ available.
 
 **3 tracked capabilities in this area.**
 
-On Hosted on Azure: 1 native, 1 not documented, 1 missing.
+On Hosted on Azure: 1 native, 1 preview, 1 missing.
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
 | `foundry-content-filtering` | Missing | Missing | core<br>(taught in the main path) | no deployment-time content filter for Claude |
-| `foundry-guardrails` | Not documented | Not documented | gated<br>(has a prerequisite or caveat) | Claude model-deployment filtering is missing; Claude-backed hosted-agent guardrails remain unverified |
+| `foundry-guardrails` | Preview | Preview | gated<br>(has a prerequisite or caveat) | Hosted-agent content safety guardrails are documented and preview; separate from missing Claude model-deployment filtering |
 | `refusal-stop-reason` | Native | Native | core<br>(taught in the main path) | behavioural; Fable 5 and Opus 5 |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
@@ -136,10 +140,9 @@ That report is the artefact that matters. Nobody approves an assistant for
 consequential work because the demo went well. They approve it because someone
 measured how it fails, wrote the numbers down, and said what happens when it does.
 
-An honest closing note: this lab makes the system **measurable**, not **safe**. Those are
-different claims, and conflating them is the most common way this kind of material misleads
-people. What you leave with is a harness and a baseline, and a much clearer view of how far the
-gap to a deployable system actually is.
+**Scope boundary:** this lab makes the system **measurable**, not **safe**. Those are
+different claims. The deliverable is a harness, a baseline, and measured evidence for the
+remaining work before deployment.
 
 ---
 
@@ -182,7 +185,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 Measured on 2026-08-30 against the reference Foundry resource: notebook 26 $0.0141, notebook 27 $0.0000, notebook 28 $0.0111 and notebook 29 $0.0001.
 
-Pricing checked on 2026-08-30 at platform.claude.com: Opus 5 is listed at $5 input / $25 output per million tokens, and Sonnet 5 at $2 input / $10 output per million tokens. Foundry billing may differ from Anthropic list price; that has not been verified against a Microsoft primary source.
+Pricing checked on 2026-08-30 at platform.claude.com: Opus 5 is listed at $5 input / $25 output per million tokens, and Sonnet 5 at $2 input / $10 output per million tokens. Microsoft documents that Foundry converts usage from those published per-model rates before CCU billing; private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 

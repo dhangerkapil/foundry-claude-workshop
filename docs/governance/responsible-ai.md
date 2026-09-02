@@ -22,7 +22,7 @@ No party's controls substitute for another's. This workshop operates at the cust
 
 Every lab in this workshop is advisory-only by design: no notebook lets the model take a consequential business action - flagging a transaction, dispositioning an alert, issuing a credit recommendation, sending a communication - without a human approving it first.
 
-Two honest qualifications. The Claude Agent SDK notebooks (30-33) give the model file-system tools inside a bounded working directory, so it does write files there without a per-file prompt; the boundary is the permission model demonstrated in notebook 32, not a maker-checker step. And the Foundry Agent Service notebooks (34-36) create Azure resources - agents and threads - as a normal part of running the notebook. Those are infrastructure writes made by the notebook author, not consequential decisions made by the model, but they cost money and must be cleaned up. See [`docs/delivery/cleanup.md`](../delivery/cleanup.md).
+Two scope qualifications apply. The Claude Agent SDK notebooks (30-33) give the model file-system tools inside a bounded working directory, so it does write files there without a per-file prompt; the boundary is the permission model demonstrated in notebook 32, not a maker-checker step. And the Foundry Agent Service notebooks (34-36) create Azure resources - agents and threads - as a normal part of running the notebook. Those are infrastructure writes made by the notebook author, not consequential decisions made by the model, but they cost money and must be cleaned up. See [`docs/delivery/cleanup.md`](../delivery/cleanup.md).
 
 The mechanism is the maker-checker approval ledger in `src/fsi_workshop/approvals.py`. Every proposed action is recorded, a human is prompted to approve or reject it, and only an approved action is executed. The ledger is append-only in the session and the approval state is immutable after it is written.
 
@@ -62,11 +62,15 @@ The following risks are concrete in the regulated examples used by this workshop
 
 ---
 
-## What this repo does NOT give you
+## Workshop control boundaries
 
 Be explicit with stakeholders about what is absent.
 
-- **No model-level content filtering guarantees.** The reference Foundry deployments have a responsible-AI policy named `Microsoft.DefaultV2` attached. Whether that policy actually filters Claude traffic on this endpoint has not been verified. A probe of the Responses API returned null content filter fields and null moderation fields, which is suggestive that filtering may not be active on Claude traffic, but this is not proof either way. Do not claim filtering works. Do not claim it does not. Verify with Microsoft for your specific deployment.
+- **No built-in content filtering for direct Claude model calls.** Microsoft documents that Claude
+  models do not receive built-in content filtering at deployment time. Foundry separately supports
+  preview guardrails for hosted agents; those policies screen hosted-agent input and output when
+  explicitly attached. The reference hosted agents do not attach one. Direct model calls therefore
+  use the application-layer checks demonstrated in notebooks 26-29.
 
 - **No bias testing suite.** The labs include prompts that touch credit and underwriting scenarios. No systematic bias evaluation has been run against the specific prompts and model versions in this repo. This is a known gap.
 

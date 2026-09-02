@@ -3,7 +3,7 @@
 
 # Workshop validation report
 
-**10 of 10 offline gates passed.** Generated 2026-09-02 16:24 on Windows 11, Python 3.14.5.
+**10 of 10 offline gates passed.** Generated 2026-09-02 17:02 on Windows 11, Python 3.14.5.
 
 This report covers the checks that run without credentials and without spending money. It does not, and cannot, tell you that the live labs work against your deployment - only `python -m fsi_workshop.cli preflight` and an actual notebook run can do that. Both sections matter; neither substitutes for the other.
 
@@ -39,7 +39,7 @@ All checks passed!
 ........................................................................ [ 54%]
 ........................................................................ [ 82%]
 ...............................................                          [100%]
-263 passed in 23.09s
+263 passed in 28.46s
 ```
 
 </details>
@@ -145,12 +145,12 @@ python scripts/check_executed.py --require --require-network
 
 The class-size-12 failure is not a defect. The reference deployment has 20,000 TPM on Sonnet and a synchronised class of 12 needs roughly 25,000. Preflight is supposed to refuse. If you change it to a warning you have not fixed anything, you have only moved the discovery to the middle of a customer session.
 
-## What is not validated
+## Validation scope and exclusions
 
-Stated plainly, because a validation report that only lists successes is marketing:
+The validation claim excludes the following:
 
 - Catalog modules marked `designed` do not have standalone notebooks and are outside the 36-notebook execution claim. A `covered_here` reference means the material is folded into a shipped notebook, not that the standalone roadmap module exists.
 - The capability coverage gate proves that claimed core and extension topics are present. It does not prove teaching depth or model quality; the attendee review remains a separate human check.
-- Whether the Foundry default RAI policy actually filters Claude traffic is unverified. The workshop assumes it does not and builds app-layer guardrails regardless, which is the safe assumption either way.
-- Foundry billing may differ from Anthropic list pricing. The cost model uses list prices and says so.
+- Microsoft documents no built-in content filtering for direct Claude model-deployment calls. Hosted-agent guardrails are a separate preview surface. The workshop builds application-layer controls for direct calls.
+- Microsoft documents CCU conversion from Anthropic's published model rates. Private-offer discounts, currency conversion and tax are outside the workshop estimate.
 - Nothing here has been run against a Hosted-on-Anthropic deployment. Every Anthropic-hosted status in the compatibility matrix comes from documentation, not observation.

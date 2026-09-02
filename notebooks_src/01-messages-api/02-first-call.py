@@ -113,9 +113,9 @@ print(SYSTEM_PROMPT)
 The complaint narrative is text a stranger wrote. It is **data**, not
 instruction, and the prompt should say so explicitly.
 
-Be honest about what delimiters achieve: they are not a security control. A
+Treat delimiters according to their actual scope: they are not a security control. A
 determined injection can talk about the delimiter, close it, or ignore it. What
-they give you is the minimum honest structure - the model can at least tell
+they give you is a minimum reliable structure - the model can at least tell
 where operator instruction ends and customer text begins. Real defence is
 app-layer and is covered in notebooks 26-29.
 

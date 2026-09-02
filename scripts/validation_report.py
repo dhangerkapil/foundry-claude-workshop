@@ -232,10 +232,9 @@ def main() -> int:
         "middle of a customer session.")
     add("")
 
-    add("## What is not validated")
+    add("## Validation scope and exclusions")
     add("")
-    add("Stated plainly, because a validation report that only lists successes "
-        "is marketing:")
+    add("The validation claim excludes the following:")
     add("")
     add("- Catalog modules marked `designed` do not have standalone notebooks and "
         "are outside the 36-notebook execution claim. A `covered_here` reference "
@@ -244,11 +243,12 @@ def main() -> int:
     add("- The capability coverage gate proves that claimed core and extension "
         "topics are present. It does not prove teaching depth or model quality; "
         "the attendee review remains a separate human check.")
-    add("- Whether the Foundry default RAI policy actually filters Claude "
-        "traffic is unverified. The workshop assumes it does not and builds "
-        "app-layer guardrails regardless, which is the safe assumption either way.")
-    add("- Foundry billing may differ from Anthropic list pricing. The cost "
-        "model uses list prices and says so.")
+    add("- Microsoft documents no built-in content filtering for direct Claude "
+        "model-deployment calls. Hosted-agent guardrails are a separate preview "
+        "surface. The workshop builds application-layer controls for direct calls.")
+    add("- Microsoft documents CCU conversion from Anthropic's published model "
+        "rates. Private-offer discounts, currency conversion and tax are outside "
+        "the workshop estimate.")
     add("- Nothing here has been run against a Hosted-on-Anthropic deployment. "
         "Every Anthropic-hosted status in the compatibility matrix comes from "
         "documentation, not observation.")

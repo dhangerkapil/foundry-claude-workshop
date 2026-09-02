@@ -19,7 +19,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Classification with constrained output; multi-label routing |
 | Notebooks | notebooks 02-05 (complaint classification), notebooks 10-13 (constrained schema), notebooks 26-29 (injection and PII over the same narratives) |
 | Dataset | `data/synthetic/complaints.jsonl` - 44 synthetic retail banking complaints, 4 of them adversarial |
-| Honest limitation | Routing labels are unstable across runs without constrained enums. The same complaint routed to `billing_disputes_queue` on one call and `billing_disputes` on another in a verified probe (2026-08-30). The structured-output pattern in notebooks 10-13 (constrained schema, see `data/schemas/complaint_triage.schema.json`) is the correct fix. Free-text routing is an anti-pattern. |
+| Current limitation | Routing labels are unstable across runs without constrained enums. The same complaint routed to `billing_disputes_queue` on one call and `billing_disputes` on another in a verified probe (2026-08-30). The structured-output pattern in notebooks 10-13 (constrained schema, see `data/schemas/complaint_triage.schema.json`) is the correct fix. Free-text routing is an anti-pattern. |
 
 ---
 
@@ -32,7 +32,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Structured extraction with JSON schema; vision for image-based documents |
 | Notebooks | notebooks 10-13 (structured outputs, KYC extraction); notebooks 14-17 for the vision and PDF paths |
 | Dataset | `data/synthetic/kyc_onboarding.jsonl` - 24 synthetic KYC narratives. Schema: `data/schemas/kyc_customer_risk.schema.json`. No image-based identity documents ship; the vision notebooks generate their own image locally. |
-| Honest limitation | Vision on Hosted on Azure is partial: base64 and URL images work, the Files API does not. Large multi-page documents must be extracted client-side and passed as text. Extraction accuracy degrades on low-quality scans. The model may hallucinate fields it cannot read. Always validate extracted data against a schema and flag low-confidence fields for human review. |
+| Current limitation | Vision on Hosted on Azure is partial: base64 and URL images work, the Files API does not. Large multi-page documents must be extracted client-side and passed as text. Extraction accuracy degrades on low-quality scans. The model may hallucinate fields it cannot read. Always validate extracted data against a schema and flag low-confidence fields for human review. |
 
 ---
 
@@ -45,7 +45,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Long-context comprehension; citation grounding (partial on Hosted on Azure - verify against compatibility matrix); structured extraction |
 | Notebooks | notebooks 06-09 (long context and prompt contracts over the 10-K); notebook 16 for native citations; notebook 28 for citation evaluation |
 | Dataset | `data/synthetic/meridian_10k_risk_factors.md` - a fictional 8-section 10-K risk-factor extract for "Meridian Federal Bancorp" |
-| Honest limitation | Native citations are **shipped and Native on both hosting types** - notebook 16 exercises them. What is not shipped is a retrieval layer: catalog module 11 (RAG with citations) is still `designed`, so there is no index, no chunking and no retriever in this repo. Citations and structured outputs are also mutually exclusive on this endpoint and return 400 together, so a citation-grounded structured record needs two passes. The model can still hallucinate risk factors that are not in the document; groundedness checking is required before this pattern informs an investment decision. |
+| Current limitation | Native citations are **shipped and Native on both hosting types** - notebook 16 exercises them. What is not shipped is a retrieval layer: catalog module 11 (RAG with citations) is still `designed`, so there is no index, no chunking and no retriever in this repo. Citations and structured outputs are also mutually exclusive on this endpoint and return 400 together, so a citation-grounded structured record needs two passes. The model can still hallucinate risk factors that are not in the document; groundedness checking is required before this pattern informs an investment decision. |
 
 ---
 
@@ -58,7 +58,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Tool use (read-only lookups); context synthesis; structured output |
 | Notebooks | notebooks 22-25 (tool use) |
 | Dataset | `data/synthetic/fraud_alerts.jsonl` - 30 synthetic card-fraud alerts. Schema: `data/schemas/fraud_triage.schema.json`. |
-| Honest limitation | The model enriches context but does not make the disposition decision in this lab - a human confirms every action via the maker-checker ledger in `src/fsi_workshop/approvals.py`. False negatives (the model misses relevant context) are a known risk in all LLM-assisted triage. Measuring false-negative rate requires a labelled holdout set, which this repo does not provide. |
+| Current limitation | The model enriches context but does not make the disposition decision in this lab - a human confirms every action via the maker-checker ledger in `src/fsi_workshop/approvals.py`. False negatives (the model misses relevant context) are a known risk in all LLM-assisted triage. Measuring false-negative rate requires a labelled holdout set, which this repo does not provide. |
 
 ---
 
@@ -71,7 +71,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Summarisation and relevance scoring; web search (partial - `web_search_20250305` only on Hosted on Azure) |
 | Notebooks | **None.** No adverse-media lab ships. The closest shipped material is notebook 28 (grounding and citation evaluation). |
 | Dataset | **None ships.** You would need to supply your own synthetic entity list. |
-| Honest limitation | There is no adverse-media lab in this repository and no entity dataset. Web search on Hosted on Azure is partial: only `web_search_20250305` is supported. Results depend on what the search tool returns; the model cannot go beyond those results. Adverse media screening for regulatory purposes requires a validated methodology, audit trail, and human sign-off - none of which this lab provides. |
+| Current limitation | There is no adverse-media lab in this repository and no entity dataset. Web search on Hosted on Azure is partial: only `web_search_20250305` is supported. Results depend on what the search tool returns; the model cannot go beyond those results. Adverse media screening for regulatory purposes requires a validated methodology, audit trail, and human sign-off - none of which this lab provides. |
 
 ---
 
@@ -84,7 +84,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | RAG with citation grounding; long-context comprehension |
 | Notebooks | notebook 16 (native citations) and notebook 17 (search-result blocks) give the citation primitives. The retrieval half - catalog module 11, RAG with citations - is `designed`, not built. |
 | Dataset | **No policy corpus ships.** Notebooks 16 and 17 use `data/synthetic/meridian_10k_risk_factors.md` and a synthetic search-result snippet. |
-| Honest limitation | The citation primitives are shipped and Native; the retriever is not. The model may synthesise answers across policy documents in ways that are subtly wrong when policies conflict. Citation grounding (showing the exact source passage) is essential for this use case - users must be able to verify the answer against the source. Note that citations and structured outputs cannot be combined in one call on this endpoint. |
+| Current limitation | The citation primitives are shipped and Native; the retriever is not. The model may synthesise answers across policy documents in ways that are subtly wrong when policies conflict. Citation grounding (showing the exact source passage) is essential for this use case - users must be able to verify the answer against the source. Note that citations and structured outputs cannot be combined in one call on this endpoint. |
 
 ---
 
@@ -97,7 +97,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Structured reasoning; constrained output; human-in-the-loop review |
 | Notebooks | notebooks 10-13 (structured outputs) supply the pattern; there is no suitability lab. |
 | Dataset | **None ships.** The nearest shipped record shape is `data/synthetic/kyc_onboarding.jsonl`; you would adapt it. |
-| Honest limitation | Model-assisted suitability review is advisory only. The model does not have access to current product terms, market conditions, or regulatory interpretations. Any output requires human review before it is used in a client communication. This use case is in scope for MiFID II / FCA suitability rules (and equivalents); the lab does not address those obligations. |
+| Current limitation | Model-assisted suitability review is advisory only. The model does not have access to current product terms, market conditions, or regulatory interpretations. Any output requires human review before it is used in a client communication. This use case is in scope for MiFID II / FCA suitability rules (and equivalents); the lab does not address those obligations. |
 
 ---
 
@@ -110,7 +110,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Document comparison; structured extraction; summarisation |
 | Notebooks | **None.** No regulatory-tracking lab is shipped or in the catalog. |
 | Dataset | **None ships.** `data/synthetic/meridian_10k_risk_factors.md` is the only long regulatory-style document in the repo. |
-| Honest limitation | There is no lab for this and none is planned in `config/lab-catalog.yaml`. The model may miss changes that require legal interpretation, or over-flag immaterial updates. Hallucinated regulatory citations are a known risk - the model can confidently cite provisions that are incorrect. Every extracted change must be verified against the primary source before any compliance action is taken. |
+| Current limitation | There is no lab for this and none is planned in `config/lab-catalog.yaml`. The model may miss changes that require legal interpretation, or over-flag immaterial updates. Hallucinated regulatory citations are a known risk - the model can confidently cite provisions that are incorrect. Every extracted change must be verified against the primary source before any compliance action is taken. |
 
 ---
 
@@ -123,7 +123,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Long-context comprehension; structured scoring; classification |
 | Notebooks | notebooks 18-21 (thinking, streaming, measured caching, token limits) - the capability is shipped; a dedicated call-QA lab is not |
 | Dataset | **No transcripts ship.** Notebook 20 measures caching on `data/synthetic/meridian_10k_risk_factors.md`. |
-| Honest limitation | Prompt caching is measured in notebook 20 on a 10-K excerpt, not on call transcripts, and no call-QA lab exists yet. The cost model for this use case depends on caching working, since transcripts are long and re-used across multiple evaluation passes. QA scoring by a model is not a substitute for FCA / CFPB (or equivalent) call monitoring obligations - those require a validated, auditable process. |
+| Current limitation | Prompt caching is measured in notebook 20 on a 10-K excerpt, not on call transcripts, and no call-QA lab exists yet. The cost model for this use case depends on caching working, since transcripts are long and re-used across multiple evaluation passes. QA scoring by a model is not a substitute for FCA / CFPB (or equivalent) call monitoring obligations - those require a validated, auditable process. |
 
 ---
 
@@ -136,7 +136,7 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Claude capability | Structured outputs; long-form drafting; constrained schema |
 | Notebooks | notebooks 30-33 (Claude Agent SDK) - the credit-memo review scenario, with a bounded working directory; notebooks 10-13 for the schema half |
 | Dataset | The agent is given `add_dirs` access to `data/synthetic/` and nothing else - in practice `data/synthetic/fraud_alerts.jsonl` and `data/synthetic/kyc_onboarding.jsonl`. No credit-application dataset ships. |
-| Honest limitation | The model drafts a memo; it does not make a credit decision. The draft contains synthetic data in the workshop. In a real deployment, every figure in the memo must be verified against source data before the memo is submitted. The model may produce fluent but incorrect ratios, incorrect policy references, or incorrect comparisons with prior periods. Human review is not optional for this use case. |
+| Current limitation | The model drafts a memo; it does not make a credit decision. The draft contains synthetic data in the workshop. In a real deployment, every figure in the memo must be verified against source data before the memo is submitted. The model may produce fluent but incorrect ratios, incorrect policy references, or incorrect comparisons with prior periods. Human review is not optional for this use case. |
 
 ---
 
@@ -144,6 +144,6 @@ This document maps the workshop's current domain examples to the notebooks that 
 
 1. Find the use cases most relevant to your work.
 2. Check the Notebooks row. Where it names notebook numbers, that material is in the repo today (36 notebooks, numbered 01-36). Where it says **None**, no lab exists - check `config/lab-catalog.yaml` for whether one is even designed, and `CHANGELOG.md` for what has shipped.
-3. Check the compatibility matrix (`docs/compatibility.md`) for the capabilities the use case depends on. A capability marked **Missing** cannot be built as described on that hosting type. **Partial** and **Preview** need the qualifier read before you design against them, and **Not documented** means unverified, not working.
+3. Check the compatibility matrix (`docs/compatibility.md`) for the capabilities the use case depends on. A capability marked **Missing** cannot be built as described on that hosting type. **Partial** and **Preview** need the qualifier read before you design against them, and **Not documented** means current first-party documentation does not establish support.
 4. Adapt the synthetic dataset to your domain, or supply your own where none ships. Do not substitute real customer data. See `docs/governance/data-handling.md`.
-5. Name the honest limitation for your stakeholders before you show a demo. The limitations in this catalogue are not edge cases - they are central to responsible use in any consequential domain.
+5. State the current limitation for stakeholders before showing a demo. The limitations in this catalogue are not edge cases - they are central to responsible use in any consequential domain.

@@ -120,9 +120,9 @@ header any more** - and since 2026-05-01, a Sonnet 4.5 request over 200K that st
 
 ---
 
-## What is missing, and what to build instead
+## Foundry API substitutions
 
-Five gaps in this area change your architecture rather than just your code.
+Five unavailable API surfaces in this area require architectural substitutions.
 
 **No rate-limit headers.** Foundry does not return Anthropic's `anthropic-ratelimit-*` headers;
 Learn says to use Azure's monitoring tools instead. The danger is that retry logic reading those

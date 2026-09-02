@@ -37,7 +37,7 @@ a workshop closes.
 
 ---
 
-## 2. The honest summary
+## 2. Executive summary
 
 Most vendor material tells you what a platform can do. The most useful thing to know about
 Claude on Foundry is what it **cannot** do, because that is what forces a design change late
@@ -53,9 +53,9 @@ As of the last full review, on **Hosted on Azure**:
 | --- | ---: |
 | Native - works as documented | 49 |
 | Partial - works with a documented limitation | 16 |
-| Preview - available but prerelease | 7 |
+| Preview - available but prerelease | 8 |
 | Conflicting sources - primary sources disagree | 5 |
-| Not documented - no primary source either way | 5 |
+| Not documented - current first-party documentation does not establish support | 4 |
 | **Missing - not available, plan around it** | **18** |
 
 **Twelve capabilities behave differently depending on hosting type.** Nine are worse on
@@ -122,7 +122,7 @@ check quota consumption: a pool named `AIServices.GlobalStandard.claude-opus-5.A
 Azure-hosted; the same name without the `.Azure` suffix is Anthropic-hosted. notebook 01 walks
 through this.
 
-**A documentation trap worth knowing now.** A current Microsoft Learn page states that
+**A documentation scope mismatch worth knowing now.** A current Microsoft Learn page states that
 "Claude models are only available in East US 2 and Sweden Central". That is true only for
 Anthropic-hosted deployments. A learner who reads it will wrongly abandon a working
 `westus3` deployment.
@@ -279,8 +279,8 @@ and [docs/delivery/cleanup.md](delivery/cleanup.md) before you walk away.
 
 **Total for everything built: 36 notebooks, about 14 hours 50 minutes of
 notebook time, plus 30 minutes of setup.** That is a two-day workshop with a
-disciplined agenda. A one-day delivery must use the facilitator's named golden
-path; it cannot honestly claim to cover every core notebook.
+disciplined agenda. A one-day delivery uses the facilitator's named golden path
+rather than attempting every core notebook.
 
 ### Delivery formats
 
@@ -292,9 +292,9 @@ path; it cannot honestly claim to cover every core notebook.
 
 ---
 
-## 7. What is deliberately not covered
+## 7. Current scope boundaries
 
-Naming these is more useful than silently omitting them.
+These exclusions are deliberate and have defined reasons.
 
 | Not covered | Why |
 | --- | --- |

@@ -28,14 +28,14 @@ limitation.
 notebooks read `ANTHROPIC_FOUNDRY_BASE_URL` and pass a *refreshing* Azure token provider. The
 Claude Code CLI that the Agent SDK bundles reads `ANTHROPIC_BASE_URL` and a static
 `ANTHROPIC_AUTH_TOKEN` **string**. Both are set in `.env.example`; do not conflate them. The
-honest limitation of the CLI path is that a token string does not refresh, so a long Agent SDK
-session outlives its own credential after roughly an hour - re-mint and restart.
+CLI path has a token-lifetime constraint: a static token does not refresh, so a long Agent SDK
+session outlives its credential after roughly an hour - re-mint and restart.
 
 **Model pinning is mandatory.** Set `ANTHROPIC_DEFAULT_OPUS_MODEL`,
 `ANTHROPIC_DEFAULT_SONNET_MODEL` and `ANTHROPIC_DEFAULT_HAIKU_MODEL` to your actual deployment
 names. Unpinned aliases resolve to versions that may not exist on your resource.
 
-There is a cost trap in there. **The background-task model defaults to your primary model, not
+There is a cost-control requirement here. **The background-task model defaults to your primary model, not
 to Haiku**, unless the Haiku variable is set. Against a 40 RPM Opus ceiling that is both more
 expensive and more likely to exhaust quota than you expect. If you have no Haiku deployment -
 and this workshop's reference environment does not - be explicit about what background tasks
@@ -89,7 +89,7 @@ Subagent inheritance has exceptions for `bypassPermissions`, `acceptEdits` and `
 those before assuming a subagent is as constrained as its parent.
 
 **Sandboxing boundaries.** `cwd`, `add_dirs` and `sandbox` bound tool access in the local
-runtime, with path-rule anchoring. Two honest caveats: additional directories grant not just file
+runtime, with path-rule anchoring. Two scope qualifications apply: additional directories grant not just file
 access but **project configuration loading** from those paths; and this is a **local boundary,
 not OS or container isolation**. Describing it as a sandbox to a security reviewer without that
 qualification is overselling it.
@@ -108,7 +108,7 @@ threshold, and `ResultMessage` carries `usage` and `total_cost_usd`. Treat these
 rail, not billing truth** - Azure Cost Management remains authoritative for Foundry charges, and
 the SDK's estimate is calculated against Anthropic's own pricing model.
 
-**Setting sources - a real trap.** When `setting_sources` is omitted or `None`, `query()` loads
+**Setting sources - an inheritance risk.** When `setting_sources` is omitted or `None`, `query()` loads
 the same filesystem settings as the Claude Code CLI: user, project and local. That means a
 least-privilege lab can silently inherit the learner's entire personal configuration.
 
@@ -282,7 +282,7 @@ large system prompt and tool schema on the first session in a working directory.
 The next session reads the same harness back at cache-read rates - about **11x
 cheaper** on the same deployment.
 
-Three honest caveats:
+Three operational caveats:
 
 - **Harness size is not a constant.** An earlier probe on `claude-sonnet-5`
   measured 2,452 + 29,877 rather than 2 + 17,742. It varies with SDK

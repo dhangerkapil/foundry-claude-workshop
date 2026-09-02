@@ -59,7 +59,7 @@ class ModelSpec(BaseModel):
     input_cost_per_mtok: float = 0.0
     output_cost_per_mtok: float = 0.0
     # Prompt caching is billed at three different rates. Modelling them
-    # separately is what makes the caching lab's savings claim honest: a cache
+    # separately is what makes the caching lab's savings claim measurable: a cache
     # write costs MORE than a plain input token, so a cache that never gets read
     # is a net loss, not a wash.
     cache_write_cost_per_mtok: float = 0.0

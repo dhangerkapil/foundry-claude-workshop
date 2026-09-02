@@ -26,7 +26,7 @@ You are the architect who has to sign the design record for a complaint-triage
 service at a retail bank. The record has a line that says which Claude hosting
 path the service runs on. Somebody will read that line during an audit.
 
-Guessing is not available to you. This notebook produces the evidence.
+This notebook produces the evidence required for that architecture record.
 
 ## No model call
 
@@ -131,8 +131,8 @@ Three outcomes matter, and only one of them is boring:
   generated from it. Fix `config/models.yaml` before continuing.
 - `unknown` - the probe could not read quota usage, usually a permissions gap on
   the subscription rather than a Foundry problem. **Do not** resolve this by
-  assuming the config is right. An unverified hosting claim in an audit record
-  is worse than an absent one.
+  assuming the config is right. A hosting claim without platform evidence does
+  not belong in an audit record.
 
 #%% md
 ## 3. What this hosting choice costs you
@@ -195,8 +195,8 @@ for row in result.capacity:
 
 `fsi-workshop preflight --class-size <n>` runs this same arithmetic from the
 command line, and it is what the facilitator checklist tells you to run at T-2
-days. Note the honest limit: preflight models the Messages API profile only. It
-does not account for Agent SDK harness overhead.
+days. Scope boundary: preflight models the Messages API profile only. It does
+not account for Agent SDK harness overhead.
 
 #%% md
 ## 5. Write the decision record

@@ -1,7 +1,7 @@
 """Execute workshop notebooks and report what actually ran.
 
 This is the validation gate for notebooks. A notebook that has never been
-executed is not teaching material, it is a guess - and a workshop that hands
+executed is not teaching material, it is an inference - and a workshop that hands
 learners broken cells loses the room in the first ten minutes.
 
 Executed notebooks are written to `.artifacts/executed/` rather than in place,

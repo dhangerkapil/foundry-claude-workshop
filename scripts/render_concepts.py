@@ -128,7 +128,7 @@ def render_table(area: dict, rows: list[dict]) -> str:
     add(f"**{len(rows)} tracked capabilities in this area.**")
     add("")
 
-    # Lead with the honest number, not the flattering one.
+    # Lead with the complete status distribution, not a selected subset.
     headline = []
     for key in ("native", "partial", "preview", "custom", "conflict",
                 "not_documented", "missing"):

@@ -516,7 +516,7 @@ def check_model_deployments(report: Report, cfg: ModelsConfig,
         model = props.get("model", {})
         detail = f"{model.get('name')} v{model.get('version')} | {state}"
 
-        # Report the real throttle so the capacity check has honest inputs.
+        # Report the observed throttle so the capacity check uses measured inputs.
         limits = {rl.get("key"): rl.get("count") for rl in (props.get("rateLimits") or [])}
         rpm, tpm = limits.get("request"), limits.get("token")
         if rpm and tpm:

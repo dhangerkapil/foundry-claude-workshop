@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Audience | Customer architects, security, privacy, risk, procurement, and data-protection teams |
-| Last verified | 2026-08-30 |
+| Last verified | 2026-09-02 |
 | Scope | Claude models purchased through Microsoft Foundry |
 | Status | Architecture briefing handout; not a compliance determination |
 
@@ -52,17 +52,17 @@ US only for eligible Azure-hosted Opus 5, Opus 4.8, and Sonnet 5 deployments. An
 
 - Microsoft Learn says Foundry does not provide built-in content filtering for Claude at model deployment.
 - Raw Messages API, Agent Framework, and local Claude Agent SDK applications need explicit application-layer input/output safety checks.
-- Foundry Guardrails around a Claude-backed hosted-agent runtime are not explicitly documented and remain a required probe.
+- Foundry documents preview guardrails for hosted agents. An attached RAI policy screens hosted-agent input and output; it is separate from model-deployment filtering.
 - Hosted-on-Anthropic Files and Skills features have their own retention and workspace-isolation considerations.
 - Zero data retention is Anthropic-managed at subscription level and feature eligibility varies. Do not describe it as a self-service Microsoft Foundry toggle.
 
-## Open architecture questions
+## Architecture validation requirements
 
 | Question | Current status | Required action |
 | --- | --- | --- |
 | Claude-specific private endpoint behavior, Hosted on Azure | Not documented | Run the Phase 0 private-network spike |
 | Private networking when inference is Hosted on Anthropic | Not documented | Obtain written architecture guidance before claiming boundary containment |
-| Foundry Agent Guardrails around the Claude hosted-agent sample | Not documented | Probe and record input, tool, and output behavior |
+| Foundry hosted-agent guardrails | Preview | Attach the required RAI policy and acceptance-test input and output controls |
 | Customer-specific ZDR eligibility | External/subscription-specific | Confirm with Anthropic and review each required feature |
 | Customer regulatory applicability | Customer-specific | Legal/compliance/DPO review; workshop does not certify |
 
@@ -84,6 +84,8 @@ US only for eligible Azure-hosted Opus 5, Opus 4.8, and Sonnet 5 deployments. An
 - [Microsoft Learn: hosting comparison](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison)
 - [Microsoft Learn: Claude data, privacy, and security](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/claude-models/data-privacy)
 - [Microsoft Learn: Claude models and responsible-AI considerations](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models)
+- [Microsoft Learn: hosted-agent guardrails](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-hosted-agent-guardrails)
+- [Microsoft Learn: Claude Consumption Units billing](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-billing)
 - [Microsoft Learn: partner model regions](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-from-partners)
 - [Anthropic: Claude in Microsoft Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry)
 - [Anthropic: pricing](https://platform.claude.com/docs/en/about-claude/pricing)

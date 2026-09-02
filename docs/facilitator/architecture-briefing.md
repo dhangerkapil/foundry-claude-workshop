@@ -50,7 +50,7 @@ The reference environment for this workshop shows `.Azure` suffixed quota pools.
 
 ---
 
-## What it costs you: the missing-capability list
+## Current capability differences
 
 The following capabilities are not available on Hosted on Azure in the reference environment, as of 2026-08-30. The compatibility matrix has the full list with evidence dates.
 
@@ -63,7 +63,8 @@ The following capabilities are not available on Hosted on Azure in the reference
 | Message Batches API | Not available | Nightly batch jobs cannot use the Batches API. Alternatives: Azure Batch, sequential calls, or Durable Functions. |
 | Web fetch tool | Conflict (matrix status) | Behaviour on this hosting type is inconsistent. Do not depend on it. |
 | Claude embeddings | N/A - Anthropic ships no embedding models | Use `text-embedding-3-large` or equivalent on Foundry. |
-| Foundry-level content filtering for Claude traffic | Unverified | `Microsoft.DefaultV2` RAI policy is attached to the deployments, but a live probe of the Responses API returned null content filter and null moderation fields. Whether filtering is active on Claude traffic is not confirmed. Do not claim it works; do not claim it does not. Verify with Microsoft for your deployment. |
+| Claude model-deployment content filtering | Not available | Microsoft documents that Foundry does not provide built-in content filtering for Claude models at deployment time. Direct model calls require application-layer controls. |
+| Foundry hosted-agent guardrails | Preview | A hosted agent can reference an RAI policy that screens agent input and output. This is a separate control and must be configured on the hosted agent. |
 | `anthropic-ratelimit-*` response headers | Not present | Rate-limit introspection via response headers is not available. Use the preflight capacity check instead. |
 | `temperature` and `top_k` parameters | Rejected with HTTP 400 | Use `output_config.effort` instead. Any existing code using these parameters will break. |
 | `thinking.type = "enabled"` | Rejected with HTTP 400 | Use `thinking.type = "adaptive"` and `output_config.effort`. |
@@ -109,7 +110,7 @@ For the workshop specifically: the binding constraint for synchronised class exe
 Use these as a starting point for an internal architecture or governance review. They are prompts, not a complete checklist.
 
 1. Which hosting type (Hosted on Azure, Hosted on Anthropic) is required to satisfy your data residency obligations? Have you verified the current Microsoft and Anthropic data processing terms for each?
-2. What is your plan for content filtering? The reference environment's filtering status for Claude traffic is unverified. If regulatory requirements mandate content filtering, how will you verify it is active and test that it behaves as required?
+2. What is your content-safety control plan? Direct Claude model calls need application-layer controls. If you use a hosted agent, which Foundry guardrail will you attach and acceptance-test?
 3. Which capabilities in the missing-capability list above does your use case depend on? Is there a supported alternative for each?
 4. What is your quota ceiling, and does it support your production-bound workload volume? A PoC with 5 users hitting the same endpoint as a production workload of 500 will hit the ceiling without warning.
 5. How will you manage model version updates? A Claude version change can change output behaviour in ways that invalidate validation you have already done.

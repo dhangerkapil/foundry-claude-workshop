@@ -235,7 +235,7 @@ def render_structure(labs: dict[str, dict]) -> str:
              row("config/", "Capability matrix, lab catalogue, known issues"),
              row("notebooks_src/", "Notebook sources - edit these, not the .ipynb"),
              row("scripts/", "Build, render and validation tooling"),
-             row("tests/", "Contract tests that keep the docs honest", "`-- "),
+             row("tests/", "Contract tests that keep docs and source aligned", "`-- "),
              "```",
              "",
              "One notebook folder per capability, named after the deep dive that "

@@ -53,7 +53,7 @@ STATUS_MEANING = {
     "partial": "Works, but with a documented limitation. The qualifier column says which.",
     "custom": "Achievable only by building something yourself. The platform does not provide it.",
     "missing": "Not available on this hosting type. Plan around it.",
-    "not_documented": "No primary source found either way. Treat as unverified, not as working.",
+    "not_documented": "Current first-party documentation does not establish support. Require confirmation before use.",
     "preview": "Available but prerelease. Do not build a customer commitment on it.",
     "conflict": "Primary sources disagree, or live behaviour disagrees with the documentation.",
 }
@@ -137,11 +137,10 @@ def render(data: dict) -> str:
         "and what is missing when Claude models run on Microsoft Foundry, "
         "compared with the same models hosted by Anthropic.")
     add("")
-    add("It exists because the gap is real and moves. Building a design on a "
-        "capability that is missing on your hosting type is an expensive way "
-        "to find out. Every row carries the date it was last checked and the "
-        "primary sources it was checked against, so you can judge how much to "
-        "trust it rather than taking it on faith.")
+    add("It exists because capability coverage differs by hosting type and "
+        "changes over time. Every row carries its review date, evidence method "
+        "and primary sources so architecture decisions can be traced to current "
+        "evidence.")
     add("")
 
     # --- headline numbers -------------------------------------------------
@@ -181,14 +180,14 @@ def render(data: dict) -> str:
         "treat a Partial as a Native.")
     add("- **Verified** is the date a human last checked the row against the "
         "listed sources. A row past its review date is flagged below and "
-        "should be treated as unverified.")
+        "requires revalidation before use.")
     add("- **Treatment** is how the workshop handles it: `core` is taught in "
         "the main path, `extension` is self-paced, `demo` is shown but not "
         "run by learners, `gated` needs a prerequisite or carries a caveat, "
         "`excluded` is deliberately out of scope.")
     add("")
 
-    # --- the honest summary ----------------------------------------------
+    # --- missing-capability summary --------------------------------------
     missing_az = sorted(
         c["capability"] for c in caps
         if c["status"]["hosted_on_azure"] == "missing"
@@ -217,8 +216,8 @@ def render(data: dict) -> str:
     add("## Review status")
     add("")
     if stale:
-        add(f"**{len(stale)} row(s) are past their review date.** Treat these "
-            "as unverified until re-checked.")
+        add(f"**{len(stale)} row(s) are past their review date.** Revalidate "
+            "these rows before using them in an architecture decision.")
         add("")
         add("| Capability | Review was due |")
         add("| --- | --- |")

@@ -51,7 +51,7 @@ if (Test-Path $venvPython) {
     $python = $venvPython
 }
 else {
-    Write-Warning "No .venv found at $venvPython - falling back to 'python' on PATH. Dependency versions are unverified."
+    Write-Warning "No .venv found at $venvPython - falling back to 'python' on PATH. This is not the project-managed environment."
     $python = 'python'
 }
 

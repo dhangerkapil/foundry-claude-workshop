@@ -47,12 +47,12 @@ constructor parameter, typed `Callable[[], str | Awaitable[str]]`, and passes it
 documentation.
 
 So the Entra-only posture this workshop takes ([Models and hosting](01-models-and-hosting.md))
-holds on this path too. If you are evaluating Agent Framework for regulated work and stopped because the
-samples all showed API keys, that was a false blocker.
+holds on this path too. If API-key-only samples blocked an Agent Framework evaluation, the Python client
+source confirms Entra support through its token-provider constructor.
 
 ---
 
-## The honest reason this track is not built
+## Current track status
 
 **`agent-framework-anthropic` has no stable release.** All 50 releases to date are prerelease
 betas - latest `1.0.0b260827`. That is in direct contrast to `agent-framework-core`,

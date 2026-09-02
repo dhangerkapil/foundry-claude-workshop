@@ -47,7 +47,7 @@ concentration plus a high-risk jurisdiction plus a new account is.
 
 **Jurisdiction exposure.** Note transactions touching higher-risk jurisdictions.
 Flag the exposure and let a human make the risk call - you do not have the
-institution's current country risk matrix, so do not pretend to apply one.
+institution's current country risk matrix, so do not apply one.
 
 ## 4. Decide, and be explicit about confidence
 

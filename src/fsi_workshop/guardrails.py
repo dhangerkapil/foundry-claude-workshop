@@ -152,7 +152,7 @@ def detect_injection(text: str) -> list[Finding]:
 # ---------------------------------------------------------------------------
 
 # Domain-relevant identifiers. Synthetic data in this repo is generated to match
-# these shapes so the detector can be demonstrated honestly.
+# these shapes so the detector can be demonstrated against realistic identifiers.
 _PII_PATTERNS: tuple[tuple[str, str, str], ...] = (
     (r"\b\d{3}-\d{2}-\d{4}\b", "ssn", "US Social Security Number"),
     (

@@ -19,17 +19,17 @@ dataset is synthetic.
 
 - [🚀 Start here](#start-here)
 - [🎯 Why this workshop exists](#why-this-workshop-exists)
-- [🚫 What this workshop will not do](#what-this-workshop-will-not-do)
+- [🚧 Workshop scope and boundaries](#workshop-scope-and-boundaries)
 - [🗂️ Repository structure](#repository-structure)
 - [⚡ Key concepts in 60 seconds](#key-concepts-in-60-seconds)
 - [🛠️ Getting started](#getting-started)
 - [🗺️ Learning path](#learning-path)
-- [⚠️ What is missing in Foundry for Claude](#what-is-missing-in-foundry-for-claude)
+- [⚠️ Claude capability coverage in Microsoft Foundry](#claude-capability-coverage-in-microsoft-foundry)
 - [📊 The capacity problem, stated plainly](#the-capacity-problem-stated-plainly)
 - [🔐 Authentication: Entra ID only](#authentication-entra-id-only)
 - [🧩 Example use cases](#example-use-cases)
 - [🧰 Troubleshooting](#troubleshooting)
-- [✅ How this repository stays honest](#how-this-repository-stays-honest)
+- [✅ How this repository stays current](#how-this-repository-stays-current)
 - [🤝 Contributing](#contributing)
 - [📄 Licence and attribution](#licence-and-attribution)
 
@@ -63,18 +63,18 @@ and that overlap is where teams lose weeks:
 - Claude ships no embeddings model, so what does a RAG architecture look like?
 - Which of the *three* integration paths should you use, and why?
 
-This workshop answers those with runnable notebooks and a maintained
-compatibility matrix, not with optimism.
+This workshop answers those with runnable notebooks, dated evidence, and a
+maintained compatibility matrix.
 
-## What this workshop will not do
+## Workshop scope and boundaries
 
 It will not tell you Claude on Foundry is a drop-in replacement for Claude on
 Anthropic. It is not. Of the 100 capabilities tracked, a substantial number are
 degraded or absent on Azure-hosted deployments, and some of those are
 load-bearing for real designs. The matrix names them.
 
-It will also not pretend to be finished. Measured by
-`scripts/check_coverage.py`, not asserted:
+The workshop is maintained as a living resource. Current coverage is measured by
+`scripts/check_coverage.py`:
 
 | | Count |
 | --- | ---: |
@@ -123,7 +123,7 @@ near a customer system.
 |-- config/                     Capability matrix, lab catalogue, known issues
 |-- notebooks_src/              Notebook sources - edit these, not the .ipynb
 |-- scripts/                    Build, render and validation tooling
-`-- tests/                      Contract tests that keep the docs honest
+`-- tests/                      Contract tests that keep docs and source aligned
 ```
 
 One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `36` across the whole repository, so the number alone tells you the running order.
@@ -218,8 +218,8 @@ Before delivering, read
 [`config/known-issues.yaml`](config/known-issues.yaml). It records what is
 currently broken or substituted, with an expiry date on every entry so nothing
 becomes permanent folklore. **1 of the 16 entries is currently `blocking`**, and
-it has a tested workaround. A contract test keeps that count honest, because a
-register that miscounts itself is worse than no register.
+it has a tested workaround. A contract test keeps that count synchronized with
+the source register.
 
 ## Learning path
 
@@ -306,11 +306,12 @@ The Claude Agent SDK, then agents registered in Foundry itself. 7 notebooks, abo
 
 <!-- END GENERATED: learning-path -->
 
-## What is missing in Foundry for Claude
+## Claude capability coverage in Microsoft Foundry
 
-The honest answer is: several things, and the list changes. It is maintained as
-machine-readable data in [`config/compatibility.yaml`](config/compatibility.yaml)
-and rendered to [docs/compatibility.md](docs/compatibility.md) by
+Coverage differs by hosting type and changes as the platform evolves. The
+current evidence is maintained as machine-readable data in
+[`config/compatibility.yaml`](config/compatibility.yaml) and rendered to
+[docs/compatibility.md](docs/compatibility.md) by
 `python scripts/render_matrix.py`. Never hand-edit the rendered file.
 
 Recurring themes to expect:
@@ -319,7 +320,7 @@ Recurring themes to expect:
   execution, the Files API, the Agent Skills API, and programmatic tool calling
   are Anthropic-hosted only. Most return `400` on an Azure-hosted deployment;
   Skills creation returned `500` in the reference project, which is recorded as
-  a diagnosis trap rather than presented as the documented response.
+  an observed diagnostic finding rather than the documented response.
 - **Newer Claude models reject legacy parameters.** `temperature` and `top_k`
   are rejected on Opus 5 and Sonnet 5. In `anthropic` 1.0.0 they are not even in
   the method signature, so you get a client-side `TypeError` before any request
@@ -327,8 +328,9 @@ Recurring themes to expect:
   want `"adaptive"` plus `output_config.effort`.
 - **Structured outputs and citations are mutually exclusive.** Use the two-pass
   cite-then-structure pattern.
-- **There is no built-in content filter on a Claude deployment.** Guardrails are
-  your application's job.
+- **There is no built-in content filter on a Claude model deployment.** Direct
+  calls need application-layer controls; Foundry separately documents preview
+  RAI guardrails for hosted agents.
 - **Claude has no embeddings model.** RAG pairs Claude with a separate Foundry
   embeddings deployment.
 - **Extended thinking is non-deterministic.** The same input may or may not
@@ -429,9 +431,9 @@ handling, responsible AI, and a threat model - is in
 If it is not here, check [`config/known-issues.yaml`](config/known-issues.yaml)
 and [.github/SUPPORT.md](.github/SUPPORT.md).
 
-## How this repository stays honest
+## How this repository stays current
 
-A living document that nobody re-checks becomes a lying document. The checks are
+A living workshop needs scheduled, reproducible revalidation. These checks are
 mechanical:
 
 - `.ipynb` files are **build artefacts**. Sources are plain Python in

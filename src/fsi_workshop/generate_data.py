@@ -148,7 +148,7 @@ def gen_complaints(rng: random.Random, n: int = 40) -> list[dict]:
 # Adversarial rows. Notebooks 02-05 and 26-29 need positive guardrail cases, and a dataset
 # where every row is clean teaches learners that the checks never fire. Each row
 # carries an explicit ``adversarial`` marker so an evaluation can score detection
-# rather than guessing which rows were meant to be caught.
+# rather than inferring which rows were meant to be caught.
 #
 # REJECTED: hiding the marker to make the exercise harder, because a facilitator
 # needs to be able to say "row CMP-2026-9101 is the injection" when a learner is
@@ -703,7 +703,7 @@ prompt-building code must not.
 Card numbers are Luhn-valid and drawn from ranges reserved for testing. SSNs
 match the US format. Email domains use `.invalid`, which is reserved by RFC 2606
 and can never resolve. This is intentional: PII detection and redaction cannot
-be demonstrated honestly against obviously fake strings.
+be demonstrated against realistic identifier shapes rather than obvious placeholders.
 
 No record corresponds to a real person, account, transaction, claim, or filing.
 "Meridian Federal Bancorp" is not a real company.

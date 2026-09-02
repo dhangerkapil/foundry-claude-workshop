@@ -38,15 +38,15 @@ and it predicts four separate "missing" rows:
 Once you know that, you can predict the answer for a feature you have not looked up yet, which is
 more useful than memorising four rows.
 
-### A real diagnosis trap
+### Diagnosing a misleading service response
 
 A live call to `beta.skills.create` against the Foundry endpoint returned **HTTP 500**, not the
 400 that the unsupported-feature documentation implies. A 500 reads as a service fault - so the
 natural response is to retry, check status pages, and open a support case, when the actual answer
 is "this is not supported here".
 
-Recorded as known issue `skill-create-returns-500`. Whether it is tenant-specific or global is
-still open, and the workshop says so rather than guessing.
+Recorded as known issue `skill-create-returns-500`. Published documentation does not establish
+whether the observed 500 is tenant-specific or service-wide.
 
 **Do not confuse this with Agent SDK filesystem skills.** Those are a completely different
 mechanism - `SKILL.md` files loaded from the filesystem by the SDK - they are unaffected, they
@@ -232,7 +232,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 Measured on 2026-08-30 against the reference Foundry resource: notebook 22 $0.0095, notebook 23 $0.0094, notebook 24 $0.0165 and notebook 25 $0.0084. The local turn-ceiling demonstration in notebook 25 made 0 requests and cost $0.0000.
 
-Pricing checked on 2026-08-30 at platform.claude.com: Opus 5 is listed at $5 input / $25 output per million tokens, and Sonnet 5 at $2 input / $10 output per million tokens. Foundry billing may differ from Anthropic list price; that has not been verified against a Microsoft primary source.
+Pricing checked on 2026-08-30 at platform.claude.com: Opus 5 is listed at $5 input / $25 output per million tokens, and Sonnet 5 at $2 input / $10 output per million tokens. Microsoft documents that Foundry converts usage from those published per-model rates before CCU billing; private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 

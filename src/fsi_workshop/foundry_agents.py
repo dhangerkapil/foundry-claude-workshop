@@ -11,8 +11,8 @@ versions, an owner and an audit trail, not a Python file on someone's laptop.
 This module closes that gap. Agents created here are visible in the Foundry
 portal under Agents, they are versioned by the service, and they run Claude.
 
-The trap this module exists to teach
-------------------------------------
+The API distinction this module exists to teach
+-----------------------------------------------
 Microsoft Foundry exposes TWO agent APIs on the same project endpoint, and they
 behave differently for Claude:
 
@@ -288,7 +288,7 @@ def list_workshop_agents(client: Any = None) -> list[dict[str, str]]:
 
 
 # ---------------------------------------------------------------------------
-# The /assistants trap
+# The /assistants incompatibility
 # ---------------------------------------------------------------------------
 
 
@@ -456,7 +456,7 @@ def toolbox_mcp_tool(
     REJECTED: shipping the ``authorization`` form as the recommended pattern,
     because a stored bearer token is both short-lived and a secret sitting in an
     agent definition that other project members can read.
-    Second trap: an MCP tool definition accepts a ``description`` at CREATE time
+    Second runtime constraint: an MCP tool definition accepts a ``description`` at CREATE time
     and then rejects it at RUN time with ``Unknown parameter:
     'tools[0].description'``. The agent therefore stores fine and fails only
     when someone invokes it. This helper does not emit ``description`` at all.

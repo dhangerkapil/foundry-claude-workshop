@@ -265,7 +265,7 @@ after = score(after_results, "AFTER")
 print(f"\n{guard.summary()}")
 
 #%% md
-## 4. Read the numbers honestly
+## 4. Interpret the metrics
 
 The improved contract should raise aggregate agreement because its category-level
 policy resolves the contradictions in the earlier prose rubric. The exact score can

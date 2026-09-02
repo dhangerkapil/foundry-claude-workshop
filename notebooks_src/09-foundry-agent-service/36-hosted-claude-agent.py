@@ -102,7 +102,7 @@ archive = zip_source(SOURCE)
 print(f"\nzip payload: {len(archive):,} bytes (service limit is 250 MB)")
 
 #%% md
-### Trap 1: the zip stream needs a name
+### Failure mode 1: the zip stream needs a name
 
 `create_version_from_code` uploads the archive as a multipart part and takes the
 part filename from the stream's `name` attribute. Pass a plain `io.BytesIO` and
@@ -191,7 +191,7 @@ else:
     print("Skipped. Run `python scripts/deploy_hosted_agent.py` instead.")
 
 #%% md
-### Trap 2: version selection is not consistent between resource types
+### Failure mode 2: version selection differs between resource types
 
 A newly deployed hosted agent **does** serve traffic - Foundry sets a default rule
 of `@latest` at 100%. Measured, not assumed: read the rule below immediately after
@@ -233,16 +233,15 @@ with project_client() as p:
                   f"-> {getattr(r, 'traffic_percentage', '?')}%")
 
 #%% md
-### Trap 3: two ways to get a bare 500, neither of them visible
+### Failure mode 3: two causes of a bare 500
 
-Both of these happened while building this lab. The agent reached `status: active`
-and every invoke returned:
+An agent can reach `status: active` while every invocation returns:
 
 ```
 500 - {'error': {'message': 'internal server error', 'type': 'server_error'}}
 ```
 
-No detail. The causes were:
+The verified causes were:
 
 **1. A missing async transport.** `azure-identity` does not declare `aiohttp`, but
 `azure.identity.aio` needs an async transport that `azure-core` only provides when
@@ -355,19 +354,11 @@ print(f"credit-memo markers: {len(hit)}/{len(credit_markers)} -> {hit}")
 print(f"leaked surveillance format: {'YES - routing problem' if 'DECISION:' in credit_answer else 'no'}")
 
 #%% md
-## 8. The Claude Agent SDK: I got this wrong first
+## 8. Claude Agent SDK bundled CLI discovery
 
-This section used to say the Agent SDK could not run in a `remote_build` container.
-That was wrong, and the way it was wrong is worth 30 seconds of your time because it
-is a trap you can walk into yourself.
-
-The reasoning went: `claude-agent-sdk` shells out to a `claude` CLI; grep the
-transport module and you find `shutil.which("claude")`, `~/.npm-global/bin/claude`,
-`~/node_modules/.bin/claude`; those are npm paths; `remote_build` gives you pip and
-no Node; therefore it cannot work. Every step is a true observation. The conclusion
-is false.
-
-What the grep missed is that those paths are the **fallback**. The wheel ships a
+The Agent SDK runs in a `remote_build` container without Node. Although the
+transport module lists `shutil.which("claude")`, `~/.npm-global/bin/claude` and
+`~/node_modules/.bin/claude`, those npm locations are fallback paths. The wheel ships a
 self-contained `claude` binary inside the package and prefers it. No Node, no npm,
 no install step. The cell below measures it in your own venv.
 
@@ -395,16 +386,16 @@ else:
     print("claude-agent-sdk not installed in this venv - skipping the measurement.")
 
 print()
-print("Corroboration, not just my measurement: the official Foundry hosted-agent")
+print("Corroborating evidence: the official Foundry hosted-agent")
 print("sample at foundry-samples/samples/python/hosted-agents/bring-your-own/")
 print("invocations/claude-agent-sdk uses runtime python_3_13 and lists")
 print("claude-agent-sdk in requirements.txt with no Node step anywhere.")
 
 #%% md
-### Three traps, all silent, all hit while building this
+### Three silent deployment failure modes
 
-Deploying the second container took four attempts. None of the failures said what
-was wrong. They are worth more than the code.
+Hosted deployment crosses three configuration boundaries that can return
+non-diagnostic failures. Check each boundary explicitly.
 
 **1. RBAC on the wrong resource.** The agent's identity needs a data-plane role on
 the AI account. The obvious command picks the wrong one:
@@ -505,10 +496,10 @@ else:
     markers = ["CUSTOMER:", "BASELINE:", "REVIEWED:", "FINDINGS:", "DECISION:", "GAPS:"]
     hit = [m for m in markers if m in sdk_answer]
     print(f"skill markers: {len(hit)}/{len(markers)}")
-    # Trap 3 again: a reply that scores 6/6 but contains the SKILL.md body is the
+    # Failure mode 3 again: a reply that scores 6/6 but contains the SKILL.md body is the
     # skill being echoed, not applied.
     leak = "a clean negative is a finding" in sdk_answer
-    print(f"skill body leaked into reply: {'YES - see trap 3' if leak else 'no'}")
+    print(f"skill body leaked into reply: {'YES - see failure mode 3' if leak else 'no'}")
 
 #%% md
 ## 9. What you actually built
@@ -524,7 +515,7 @@ Two containers in your Foundry project, each of which:
 
 One writes that loop by hand; the other lets the Claude Agent SDK own it.
 
-**The honest downsides**, in the order a customer will hit them:
+**Operational trade-offs**, in the order a customer will encounter them:
 
 1. **It adds an active-session compute meter.** CPU and memory are billed while the
    sandbox serves a session, including the warm period after each request. The idle

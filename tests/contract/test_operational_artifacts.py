@@ -338,7 +338,7 @@ README_PATH = Path("README.md")
 def test_readme_completeness_claims_match_the_data() -> None:
     """The README publishes hard completeness numbers. Pin them to the source.
 
-    This exists because the honest-completeness table is the single easiest
+    This exists because the completeness table is the single easiest
     place in the repository to quietly oversell. A lab getting built, or a
     capability being added, silently turns a true statement into a false one.
     Rather than trust a human to remember, fail here.

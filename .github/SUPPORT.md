@@ -20,7 +20,7 @@ This repository is community-maintained training material. There is no SLA and n
 
 Check the compatibility matrix first: `docs/compatibility.md`.
 
-A lab that fails to run is often caused by a capability change in Foundry or in the SDK, not by a bug in the lab's code. If the capability the lab depends on is already marked `unsupported` or `unknown` in the matrix, that is the explanation. Add a comment to the relevant matrix tracking issue if one exists.
+A lab that fails to run is often caused by a capability change in Foundry or in the SDK, not by a bug in the lab's code. If the capability the lab depends on is marked **Missing**, **Partial**, **Conflicting sources**, or **Not documented**, read that row's qualifier and evidence before filing an issue. Add a comment to the relevant matrix tracking issue if one exists.
 
 ---
 

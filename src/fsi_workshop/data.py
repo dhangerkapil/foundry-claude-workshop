@@ -3,7 +3,7 @@
 All data is generated. No real customers, accounts, claims, transactions, or
 filings. Identifiers are deliberately shaped like the real thing (card PANs pass
 a Luhn check, SSNs match the US format) so that PII detection and redaction can
-be demonstrated honestly rather than against obviously fake strings.
+be demonstrated against realistic identifier shapes rather than obvious placeholders.
 
 See ``docs/governance/data-handling.md``.
 """

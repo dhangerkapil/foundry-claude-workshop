@@ -33,8 +33,8 @@ meta:
   version: 1
   last_reviewed: "2026-08-31"
   review_cadence_days: 30
-  # If last_reviewed is more than review_cadence_days old, treat every entry
-  # below as unverified rather than current.
+  # If last_reviewed is more than review_cadence_days old, revalidate every
+  # applicable entry before delivery.
 
 issues:
   - id: no-haiku-deployment
@@ -68,19 +68,18 @@ issues:
       total_cost_usd 0.1123475.
       WARM, same working directory: input_tokens 2, cache_creation 0,
       cache_read_input_tokens 17742, total_cost_usd 0.010056.
-      An earlier probe on claude-sonnet-5 measured a larger harness - 2452 +
+      A probe on claude-sonnet-5 measured a larger harness - 2452 +
       29877 for total_cost_usd 0.0799765 - so harness size varies with SDK
       configuration and no single cold number is a constant. The opus cold start
       costs MORE while sending FEWER tokens, because opus is $5/$25 per million
       against sonnet $2/$10.
-      Downgraded from `blocking` to `degraded` on re-measurement: the earlier
-      entry generalised the cold number to every session, which was wrong. The
-      cold start is a cache WRITE and is paid once; the harness arrives as a
-      cache READ afterwards. Every run reported ephemeral_5m_input_tokens and
-      none reported ephemeral_1h, so a break longer than five minutes returns
-      the session to cold.
-      NOT VERIFIED: whether one learner's cache write warms another learner's
-      session, and whether cache reads are genuinely exempt from ITPM.
+      Classified as `degraded`: the cold start is a cache WRITE and is paid
+      once; the harness arrives as a cache READ afterwards. Every run reported
+      ephemeral_5m_input_tokens and none reported ephemeral_1h, so a break
+      longer than five minutes returns the session to cold. Microsoft documents
+      that cache reads do not count toward ITPM.
+      Validation scope: cross-learner cache warming has not been measured, so
+      capacity planning treats every learner as an independent cold start.
     workaround: >
       Do not cue an Agent SDK cell in unison - that is the whole mitigation,
       because the cost is concentrated in simultaneous cold starts. Run Agent SDK
@@ -122,19 +121,20 @@ issues:
     owner: workshop-maintainer
 
   - id: no-foundry-content-filter-for-claude
-    title: "Deployment-time content filtering is not available on the Claude path"
+    title: "Claude model deployments do not provide built-in content filtering"
     severity: degraded
     affects: ["08"]
     observed: "2026-08-30"
     expires: "2026-11-30"
     evidence: >
       The foundry-content-filtering row in config/compatibility.yaml is
-      `missing` for Claude on Hosted on Azure. Whether Microsoft.DefaultV2 RAI
-      policy applies to Claude traffic at all has NOT been probed.
+      `missing` for Claude on Hosted on Azure. Microsoft separately documents
+      preview guardrails for hosted agents; those controls screen hosted-agent
+      input and output and do not add filtering to direct model-endpoint calls.
     workaround: >
-      Use the app-layer checks in notebooks 26-29 plus model-native refusal. Do not tell
-      a customer an Azure content filter sits in front of these calls until
-      somebody has verified it.
+      Use the app-layer checks in notebooks 26-29 plus model-native refusal for
+      direct model calls. For hosted agents, attach and validate a Foundry
+      guardrail in addition to application-layer controls.
     owner: workshop-maintainer
 
   - id: temperature-removed-in-sdk-1x
@@ -163,9 +163,8 @@ issues:
       surfaces the require_approval flag but does not itself refuse the call, so
       enforcement is entirely the client runtime's responsibility.
     workaround: >
-      Enforce approval in the client. The MCP roadmap module is a design document rather than a
-      built lab precisely because this has not been verified against the live
-      endpoint - see section 9 of knowledge-and-mcp/15-mcp/README.md.
+      Enforce approval in the client. Notebook 24 demonstrates the application-layer
+      approval pattern; notebook 35 does not claim that Toolbox enforces approval.
     owner: workshop-maintainer
 
   - id: assistants-api-rejects-claude
@@ -266,7 +265,7 @@ issues:
       warning. Measured: before default 1, after toolboxes.update(name,
       default_version='3'), default 3. Hosted agents behave differently - a new
       agent gets a default traffic rule of @latest at 100%, so a first deploy
-      does serve. The inconsistency between the two is the trap.
+      does serve. The two resource types therefore require different promotion handling.
     workaround: >
       Use create_toolbox(..., make_default=True), which promotes. For hosted
       agents call activate_hosted_agent() only when you intend to pin a specific
@@ -302,7 +301,7 @@ issues:
       500 internal server error with no detail. Container logs showed the process
       starting normally and the bundled Claude CLI launching, then silence. Cause -
       the per-agent managed identity had no data-plane role on the AI account behind
-      the project endpoint. Compounding trap - the resource group holds two Cognitive
+      the project endpoint. A compounding configuration risk is that the resource group holds two Cognitive
       Services accounts, so `az cognitiveservices account list --query "[0].id"` picked
       the wrong one and the first role assignment had no effect.
     workaround: >-

@@ -415,7 +415,7 @@ capabilities:
     source_pin: ""
     last_verified: 2026-08-30
     evidence: >-
-      Minimum cacheable prompt varies by model and is a lab trap - Opus 5 512, Opus 4.8 and Sonnet 5
+      Minimum cacheable prompt varies by model and is a lab configuration requirement - Opus 5 512, Opus 4.8 and Sonnet 5
       1,024, Haiku 4.5 4,096. Below the minimum nothing caches and NO ERROR IS RETURNED. Build the
       caching lab above the largest minimum in the deployment set. Cache lifetime is measured from the
       START of the request, not the end of its response. On Foundry, caches are workspace-isolated.
@@ -510,9 +510,9 @@ capabilities:
       One of the four Anthropic-hosted-only capabilities. Depends on code-execution. A live call to
       p.beta.skills.create against the Foundry endpoint returned HTTP 500, not the 400 the
       unsupported-feature documentation implies, so the failure reads as a service fault rather than
-      a deliberate rejection - a real diagnosis trap. Recorded as known issue skill-create-returns-500;
-      whether this is tenant-specific or global is still open. Distinct from filesystem skills in the
-      Agent SDK and Claude Code, which are unaffected, remain teachable, and are built in notebook 36.
+      a deliberate rejection. Recorded as known issue skill-create-returns-500; published documentation
+      does not establish whether the observed 500 is service-wide. Distinct from filesystem skills in
+      the Agent SDK and Claude Code, which are unaffected, remain teachable, and are built in notebook 36.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2026-09-30
@@ -561,7 +561,7 @@ capabilities:
     last_verified: 2026-08-30
     evidence: >-
       "For Hosted on Azure deployments, only the web_search_20250305 tool version is supported."
-      SETTLED - the web_search_20260318 string reported elsewhere appears on none of the nine Learn
+      Verified: the web_search_20260318 string reported elsewhere appears on none of the nine Learn
       pages fetched. Billed $10 per 1,000 searches on top of tokens. Pin the version in config and
       ship a deterministic fallback dataset for the lab.
     workshop_treatment: extension
@@ -659,7 +659,7 @@ capabilities:
     last_verified: 2026-08-30
     evidence: >-
       Now the recommended long-conversation strategy, ahead of context editing. Trigger minimum 50,000
-      tokens, default 150,000. NAMING TRAP - the header is compact-2026-01-12 with hyphens, the edit
+      tokens, default 150,000. NAMING REQUIREMENT - the header is compact-2026-01-12 with hyphens, the edit
       type is compact_20260112 with underscores. Compaction usage is excluded from top-level token
       counts, which silently breaks naive cost tracking.
     workshop_treatment: extension
@@ -873,8 +873,8 @@ capabilities:
     scope: foundry-platform
     verification_method: fetched
     source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
-    source_pin: ""
-    last_verified: 2026-08-30
+    source_pin: "Microsoft Learn git 58dd5172c7e3284a0c6d5044f00c9b22b9b51164"
+    last_verified: 2026-09-02
     evidence: >-
       "Configure AI content safety during model inference, because Foundry doesn't provide built-in
       content filtering for Claude models at deployment time." Claude carries Anthropic's own safety
@@ -882,26 +882,28 @@ capabilities:
       on an exceptions-only basis. Drives the application-layer guardrail lab.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2026-10-02
 
   - capability: foundry-guardrails
     area: safety-and-evaluation
-    status: {hosted_on_azure: not_documented, hosted_on_anthropic: not_documented}
-    qualifier: {both: "Claude model-deployment filtering is missing; Claude-backed hosted-agent guardrails remain unverified"}
+    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
+    qualifier: {both: "Hosted-agent content safety guardrails are documented and preview; separate from missing Claude model-deployment filtering"}
     scope: foundry-platform
     verification_method: fetched
-    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview]
-    source_pin: ""
-    last_verified: 2026-08-30
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview
+      - https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-hosted-agent-guardrails
+    source_pin: "Microsoft Learn git 58dd5172c7e3284a0c6d5044f00c9b22b9b51164; 906a476c7d68b35f223e2a36827d852574344791; 079e5903864908566bff8b805b35a05157f53199"
+    last_verified: 2026-09-02
     evidence: >-
       Microsoft Learn explicitly says Claude has no built-in content filtering at model deployment.
-      The Guardrails overview scopes model guardrails to models sold by Azure, while Claude is
-      Anthropic-sold. However, Foundry hosted agents are Agent Service agents and an official Claude
-      Agent SDK hosted-agent sample exists; the documentation does not explicitly say whether an
-      agent-level guardrail can wrap that custom runtime. Preserve not_documented and probe notebook 36.
+      Foundry separately documents attaching an RAI policy to a hosted agent, with content safety
+      controls screening agent input and output at runtime. The guardrails overview marks agent
+      guardrails as preview. This does not add filtering to direct Claude model-endpoint calls.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2026-10-02
 
   - capability: foundry-responses-api-claude
     area: foundry-agent-service
@@ -923,7 +925,7 @@ capabilities:
       invalid_deployment, which is a late and confusing failure; an identical GPT-4o control run
       succeeded, isolating the cause to the model rather than the request. The current v1 /agents
       surface runs Claude normally - see foundry-prompt-agents-claude. Recorded as known issue
-      assistants-api-rejects-claude. Teach the /agents surface and name /assistants as a dead end.
+      assistants-api-rejects-claude. Teach the /agents surface and identify /assistants as incompatible.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2026-09-15
@@ -942,8 +944,8 @@ capabilities:
     source_pin: ""
     last_verified: 2026-08-31
     evidence: >-
-      Superseded by a live probe; the earlier documentation-only reading was wrong to withhold this.
-      Claude prompt agents create and run on the v1 /agents surface against a claude-sonnet-5
+      Live probing verifies support beyond the current model enumeration. Claude prompt agents
+      create and run on the v1 /agents surface against a claude-sonnet-5
       deployment, and six workshop agents from notebook 34 were still resolvable at re-verification. Function
       calling, code interpreter and web search all executed. The absence of Claude from the Learn
       model enumeration is a documentation gap, not a platform limit - which is itself one of the
@@ -1110,7 +1112,7 @@ capabilities:
     evidence: >-
       "When setting_sources is omitted or None, query() loads the same filesystem settings as the
       Claude Code CLI - user, project, and local." No cross-host contradiction exists; platform.claude.com
-      and docs.claude.com both 307 to code.claude.com. REAL TRAP - "In Python SDK 0.1.59 and earlier,
+      and docs.claude.com both 307 to code.claude.com. VERSION CONSTRAINT - "In Python SDK 0.1.59 and earlier,
       an empty list was treated the same as omitting the option, so setting_sources=[] did not disable
       filesystem settings." A least-privilege lab on an old pin silently inherits the learner's whole
       configuration. Pin above 0.1.59 and assert it.
@@ -1162,7 +1164,7 @@ capabilities:
       with your deployment name.
       DEFECT 2 - the runtime identity needs a data-plane role at ACCOUNT scope, not just
       project scope. Confirmed by probe - Foundry User (or Cognitive Services User) on the
-      account behind the project endpoint. TRAP - a resource group often holds several
+      account behind the project endpoint. CONFIGURATION RISK - a resource group often holds several
       Cognitive Services accounts, so `az cognitiveservices account list --query "[0].id"`
       silently picks the wrong one. Match the account name to the host in
       FOUNDRY_PROJECT_ENDPOINT. Symptom of getting this wrong is a bare 500 on invoke,
@@ -1199,10 +1201,10 @@ capabilities:
       root, no manifest inside; max 250 MB; cpu/memory are Kubernetes-style pairs
       ("0.5"/"1Gi", "1"/"2Gi", "2"/"4Gi"), NOT the ContainerMemoryLimit enum used by Code
       Interpreter; runtime is python_3_13 or python_3_14.
-      TRAP - the uploaded stream must expose a .name ending in .zip or the service rejects
+      UPLOAD REQUIREMENT - the uploaded stream must expose a .name ending in .zip or the service rejects
       it with "Code part filename must end with .zip". io.BytesIO has no __dict__, so the
       attribute cannot be set; subclass it.
-      TRAP - the build-state field is `status`, not `provisioning_state`, and it is an enum.
+      STATUS REQUIREMENT - the build-state field is `status`, not `provisioning_state`, and it is an enum.
       str() yields "AgentVersionStatus.ACTIVE", so read .value. Either mistake produces an
       identical false hang on a build that has already finished.
       Unlike toolboxes, a new hosted agent gets a default traffic rule of @latest at 100%,

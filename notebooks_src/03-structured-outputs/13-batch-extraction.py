@@ -95,6 +95,6 @@ It did not prove factual accuracy, fairness, model drift resistance or regulator
 ## Primary sources
 
 - Anthropic tool use documentation - tool_choice and tool_use.input
-- Anthropic pricing documentation - token cost basis; Foundry billing may differ and is not verified here
+- Anthropic pricing and Microsoft Foundry CCU billing - token cost basis; customer-specific discounts, currency and tax are excluded
 - Microsoft Foundry quota documentation - deployment RPM and TPM limits
 - config/compatibility.yaml - structured output status

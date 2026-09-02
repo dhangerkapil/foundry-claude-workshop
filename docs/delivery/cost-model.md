@@ -1,22 +1,28 @@
 # Cost model
 
-This document gives an honest cost model for running this workshop. It is based on verified pricing and a measured anchor. It is not a billing forecast - the caveats section explains what it does not capture.
+This document provides a cost-planning model for running the workshop. It combines current
+published pricing with measured workshop usage; it is not an invoice forecast.
 
 ---
 
 ## Verified rate table
 
-Source: https://platform.claude.com/docs/en/about-claude/pricing, checked 2026-08-30.
+Sources: [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+and [Microsoft Foundry CCU billing](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing).
 
 | Model | Input per Mtok | Output per Mtok | Cache write (5 min TTL) | Cache read |
 |-------|---------------|----------------|------------------------|-----------|
-| Claude Haiku 4.5 | $1.00 | $5.00 | not verified for this endpoint | not verified for this endpoint |
+| Claude Haiku 4.5 | $1.00 | $5.00 | not exercised in the reference environment | not exercised in the reference environment |
 | Claude Sonnet 5 | $2.00 | $10.00 | $2.50 | $0.20 |
 | Claude Opus 5 | $5.00 | $25.00 | $6.25 | $0.50 |
 
-**Two caveats that must be repeated whenever you cite these figures:**
+**Two pricing qualifications apply whenever these figures are cited:**
 
-1. **Foundry billing may differ from Anthropic list price.** These are Anthropic's published rates. We have not verified whether Microsoft bills the same rate through Foundry or applies a markup. Verify against a Microsoft primary source - specifically the Azure pricing calculator or the Foundry pricing documentation - before quoting costs to a customer.
+1. **Foundry invoices through Claude Consumption Units (CCU).** Microsoft documents that token
+   usage is converted using Anthropic's published per-model rates, after contractual discounts,
+   and then billed at the fixed CCU price through Azure Marketplace. Private-offer discounts,
+   currency conversion and tax can change the invoice total. Use the customer's current
+   Marketplace terms for a customer-specific quote.
 
 2. **Claude 4.7+ uses a newer tokenizer that produces approximately 30% more tokens for the same text.** Per-token comparisons between Claude 3.x and Claude 5 models understate the newer model's cost in dollar terms. Token counts from `count_tokens` reflect the actual tokenizer for the model you are calling. Use measured token counts, not counts from older models.
 
@@ -30,7 +36,7 @@ The minimum cacheable prefix is:
 
 - **1,024 tokens** on Claude Sonnet 5.
 - **512 tokens** on Claude Opus 5.
-- Haiku 4.5 cache write and read pricing on the Foundry endpoint has not been verified.
+- Haiku 4.5 caching is not exercised in the reference environment because no Haiku deployment is available.
 
 Consequence: short system prompts cannot be cached. A system prompt of 200 tokens costs the full input rate on every call, even if it is identical across calls. To benefit from caching in a high-volume scenario (e.g. a long policy document prepended to every question), the shared prefix must be at least 1,024 tokens and must appear at the beginning of the prompt.
 
@@ -79,7 +85,7 @@ Assumptions:
 - One clean run per notebook.
 - The tool-use anchor is exact; others are estimates based on module structure.
 
-A learner who re-runs cells, explores stretch challenges, or debugs failures will spend more. Double the estimate as a planning ceiling: **~$0.16 per learner per delivery**, subject to the Foundry billing caveat above.
+A learner who re-runs cells, explores stretch challenges, or debugs failures will spend more. Double the estimate as a planning ceiling: **~$0.16 per learner per delivery**, subject to the customer-specific Marketplace terms described above.
 
 ---
 
@@ -116,9 +122,8 @@ For the workshop half-day, this premium is not material (the estimates are under
 
 ## Prompt caching on Hosted on Azure, as measured
 
-An earlier version of this document said cache behaviour on the Hosted on Azure
-endpoint was unprobed. It has now been probed. Measured on 2026-08-30 against
-the reference Foundry resource, `claude-sonnet-5`, a 4,890-character document:
+Measured on 2026-08-30 against the reference Foundry resource,
+`claude-sonnet-5`, with a 4,890-character document:
 
 | Call | `cache_creation` | `cache_read` | Latency |
 |------|-----------------:|-------------:|--------:|
@@ -149,7 +154,7 @@ silently opted into the expensive path.
 
 ---
 
-## The Claude Agent SDK does not fit this cost model at all
+## Claude Agent SDK cost accounting
 
 Every estimate above assumes a Messages API request. The Claude Agent SDK is a
 different cost regime, and the gap between a cold session and a warm one is
@@ -170,15 +175,13 @@ original probe, kept because it is the only cold Sonnet measurement taken.
 | Agent SDK, permissions and hooks | opus-5 | 4 | 1,591 | 1,142 | 238 | $0.0165 |
 | Agent SDK, sessions, subagents and filesystem skills | opus-5 | 2 | 1,027 | 15,184 | 45 | $0.0151 |
 
-### The correction that matters
+### Cold and warm session distinction
 
-An earlier version of this document said an Agent SDK session costs $0.08 and
-exceeds the entire Sonnet TPM budget. **That is true of a cold session and wrong
-about every session after it.** The tens of thousands of tokens on a cold start
-are almost entirely a *cache write*. On the next session in the same working
-directory the same harness arrives as a *cache read*: 17,742 read tokens for
-$0.0101, about **11x cheaper** than the $0.1123 cold start on the same
-deployment.
+Agent SDK cost must be separated into cold and warm sessions. The tens of
+thousands of tokens on a cold start are almost entirely a *cache write*. On the
+next session in the same working directory the same harness arrives as a
+*cache read*: 17,742 read tokens for $0.0101, about **11x cheaper** than the
+$0.1123 cold start on the same deployment.
 
 Note also that the Opus cold start costs **more** than the Sonnet one despite
 sending **fewer** tokens - 17,742 against 29,877 - because Opus is $5/$25 per
@@ -191,14 +194,13 @@ Two consequences, pointing in opposite directions:
 - **Cost is far better than the cold number suggests.** A learner who runs ten
   Agent SDK cells in a lab pays roughly $0.11 once and $0.01 nine times - about
   $0.20, not $1.12.
-- **TPM is better still, but for a reason worth checking.** The `quota-limits`
-  row in `config/compatibility.yaml` records that only uncached input counts
-  toward ITPM; cache reads and output do not. If that holds here, a warm Agent
-  SDK session bills **2 tokens** of ITPM rather than 17,744. We have not
-  reproduced that by driving the deployment into a 429, so treat it as
-  documented-but-unverified, not measured.
+- **TPM is better still.** Microsoft documents that only uncached input counts
+  toward ITPM; cache reads and output do not. Under that rule, a warm Agent
+  SDK session contributes **2 uncached input tokens** rather than 17,744 to
+  ITPM under Microsoft's documented quota accounting. This is a documented
+  platform rule; the workshop measurements validate token usage, not a 429 boundary test.
 
-### What is still genuinely expensive
+### High-cost paths
 
 - **The cold start is real** and every learner hits it first. A room of twelve
   starting simultaneously is twelve cache writes, and a cache write *is*
@@ -207,9 +209,9 @@ Two consequences, pointing in opposite directions:
   `ephemeral_5m_input_tokens` and none reported `ephemeral_1h`. A room that
   breaks for coffee comes back cold. Budget a cold start per learner per lab
   segment, not per day.
-- **Whether one learner's cache write warms another learner's session is
-  unverified.** All measurements were a single identity in a single working
-  directory. Do not plan capacity assuming the room shares a cache.
+- **Cross-learner cache reuse is excluded from capacity assumptions.** The
+  measurements cover one identity in one working directory, so class planning
+  assigns each learner a cold start.
 - **The break-even is real work per session.** Asking the Agent SDK a question
   is an expensive way to ask a question. Giving it a multi-step task with file
   access is what the overhead buys.
@@ -240,7 +242,7 @@ Interpreter run proves a separately metered session was created.
 
 ---
 
-## Hosted agents: a meter this model does not measure
+## Hosted-agent compute is separate from the token estimate
 
 Prompt-agent, Toolbox, and Skill definitions are control-plane records. A hosted
 agent adds a managed-container meter when a session is active. The facilitator
@@ -253,22 +255,22 @@ warm after a request and goes idle on a timeout - documented as configurable bet
 only while it is answering. So a lab that makes six calls spread over an hour does
 not pay for six requests; it pays for a sandbox that never got cold.
 
-**We have not measured the rate, and this page will not guess one.** Sandbox
-pricing depends on region and on the `cpu`/`memory` shape (`"1"` / `"2Gi"` here).
+This estimate excludes the active-session unit price because hosted-agent
+pricing depends on region and the `cpu`/`memory` shape (`"1"` / `"2Gi"` here).
 Microsoft documents this managed-hosting meter as CPU and memory consumption
 during active sessions; model and tool charges remain separate workload costs.
 See [Hosted agents - platform details](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents#platform-details)
 and verify the linked pricing page for the delivery region.
 
-What can be stated honestly:
+Documented scope and delivery evidence:
 
 | Property | Status |
 |---|---|
 | Sandbox stays warm after a request | Documented, and consistent with observed cold-start latency on the first call after a gap |
-| Idle timeout 5-60 min, default 15 | Documented; not independently verified |
+| Idle timeout 5-60 min, default 15 | Documented by Microsoft Learn |
 | Two hosted agents available to notebook 36 | Measured - two separate agents, each with its own identity |
 | Compute after the idle timeout | None while the agent is not serving requests, per Microsoft Learn |
-| Active-session rate | **Unknown. Not measured. Do not quote.** |
+| Active-session rate | Region- and shape-specific; obtain the current delivery-region price |
 | Meter basis | CPU and memory consumed during active sessions, documented by Microsoft |
 | Model tokens during notebook 36 | Bounded by the same Sonnet rates as every other notebook; the surveillance query is a handful of turns |
 
@@ -297,15 +299,15 @@ Three levers are actually available. Each has a real trade-off.
 
 ---
 
-## What this model does not capture
+## Cost items outside this estimate
 
-| Gap | Why it matters |
+| Cost item | Why it matters |
 |-----|---------------|
 | Retries | A 429 or a transient error causes a retry, which doubles the token cost of that call. At 125% of TPM capacity (see the capacity arithmetic in the facilitator guide), retries are frequent. |
 | Failed runs | A call that returns an error before producing output still consumes input tokens. |
 | Learners re-running cells | In a workshop, learners re-run cells when they are confused or experimenting. The base estimate assumes one clean run. |
 | Tokenizer change | The ~30% token increase from the newer tokenizer is included as a caveat but not built into the estimates above. If you measure your actual prompts with `count_tokens`, use those numbers. |
-| Foundry vs list price | We have not confirmed whether Microsoft bills at Anthropic list price or at a different rate. The estimates above use Anthropic list price as a lower bound. |
+| Contract pricing and invoice terms | Microsoft documents CCU conversion from Anthropic's published per-model rates. Private-offer discounts, currency conversion and tax are customer-specific and excluded. |
 | Claude Agent SDK harness overhead | Excluded entirely from the per-learner figures. See the Agent SDK section above - it is about 100x the Messages API cost per trivial call and must be budgeted separately. |
-| Hosted agent sandbox idle time | Excluded entirely. It is a different meter from model tokens, it is unmeasured, and it accrues after the room goes home. See the hosted agent section above. |
+| Hosted agent warm-session time | Excluded entirely. It is a separate managed-compute meter and includes the configured warm timeout after the final request. See the hosted-agent section above. |
 | Output token variance | Output length varies with prompt, model, and `output_config.effort`. The estimates above use measured output for the tool-use notebooks and rough estimates for the others. Actual output may be higher or lower. |

@@ -43,7 +43,7 @@ SKIP_MARKERS = (
 # what the shared helpers in fsi_workshop actually print - `usage: in N out N
 # stop=... | N ms` and the budget footer - plus the raw field names used when a
 # notebook prints the response object directly. The list was built by reading
-# executed output, not guessed; a marker set that does not match the helpers
+# executed output, not inferred; a marker set that does not match the helpers
 # produces false "no network evidence" reports.
 #
 # That failure happened. The original set covered only the Messages API, so

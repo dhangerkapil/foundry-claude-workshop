@@ -89,7 +89,7 @@ Do not open a security advisory for an accessibility issue. Use a regular issue.
 
 ---
 
-## Known gaps
+## Accessibility status and backlog
 
 These are stated plainly, not hidden:
 

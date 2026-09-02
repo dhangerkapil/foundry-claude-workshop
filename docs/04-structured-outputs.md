@@ -166,7 +166,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 Measured on 2026-08-30 against the reference Foundry resource. Notebooks 10, 11 and 12 printed latencies and stop reasons, but did not print token counts or total cost. Do not quote an all-lab cost from these outputs.
 
-Foundry billing may differ from Anthropic list price. Anthropic list pricing was verified on 2026-08-30 as Sonnet 5 $2 per million input tokens and $10 per million output tokens, but that is not a Microsoft billing statement.
+Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing. The Sonnet 5 estimate uses the $2 per million input tokens and $10 per million output tokens rates checked on 2026-08-30. Private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 

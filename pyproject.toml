@@ -80,7 +80,7 @@ src = ["src", "tests"]
 # a build artefact, so a finding in one is a duplicate of a finding in its spec
 # and "fixing" it is pointless because the next build overwrites it.
 #
-# The honest downside: excluding the directory means the Python inside code
+# Tradeoff: excluding the directory means the Python inside code
 # cells is not linted by `ruff check .`. That is covered instead by
 # `python scripts/build_notebooks.py --lint`, which extracts the code cells and
 # lints those. Both run in CI.

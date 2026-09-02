@@ -181,7 +181,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 Measured on 2026-08-30 against the reference Foundry resource. The notebooks do not use `BudgetGuard` and do not print a total cost. Do not present a dollar total for this lab unless you re-run it with telemetry or a budget wrapper.
 
-Foundry billing may differ from Anthropic list price. Anthropic list pricing was verified on 2026-08-30 as Sonnet 5 $2 per million input tokens and $10 per million output tokens, and Opus 5 $5 per million input tokens and $25 per million output tokens. That pricing has not been verified against a Microsoft billing source.
+Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing. The estimates use the rates checked on 2026-08-30: Sonnet 5 at $2 per million input tokens and $10 per million output tokens, and Opus 5 at $5 and $25. Private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 

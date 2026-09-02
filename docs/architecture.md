@@ -80,7 +80,8 @@ The following capabilities are absent or degraded on Hosted on Azure relative to
 | Admin API | Not available | N/A for application code |
 | Compliance API | Not available | N/A for application code |
 | Models API | Not available | Model discovery is done via Azure resource management, not the Anthropic API |
-| Deployment-time content filtering for Claude traffic | Unverified | `Microsoft.DefaultV2` RAI policy is attached; whether it filters Claude traffic is not confirmed. A live probe of the Responses API returned null content filter and null moderation fields. Do not claim filtering is active; do not claim it is absent. Verify with Microsoft. |
+| Claude model-deployment content filtering | Not available | Microsoft documents that Foundry does not provide built-in content filtering for Claude models at deployment time. Direct model calls require application-layer controls. |
+| Foundry hosted-agent guardrails | Preview | A hosted agent can reference an RAI policy that screens agent input and output. This is separate from model-deployment filtering and must be configured on the hosted agent. |
 | `anthropic-ratelimit-*` response headers | Not present | Rate-limit introspection via response headers is unavailable; use preflight capacity check |
 | `temperature` parameter | Rejected at SDK layer and at platform layer | `anthropic` SDK v1.0.0 raises `TypeError` client-side before any network call. Raw HTTPS returns HTTP 400: `` `temperature` is deprecated for this model. `` Use `output_config.effort` |
 | `top_k` parameter | Rejected at SDK layer and at platform layer | Same as `temperature` - removed from SDK signature and rejected by platform |

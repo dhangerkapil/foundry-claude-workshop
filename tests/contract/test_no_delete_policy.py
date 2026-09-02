@@ -12,7 +12,7 @@ It is also not our project to tidy. Other people's agents live alongside ours.
 So the policy is: this workshop creates and updates, and never deletes. Cleanup
 is a deliberate, human, documented act - see docs/delivery/cleanup.md.
 
-Being honest about what this test is: no delete call was ever written here, so
+Test boundary: no delete call was ever written here, so
 this guard is pre-emptive rather than a fix for a past incident. It exists because
 the SDK makes deletion a one-liner, the upstream Azure samples all end with a
 `delete_version(..., force=True)` in a `finally:` block, and copying a sample is

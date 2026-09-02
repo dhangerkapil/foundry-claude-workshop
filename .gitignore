@@ -69,7 +69,7 @@ package-lock.json
 # Hiding the sources would ship notebook JSON that no reader can review and no
 # contributor can regenerate - the exact failure mode the build step exists to
 # prevent. Hiding tests/ and scripts/ would remove the gates that keep the
-# compatibility matrix honest, which is the promise the repository makes.
+# compatibility matrix current, which is the promise the repository makes.
 #
 # data/ is published because src/fsi_workshop/data.py reads it from disk at
 # run time; a cloned repo without it cannot run a single notebook.

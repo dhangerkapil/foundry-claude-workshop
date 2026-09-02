@@ -52,7 +52,7 @@ timeout window; Foundry then deprovisions compute and documents no cost while th
 agent is not serving. Read [`docs/delivery/cleanup.md`](delivery/cleanup.md) before
 you run it so ownership and retention remain explicit.
 
-### What genuinely is not built
+### Roadmap modules not yet published
 
 These are recorded in [`config/lab-catalog.yaml`](../config/lab-catalog.yaml) with
 `state: designed`. There is no notebook for them:
@@ -68,8 +68,8 @@ Modules 12, 14, 16 and 17 also read `designed`, but their material **is** shippe
 into notebooks 30-33, which the catalog records with `covered_here`. Do not read those four rows
 as missing content.
 
-Be honest with yourself about the status: if a notebook is not in the repo, it does not exist yet.
-Check the repo's GitHub releases page and `CHANGELOG.md` for what has shipped.
+Use the repository state as the source of truth: a module without a notebook is not yet published.
+Check the GitHub releases page and `CHANGELOG.md` for shipped content.
 
 ---
 
@@ -91,7 +91,7 @@ REJECTED: copying prompts verbatim and changing only the domain words, because t
 These are suggestions, not a guaranteed path.
 
 **Days 1-5: Understand your constraints**
-- Check the compatibility matrix (`docs/compatibility.md`) for the capabilities your use case needs. Its statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **Not documented** and **Missing**. Anything that is not Native needs investigating before you commit to the architecture, and `Not documented` means unverified rather than absent.
+- Check the compatibility matrix (`docs/compatibility.md`) for the capabilities your use case needs. Its statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **Not documented** and **Missing**. Anything that is not Native needs investigation before an architecture commitment, and `Not documented` means current first-party documentation does not establish support.
 - Confirm your organisation's data classification and handling requirements. Do not mix workshop synthetic data patterns with real data until you have a handling plan.
 - Confirm your quota ceiling. If your use case needs more than 20 RPM or 20,000 TPM on Sonnet, initiate a quota increase request now.
 
@@ -100,7 +100,7 @@ These are suggestions, not a guaranteed path.
 - Keep the maker-checker pattern for any write action. Do not remove it for speed.
 - Add the budget guard and the PII redaction helper from day one. They are easier to add early than to retrofit.
 
-**Days 15-21: Evaluate honestly**
+**Days 15-21: Evaluate with evidence**
 - Run the happy path and the failure cases. The failure cases are more informative.
 - Identify where the model's output is wrong or uncertain. Document those cases. They are the input to your evaluation harness.
 - Share the draft PoC with a colleague who did not build it. Their confusion points are where the design needs work.
@@ -121,7 +121,7 @@ If you discover that a capability has changed, open a GitHub Issue or pull reque
 
 ---
 
-## What you must add before anything goes anywhere near production
+## Requirements before a production-bound review
 
 This is a PoC workshop. The following are not included in the workshop material and must be built separately before a production-bound system can be considered ready for a serious review.
 

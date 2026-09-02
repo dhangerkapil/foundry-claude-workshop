@@ -86,7 +86,7 @@ ALIASES: dict[str, list[str]] = {
     "foundry-content-filtering": ["content filter", "guardrail"],
     # Notebook 34 teaches both of these, but under the names the platform actually
     # uses rather than the ids the matrix uses. The /assistants rejection is
-    # taught as a named dead end, which is coverage, not a gap.
+    # taught as a named incompatibility, which is coverage, not a gap.
     "foundry-prompt-agents-claude": ["prompt agent", "create_agent", "prompt agents"],
     "foundry-responses-api-claude": ["/assistants", "assistants api", "invalid_deployment"],
     # The SDK track exercises this heavily, but never under its kebab id.
@@ -96,7 +96,7 @@ ALIASES: dict[str, list[str]] = {
     "claude-agent-sdk-on-foundry": ["claude_agent_sdk", "claudesdkclient", "claudeagentoptions"],
     # Governance and procurement facts. Each alias below was confirmed to
     # appear in the lab corpus BEFORE being added here - an alias invented to
-    # turn a gap green is a lie told to a checker.
+    # turn a gap green invalidates the coverage result.
     "one-million-context": ["1,000,000-token", "1m window", "context-1m-2025-08-07"],
     "inference-geo-parameter": ["inference_geo", "data zone standard"],
     "zero-data-retention": ["zdr", "zero data retention"],
@@ -164,8 +164,8 @@ def _notebook_corpus() -> str:
     answers "can a learner run it", which is a different and harder question.
     Some capabilities are legitimately prose-only (procurement eligibility,
     data-retention terms), so this is reported rather than gated - but it is
-    reported every run, because the gap between the two numbers is the honest
-    measure of how much of the matrix is hands-on.
+    reported every run, because the gap between the two numbers measures how
+    much of the matrix is hands-on.
     """
     chunks: list[str] = []
     src = ROOT / "notebooks_src"

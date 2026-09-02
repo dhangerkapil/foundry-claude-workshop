@@ -1,14 +1,14 @@
-# Lab tenant - the delivery model that works inside a bank
+# Lab tenant - secure enterprise delivery model
 
 | Field | Value |
 | --- | --- |
 | Status | Accepted delivery design, incorporated into the canonical plan on 2026-08-30. |
-| Solves | Attendee self-provisioning is not executable at a regulated customer |
+| Solves | Attendee self-provisioning is not executable in a managed enterprise environment |
 | Evidence | All constraints below are byte-verified; see `config/compatibility.yaml` |
 | Last verified | 2026-08-30 |
 | Owner | kapil-dhanger |
 
-## 1. Why self-provisioning fails
+## 1. Why facilitator provisioning is the default
 
 Both planning documents assume attendees run `azd up` against their own subscription. Four verified facts make that unworkable for the stated audience of banks and insurers.
 
@@ -20,7 +20,9 @@ Both planning documents assume attendees run `azd up` against their own subscrip
 
 **Quota makes per-attendee subscriptions worse, not better, unless they are Enterprise.** Pay-as-you-go gives 40 RPM on the Opus and Sonnet 5 tier. Across thirty people that is one request each per forty-five seconds. Free trial is zero across all thirteen model and deployment-type combinations, which fails as a *quota* error rather than a permissions error - a diagnostic that will consume an hour of a facilitator's morning.
 
-The conclusion is not that self-provisioning should be discouraged. It is that **it cannot be the default path**, and the repository currently has no other.
+The conclusion is not that self-provisioning should be discouraged. It is that
+**it cannot be the default path**. The workshop therefore uses a
+facilitator-provisioned shared environment.
 
 ## 2. The model
 

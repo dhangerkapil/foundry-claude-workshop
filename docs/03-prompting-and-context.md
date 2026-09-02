@@ -22,7 +22,7 @@ to quota planning - **cache reads do not count toward your input TPM limit**.
 Two TTLs are available, 5 minutes and 1 hour, with automatic and explicit breakpoints. On
 Foundry, caches are **workspace-isolated**.
 
-### The trap that wastes an afternoon
+### Cache-threshold requirement
 
 **The minimum cacheable prompt varies by model, and below it nothing caches and no error is
 returned.**
@@ -73,7 +73,7 @@ and Opus 5 you can append a `{"role": "system"}` *message* instead of editing th
 Sonnet 5 is the workhorse deployment for most of this workshop, do not design around the escape
 hatch unless you have confirmed your model supports it.
 
-### What you cannot do here
+### Foundry API boundary
 
 `cache-diagnostics` (`cache-diagnosis-2026-04-07`) is **Claude API only**. The cache-miss
 debugging tool does not exist on Foundry, so diagnosis is from the `usage` fields alone:
@@ -91,7 +91,7 @@ strategy, ahead of context editing. Minimum trigger 50,000 tokens, default 150,0
 
 Two things will catch you:
 
-- **Naming trap.** The header is `compact-2026-01-12` with hyphens; the edit type is
+- **Naming requirement.** The header is `compact-2026-01-12` with hyphens; the edit type is
   `compact_20260112` with underscores. They are not interchangeable and the error message is
   not helpful.
 - **Compaction usage is excluded from top-level token counts.** Naive cost tracking silently
@@ -102,10 +102,9 @@ Two things will catch you:
 `clear_tool_uses_20250919` and `clear_thinking_20251015`. If you use both, `clear_thinking`
 **must be listed first**.
 
-An honesty note on evidence: Foundry support for context editing is attested only by the
-feature availability matrix. The context-editing documentation page itself carries no platform
-list. That is thinner evidence than we would like, and it is why both rows are marked preview
-and treated as extension material rather than core.
+**Evidence classification:** Foundry support for context editing is attested by the feature
+availability matrix, while the context-editing documentation page itself carries no platform
+list. Both rows are therefore marked preview and treated as extension material rather than core.
 
 ---
 
@@ -229,7 +228,7 @@ Answer to 5: nothing. The document is about 1,700 tokens. Step 3 gives you the m
 
 ### Stretch challenge
 
-Extend step 4 into a real gate. Add a fourth case asserting that no risk carries `severity: "high"` without a quote containing a number, run the suite against both `claude-sonnet-5` and `claude-opus-5`, and record where they differ. Then wire the script's exit code into `.github/workflows/validate.yml` as a manually dispatched job. Note honestly what that gate cannot catch.
+Extend step 4 into a real gate. Add a fourth case asserting that no risk carries `severity: "high"` without a quote containing a number, run the suite against both `claude-sonnet-5` and `claude-opus-5`, and record where they differ. Then wire the script's exit code into `.github/workflows/validate.yml` as a manually dispatched job. Document the gate's detection boundaries.
 
 ### Accessibility notes
 

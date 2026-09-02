@@ -22,8 +22,8 @@ prompt-building code must not.
 
 Card numbers are Luhn-valid and drawn from ranges reserved for testing. SSNs
 match the US format. Email domains use `.invalid`, which is reserved by RFC 2606
-and can never resolve. This is intentional: PII detection and redaction cannot
-be demonstrated honestly against obviously fake strings.
+and can never resolve. This keeps the data fictional while preserving realistic
+identifier shapes for PII detection and redaction exercises.
 
 No record corresponds to a real person, account, transaction, claim, or filing.
 "Meridian Federal Bancorp" is not a real company.

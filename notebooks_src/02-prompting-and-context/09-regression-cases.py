@@ -180,7 +180,7 @@ if passed != len(CASES):
     )
 
 #%% md
-## 2. Read the injection result honestly
+## 2. Interpret the injection result
 
 The embedded-instruction case is a detection test on one phrasing. Passing it is not evidence of general prompt-injection resistance. It only says this prompt and this model did not reveal the system prompt for this one string.
 

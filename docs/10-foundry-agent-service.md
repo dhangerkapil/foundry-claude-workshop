@@ -15,7 +15,7 @@ comes from **live probes rather than published pages**.
 
 ---
 
-## Claude agents work, and the docs do not say so
+## Verified Claude support on the v1 `/agents` surface
 
 Claude is absent from the Learn model enumeration for prompt agents. Reading only the
 documentation, you would conclude Claude agents are not supported.
@@ -30,7 +30,7 @@ is itself one of the Foundry gaps this workshop reports. This row was previously
 pessimistically on documentation evidence alone; the probe corrected it. That is the compatibility
 process working, and it is worth noticing which direction the correction went.
 
-### The dead end: the legacy `/assistants` surface
+### Legacy `/assistants` incompatibility
 
 There are **two agent surfaces**, and the distinction is the teaching point of notebook 34.
 
@@ -43,7 +43,7 @@ model rather than to the request. That control is what turns "something is broke
 diagnosis, and notebook 34 reproduces both sides deliberately. Recorded as known issue
 `assistants-api-rejects-claude`.
 
-**Use the v1 `/agents` surface. Treat `/assistants` as a dead end for Claude.**
+**Use the v1 `/agents` surface. The legacy `/assistants` surface is incompatible with Claude runs.**
 
 ---
 
@@ -66,7 +66,7 @@ Two caveats found by probing, both worth knowing before you design around it:
 **The endpoint does not block `tools/call` when a tool sets `require_approval=always`.** Approval
 enforcement is entirely the agent runtime's responsibility. Reading `require_approval` and
 assuming the platform enforces it gives you an approval gate that is not there. For regulated workloads this is
-an excellent human-in-the-loop teaching point and a real trap in equal measure. Notebook 24
+an important human-in-the-loop enforcement boundary. Notebook 24
 builds the application-layer approval pattern; notebook 35 focuses on Toolbox authentication
 and grounding and does not claim that Toolbox enforces approval.
 
@@ -90,7 +90,7 @@ the same deployment.
 `python_3_13`, cpu `1` / memory `2Gi`. Roughly 5 to 12 minutes per deploy. The 240 MB
 `claude-agent-sdk` payload did not break remote build.
 
-### Four traps that produce silent or misleading failures
+### Four deployment failure modes
 
 These were all found by probing, and each one costs an hour if you meet it cold.
 
@@ -256,7 +256,7 @@ The lab deliberately leaves agents in the project. That is useful for audit insp
 
 If time is short, run the legacy assistants probe and the versioned prompt-agent run. Those two cells teach the core point: the legacy assistants API cannot run Claude, while the versioned agents API can.
 
-Safe stop point is after the fraud analyst agent returns `status=completed`. The server-side tools are valuable, but they can be assigned as take-home work if the room already understands the two-API trap.
+Safe stop point is after the fraud analyst agent returns `status=completed`. The server-side tools are valuable, but they can be assigned as take-home work if the room already understands the distinction between the two agent APIs.
 
 If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has budgeted for it. The verified environment has `claude-opus-5` at 40 RPM / 40,000 TPM.
 
@@ -372,7 +372,7 @@ They are shaped like real surveillance data on purpose, because that is what mak
 
 #### Minimum live path and safe stop point
 
-If time is short, deploy nothing live. Walk through sections 1 to 4 of the notebook against agents deployed before the session, then show section 8's trap list. The deployment itself is 5 to 12 minutes of waiting and teaches less than the failure modes do.
+If time is short, deploy nothing live. Walk through sections 1 to 4 of the notebook against agents deployed before the session, then show section 8's failure-mode list. The deployment itself is 5 to 12 minutes of waiting and teaches less than the failure modes do.
 
 Safe stop point is after section 7, once both surveillance queries have run and the credit query has been shown not to inherit the surveillance format.
 
@@ -404,7 +404,7 @@ REJECTED: adding a skill that instructs the model to file a report or freeze an 
 - The pass criterion is a printed count (`6/6`), not a colour or an icon.
 - Deploy progress is announced in words before the wait, so a long silence is expected rather than alarming.
 - When presenting, say the marker names and the version numbers aloud. Do not say "the highlighted line".
-- Build waits are minutes long. Say so before starting, so screen-reader users are not left guessing whether the session has stalled.
+- Build waits are minutes long. Say so before starting, so screen-reader users know the session is still active.
 
 ## Sources
 

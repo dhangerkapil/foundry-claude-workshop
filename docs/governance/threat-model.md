@@ -6,7 +6,7 @@ that are realistic against them, and - the part most threat models skip - which
 of those attacks this repository does **not** defend against.
 
 It is written for the customer architect who asks "what did you actually think
-about" after a lab, and for the facilitator who has to answer honestly.
+about" after a lab, and for the facilitator who has to answer with evidence.
 
 Scope: the setup material and notebooks 01-36 as they run against a Foundry project. Out of scope: your
 tenant's network, your identity governance, and any system you connect after the
@@ -78,9 +78,9 @@ the same injection is a transaction.
 than a warning. `src/fsi_workshop/guardrails.py` runs app-layer input and output
 checks. Tools are read-only and enumerated in `allowed_tools`.
 
-**Not mitigated.** There is **no platform content filter proven to be active on
-Claude traffic** on this endpoint - see `responsible-ai.md`, which states this as
-unverified rather than claiming either way. Assume none.
+**Not mitigated.** Direct Claude model calls have no built-in deployment-time
+content filtering. Foundry now documents preview guardrails for hosted agents,
+but the reference hosted agents do not attach one. See `responsible-ai.md`.
 
 ### T2 - The tool allow-list is the only thing standing between the agent and the world
 
@@ -119,10 +119,10 @@ notebook 36 says so in those words.
 
 ### T4 - Silent failure presented as a confident answer
 
-**Path.** This is the threat this workshop has the most direct evidence for,
-because we hit it. Skills placed at `skills/` instead of `.claude/skills/` load
-nothing; every `Skill` call returns `Unknown skill`; the model answers from
-general knowledge in a plausible format. No error is raised anywhere.
+**Path.** This workshop directly reproduces the threat. Skills placed at
+`skills/` instead of `.claude/skills/` load nothing; every `Skill` call returns
+`Unknown skill`; the model answers from general knowledge in a plausible format.
+No error is raised anywhere.
 
 **Impact.** A governance control that is not running, reporting output that looks like
 it is. This is worse than an outage, because an outage is noticed.
@@ -149,9 +149,9 @@ account in the same resource group, producing a bare 500 with no diagnostic.
 names the failure. `cleanup.md` flags that deleting an agent may leave an orphaned
 role assignment and gives the command to check.
 
-**Not mitigated.** Nothing enforces least privilege. Two roles were granted while
-debugging and it was never isolated which one was sufficient - notebook 36 records that
-honestly rather than guessing.
+**Not mitigated.** Nothing enforces least privilege. The reference deployment
+grants two roles, and the minimum sufficient role has not been isolated. Treat
+that as a required least-privilege validation item before a customer PoC.
 
 ### T6 - Credential leakage through the wrong precedence
 
@@ -210,10 +210,10 @@ Naming these is the point of the section. Silence reads as coverage.
 | Model extraction / weight theft | Not applicable to a hosted API consumer |
 | Denial of service against the deployment | A class saturating TPM is a capacity problem, handled in the facilitator guide, not an adversary |
 | Supply-chain compromise of a pinned dependency | Pins reduce drift, not compromise. No SBOM, no signature verification, no dependency scanning in CI |
-| Container escape from the Foundry sandbox | Platform responsibility; we have no visibility and make no claim |
+| Container escape from the Foundry sandbox | Microsoft platform boundary; require the applicable service security documentation and contract review |
 | Insider threat with project-owner rights | Someone with owner rights can do anything described above by design |
 | Network interception | TLS is assumed; no certificate pinning, no inspection of the platform's transport |
-| Multi-tenant isolation within Foundry | Microsoft's responsibility, unverified by us |
+| Multi-tenant isolation within Foundry | Microsoft platform responsibility; require Microsoft security and compliance evidence for customer use |
 | Jailbreaks that produce harmful content | notebooks 26-29 test injection, not the full harmful-content surface. No red-team suite ships here |
 
 ---
@@ -232,8 +232,9 @@ Before a PoC handles real data or gains a write-capable tool:
 2. **Add a runtime skill-load assertion.** T4 is invisible without one.
 3. **Establish least privilege deliberately.** Do not inherit the workshop's
    "grant both roles and move on".
-4. **Verify content filtering on your own deployment.** Do not carry forward this
-   repository's unverified status as either a yes or a no.
+4. **Implement the applicable content-safety controls.** Direct Claude calls need
+   application-layer checks. Hosted agents should attach and acceptance-test a
+   Foundry guardrail in addition to application controls.
 5. **Decide who owns deleting the hosted agents.** A name, not a reminder.
 
 ---

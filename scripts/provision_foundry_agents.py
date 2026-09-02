@@ -91,7 +91,7 @@ Match against exactly one primary pattern:
   point of purchase.
 
 If two patterns fit equally, say so and name both. A forced single answer is
-worse than an honest ambiguity.
+less useful than an explicit ambiguity.
 
 ## 3. Apply the action thresholds
 - Confirmed card testing -> block the token, do not contact the cardholder yet.
@@ -342,7 +342,7 @@ def show_all(client) -> None:
     """Print every agent in the project, marking what ``--list`` would hide.
 
     ``--list`` filters on ``WORKSHOP_PREFIX``. That is the right default for
-    provisioning, but it makes it a dishonest cleanup tool: anything this
+    provisioning, but it makes it an incomplete cleanup tool: anything this
     workshop created under another name is invisible, so it is never deleted.
     Development probes named ``probe-*`` are the real example - nine of them
     sat in our project unnoticed because no hand-written list mentioned them.
@@ -366,7 +366,7 @@ def show_all(client) -> None:
     for name in sorted(others):
         # A probe- name is ours (development probing); anything else may
         # belong to another person using the same shared project. Deleting
-        # on a prefix guess is how you remove someone else's work.
+        # from a prefix alone can remove someone else's work.
         origin = "workshop probe" if name.startswith("probe-") else "NOT OURS - leave alone"
         print(f"    {name}  [{origin}]")
 

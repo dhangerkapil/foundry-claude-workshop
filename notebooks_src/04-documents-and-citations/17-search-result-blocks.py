@@ -6,7 +6,7 @@
 ## What you will learn
 
 1. Why a conflict row in the matrix deserves a live probe.
-2. How to attempt search-result blocks without pretending the outcome is known.
+2. How to probe search-result blocks and record the observed outcome.
 3. How to capture the observed behavior as evidence.
 
 ## Example scenario

@@ -14,11 +14,13 @@ Every executable path uses Entra ID. Locally that means `az login` and the Azure
 
 For an enterprise audience this is not a stylistic preference. A workshop that hands out shared API keys teaches a pattern the customer's own security review would reject, and it undermines the credibility of every governance lesson that follows.
 
-## The blocker that turned out not to exist
+## Python Agent Framework Entra support
 
-Both planning documents treated this as unresolved. The blueprint records *"Entra ID for Python Agent Framework `AnthropicFoundryClient` | Not documented"*, notes that *"current Python example documents API-key variables; the identity credential example is in the .NET section"*, and provides for an explicit exception: *"use a scoped API key with an explicit exception if unproven."* It reserved Phase 0 budget to spike it.
+Earlier planning treated Python Agent Framework Entra support as unresolved because the Python
+sample documented API-key variables while the identity example appeared only in .NET.
 
-**The spike is unnecessary. Entra works on the Python path and is a first-class constructor parameter.** From `agent_framework_anthropic/_foundry_client.py`:
+**Source inspection confirms Entra on the Python path as a first-class constructor parameter.**
+From `agent_framework_anthropic/_foundry_client.py`:
 
 ```python
 AnthropicFoundryAzureADTokenProvider = Callable[[], str | Awaitable[str]]
@@ -36,7 +38,8 @@ class AnthropicFoundryClient(...):
 
 It is passed straight through to `AsyncAnthropicFoundry`. The parameter accepts a sync or async callable, so `azure.identity.get_bearer_token_provider` works directly.
 
-The gap was only ever in the documentation and the samples, which show `ANTHROPIC_FOUNDRY_API_KEY`. The capability was there the whole time. Close the exception, delete the fallback, and reclaim the Phase 0 spike.
+The documentation sample does not expose this constructor path. The workshop therefore uses
+the supported token-provider parameter and does not carry an API-key fallback.
 
 ## The four paths
 

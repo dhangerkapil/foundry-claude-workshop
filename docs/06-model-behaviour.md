@@ -78,15 +78,15 @@ and not the other.
 
 ---
 
-## Sampling controls are not the answer any more
+## Determinism on current Claude models
 
 Reaching for `temperature=0` to make output deterministic fails with a 400 on Opus 5, Sonnet 5,
 Opus 4.8, Opus 4.7, Fable 5 and Mythos 5. Non-default `temperature`, `top_p` and `top_k` are
 rejected on **every request** to those models.
 
-The replacement lever is effort. This is worth saying explicitly to a customer who asks "how do
-we make it deterministic", because the honest answer is that you cannot, and effort plus a
-well-specified schema plus evaluation is what you have instead.
+The replacement lever is effort. State this explicitly when a customer asks "how do we make it
+deterministic": sampling controls cannot guarantee determinism; use effort, a well-specified
+schema and evaluation instead.
 
 ---
 
@@ -216,7 +216,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 Measured on 2026-08-30 against the reference Foundry resource. Notebook 19 printed token counts and timings but not cost. Notebook 21 printed token counts, timings and quota arithmetic but not cost.
 
-Foundry billing may differ from Anthropic list price. Anthropic list pricing was verified on 2026-08-30 as Opus 5 $5 per million input tokens and $25 per million output tokens, and Sonnet 5 $2 per million input tokens and $10 per million output tokens. That pricing has not been verified against a Microsoft billing source.
+Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing. The estimates use the rates checked on 2026-08-30: Opus 5 at $5 per million input tokens and $25 per million output tokens, and Sonnet 5 at $2 and $10. Private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 

@@ -18,7 +18,7 @@ The filing excerpt is synthetic.
 #%% md
 ## 1. Setup
 
-Foundry billing may differ from Anthropic list price. This notebook uses the verified list-price rates in the model config for an estimate, not a billing statement.
+Microsoft documents that Foundry converts usage from Anthropic's published per-model rates before CCU billing. This notebook uses those rates for an estimate; customer-specific discounts, currency and tax are excluded.
 
 REJECTED: claiming savings from theory alone, because prompts below the minimum cacheable length can silently produce no cache read.
 
@@ -112,5 +112,5 @@ It did not prove a 5-minute expiry boundary by waiting five minutes, and it did 
 ## Primary sources
 
 - Anthropic prompt caching documentation - breakpoints, TTL and pricing
-- Anthropic pricing documentation - cache write and read rates; Foundry billing may differ and is not verified here
+- Anthropic pricing and Microsoft Foundry CCU billing - cache rates and conversion basis; customer-specific invoice terms are excluded
 - config/compatibility.yaml - prompt-caching and prompt-cache-invalidation rows

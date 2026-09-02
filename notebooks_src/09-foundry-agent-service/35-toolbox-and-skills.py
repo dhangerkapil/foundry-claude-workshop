@@ -92,7 +92,7 @@ Three forms, all measured against the live endpoint:
 | `headers: {"Authorization": "Bearer ..."}` | **rejected at create**: "Headers that can include sensitive information are not allowed in the headers property for MCP tools. Use project_connection_id instead." |
 | `authorization: "<raw token>"` | **works** - note there is no `Bearer ` prefix |
 
-There is a fourth trap. `description` is accepted on an MCP tool at **create**
+There is a fourth runtime constraint. `description` is accepted on an MCP tool at **create**
 time and rejected at **run** time with `Unknown parameter: 'tools[0].description'`.
 The agent therefore stores cleanly and only fails when somebody invokes it.
 

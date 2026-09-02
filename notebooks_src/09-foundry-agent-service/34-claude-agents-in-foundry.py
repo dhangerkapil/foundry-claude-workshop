@@ -6,7 +6,7 @@
 ## What you will learn
 
 1. Microsoft Foundry exposes **two** agent APIs on the same project endpoint, and only one of them runs Claude.
-2. The legacy `/assistants` API **accepts** a Claude-backed agent (HTTP 200, visible in the portal) and then fails **every run** with `invalid_deployment`. Creation succeeding is the trap.
+2. The legacy `/assistants` API **accepts** a Claude-backed agent (HTTP 200, visible in the portal) and then fails **every run** with `invalid_deployment`. Creation success is not evidence of run compatibility.
 3. The newer `/agents` API runs Claude, including server-side tools.
 4. An agent created here is a versioned artefact in your project, not a script on someone's laptop.
 
@@ -47,7 +47,7 @@ print("Pointing the Agents SDK at the inference URL returns 404, which reads")
 print("like a missing feature rather than a wrong URL.")
 
 #%% md
-## 1. The trap - the legacy assistants API accepts Claude and cannot run it
+## 1. Legacy assistants incompatibility
 
 Run this with a Claude deployment and with a GPT deployment in the same session.
 Creation succeeds for both. Only GPT executes.

@@ -49,7 +49,7 @@ MESSAGES_API_OUTPUT = [
 ]
 
 AGENTS_API_OUTPUT = [
-    # Notebook 34 - legacy Assistants trap demo. Split into single-marker fragments
+    # Notebook 34 - legacy Assistants incompatibility demo. Split into single-marker fragments
     # so that dropping any one marker fails a test. A combined JSON blob would
     # still match on a sibling marker and hide the regression.
     '"assistant_id": "asst_EXAMPLE_NOT_A_LIVE_IDENTIFIER"',

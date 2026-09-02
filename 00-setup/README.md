@@ -138,7 +138,7 @@ Two consequences a facilitator must be able to state plainly:
 - **The attestation fields must be truthful.** `organizationName`, `countryCode`
   and `industry` are an attestation, not form-filling.
 
-Operational trap: `industry` must be **lowercase** or deployment fails with
+Provisioning requirement: `industry` must be **lowercase** or deployment fails with
 `AnthropicOrganizationCreationException`. Auto-signing is also conditional on
 subscription entitlement; where it does not apply, pre-accept the offer with
 `az term accept` before the event rather than during it.
@@ -479,7 +479,7 @@ expected behaviour rather than a broken lab.
 | Neither `api_key` nor `azure_ad_token_provider` passed | `AnthropicError` raised by the SDK constructor |
 | API key sent to an account with `disableLocalAuth: true` | 401 from the platform, regardless of key validity |
 
-## 20. What this lab does not cover
+## 20. Lab scope boundaries
 
 Preflight proves your environment can reach a Claude deployment as you. It does
 not prove much beyond that, and the difference matters when someone asks whether

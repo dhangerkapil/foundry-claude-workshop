@@ -41,7 +41,7 @@ Operational runbook for whoever delivers this workshop. Read the whole document 
 
 - [ ] Do a full dry-run of the golden path yourself, alone, in the room or on the connection you will use. Note the actual elapsed time for each segment.
 - [ ] Check the compatibility matrix (`docs/compatibility.md`) for any changes since you last ran the labs.
-- [ ] Read [`config/known-issues.yaml`](../../config/known-issues.yaml) end to end. Check `meta.last_reviewed` first: if it is older than `review_cadence_days`, treat every entry as unverified rather than current. Any entry with `severity: blocking` that affects a lab you are delivering is a stop/go item - either its `workaround` is tested and in your notes, or you drop the lab.
+- [ ] Read [`config/known-issues.yaml`](../../config/known-issues.yaml) end to end. Check `meta.last_reviewed` first: if it is older than `review_cadence_days`, revalidate every applicable entry before delivery. Any entry with `severity: blocking` that affects a lab you are delivering is a stop/go item - either its `workaround` is tested and in your notes, or you drop the lab.
 - [ ] Purge any deleted Foundry account today, not tomorrow. Soft-delete holds the TPM quota for up to 48 hours, so a teardown done on the morning of the event will still be holding your capacity when the room arrives. See the `quota-held-48h-after-delete` entry.
 
 ### T-0 (day of delivery)
@@ -96,7 +96,7 @@ The binding constraint is tokens per minute, not requests per minute. Learners m
 
 ### The Agent SDK breaks this arithmetic entirely
 
-The numbers above assume a Messages API request of about 2,500 tokens. The Claude Agent SDK does not behave like that. The trap is that its cold and warm costs differ by a factor of fifteen, so a single measurement will mislead you in whichever direction you happened to take it.
+The numbers above assume a Messages API request of about 2,500 tokens. The Claude Agent SDK does not behave like that. Its cold and warm costs differ by a factor of fifteen, so capacity planning must model both rather than extrapolate from a single measurement.
 
 Every figure below was read out of an executed notebook, on `claude-sonnet-5`, Hosted on Azure.
 
@@ -131,7 +131,7 @@ Budget: on Opus, one cold start per learner per segment at $0.11, plus warm call
 
 Do not present this as a defect. It is the price of the agent harness, and it is the right trade when you need the harness. It is a bad trade for asking a question, and learners should leave understanding exactly that distinction.
 
-The preflight command `fsi-workshop preflight --class-size <n>` computes the Messages API case and FAILS (not warns - FAILS) if the class will not fit within the token budget. This is a gate. Do not override it and proceed anyway. Note the honest limitation: preflight models the Messages API request profile, so it does **not** account for the Agent SDK harness overhead at all. Apply the guidance above by hand when scheduling the Agent SDK notebooks (30-33).
+The preflight command `fsi-workshop preflight --class-size <n>` computes the Messages API case and FAILS (not warns - FAILS) if the class will not fit within the token budget. This is a gate. Do not override it and proceed anyway. Scope boundary: preflight models the Messages API request profile, so it does **not** account for the Agent SDK harness overhead. Apply the guidance above when scheduling the Agent SDK notebooks (30-33).
 
 ### Three mitigations and their real costs
 
@@ -168,7 +168,7 @@ These segment durations are what a facilitator measured in the room, and they ar
 
 ---
 
-## What will go wrong
+## Incident response guide
 
 | Symptom | Likely cause | Fix | How long |
 |---------|-------------|-----|---------|
@@ -210,7 +210,12 @@ Verified list pricing (platform.claude.com/docs/en/about-claude/pricing, checked
 | Claude Sonnet 5 | $2 | $10 |
 | Claude Opus 5 | $5 | $25 |
 
-So the downgrade costs roughly **2x**, not the 8x you would guess from older Haiku 3 pricing. Two caveats to state honestly: Foundry billing may differ from Anthropic list price and we have not verified it against a Microsoft primary source; and Claude 4.7 and later use a newer tokenizer that produces roughly 30 percent more tokens for the same text, so per-token comparisons across model generations understate the newer model's cost.
+So the downgrade costs roughly **2x**, not the 8x implied by older Haiku 3 pricing. Two
+qualifications apply: Microsoft documents that Foundry converts token usage at Anthropic's
+published per-model rates before CCU invoicing, while customer discounts, currency and tax remain
+contract-specific; and Claude 4.7 and later use a newer tokenizer that produces roughly 30 percent
+more tokens for the same text, so per-token comparisons across model generations understate the
+newer model's cost.
 
 This is a known limitation of the reference environment. Name it, do not hide it.
 

@@ -52,7 +52,7 @@ After provisioning and one full run of notebooks 34-36 against a project - that 
 | Hosted agent | `fsi-hosted-agent-sdk` | deployed by the facilitator for notebook 36 (Claude Agent SDK container); same active-session meter |
 | Toolbox | `fsi-claude-toolbox` | created by `scripts/provision_foundry_agents.py`, used by notebook 35; one new version per provisioning run |
 | Skill | `fsi-fraud-triage-procedure` | attempted by provisioning; creation returns HTTP 500 and leaves it stuck in `Creating` - see the un-cleanable leftovers below |
-| Assistants | `fsi-assistants-probe-<deployment>` | created by the legacy-API trap demo in notebook 34, one per deployment probed |
+| Assistants | `fsi-assistants-probe-<deployment>` | created by the legacy-API incompatibility demo in notebook 34, one per deployment probed |
 
 **Older runs used different names.** Agents created before the notebooks were renumbered
 carry the `fsi-lab22-*` and `fsi-lab23-*` prefixes - `fsi-lab22-fraud-analyst`,
@@ -90,8 +90,8 @@ Two things to know before you count them:
   The source is Microsoft Learn's
   [hosted-agent platform details](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents#platform-details).
 
-  We have not measured the active-session rate for this project, so this page does
-  not quote one. Check current pricing for your region and CPU/memory shape. Keep or
+  Active-session pricing is region- and shape-specific, so this page does not
+  quote a unit rate. Check current pricing for your region and CPU/memory shape. Keep or
   remove the registered versions based on ownership, data retention, and project
   hygiene - not on a false claim that an unused endpoint bills forever.
 
@@ -160,7 +160,7 @@ with project_client() as p:
     p.toolboxes.delete("fsi-claude-toolbox")
 ```
 
-Legacy assistants from the notebook 34 trap demo use the other API entirely:
+Legacy assistants from notebook 34's incompatibility demo use the other API entirely:
 
 ```python
 with project_client() as p:
@@ -226,10 +226,9 @@ Be aware of these before you go looking for them.
 - **Agent identities and their role assignments.** Each hosted agent gets its own
   platform-created Entra identity - two agents means two identities, each needing
   its own `Foundry User` (or `Cognitive Services User`) assignment on the AI account.
-  Deleting the agent is expected to remove the identity; we have not verified that
-  it does, and we have not verified that the role assignment goes with it. If you
-  delete the agents, check `az role assignment list --scope <account-id>` for
-  orphaned principal IDs that no longer resolve to a name.
+  After deleting an agent, explicitly verify identity and role-assignment cleanup.
+  Run `az role assignment list --scope <account-id>` and remove orphaned principal
+  IDs that no longer resolve to a name.
 
 ## Recommended routine
 

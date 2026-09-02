@@ -26,7 +26,7 @@ cd "$REPO_ROOT"
 if [[ -x ".venv/bin/python" ]]; then
   PYTHON=".venv/bin/python"
 else
-  echo "warning: no .venv/bin/python - falling back to python3 on PATH. Dependency versions are unverified." >&2
+  echo "warning: no .venv/bin/python - falling back to python3 on PATH. This is not the project-managed environment." >&2
   PYTHON="python3"
 fi
 

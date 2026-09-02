@@ -83,7 +83,7 @@ jobs:
       #
       # It reports SKIP when .artifacts/executed is absent, because that
       # directory is gitignored - so this gate is real only where someone has
-      # executed the notebooks. Treat a skip as "unverified", not "passed".
+      # executed the notebooks. A skip provides no live execution evidence.
       #
       # The absent-evidence branch lives in check_executed.py rather than in a
       # bash conditional here, so the same rule applies to a laptop, this

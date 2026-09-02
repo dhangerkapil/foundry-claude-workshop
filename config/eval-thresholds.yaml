@@ -8,8 +8,8 @@
 # important fact about any evaluator: the threshold is a choice, and somebody
 # chose it. This file makes the choice visible, versioned and reviewable.
 #
-# HONEST STATUS
-# -------------
+# IMPLEMENTATION STATUS
+# ---------------------
 # These values are NOT yet consumed by the library. guardrails.py still uses its
 # own defaults. This file records the measured baseline and the intended
 # thresholds so that (a) a facilitator can see what "passing" means before the
@@ -106,7 +106,7 @@ groundedness:
     tuning a threshold until the sample goes green produces a number with no
     meaning and teaches exactly the wrong lesson.
 
-    The workshop keeps 0.35 and shows the failure honestly. Treat this signal as
+    The workshop keeps 0.35 and reports the failure explicitly. Treat this signal as
     "look at this row", never as "this row is ungrounded".
   known_limits:
     - "Lexical overlap only. No semantic similarity, no entailment check."

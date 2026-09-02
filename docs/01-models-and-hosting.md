@@ -82,7 +82,7 @@ This is the single most common source of "it deployed fine and then returned 500
 
 Note that the hosted agent runtime needs an **account**-scope data-plane role, not the project
 scope you used to deploy it. Missing this produces a bare 500 on invoke, minutes after a
-deployment that reported `active`. There is a related trap: a resource group often holds
+deployment that reported `active`. A related configuration risk is that a resource group often holds
 several Cognitive Services accounts, so `az cognitiveservices account list --query "[0].id"`
 silently picks the wrong one. Match the account name to the host in your project endpoint.
 
@@ -144,12 +144,13 @@ the strongest argument for an instructor-provisioned lab tenant rather than aski
 use their employer's subscription. (`industry` must be lowercase or the deployment fails with
 `AnthropicOrganizationCreationException`.)
 
-**Billing is CCU.** 100 CCU = $1.00 USD, so a CCU is a cent. Arrears only, MACC-eligible, no
-prepaid credits. Discounts are applied by metering *fewer CCUs*, not by changing the CCU price.
-Azure Cost Management shows one aggregated CCU line; per-model detail is in the Foundry portal.
-
-The CCU rate is on Anthropic's pricing page, not on the Learn billing page, which defers to the
-Marketplace offer. That asymmetry is why the figure is widely believed to be unpublished.
+**Billing is CCU.** Microsoft documents Claude Consumption Units as the single Foundry billing
+dimension for new Claude deployments. Token usage is converted using Anthropic's published
+per-model rates, contractual discounts are applied during conversion, and the fixed-price CCU
+meter is billed through Azure Marketplace. CCU is metered in arrears, is MACC-eligible, and has
+no prepaid credit balance. Azure Cost Management shows one aggregated CCU line; per-model usage
+is available in the Foundry portal. See
+[Claude Consumption Units billing](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing).
 
 **Teardown holds quota.** Deleting a Foundry account without `--purge` keeps its TPM quota
 reserved for up to 48 hours. For a workshop series on one subscription this silently exhausts
@@ -159,10 +160,9 @@ the pool, and the next event fails in a way that looks nothing like the cause. A
 
 ---
 
-## What is not settled
+## Current documentation status and validation requirements
 
-Two rows in this area carry **conflicting sources**, and the workshop does not pretend
-otherwise:
+Two rows in this area carry **conflicting first-party sources**:
 
 - `claude-code-default-deployments` - a current Learn example uses Opus 4.6 and Sonnet 4.6,
   which the model table makes Anthropic-hosted-only; the official hosted-agent sample pins Opus
@@ -172,13 +172,14 @@ otherwise:
   `https://{resource}.services.ai.azure.com/anthropic`, but one Agent Framework example uses
   `/models/anthropic`. Prefer resource configuration over a hand-written base URL.
 
-And three are **not documented**, which is not the same as unsupported:
+Three capabilities lack Claude-specific first-party documentation, which is not the same as
+unsupported:
 
-- `private-networking` - the provisioning steps mention optionally placing the resource in a
-  virtual network, but no Claude-specific private-endpoint behaviour is documented anywhere. A
-  serious enterprise PoC needs its own infrastructure spike here. Do not assure a customer either way.
-- `fine-tuning` and `provisioned-throughput` - no primary source found. Absence of evidence is
-  not evidence of absence, and it is also not a green light.
+- `private-networking` - general Foundry private networking is documented, but the Claude guidance
+  does not specify private-endpoint behaviour across both hosting options and endpoint paths.
+  Validate the intended topology in an infrastructure spike before making a customer commitment.
+- `fine-tuning` and `provisioned-throughput` - no first-party Claude support path is documented.
+  Exclude them from the architecture until a support path is published and validated.
 
 ---
 

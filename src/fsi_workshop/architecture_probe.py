@@ -93,7 +93,7 @@ def detect_hosting(result: ProbeResult, resource: str, region: str,
     if not ok or not isinstance(usages, list):
         result.notes.append(
             f"Could not read quota usage for region {region!r}: {usages}. "
-            "Hosting version cannot be proven; treat config as unverified."
+            "Hosting version could not be established; validate the configured hosting type."
         )
         for name in claude_deployments:
             result.deployments.append(HostingEvidence(name, "unknown", "quota unreadable"))
@@ -186,7 +186,7 @@ def load_capabilities(result: ProbeResult) -> None:
                else result.configured_hosting)
     if hosting not in (HOSTED_ON_AZURE, HOSTED_ON_ANTHROPIC):
         result.notes.append("Hosting version unknown; capability list suppressed "
-                            "rather than guessed.")
+                            "because no hosting evidence is available.")
         return
 
     mine_key = f"hosted_on_{hosting}"

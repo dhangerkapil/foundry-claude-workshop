@@ -138,7 +138,7 @@ does not exist fails the build.
 
 The compatibility matrix is at `config/compatibility.yaml`. Its rendered form is `docs/compatibility.md` (see [Generated files](#generated-files) below).
 
-Statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **Not documented** and **Missing**. `Not documented` means no primary source was found either way - it is not a synonym for `Missing`. Every status change - adding a capability, moving a row between statuses, or adding a qualifier - requires one of the following as evidence:
+Statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **Not documented** and **Missing**. `Not documented` means current first-party documentation does not establish support - it is not a synonym for `Missing`. Every status change - adding a capability, moving a row between statuses, or adding a qualifier - requires one of the following as evidence:
 
 - A URL to the relevant primary-source documentation (from `docs/references.md`), with the date you accessed it and a quoted excerpt of the relevant claim.
 - A reproducible probe: the exact Python or CLI snippet you ran, the exact error string returned (verbatim, not paraphrased), the date, and the model and endpoint used.
