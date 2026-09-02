@@ -14,7 +14,7 @@ comes back. Not just the answer - the answer is the least interesting part.
 2. Why `response.content[0].text` is a bug waiting to happen on Claude 5.
 3. Which response fields you must log if you ever want to debug a live system.
 
-## FSI scenario
+## Example scenario
 
 You work in a bank's customer-remediation team. Complaints arrive from a web
 form, a call-centre transcript and a regulator referral. Before anything can be

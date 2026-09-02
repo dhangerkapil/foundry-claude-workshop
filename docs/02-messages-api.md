@@ -54,7 +54,7 @@ matters.
 
 **Conversations are stateless.** There is no server-side chat memory. Multi-turn works by
 sending the prior user and assistant turns back in the `messages` array. Your application owns
-history trimming, storage, privacy and replay - which in FSI is a feature, because it means
+history trimming, storage, privacy and replay - which in sensitive workloads is a feature, because it means
 conversation retention is governed by your own systems rather than a vendor's.
 
 ---
@@ -75,7 +75,7 @@ not the answer you think it is":
 | `refusal` | Claude declined on safety grounds. See [Safety and evaluation](08-safety-and-evaluation.md). |
 
 `refusal` deserves special attention because **a refusal is an HTTP 200**. Monitoring built on
-error rates or 5xx responses will never see it. For an FSI workload that is a real reliability
+error rates or 5xx responses will never see it. For a consequential workload that is a real reliability
 gap: your dashboard is green while a fraction of requests are returning nothing usable.
 `stop_details.category` tells you which category fired. Input tokens on a refused request are
 not billed.
@@ -185,7 +185,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 Notebooks 02-05 classify retail-banking complaints. It is a deliberately unglamorous scenario, chosen
 because it exposes the parts that matter:
@@ -210,7 +210,7 @@ error-handling branch for every `stop_reason` value.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Messages API** - 60 min, 4 notebook(s). FSI scenario: Customer-service complaint classification.
+**Messages API** - 60 min, 4 notebook(s). Example scenario: Customer-service complaint classification.
 
 | Notebook | What it covers |
 | --- | --- |

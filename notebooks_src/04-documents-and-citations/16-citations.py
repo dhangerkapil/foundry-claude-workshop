@@ -9,7 +9,7 @@
 2. What citation structures look like in returned content.
 3. Why native citations are preferable to a manual quote check when available.
 
-## FSI scenario
+## Example scenario
 
 A bank risk team reviews a synthetic 10-K risk-factor excerpt and wants every summary sentence traceable to source text.
 

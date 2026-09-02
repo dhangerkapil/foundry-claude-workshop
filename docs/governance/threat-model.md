@@ -36,10 +36,10 @@ flowchart TB
   subgraph C["3. Hosted agent container (notebook 36)"]
     APP["main.py"]
     SK["SKILL.md on disk"]
-    TL["FSI tools"]
+    TL["Domain tools"]
   end
   subgraph D["4. Data the model reads"]
-    SYN["Synthetic FSI datasets"]
+    SYN["Synthetic workshop datasets"]
     RET["Retrieved / uploaded content"]
   end
   ID["5. Identity plane<br/>Entra, managed identities, RBAC"]
@@ -92,7 +92,7 @@ approve a call - and it means every tool the harness can see, it can call.
 `allowed_tools`, prompt injection escalates from "wrong answer" to "arbitrary
 action", and the container holds a managed identity with a data-plane role.
 
-**Mitigated by.** `allowed_tools` lists exactly two read-only FSI lookups. No
+**Mitigated by.** `allowed_tools` lists exactly two read-only domain lookups. No
 shell, no file write, no network tool. Notebook 36 section 10 states this explicitly so
 the reader knows which line is load-bearing.
 
@@ -124,7 +124,7 @@ because we hit it. Skills placed at `skills/` instead of `.claude/skills/` load
 nothing; every `Skill` call returns `Unknown skill`; the model answers from
 general knowledge in a plausible format. No error is raised anywhere.
 
-**Impact.** An FSI control that is not running, reporting output that looks like
+**Impact.** A governance control that is not running, reporting output that looks like
 it is. This is worse than an outage, because an outage is noticed.
 
 **Mitigated by.** Notebook 36 injects this as failure 9.2 and negative-tests it. The

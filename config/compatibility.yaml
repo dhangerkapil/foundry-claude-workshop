@@ -94,7 +94,7 @@ meta:
       title: Safety and evaluation
       doc: docs/08-safety-and-evaluation.md
       labs: [8]
-      summary: The platform controls Foundry adds, the refusal path Claude exposes, and why most FSI safety work is practice rather than API surface.
+      summary: The platform controls Foundry adds, the refusal path Claude exposes, and why most safety work is practice rather than API surface.
     - id: agent-sdk
       title: The Claude Agent SDK
       doc: docs/09-agent-sdk.md
@@ -714,7 +714,7 @@ capabilities:
     evidence: >-
       "A refusal is an HTTP 200, so monitoring built on error rates or 5xx responses never sees it."
       stop_details.category is one of cyber, bio, frontier_llm, reasoning_extraction, general_harms.
-      Input tokens on a refused request are not billed. A genuine FSI reliability lesson and a
+      Input tokens on a refused request are not billed. A genuine reliability lesson and a
       required branch in any robust application error handler.
     workshop_treatment: core
     owner: kapil-dhanger
@@ -944,7 +944,7 @@ capabilities:
     evidence: >-
       Superseded by a live probe; the earlier documentation-only reading was wrong to withhold this.
       Claude prompt agents create and run on the v1 /agents surface against a claude-sonnet-5
-      deployment, and six FSI agents from notebook 34 were still resolvable at re-verification. Function
+      deployment, and six workshop agents from notebook 34 were still resolvable at re-verification. Function
       calling, code interpreter and web search all executed. The absence of Claude from the Learn
       model enumeration is a documentation gap, not a platform limit - which is itself one of the
       Foundry gaps this workshop reports. Note the tool_search caveat in known issue
@@ -971,7 +971,7 @@ capabilities:
       bearer token at scope https://ai.azure.com/.default. Nothing in the contract is model-specific,
       so Claude reaches Toolbox without relying on the Responses path. TWO CAVEATS - the endpoint
       does NOT block tools/call when a tool sets require_approval=always, so approval enforcement is
-      entirely the agent runtime's responsibility (an excellent FSI human-in-the-loop teaching point);
+      entirely the agent runtime's responsibility (an excellent human-in-the-loop teaching point);
       and prompts/list returns 500, so pass load_prompts=False.
     workshop_treatment: extension
     owner: kapil-dhanger
@@ -989,7 +989,7 @@ capabilities:
     evidence: >-
       "Deployments hosted on Azure can use the US Data Zone Standard deployment type ... This is
       equivalent to inference_geo: 'us' on the Claude API and applies the same 1.1x pricing multiplier."
-      Residency has a price. Teaching this wrong misleads FSI customers on both cost and residency.
+      Residency has a price. Teaching this wrong misleads customers on both cost and residency.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2026-09-30
@@ -1052,7 +1052,7 @@ capabilities:
     last_verified: 2026-08-30
     evidence: >-
       The Claude provisioning steps mention optionally placing the resource in a virtual network, but
-      no Claude-specific private-endpoint behaviour is documented. A serious FSI PoC needs a dedicated
+      no Claude-specific private-endpoint behaviour is documented. A serious enterprise PoC needs a dedicated
       infrastructure spike, now scheduled in Phase 0.
     workshop_treatment: gated
     owner: kapil-dhanger
@@ -1129,7 +1129,7 @@ capabilities:
     last_verified: 2026-08-30
     evidence: >-
       Defaults to False. The filesystem counterpart to sessions - sessions persist the conversation,
-      checkpointing persists and restores files. The "undo" story an FSI risk reviewer asks about.
+      checkpointing persists and restores files. The "undo" story a risk reviewer asks about.
       SCOPE LIMIT worth teaching - "Only changes made through the Write, Edit, and NotebookEdit tools
       are tracked. Changes made through Bash commands ... are not captured", nor are subagent edits.
     workshop_treatment: core
@@ -1149,7 +1149,7 @@ capabilities:
     evidence: >-
       PROBED. Deployed src/hosted_agents/fsi-claude-agent-sdk to this project as
       fsi-hosted-agent-sdk with dependency_resolution remote_build, runtime python_3_13,
-      cpu 1 / memory 2Gi. Version 3 is active and returns a correct, skill-formatted FSI
+      cpu 1 / memory 2Gi. Version 3 is active and returns a correct, skill-formatted
       surveillance decision (6/6 mandated markers, structuring identified at 96-99% of the
       10,000 EUR threshold within 72h, escalation to MLRO).
       CORRECTION TO AN EARLIER ENTRY - claude-agent-sdk does NOT need Node. The wheel ships
@@ -1279,7 +1279,7 @@ capabilities:
     evidence: >-
       Microsoft Purview policy evaluation as agent middleware, enforced per turn on both ingress and
       egress - "The LLM is never called for a blocked prompt." Import namespace is
-      agent_framework.microsoft, not agent_framework_purview. Highest-value FSI DLP story available.
+      agent_framework.microsoft, not agent_framework_purview. High-value DLP story for regulated workloads.
       NOT A CORE LAB - a real BLOCKED outcome needs M365 E5, an integrated-AI-app registration, an
       active DLP policy scoped to the user, and three admin-consented Graph permissions. Without them
       everything is silently allowed, which is a worse lesson than not teaching it. Demo with a

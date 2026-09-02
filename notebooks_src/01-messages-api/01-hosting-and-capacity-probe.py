@@ -20,7 +20,7 @@ other lab depends on:
 3. How to size a room before it arrives, rather than discovering the ceiling at
    09:15 with fifteen people watching.
 
-## FSI scenario
+## Example scenario
 
 You are the architect who has to sign the design record for a complaint-triage
 service at a retail bank. The record has a line that says which Claude hosting

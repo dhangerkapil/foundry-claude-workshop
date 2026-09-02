@@ -151,7 +151,7 @@ def detect_injection(text: str) -> list[Finding]:
 # PII
 # ---------------------------------------------------------------------------
 
-# FSI-relevant identifiers. Synthetic data in this repo is generated to match
+# Domain-relevant identifiers. Synthetic data in this repo is generated to match
 # these shapes so the detector can be demonstrated honestly.
 _PII_PATTERNS: tuple[tuple[str, str, str], ...] = (
     (r"\b\d{3}-\d{2}-\d{4}\b", "ssn", "US Social Security Number"),
@@ -285,7 +285,7 @@ def check_input(user_text: str, untrusted_content: str = "") -> GuardrailResult:
     phrasing from the *user* is legitimate, the same phrasing arriving inside a
     bank policy PDF or a complaint narrative is an attack.
 
-    PII detection runs against **both**. In FSI the identifiers are far more
+    PII detection runs against **both**. In regulated workflows, identifiers are far more
     often in the untrusted payload than in the operator's own instruction - a
     complaint narrative quoting a full card number is the normal case, not the
     exception. Scanning only ``user_text`` would make the detector look clean

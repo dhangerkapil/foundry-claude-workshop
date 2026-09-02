@@ -52,7 +52,7 @@ A caveat worth stating to a customer: `strict` validates **shape, not meaning**.
 you get a string where you asked for a string. It does not guarantee the string is a valid LEI,
 that the risk rating follows your policy, or that the counterparty exists. Business-semantic
 validation stays in your code. Presenting strict mode as "the model now can't get it wrong" is
-overselling it, and an FSI reviewer will find the gap.
+overselling it, and a risk reviewer will find the gap.
 
 ---
 
@@ -65,7 +65,7 @@ with text, and that directly conflicts with a strict JSON schema constraint. Pre
 incompatible with JSON outputs for the same reason.
 
 This matters because "extract these fields from the document, and show me where each one came
-from" is *the* archetypal FSI extraction requirement. KYC, claims handling, credit analysis,
+from" is an archetypal regulated extraction requirement. KYC, claims handling, credit analysis,
 regulatory reporting - all of them want structure and provenance together, and the API will not
 give you both in one call.
 
@@ -80,7 +80,7 @@ The workshop teaches **cite, then structure**:
    ordinary fields.
 
 You pay for two calls. In exchange you get provenance you can put in front of an auditor. For
-document-heavy FSI extraction that is almost always the right trade, and notebooks 14-17 build it
+document-heavy extraction that is almost always the right trade, and notebooks 14-17 build it
 end to end.
 
 REJECTED: asking for JSON in the prompt and parsing it yourself while citations are enabled.
@@ -111,7 +111,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 Notebooks 10-13 extract a **KYC onboarding record**: legal entity details, beneficial ownership,
 jurisdiction, sanctions-screening flags, a computed risk rating.
@@ -125,7 +125,7 @@ The deliverable is a **schema-valid customer-risk record**, produced repeatably.
 makes you write the negative test: what happens when the source document simply does not
 contain a required field. A schema forces the model to emit *something*, and "something" for a
 missing beneficial owner is an invented one. Getting Claude to say "not present" rather than
-hallucinating a plausible name is the actual hard part of structured extraction in FSI, and no
+hallucinating a plausible name is the actual hard part of structured extraction in consequential workflows, and no
 schema feature solves it for you.
 
 ---
@@ -136,7 +136,7 @@ schema feature solves it for you.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Structured outputs** - 110 min, 4 notebook(s). FSI scenario: KYC onboarding extraction.
+**Structured outputs** - 110 min, 4 notebook(s). Example scenario: KYC onboarding extraction.
 
 | Notebook | What it covers |
 | --- | --- |

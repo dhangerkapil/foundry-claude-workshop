@@ -1,4 +1,4 @@
-# Synthetic FSI datasets
+# Synthetic example datasets
 
 SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
 

@@ -13,7 +13,7 @@ Insert a checkable sentence at the start, middle and end of a synthetic filing s
 2. Why passing this notebook proves the method, not long-context quality in general.
 3. Why the result must name both expected facts, not just sound plausible.
 
-## FSI scenario
+## Example scenario
 
 A credit analyst wants to know whether a model can retrieve one specific limit-change sentence from a filing extract. This notebook tests the harness before anyone points it at a much larger corpus.
 

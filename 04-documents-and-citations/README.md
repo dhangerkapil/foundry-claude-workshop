@@ -22,7 +22,7 @@ These notebooks assume the earlier folders. Numbering is global across the repos
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Documents, vision and citations** - 4 notebooks, 85 min. FSI scenario: Insurance claim documents and bank filing citations - concept: [05-documents-and-citations.md](../docs/05-documents-and-citations.md)
+**Documents, vision and citations** - 4 notebooks, 85 min. Example scenario: Insurance claim documents and bank filing citations - concept: [05-documents-and-citations.md](../docs/05-documents-and-citations.md)
 
 | Notebook | What it covers |
 | --- | --- |

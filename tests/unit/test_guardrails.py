@@ -6,7 +6,7 @@ def rules(result):
 
 
 def test_check_input_detects_pii_in_untrusted_content_only() -> None:
-    """Regression: PII detection used to scan user_text only, missing FSI payload IDs."""
+    """Regression: PII detection used to scan user_text only, missing payload IDs."""
     result = check_input(
         "Please triage the customer complaint.",
         untrusted_content=(

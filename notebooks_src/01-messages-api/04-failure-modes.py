@@ -13,7 +13,7 @@ Break the same request four ways and read where each failure appears: Python SDK
 2. Why a non-Python client still sees platform 400 responses for the same parameters.
 3. Why `stop_reason="max_tokens"` is a failure even when HTTP status is 200.
 
-## FSI scenario
+## Example scenario
 
 A bank's complaint triage PoC is monitored only by HTTP status. The dashboard is green, but a low `max_tokens` ceiling is returning empty or truncated answers. This is the failure you want to catch in the notebook, not in front of a regulator.
 

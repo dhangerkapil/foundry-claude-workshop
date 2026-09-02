@@ -32,7 +32,7 @@ These notebooks assume the earlier folders. Numbering is global across the repos
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Claude Agent SDK** - 4 notebooks, 125 min. FSI scenario: KYC and fraud case review - concept: [09-agent-sdk.md](../docs/09-agent-sdk.md)
+**Claude Agent SDK** - 4 notebooks, 125 min. Example scenario: KYC and fraud case review - concept: [09-agent-sdk.md](../docs/09-agent-sdk.md)
 
 | Notebook | What it covers |
 | --- | --- |

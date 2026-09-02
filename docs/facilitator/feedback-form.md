@@ -18,7 +18,7 @@ For each statement, mark one number from 1 to 5.
 |-----------|---|---|---|---|---|
 | The workshop objectives were clear from the start | | | | | |
 | The pace was appropriate for my level | | | | | |
-| The FSI scenarios were relevant to my actual work | | | | | |
+| The example scenarios were relevant to my actual work | | | | | |
 | I understand how to use Claude on Microsoft Foundry now | | | | | |
 | I am confident I could adapt a lab for my own use case | | | | | |
 | The facilitator explained concepts clearly | | | | | |
@@ -37,7 +37,7 @@ Time: your actual elapsed minutes (rough estimate is fine).
 |-----|-----------------|-----------------|---------------------|
 | 00-setup: Environment setup and preflight | | | |
 | notebooks 02-05: Basic Claude API calls | | | |
-| notebooks 06-09: Prompt engineering for FSI | | | |
+| notebooks 06-09: Prompt engineering and context | | | |
 | notebooks 22-25: Tool use | | | |
 | notebooks 10-13: Structured outputs | | | |
 

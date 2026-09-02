@@ -9,7 +9,7 @@
 2. How to force Claude to call that tool with `tool_choice`.
 3. How to validate `tool_use.input` against a JSON Schema.
 
-## FSI scenario
+## Example scenario
 
 An onboarding analyst needs a structured KYC risk record, not prose that looks structured.
 

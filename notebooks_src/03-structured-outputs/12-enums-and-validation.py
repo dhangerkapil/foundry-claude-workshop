@@ -9,7 +9,7 @@
 2. How to feed validator errors back once.
 3. Why schema-valid is not the same as factually correct.
 
-## FSI scenario
+## Example scenario
 
 A KYC queue cannot accept free-form risk labels. It needs low, medium or high, plus structured flags analysts know how to search.
 

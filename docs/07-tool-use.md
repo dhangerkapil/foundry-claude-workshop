@@ -19,7 +19,7 @@ return a `tool_result`. Claude never runs anything. The custom tools you define,
 editor and memory, all work this way.
 
 Client tools work fine on Foundry, because nothing has to run on Anthropic's infrastructure. The
-safety boundary is entirely yours - which is more work and, for FSI, usually what you want
+safety boundary is entirely yours - which is more work and, for regulated workflows, usually what you want
 anyway.
 
 **Server tools** - Anthropic runs the tool inside their own container as part of serving the
@@ -57,14 +57,14 @@ remain fully teachable on Foundry, and notebook 36 builds them. See
 
 ## What works well
 
-**Custom client tools** are the backbone of the lab and of most FSI work. Define a JSON schema,
+**Custom client tools** are the backbone of the lab and of most tool-using applications. Define a JSON schema,
 Claude decides when to call it, you execute it.
 
 **Parallel tool use** is on by default: Claude may emit several `tool_use` blocks in one
 assistant turn. You choose whether to run them concurrently or in sequence, but you must return
 **one `tool_result` per `tool_use`, together, in the next user message**.
 
-The FSI warning here is ordering. Claude requesting three tools in one turn does not mean they
+The operational warning here is ordering. Claude requesting three tools in one turn does not mean they
 are safe to run in parallel. If two of them have side effects, the ordering risk is yours to
 manage, because the API expresses no dependency between them.
 
@@ -174,7 +174,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 The scenario in notebooks 22-25 is **card-fraud alert triage**, and the design constraint is the interesting part.
 
@@ -187,7 +187,7 @@ read-only, and no bank will let a model do them unattended.
 
 So the lab builds **a read-only tool loop with an explicit approval boundary before any action**.
 Claude gathers freely and proposes an action; a human approves; only then does the write tool
-run. That shape - broad read, gated write - is the pattern that makes agentic FSI work
+run. That shape - broad read, gated write - is the pattern that makes agentic work
 approvable, and it is worth more than any individual tool.
 
 The deliverable is that loop, working, with the approval gate demonstrably in the path.
@@ -200,7 +200,7 @@ The deliverable is that loop, working, with the approval gate demonstrably in th
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Tool use** - 105 min, 4 notebook(s). FSI scenario: Card-fraud alert triage.
+**Tool use** - 105 min, 4 notebook(s). Example scenario: Card-fraud alert triage.
 
 | Notebook | What it covers |
 | --- | --- |
@@ -242,7 +242,7 @@ Treat the tool boundary as if the data were sensitive anyway. The lab is deliber
 
 ### Minimum live path and safe stop point
 
-If time is short, run notebooks 23 and 24. Notebook 23 teaches the surprising endpoint behaviour around specific `tool_choice`; notebook 24 teaches the FSI control boundary.
+If time is short, run notebooks 23 and 24. Notebook 23 teaches the surprising endpoint behaviour around specific `tool_choice`; notebook 24 teaches the approval control boundary.
 
 Safe stop point is after notebook 24. Notebook 25 is valuable, but it can be assigned as take-home work if the group has already understood that all tool errors and loop ceilings are application responsibilities.
 

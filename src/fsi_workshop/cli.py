@@ -812,7 +812,7 @@ def cmd_preflight(args: argparse.Namespace) -> int:
     report = Report()
 
     console.print(Panel.fit(
-        f"[bold]Claude on Microsoft Foundry - FSI Workshop preflight[/bold]\n"
+        f"[bold]Claude on Microsoft Foundry Workshop preflight[/bold]\n"
         f"workshop v{__version__} | env {settings.env_name} | class size {args.class_size}",
         border_style="blue",
     ))
@@ -940,7 +940,7 @@ def _finish(report: Report, args: argparse.Namespace) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m fsi_workshop.cli",
-        description="Claude on Microsoft Foundry - FSI workshop tooling.",
+        description="Claude on Microsoft Foundry workshop tooling.",
     )
     parser.add_argument("--version", action="version", version=f"fsi-workshop {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -961,7 +961,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json-out")
     p.set_defaults(func=cmd_run_live_smoke)
 
-    p = sub.add_parser("generate-data", help="Regenerate the synthetic FSI datasets.")
+    p = sub.add_parser("generate-data", help="Regenerate the synthetic workshop datasets.")
     p.add_argument("--seed", type=int, default=20260101)
     p.set_defaults(func=cmd_generate_data)
 

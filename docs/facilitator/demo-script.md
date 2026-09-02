@@ -108,10 +108,10 @@ Remind learners to note their elapsed time for notebooks 02-05 on their feedback
 
 ---
 
-## 01:20 - notebooks 06-09: Prompt engineering for FSI (40 min, ends at 02:00)
+## 01:20 - notebooks 06-09: Prompt engineering and context (40 min, ends at 02:00)
 
 **Say:**
-- The FSI scenario is 10-K risk-factor analysis over `data/synthetic/meridian_10k_risk_factors.md`. The learner plays an investment research analyst reading a filing.
+- The example scenario is 10-K risk-factor analysis over `data/synthetic/meridian_10k_risk_factors.md`. The learner plays an investment research analyst reading a filing.
 - All customer data is synthetic - Luhn-valid card numbers, `.invalid` email domains. No real data, no real PII.
 - We are going to explore how prompt structure affects output quality, and where the model's confidence outpaces the evidence.
 
@@ -120,7 +120,7 @@ Remind learners to note their elapsed time for notebooks 02-05 on their feedback
 Walk through the "why this works" section. Focus on:
 - System prompt role assignment.
 - Structured output in the prompt (ask for a specific format, get a specific format).
-- The places where the model hedges versus where it asserts - and why asserting without evidence is a risk in FSI.
+- The places where the model hedges versus where it asserts - and why asserting without evidence is a risk in consequential workflows.
 
 **Show the hallucination moment:**
 Give the model a prompt that includes a reference to a fictional regulation, e.g. "Refer to Article 47 of Directive 2015/849/EU subsection 3(c)". The model may cite it confidently. That article and subsection may not say what the model claims.
@@ -168,7 +168,7 @@ Show `detect_injection` running on the malicious input.
 
 **Say:**
 - Structured outputs enforce a JSON schema on the model's response.
-- The FSI scenario is KYC onboarding extraction over `data/synthetic/kyc_onboarding.jsonl`. The model turns a free-text onboarding narrative into a record a downstream system can consume, against `data/schemas/kyc_customer_risk.schema.json`.
+- The example scenario is KYC onboarding extraction over `data/synthetic/kyc_onboarding.jsonl`. The model turns a free-text onboarding narrative into a record a downstream system can consume, against `data/schemas/kyc_customer_risk.schema.json`.
 - The schema is defined once; every response conforms to it. If the model cannot fill a field, it must say so explicitly rather than omitting the field silently.
 
 **Run the structured output call from notebooks 10-13.** Show the response.
@@ -190,7 +190,7 @@ Remove a required field from the schema, or ask the model to fill a field it can
 
 "Here is what we covered today:"
 - Entra authentication to a Foundry-hosted Claude endpoint.
-- Prompt engineering with FSI scenarios.
+- Prompt engineering with concrete domain scenarios.
 - Tool use with read-only tools and maker-checker approval.
 - Structured outputs for downstream consumption.
 
@@ -198,7 +198,7 @@ Remove a required field from the schema, or ask the model to fill a field it can
 - Prompt caching (notebook 20) - reduces cost on repeated long contexts. Measured on Hosted on Azure; the numbers are in `docs/delivery/cost-model.md`.
 - Extended thinking (notebook 18) - `thinking.type = "adaptive"` works; `thinking.type = "enabled"` returns 400.
 - Documents, vision and native citations (notebooks 14-17) - citations are Native on both hosting types.
-- FSI-specific evaluation and red-teaming (notebooks 26-29) - injection, PII, grounding evaluation, refusals.
+- Domain-specific evaluation and red-teaming (notebooks 26-29) - injection, PII, grounding evaluation, refusals.
 - Multi-turn agents with the Claude Agent SDK (notebooks 30-33), and hosted agents in Foundry Agent Service (notebooks 34-36).
 
 "What genuinely does not exist yet: the Microsoft Agent Framework labs (catalog modules 09 and 10, blocked on a prerelease-only Claude provider), a RAG-with-retrieval lab (module 11), and the observability, quota-resilience and capstone modules (19, 20, 21). Those are `designed` in `config/lab-catalog.yaml` and have no notebook. Do not promise a date for them."

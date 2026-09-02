@@ -1,6 +1,6 @@
 """Human approval, maker-checker separation, and audit records.
 
-Every FSI lab that can cause a side effect - releasing a card block, filing a
+Every workshop lab that can cause a side effect - releasing a card block, filing a
 SAR, adjusting a claim reserve, sending a customer communication - routes through
 this module rather than calling the effect directly.
 

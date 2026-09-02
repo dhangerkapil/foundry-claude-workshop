@@ -380,7 +380,7 @@ def create_toolbox(
     make_default: bool = True,
     client: Any = None,
 ) -> Any:
-    """Create a Foundry Toolbox version holding FSI tools and optional skills.
+    """Create a Foundry Toolbox version holding domain tools and optional skills.
 
     A Toolbox is Foundry-homed but not Foundry-bound: it is managed in the
     project and exposed over streamable-HTTP MCP at

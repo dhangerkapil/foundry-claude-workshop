@@ -10,7 +10,7 @@
 3. **Skills** say *how* a task is performed; **tools** say *what* can be called. A skill is versioned and immutable, which is the property change control cares about.
 4. Two measured failure modes: `headers` is rejected outright, and `tool_search` turns a zero-result query into a run-ending 400.
 
-## FSI scenario
+## Example scenario
 
 The fraud desk needs its pattern definitions to come from an authoritative
 internal index rather than from model recall, and its procedure to be a
@@ -123,7 +123,7 @@ print("  description  - accepted at create, rejected at run")
 #%% md
 ## 3. A Claude agent calling the Toolbox
 
-The toolbox holds an `azure_ai_search` tool grounded on an existing FSI index.
+The toolbox holds an `azure_ai_search` tool grounded on an existing example index.
 Watch the `output_types` in the result: `mcp_list_tools` shows the agent
 discovering the toolbox, then each `mcp_call` is a real grounded lookup.
 
@@ -195,7 +195,7 @@ while `list_versions` stays empty and the skill sits in state `Creating`. Every
 later attempt on that name returns `conflict` instead of repeating the 500, so
 the original cause is easy to lose.
 
-The provisioning script therefore falls back to an FSI skill that already exists
+The provisioning script therefore falls back to a domain skill that already exists
 in the project. This lab shows the real state rather than a happy path.
 
 #%% code

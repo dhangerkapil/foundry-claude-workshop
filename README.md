@@ -1,12 +1,13 @@
-# 🏦 Claude on Microsoft Foundry - FSI Immersion Workshop
+# 🤖 Claude on Microsoft Foundry - Immersion Workshop
 
-Hands-on notebooks for building financial-services AI systems with **Anthropic
-Claude models running on Microsoft Foundry** - the Messages API, the Claude
-Agent SDK, and Claude agents registered in Foundry Agent Service.
+Hands-on notebooks for building AI systems with **Anthropic Claude models
+running on Microsoft Foundry** - the Messages API, the Claude Agent SDK, and
+Claude agents registered in Foundry Agent Service.
 
-Every scenario is a financial-services scenario: complaint triage, KYC
-onboarding, 10-K risk analysis, card-fraud alerts, claims review, credit memos,
-trade surveillance. Every dataset is synthetic.
+The included scenarios cover complaint triage, KYC onboarding, 10-K risk
+analysis, card-fraud alerts, claims review, credit memos, and trade surveillance.
+They are concrete examples of patterns that transfer to other industries. Every
+dataset is synthetic.
 
 > **🚧 Status: v0.1. This repository is a living document.** Claude support on
 > Foundry is moving. [The compatibility matrix](docs/compatibility.md) is
@@ -26,7 +27,7 @@ trade surveillance. Every dataset is synthetic.
 - [⚠️ What is missing in Foundry for Claude](#what-is-missing-in-foundry-for-claude)
 - [📊 The capacity problem, stated plainly](#the-capacity-problem-stated-plainly)
 - [🔐 Authentication: Entra ID only](#authentication-entra-id-only)
-- [🏦 FSI use cases](#fsi-use-cases)
+- [🧩 Example use cases](#example-use-cases)
 - [🧰 Troubleshooting](#troubleshooting)
 - [✅ How this repository stays honest](#how-this-repository-stays-honest)
 - [🤝 Contributing](#contributing)
@@ -118,7 +119,7 @@ near a customer system.
 |   |-- facilitator/            Running this as a workshop
 |   `-- delivery/               Cost model, cleanup, lab tenant setup
 |-- src/fsi_workshop/           Shared helpers every notebook imports
-|-- data/                       Synthetic FSI datasets and JSON schemas
+|-- data/                       Synthetic example datasets and JSON schemas
 |-- config/                     Capability matrix, lab catalogue, known issues
 |-- notebooks_src/              Notebook sources - edit these, not the .ipynb
 |-- scripts/                    Build, render and validation tooling
@@ -234,7 +235,7 @@ coherent.
 
 What you are actually running, and how to talk to it. 5 notebooks, about 80 minutes.
 
-| Notebook | What you build | FSI scenario |
+| Notebook | What you build | Example scenario |
 | --- | --- | --- |
 | [`01-hosting-and-capacity-probe.ipynb`](01-messages-api/01-hosting-and-capacity-probe.ipynb) | Which Claude am I actually running, and what does it cost me? | Bank architecture review board |
 | [`02-first-call.ipynb`](01-messages-api/02-first-call.ipynb) | Your first Entra-authenticated Claude call on Microsoft Foundry | Customer-service complaint classification |
@@ -246,7 +247,7 @@ What you are actually running, and how to talk to it. 5 notebooks, about 80 minu
 
 Make Claude produce something a downstream system can consume. 8 notebooks, about 3 hours.
 
-| Notebook | What you build | FSI scenario |
+| Notebook | What you build | Example scenario |
 | --- | --- | --- |
 | [`06-prompt-contracts.ipynb`](02-prompting-and-context/06-prompt-contracts.ipynb) | Prompt contracts for grounded risk analysis | 10-K risk-factor analysis |
 | [`07-cache-ordering.ipynb`](02-prompting-and-context/07-cache-ordering.ipynb) | Cache ordering: stable text first or no cache hit | 10-K risk-factor analysis |
@@ -261,7 +262,7 @@ Make Claude produce something a downstream system can consume. 8 notebooks, abou
 
 Vision, PDFs and citations, plus the behaviour and cost controls. 8 notebooks, about 3.3 hours.
 
-| Notebook | What you build | FSI scenario |
+| Notebook | What you build | Example scenario |
 | --- | --- | --- |
 | [`14-vision-and-images.ipynb`](04-documents-and-citations/14-vision-and-images.ipynb) | Vision input with a base64 image | Insurance claim documents and bank filing citations |
 | [`15-pdf-documents.ipynb`](04-documents-and-citations/15-pdf-documents.ipynb) | PDF document blocks on the Foundry endpoint | Insurance claim documents and bank filing citations |
@@ -276,7 +277,7 @@ Vision, PDFs and citations, plus the behaviour and cost controls. 8 notebooks, a
 
 Tool loops with a human gate, then adversarial testing. 8 notebooks, about 3.4 hours.
 
-| Notebook | What you build | FSI scenario |
+| Notebook | What you build | Example scenario |
 | --- | --- | --- |
 | [`22-client-tools.ipynb`](06-tool-use/22-client-tools.ipynb) | Client-side tools for card-fraud alert triage | Card-fraud alert triage |
 | [`23-parallel-and-tool-choice.ipynb`](06-tool-use/23-parallel-and-tool-choice.ipynb) | Parallel tool use and tool choice for fraud triage | Card-fraud alert triage |
@@ -291,7 +292,7 @@ Tool loops with a human gate, then adversarial testing. 8 notebooks, about 3.4 h
 
 The Claude Agent SDK, then agents registered in Foundry itself. 7 notebooks, about 3.8 hours.
 
-| Notebook | What you build | FSI scenario |
+| Notebook | What you build | Example scenario |
 | --- | --- | --- |
 | [`30-agent-sdk-on-foundry.ipynb`](08-claude-agent-sdk/30-agent-sdk-on-foundry.ipynb) | Claude Agent SDK on Microsoft Foundry | KYC and fraud case review |
 | [`31-custom-tools-and-mcp.ipynb`](08-claude-agent-sdk/31-custom-tools-and-mcp.ipynb) | Streaming client and in-process MCP tools | KYC and fraud case review |
@@ -402,14 +403,15 @@ Tokens expire in about an hour, so notebooks pass a **refreshing token
 provider**, never a captured token string. Details and the rejected alternatives
 are in [docs/authentication.md](docs/authentication.md).
 
-## FSI use cases
+## Example use cases
 
-Every notebook is built on a synthetic financial-services scenario rather than a
-generic chatbot. The mapping from business problem to notebook, and the
-adaptation notes for bringing your own use case, are in
-[USE-CASES.md](USE-CASES.md).
+Every notebook uses a concrete synthetic domain scenario rather than a generic
+chatbot. The examples happen to use regulated financial workflows, but the
+Claude and Foundry patterns are industry-neutral. The mapping from business
+problem to notebook, and the adaptation notes for bringing your own use case,
+are in [USE-CASES.md](USE-CASES.md).
 
-Governance material a bank's risk function will ask for - data residency, data
+Governance material an enterprise risk function will ask for - data residency, data
 handling, responsible AI, and a threat model - is in
 [docs/governance/](docs/governance/).
 

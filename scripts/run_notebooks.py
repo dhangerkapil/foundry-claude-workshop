@@ -19,7 +19,7 @@ Usage::
     python scripts\\run_notebooks.py --match 02-messages  # a subset
     python scripts\\run_notebooks.py --timeout 300
 
-A note on terminal noise, because it matters for an FSI audience. Jupyter's
+A note on terminal noise, because it matters for a workshop audience. Jupyter's
 kernel used to print, once per notebook, that it "is running over TCP without
 encryption" and that traffic is "susceptible to eavesdropping". That describes
 the loopback socket between this process and its own kernel - not the call to
@@ -92,7 +92,7 @@ def run_one(path: Path, timeout: int) -> tuple[bool, str, float]:
         # notebook prints "Kernel is running over TCP without encryption ...
         # susceptible to eavesdropping", which refers to the local loopback
         # connection between this process and its kernel, NOT to the Foundry
-        # call. In an FSI room that wording reliably derails the session, and
+        # call. In a workshop that wording reliably derails the session, and
         # the real per-notebook [ ok ] lines get buried in the noise.
         extra_arguments=["--log-level=ERROR"],
     )

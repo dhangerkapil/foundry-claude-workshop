@@ -22,7 +22,7 @@ These notebooks assume the earlier folders. Numbering is global across the repos
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Structured outputs** - 4 notebooks, 110 min. FSI scenario: KYC onboarding extraction - concept: [04-structured-outputs.md](../docs/04-structured-outputs.md)
+**Structured outputs** - 4 notebooks, 110 min. Example scenario: KYC onboarding extraction - concept: [04-structured-outputs.md](../docs/04-structured-outputs.md)
 
 | Notebook | What it covers |
 | --- | --- |

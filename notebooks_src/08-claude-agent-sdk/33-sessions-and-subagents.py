@@ -10,7 +10,7 @@
 3. Plugins are local filesystem paths; the SDK passes them to Claude Code with `--plugin-dir`.
 4. `setting_sources=[]` prevents inheriting user/project/local settings; filesystem skills are loaded with the `skills` option when you choose to allow them.
 
-## FSI scenario
+## Example scenario
 
 A bank analyst wants to resume a synthetic case-review session and fork an alternate path without giving broad tools to every helper.
 

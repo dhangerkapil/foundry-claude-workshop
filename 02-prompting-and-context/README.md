@@ -22,7 +22,7 @@ These notebooks assume the earlier folders. Numbering is global across the repos
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Prompting and context engineering** - 4 notebooks, 70 min. FSI scenario: 10-K risk-factor analysis - concept: [03-prompting-and-context.md](../docs/03-prompting-and-context.md)
+**Prompting and context engineering** - 4 notebooks, 70 min. Example scenario: 10-K risk-factor analysis - concept: [03-prompting-and-context.md](../docs/03-prompting-and-context.md)
 
 | Notebook | What it covers |
 | --- | --- |

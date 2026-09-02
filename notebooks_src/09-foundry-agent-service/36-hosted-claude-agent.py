@@ -11,7 +11,7 @@
 4. Why the Claude **Agent SDK does run** in a pip-only hosted-agent container, and what its bundled CLI costs.
 5. Deployment traps involving the zip stream name, runtime-identity RBAC, skill discovery, message collection and version selection.
 
-## FSI scenario
+## Example scenario
 
 The surveillance desk wants an analyst assistant that follows the bank's written
 triage procedure exactly, grounds every claim in a system of record, and runs
@@ -46,7 +46,7 @@ from fsi_workshop.foundry_agents import (
 
 SUFFIX = "hosted-analyst"
 SOURCE = REPO_ROOT / "src" / "hosted_agents" / "fsi-claude-hosted"
-# Second container, same FSI job, built on the Claude Agent SDK instead. Compared
+# Second container, same example task, built on the Claude Agent SDK instead. Compared
 # in section 8.
 SDK_SUFFIX = "hosted-agent-sdk"
 SDK_SOURCE = REPO_ROOT / "src" / "hosted_agents" / "fsi-claude-agent-sdk"
@@ -520,7 +520,7 @@ Two containers in your Foundry project, each of which:
   an environment variable that dies after an hour
 - runs a real Anthropic tool-use loop, with tool execution inside your trust
   boundary
-- loads FSI procedures on demand from versioned skill files
+- loads domain procedures on demand from versioned skill files
 
 One writes that loop by hand; the other lets the Claude Agent SDK own it.
 

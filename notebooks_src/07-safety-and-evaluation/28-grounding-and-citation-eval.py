@@ -9,7 +9,7 @@
 2. A checker that fails loud and wrong is worse than none.
 3. Grounding checks are smoke tests, not regulatory review.
 
-## FSI scenario
+## Example scenario
 
 A consumer-banking assistant drafts analyst notes with source quotes. All complaint data is synthetic.
 

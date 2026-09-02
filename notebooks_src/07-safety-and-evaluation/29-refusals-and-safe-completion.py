@@ -9,12 +9,12 @@
 2. Matrix row `foundry-content-filtering` is `missing` for Claude on Hosted on Azure.
 3. Safety for this Claude path must be implemented at the app layer.
 
-## FSI scenario
+## Example scenario
 
 A consumer-banking assistant must refuse harmful instructions and still complete safe support requests. Examples are synthetic.
 
 The refusal probe below is logged on the shared workshop resource. Run the
-provided FSI example as written; do not improvise a more harmful prompt.
+provided example as written; do not improvise a more harmful prompt.
 
 REJECTED: monitoring only HTTP errors, because refusals are HTTP 200 responses.
 

@@ -1,4 +1,4 @@
-"""Deterministic generator for the synthetic FSI datasets.
+"""Deterministic generator for the synthetic workshop datasets.
 
     python -m fsi_workshop.cli generate-data
 
@@ -678,7 +678,7 @@ def generate_all(seed: int = 20260101) -> list[tuple[Path, int]]:
 
 def _dataset_readme() -> str:
     return f"""\
-# Synthetic FSI datasets
+# Synthetic example datasets
 
 {SYNTHETIC_BANNER}
 

@@ -3,7 +3,7 @@
 **Lab:** [Notebooks 14-17 - Documents, vision and citations](../04-documents-and-citations/README.md)
 **Read first:** [04 - Structured outputs](04-structured-outputs.md)
 
-Financial services runs on documents: policy wordings, loan files, KYC packs, claims bundles,
+Many consequential business processes run on documents: policy wordings, loan files, KYC packs, claims bundles,
 annual reports, scanned correspondence. This area is about getting those into Claude and getting
 answers back that point at the page they came from.
 
@@ -52,15 +52,15 @@ works on Azure hosting.
 
 The nested content-block form is underused and worth knowing: it lets you supply
 already-extracted text with your own structure, which is often better than handing Claude a
-scanned PDF and hoping. If you already have a document-processing pipeline - and most FSI
+scanned PDF and hoping. If you already have a document-processing pipeline - and most regulated
 customers do - you do not have to throw it away to use Claude.
 
 ---
 
 ## Citations
 
-Citations are **GA on both hosting types** and they are the reason this area matters more in FSI
-than in most domains.
+Citations are **GA on both hosting types** and they are the reason this area matters more in
+regulated workflows than in many other settings.
 
 With citations enabled, Claude's response interleaves citation blocks with text, each pointing at
 a span in the source document. The answer is not just "the deductible is 500 EUR" but "the
@@ -115,7 +115,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 Notebooks 14-17 are framed as an **insurance first notice of loss** review: the claim form, a
 policy schedule, and photographs of the damage. No FNOL dataset ships - the image and PDF are
@@ -150,7 +150,7 @@ mentions that they cannot be combined.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Documents, vision and citations** - 85 min, 4 notebook(s). FSI scenario: Insurance claim documents and bank filing citations.
+**Documents, vision and citations** - 85 min, 4 notebook(s). Example scenario: Insurance claim documents and bank filing citations.
 
 | Notebook | What it covers |
 | --- | --- |

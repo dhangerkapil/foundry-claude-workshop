@@ -21,7 +21,7 @@ the same portal, using the same model names, reached through the same SDK:
 - **Hosted on Anthropic** (version 1) - Anthropic-operated software running on **Anthropic**
   infrastructure. Data may be processed outside Azure.
 
-For an FSI customer, that difference is usually the entire conversation. It is also the
+For an enterprise customer, that difference is usually the entire conversation. It is also the
 difference that decides whether `code-execution`, the Files API, programmatic tool calling and
 the Skills API work at all, because Foundry does not run Anthropic's server-side container.
 
@@ -176,7 +176,7 @@ And three are **not documented**, which is not the same as unsupported:
 
 - `private-networking` - the provisioning steps mention optionally placing the resource in a
   virtual network, but no Claude-specific private-endpoint behaviour is documented anywhere. A
-  serious FSI PoC needs its own infrastructure spike here. Do not assure a customer either way.
+  serious enterprise PoC needs its own infrastructure spike here. Do not assure a customer either way.
 - `fine-tuning` and `provisioned-throughput` - no primary source found. Absence of evidence is
   not evidence of absence, and it is also not a green light.
 
@@ -218,7 +218,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 The architecture review board scenario in notebook 01 is not decoration. Every question in it is one
 a real bank asks:
@@ -241,7 +241,7 @@ actually wants, and it is more useful than a working notebook.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Architecture and hosting** - 20 min, 1 notebook(s). FSI scenario: Bank architecture review board.
+**Architecture and hosting** - 20 min, 1 notebook(s). Example scenario: Bank architecture review board.
 
 | Notebook | What it covers |
 | --- | --- |
@@ -276,7 +276,7 @@ after the session, and the template is designed to be filled in offline.
 1. Your colleague says "we are on Foundry, so the Files API will work". What
    single command settles the argument, and what does its output mean?
 2. Why is the SDK choice cheaper to reverse than the hosting choice?
-3. Give an FSI workload where the Microsoft Agent Framework's prerelease status
+3. Give a regulated workload where the Microsoft Agent Framework's prerelease status
    is an acceptable risk, and one where it is not. Justify both.
 4. A reviewer asks "where does our data go?". What can you assert from evidence,
    and what must you escalate?

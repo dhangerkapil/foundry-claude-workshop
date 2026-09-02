@@ -155,7 +155,7 @@ def render_learning_path(labs: dict[str, dict]) -> str:
         lines.append(f"{phase_intro} {nb_count} notebooks, about "
                      f"{_hours(minutes)}.")
         lines.append("")
-        lines.append("| Notebook | What you build | FSI scenario |")
+        lines.append("| Notebook | What you build | Example scenario |")
         lines.append("| --- | --- | --- |")
         for lab in present:
             names = lab.get("notebooks") or []
@@ -231,7 +231,7 @@ def render_structure(labs: dict[str, dict]) -> str:
              row("delivery/", "Cost model, cleanup, lab tenant setup",
                  "|   `-- "),
              row("src/fsi_workshop/", "Shared helpers every notebook imports"),
-             row("data/", "Synthetic FSI datasets and JSON schemas"),
+             row("data/", "Synthetic example datasets and JSON schemas"),
              row("config/", "Capability matrix, lab catalogue, known issues"),
              row("notebooks_src/", "Notebook sources - edit these, not the .ipynb"),
              row("scripts/", "Build, render and validation tooling"),
@@ -290,7 +290,7 @@ def render_track_index(labs: dict[str, dict], track: str) -> str:
         plural = "notebook" if len(names) == 1 else "notebooks"
         lines.append(f"**{_esc(lab['title'])}** - {len(names)} {plural}, "
                      f"{lab.get('duration_min', '?')} min. "
-                     f"FSI scenario: {_esc(lab.get('fsi_scenario', '-'))}"
+                     f"Example scenario: {_esc(lab.get('fsi_scenario', '-'))}"
                      f"{concept}")
         lines.append("")
         lines.append("| Notebook | What it covers |")

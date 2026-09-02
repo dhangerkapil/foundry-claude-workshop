@@ -1,4 +1,4 @@
-"""Shared workshop package for the Claude on Microsoft Foundry FSI immersion.
+"""Shared workshop package for the Claude on Microsoft Foundry immersion.
 
 This package deliberately stays small. It owns the things that are identical in
 every lab - authentication, model-role resolution, cost ceilings, audit records -

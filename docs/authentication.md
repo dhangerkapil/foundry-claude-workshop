@@ -12,7 +12,7 @@
 
 Every executable path uses Entra ID. Locally that means `az login` and the Azure default credential chain; in hosted workloads it means managed identity. No lab, `.env.example`, notebook, or CI job assigns an `ANTHROPIC_FOUNDRY_API_KEY`. Reference documentation still explains that Foundry supports key authentication so learners can recognize upstream examples.
 
-For a financial-services audience this is not a stylistic preference. A workshop that hands out shared API keys teaches a pattern the customer's own security review would reject, and it undermines the credibility of every governance lesson that follows.
+For an enterprise audience this is not a stylistic preference. A workshop that hands out shared API keys teaches a pattern the customer's own security review would reject, and it undermines the credibility of every governance lesson that follows.
 
 ## The blocker that turned out not to exist
 

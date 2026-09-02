@@ -73,13 +73,13 @@ Check the repo's GitHub releases page and `CHANGELOG.md` for what has shipped.
 
 ---
 
-## Adapting the FSI examples to your own use case
+## Adapting the examples to your own use case
 
-The labs use synthetic FSI data. To adapt them:
+The labs use synthetic domain data. To adapt them:
 
 1. Keep the synthetic data for development and testing. Never substitute real customer data into a shared or workshop environment.
 2. Understand what each prompt is doing structurally, not just what it says. The system prompt role, the context injection pattern, and the output schema are the adaptable parts.
-3. Replace the FSI scenario with your own, keeping the same structural pattern. Test with synthetic data that resembles your domain before introducing any real data.
+3. Replace the example scenario with your own, keeping the same structural pattern. Test with synthetic data that resembles your domain before introducing any real data.
 4. Review `docs/governance/data-handling.md` before your PoC handles real data. The checklist at the end of that document is a starting point for your own data protection review.
 
 REJECTED: copying prompts verbatim and changing only the domain words, because the prompts in these labs are written for specific Claude capabilities on a specific endpoint configuration. If your configuration or model version differs, the prompts may need structural changes.
@@ -133,9 +133,9 @@ Name these explicitly to stakeholders. Do not let anyone assume the workshop out
 | Model risk management documentation | SR 11-7 in the US, EBA guidelines in Europe, and equivalent frameworks require documented evidence that the model was validated for its intended use. A PoC does not produce this. |
 | Monitoring and alerting | You need to know when the model is producing unusual outputs, when error rates change, and when latency spikes. Application Insights integration is a starting point, but alert thresholds and runbooks must be defined. |
 | Incident response plan | What do you do when the model produces harmful or wrong output that reaches a customer? Who is notified? What is the rollback? |
-| Human oversight records | For regulated FSI use cases, records of which decisions were informed by model output and which human reviewed them are likely required. The approval ledger in `src/fsi_workshop/approvals.py` is a PoC-level starting point, not a production record store. |
+| Human oversight records | For regulated use cases, records of which decisions were informed by model output and which human reviewed them are likely required. The approval ledger in `src/fsi_workshop/approvals.py` is a PoC-level starting point, not a production record store. |
 | Bias and fairness testing | The labs use synthetic data and do not include demographic analysis. Before a model assists in credit, underwriting, or fraud decisions, systematic bias testing is required. |
 | Data protection review | The checklist in `docs/governance/data-handling.md` is a starting point, not a substitute for a formal review by your organisation's data protection team. |
 | Security review | The guardrails in this repo are demonstrations. A production-bound system needs a threat model, penetration testing, and formal security review. |
 
-None of these are optional for a regulated FSI workload. This list is not exhaustive.
+None of these are optional for a regulated workload. This list is not exhaustive.

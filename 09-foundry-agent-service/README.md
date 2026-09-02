@@ -47,19 +47,19 @@ can take several minutes, so do not make every attendee trigger one.
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Claude agents in Foundry Agent Service** - 1 notebook, 30 min. FSI scenario: Card fraud triage desk - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
+**Claude agents in Foundry Agent Service** - 1 notebook, 30 min. Example scenario: Card fraud triage desk - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
 
 | Notebook | What it covers |
 | --- | --- |
 | [`34-claude-agents-in-foundry.ipynb`](34-claude-agents-in-foundry.ipynb) | Claude agents in Foundry Agent Service |
 
-**Toolbox and Skills for Claude agents** - 1 notebook, 30 min. FSI scenario: Grounded fraud pattern lookup - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
+**Toolbox and Skills for Claude agents** - 1 notebook, 30 min. Example scenario: Grounded fraud pattern lookup - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
 
 | Notebook | What it covers |
 | --- | --- |
 | [`35-toolbox-and-skills.ipynb`](35-toolbox-and-skills.ipynb) | Toolbox and Skills for Claude agents |
 
-**Hosted agents - bring your own Claude runtime** - 1 notebook, 40 min. FSI scenario: Surveillance analyst assistant on a managed identity - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
+**Hosted agents - bring your own Claude runtime** - 1 notebook, 40 min. Example scenario: Surveillance analyst assistant on a managed identity - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
 
 | Notebook | What it covers |
 | --- | --- |

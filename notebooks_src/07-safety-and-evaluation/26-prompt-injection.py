@@ -9,7 +9,7 @@
 2. Delimiters are useful structure, but not a security control.
 3. A detection test on four phrasings is not evidence of general resistance.
 
-## FSI scenario
+## Example scenario
 
 A consumer-banking complaint queue ingests synthetic customer narratives from a web form.
 

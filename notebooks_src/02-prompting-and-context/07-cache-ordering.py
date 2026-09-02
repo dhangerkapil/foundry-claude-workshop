@@ -13,7 +13,7 @@ Send the same document and two questions in two orderings. The token count is ro
 2. `cache_creation_input_tokens` and `cache_read_input_tokens` are the evidence that matters.
 3. A cacheable document only slightly above the minimum is fragile.
 
-## FSI scenario
+## Example scenario
 
 A credit analyst asks several questions about the same synthetic 10-K section. You want the stable filing text cached, but a timestamp, request id or question placed before the filing changes the prefix and destroys reuse.
 

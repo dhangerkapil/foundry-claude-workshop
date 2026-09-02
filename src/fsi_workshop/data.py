@@ -1,4 +1,4 @@
-"""Loaders for the synthetic FSI datasets under ``data/``.
+"""Loaders for the synthetic workshop datasets under ``data/``.
 
 All data is generated. No real customers, accounts, claims, transactions, or
 filings. Identifiers are deliberately shaped like the real thing (card PANs pass

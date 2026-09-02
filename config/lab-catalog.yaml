@@ -1,4 +1,4 @@
-# Machine-readable lab catalogue for the Claude on Microsoft Foundry FSI workshop.
+# Machine-readable lab catalogue for the Claude on Microsoft Foundry workshop.
 #
 # This file is the single source of truth for what labs exist, what state they
 # are in and how long they take. The README, the facilitator guide and any
@@ -422,7 +422,7 @@ labs:
     state: built
     fsi_scenario: Grounded fraud pattern lookup
     deliverable: >-
-      An FSI Toolbox grounded on Azure AI Search, attached to a Claude agent
+      A workshop Toolbox grounded on Azure AI Search, attached to a Claude agent
       over MCP, plus a skill exposed as an MCP resource.
     teaches:
       - A Toolbox is Foundry-homed but not Foundry-bound - any MCP client can use it

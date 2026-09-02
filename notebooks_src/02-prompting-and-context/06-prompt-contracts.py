@@ -13,7 +13,7 @@ Ask one vague question and one contracted question against a synthetic 10-K risk
 2. How a structured prompt turns the output into something testable.
 3. Why a naive citation checker can fail loud and wrong when markdown wraps lines.
 
-## FSI scenario
+## Example scenario
 
 You are a credit analyst at Meridian Financial Group. Before extending a counterparty line, you need a risk summary that a credit committee can trace back to the filing. The source document is synthetic and contains no real issuer information.
 

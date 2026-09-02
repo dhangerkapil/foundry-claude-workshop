@@ -9,7 +9,7 @@
 2. `tool_choice` can be `auto`, `any`, or a specific tool.
 3. A specific tool choice should be measured too; this endpoint can still return additional independent tool calls.
 
-## FSI scenario
+## Example scenario
 
 A fraud analyst needs alert, cardholder and transaction context before deciding. The data is synthetic.
 

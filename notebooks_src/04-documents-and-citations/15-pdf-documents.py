@@ -9,7 +9,7 @@
 2. How to attempt a PDF document block.
 3. How to treat an endpoint error as useful compatibility evidence.
 
-## FSI scenario
+## Example scenario
 
 An insurance filing review PoC receives short PDF exhibits. Before designing citation workflows, the team must know whether PDF document blocks work on this Hosted on Azure endpoint.
 

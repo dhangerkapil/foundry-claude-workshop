@@ -5,11 +5,11 @@
 
 ## What you will learn
 
-1. In FSI, identifiers are usually in untrusted payloads, not the operator instruction.
+1. In regulated workflows, identifiers are usually in untrusted payloads, not the operator instruction.
 2. Scanning only `user_text` can make a complaint narrative full of PII look clean.
 3. Redaction helps logging and prompting, but does not prove the data is safe.
 
-## FSI scenario
+## Example scenario
 
 Synthetic complaint narratives include card, SSN, routing, phone and email shaped identifiers.
 

@@ -219,7 +219,7 @@ issues:
     observed: "2026-09-01"
     expires: "2026-12-01"
     evidence: >
-      With ToolSearchToolboxTool attached, a broad FSI question the toolbox had
+      With ToolSearchToolboxTool attached, a broad domain question the toolbox had
       no match for produced HTTP 400 "No tools matched query ... Try a broader
       query." The run terminated rather than the model receiving an empty result
       and continuing. A wrong question therefore looks like a broken agent.
@@ -321,7 +321,7 @@ issues:
     expires: "2026-10-15"
     evidence: >-
       With skills at <cwd>/skills/<name>/SKILL.md and setting_sources=["project"] set,
-      the hosted agent ran, called its FSI tools correctly, and produced a confident
+      the hosted agent ran, called its domain tools correctly, and produced a confident
       analysis - while reporting that every Skill name it tried returned "Unknown skill".
       Zero of the six mandated output markers were present. Moving the same files to
       <cwd>/.claude/skills/<name>/SKILL.md produced 6/6. Discovery paths were confirmed

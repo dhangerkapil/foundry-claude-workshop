@@ -13,7 +13,7 @@ Run three small regression cases against the risk-analysis prompt: quotes stay v
 2. Why per-case `max_tokens` belongs in a regression suite.
 3. Why one injection detection case is not evidence of general resistance.
 
-## FSI scenario
+## Example scenario
 
 A credit-risk prompt is edited before a committee review. You need a fast gate that catches obvious grounding regressions before the notebook is shared.
 

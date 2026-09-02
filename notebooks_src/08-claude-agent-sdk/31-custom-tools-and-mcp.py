@@ -6,10 +6,10 @@
 ## What you will learn
 
 1. `ClaudeSDKClient` keeps a streaming session and uses `receive_response()`.
-2. In-process MCP tools expose FSI data without a subprocess.
+2. In-process MCP tools expose domain data without a subprocess.
 3. `get_context_usage()` shows harness context and autocompact state.
 
-## FSI scenario
+## Example scenario
 
 A banking analyst asks a read-only agent to inspect one synthetic fraud alert. No real customer data is used.
 

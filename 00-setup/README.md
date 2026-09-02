@@ -20,7 +20,7 @@ By the end of this lab you can:
 4. Identify the two capacity numbers that decide whether a live class will work.
 5. Recognise a leaked-credential failure before it reaches a commit.
 
-## 2. FSI scenario and business role
+## 2. Example scenario and business role
 
 You are a **platform engineer at Meridian Financial Group**, a mid-size bank and
 insurer. Meridian's architecture review board has approved a time-boxed PoC using

@@ -43,7 +43,7 @@ workshop.sh - one entry point for the Claude on Microsoft Foundry workshop.
 
 Offline:
   validate     Config and hygiene checks (no network).
-  data         Regenerate the synthetic FSI datasets.
+  data         Regenerate the synthetic workshop datasets.
   notebooks    Rebuild .ipynb files from notebooks_src/ specs.
   audit        Audit previously executed notebooks in .artifacts/executed/.
   gates        Run every offline gate: lint, tests, notebooks, matrix, links.

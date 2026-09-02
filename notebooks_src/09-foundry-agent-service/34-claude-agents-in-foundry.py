@@ -10,7 +10,7 @@
 3. The newer `/agents` API runs Claude, including server-side tools.
 4. An agent created here is a versioned artefact in your project, not a script on someone's laptop.
 
-## FSI scenario
+## Example scenario
 
 You are standing up a card fraud triage desk. Compliance requires that the agent
 is a registered, versioned artefact with an owner - not a notebook. All data is

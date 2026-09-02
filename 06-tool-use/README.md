@@ -22,7 +22,7 @@ These notebooks assume the earlier folders. Numbering is global across the repos
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Tool use** - 4 notebooks, 105 min. FSI scenario: Card-fraud alert triage - concept: [07-tool-use.md](../docs/07-tool-use.md)
+**Tool use** - 4 notebooks, 105 min. Example scenario: Card-fraud alert triage - concept: [07-tool-use.md](../docs/07-tool-use.md)
 
 | Notebook | What it covers |
 | --- | --- |

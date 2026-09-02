@@ -1,6 +1,6 @@
-"""FSI analyst agent: the Claude Agent SDK, hosted inside Microsoft Foundry.
+"""Example analyst agent: the Claude Agent SDK, hosted inside Microsoft Foundry.
 
-This is the sibling of ../fsi-claude-hosted/. Same FSI job, same two skills, same
+This is the sibling of ../fsi-claude-hosted/. Same example task, same two skills, same
 Foundry hosting - a different layer owns the loop.
 
     fsi-claude-hosted      raw Anthropic Messages API. You write the tool loop,
@@ -87,7 +87,7 @@ MODEL = os.environ["ANTHROPIC_MODEL"]
 # by string-extracting the discovery paths out of the bundled CLI binary.
 SKILLS_DIR = Path(__file__).parent / ".claude" / "skills"
 
-# Same synthetic FSI data as the sibling container, so the two are comparable.
+# Same synthetic example data as the sibling container, so the two are comparable.
 CUSTOMERS: dict[str, dict[str, Any]] = {
     "CUS-4471": {
         "name": "Meridian Freight Ltd", "segment": "commercial", "risk_rating": "medium",
@@ -193,7 +193,7 @@ def agent_options() -> ClaudeAgentOptions:
         mcp_servers={"fsi": fsi_tools},
         allowed_tools=["mcp__fsi__lookup_customer", "mcp__fsi__get_transactions", "Skill"],
         # dontAsk: there is no human at a terminal to approve a tool call. The
-        # safety boundary is allowed_tools above - the agent can read two FSI
+        # safety boundary is allowed_tools above - the agent can read two domain
         # lookups and nothing else. It has no shell, no file write, no network.
         permission_mode="dontAsk",
         max_turns=12,

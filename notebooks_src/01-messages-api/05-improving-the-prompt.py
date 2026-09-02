@@ -13,7 +13,7 @@ Run the deliberately mediocre prompt from notebook 02, then replace it with a co
 2. How to turn a prompt from a request into a reviewable contract.
 3. Why higher agreement with one analyst's key is not the same as higher accuracy.
 
-## FSI scenario
+## Example scenario
 
 Meridian Financial Group is using a complaint triage PoC to route cases to analysts. The first complaint exposes the issue: the analyst labelled it `billing_dispute`, while the model often says `fee_transparency`. Both are defensible unless the prompt says how to break the tie.
 

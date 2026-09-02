@@ -46,7 +46,7 @@ SKILL_NAME = "fsi-fraud-triage-procedure"
 SEARCH_INDEX = os.getenv("FSI_TOOLBOX_SEARCH_INDEX", "fraud-patterns-index")
 
 # Skill creation is currently broken on the reference resource (see
-# provision_skill). These are FSI-relevant skills that already exist in the
+# provision_skill). These are domain-relevant skills that already exist in the
 # project and can be referenced instead, so the Toolbox lab still has something
 # real to attach.
 FALLBACK_SKILLS = (
@@ -164,7 +164,7 @@ EXPOSURE_TOOL = {
 
 
 def provision_skill(client) -> str:
-    """Create the FSI triage skill, or fall back to an existing project skill.
+    """Create the triage skill, or fall back to an existing project skill.
 
     KNOWN DEFECT, verified 2026-08-31 on this resource: creating a skill version
     returns HTTP 500 ``server_error`` every time, for both the SDK path and the

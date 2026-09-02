@@ -9,7 +9,7 @@
 2. How to measure schema pass rate and per-record cost.
 3. What a PoC still needs before anyone should trust it.
 
-## FSI scenario
+## Example scenario
 
 The onboarding team wants to know whether schema-enforced extraction is reliable enough for a PoC backlog triage.
 

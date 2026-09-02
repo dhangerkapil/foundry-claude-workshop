@@ -9,7 +9,7 @@
 2. Empty, malformed and unknown-tool results need explicit handling.
 3. A model can loop, so a max-turn ceiling is mandatory.
 
-## FSI scenario
+## Example scenario
 
 A fraud-triage PoC calls downstream systems that can fail. The assistant must degrade safely, not invent certainty.
 

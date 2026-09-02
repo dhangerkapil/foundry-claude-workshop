@@ -47,7 +47,7 @@ constructor parameter, typed `Callable[[], str | Awaitable[str]]`, and passes it
 documentation.
 
 So the Entra-only posture this workshop takes ([Models and hosting](01-models-and-hosting.md))
-holds on this path too. If you are evaluating Agent Framework for FSI work and stopped because the
+holds on this path too. If you are evaluating Agent Framework for regulated work and stopped because the
 samples all showed API keys, that was a false blocker.
 
 ---
@@ -77,14 +77,14 @@ rather than implied. They have no notebook number in the 01-36 sequence.
 
 ---
 
-## Purview middleware: the best FSI story here, and why it is a demo
+## Purview middleware: the strongest governance story here, and why it is a demo
 
 Microsoft Purview policy evaluation as agent middleware, enforced **per turn on both ingress and
 egress**:
 
 > The LLM is never called for a blocked prompt.
 
-For financial services this is the highest-value DLP story available on this stack. Policy
+For regulated workloads this is the highest-value DLP story available on this stack. Policy
 enforced before the model sees the content, using the same Purview policies that govern the rest
 of the estate, is exactly what a data-protection function wants to hear.
 

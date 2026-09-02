@@ -1,4 +1,4 @@
-"""FSI analyst agent: Claude, running inside Microsoft Foundry as a hosted agent.
+"""Example analyst agent: Claude, running inside Microsoft Foundry as a hosted agent.
 
 WHY THIS FILE EXISTS
 --------------------
@@ -22,7 +22,7 @@ WHAT RUNS HERE
 --------------
 1. Claude via the Foundry Anthropic endpoint, authenticated with the container's
    own managed identity. No key. No token pasted into an environment variable.
-2. A real Anthropic tool-use loop with FSI tools, executed in this process.
+2. A real Anthropic tool-use loop with domain tools, executed in this process.
 3. Anthropic Agent Skills with genuine progressive disclosure - the model sees
    skill *names and descriptions* up front and pulls a full procedure only when
    it decides it needs one.
@@ -135,7 +135,7 @@ SKILLS = load_skill_index()
 
 
 # --------------------------------------------------------------------------
-# FSI domain data. Synthetic - see docs/data/README.md.
+# Example domain data. Synthetic - see data/synthetic/README.md.
 # --------------------------------------------------------------------------
 CUSTOMERS: dict[str, dict[str, Any]] = {
     "CUS-4471": {

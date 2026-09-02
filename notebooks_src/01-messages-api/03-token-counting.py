@@ -13,7 +13,7 @@ Size a complaint-triage prompt before inference, make the real call, and compare
 2. Why token counting is for prompt sizing, not a promise about the bill.
 3. How multi-turn history makes the input side grow even when each new user message is short.
 
-## FSI scenario
+## Example scenario
 
 You work in a bank's complaint operations team. A pilot notebook looks cheap for one complaint, then a multi-turn analyst workflow starts replaying the whole conversation on every turn. The budget surprise is not the answer. It is the history.
 

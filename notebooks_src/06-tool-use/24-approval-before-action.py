@@ -9,7 +9,7 @@
 2. A model that can block a customer's card without a human is not deployable at a bank.
 3. Maker-checker and idempotency are enforced outside the model.
 
-## FSI scenario
+## Example scenario
 
 A fraud assistant may recommend a card block, but a human checker approves it. All data is synthetic.
 

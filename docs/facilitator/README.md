@@ -75,7 +75,7 @@ Reference deployments:
 
 Both pools are fully allocated. There is no headroom to absorb extra requests without a quota increase.
 
-Assume an average of 2,500 tokens per request (system prompt plus a realistic FSI prompt plus response). Assume 80 percent of learners run the same cell within a 60-second window, which is realistic when a facilitator says "run this cell now".
+Assume an average of 2,500 tokens per request (system prompt plus a realistic domain prompt plus response). Assume 80 percent of learners run the same cell within a 60-second window, which is realistic when a facilitator says "run this cell now".
 
 For `claude-sonnet-5`:
 
@@ -141,7 +141,7 @@ There is no free option. Choose one.
 |-----------|-------------|----------|
 | Request a quota increase | Ask Microsoft to raise the TPM ceiling for your deployment | Lead time of days to weeks. May be refused. Must be requested at T-14, not T-0. |
 | Split the class into waves | Run the exercise with half the class, then the second half | Doubles the wall-clock time for every synchronised exercise. A 45-minute lab becomes 90 minutes. Total half-day format becomes a full day. |
-| Reduce per-request tokens by shortening shared context | Cut the system prompt or the FSI scenario context | Weakens the prompt-caching lessons in notebooks 07 and 20, which rely on a long repeated context. They still run, but the cache savings are smaller and less visible. |
+| Reduce per-request tokens by shortening shared context | Cut the system prompt or the example scenario context | Weakens the prompt-caching lessons in notebooks 07 and 20, which rely on a long repeated context. They still run, but the cache savings are smaller and less visible. |
 
 ---
 
@@ -159,7 +159,7 @@ These segment durations are what a facilitator measured in the room, and they ar
 | 00-setup: Environment setup and preflight | 30 min | Longest per-learner variation here; have a helper if class > 8 |
 | notebooks 02-05: Basic Claude API calls on Foundry | 25 min | First live call; expect one 401 per class |
 | Break | 10 min | |
-| notebooks 06-09: Prompt engineering for FSI | 40 min | Most discussion happens here; allow overrun |
+| notebooks 06-09: Prompt engineering and context | 40 min | Most discussion happens here; allow overrun |
 | notebooks 22-25: Tool use | 45 min | Prompt-injection demo is the moment of most engagement |
 | Break | 10 min | |
 | notebooks 10-13: Structured outputs | 45 min | JSON schema errors are common; leave 5 minutes for debug |

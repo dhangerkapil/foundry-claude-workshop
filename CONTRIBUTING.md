@@ -46,7 +46,7 @@ Read this before proposing anything, because the numbering trips people up.
 
 1. Open a GitHub Issue using the "Lab proposal" template.
 2. State: which capability folder it belongs in and the next unused notebook number in the
-   01-36 sequence, the catalog module it maps to in `config/lab-catalog.yaml`, the FSI
+   01-36 sequence, the catalog module it maps to in `config/lab-catalog.yaml`, the example
    scenario, the Claude capability being taught, the estimated cost per learner run, and
    which section of `config/compatibility.yaml` it depends on.
 3. Wait for a maintainer to acknowledge before writing code. This avoids duplicate effort.
@@ -63,8 +63,8 @@ for that folder (`docs/NN-*.md`). A pull request that skips any item will not be
 
 | # | Item | What is required |
 |---|------|-----------------|
-| 1 | Learning objectives | A bulleted list of 2-5 specific, testable learning objectives in the notebook's opening markdown cell. Objectives must name the Claude capability and the FSI context. |
-| 2 | FSI scenario and business role | One paragraph naming the FSI scenario (e.g. fraud triage, AML alert review, credit memo drafting) and the business role the learner plays (e.g. fraud analyst, compliance officer). |
+| 1 | Learning objectives | A bulleted list of 2-5 specific, testable learning objectives in the notebook's opening markdown cell. Objectives must name the Claude capability and the domain context. |
+| 2 | Example scenario and business role | One paragraph naming the scenario (e.g. fraud triage, AML alert review, credit memo drafting) and the business role the learner plays (e.g. fraud analyst, compliance officer). |
 | 3 | Architecture diagram with alt text and text-equivalent description | A diagram showing data flow among the learner's machine, the Foundry endpoint, and any external services, in the notebook or in the folder's deep dive. The image tag must have alt text, and a prose paragraph must fully describe the diagram - do not rely on the image alone. Mermaid diagrams need the same prose equivalent. |
 | 4 | Capability-status badge and last-verified date | A badge linking to `docs/compatibility.md` for the relevant capability, plus the date on which the lab was last successfully run end-to-end. |
 | 5 | Prerequisites and numeric per-run/per-learner cost ceiling | A list of technical prerequisites. A stated ceiling in USD (or equivalent) for what a single learner will spend running the lab once, based on the token counts in the lab's own validation run. If the ceiling cannot be calculated, state why. |
@@ -73,7 +73,7 @@ for that folder (`docs/NN-*.md`). A pull request that skips any item will not be
 | 8 | Step-by-step exercise | Numbered, reproducible steps. Each step must have an observable output so the learner knows it succeeded. Do not skip steps on the assumption that the learner will infer them. |
 | 9 | "Why this works" explanation | A prose section explaining the Claude capability in use, why the prompt or code is structured as it is, and what would happen if a key design choice were changed. |
 | 10 | Failure injection or troubleshooting task | At least one task where the learner deliberately causes a failure (e.g. removes a required field, exceeds a budget limit) and diagnoses it. State the expected error. |
-| 11 | Security and responsible-AI checkpoint | A section calling out the security and RAI considerations specific to this lab's FSI scenario. Reference `docs/governance/responsible-ai.md`. |
+| 11 | Security and responsible-AI checkpoint | A section calling out the security and RAI considerations specific to this lab's scenario. Reference `docs/governance/responsible-ai.md`. |
 | 12 | Knowledge check | 2-5 questions (with answers in a collapsed `<details>` block) that test comprehension of the lab's learning objectives. |
 | 13 | Stretch challenge | At least one extension task for learners who finish early. It must be clearly marked as optional and must not require resources beyond those already provisioned. |
 | 14 | Expected output without exposing secrets | A sample of the expected terminal or notebook output. Tokens, subscription IDs, and resource names must be redacted or replaced with placeholders. |

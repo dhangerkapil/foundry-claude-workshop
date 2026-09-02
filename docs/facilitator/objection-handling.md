@@ -22,9 +22,9 @@ The "what NOT to say" column is the point of this document. Its purpose is to pr
 
 | | |
 |-|--|
-| **Honest answer** | GPT models on Foundry are a valid choice and have a more complete Foundry integration today. This workshop is specifically about Claude's capabilities - extended thinking, the citations pattern, Claude-specific tool use behaviour, and the FSI scenarios written around those. If your organisation's requirements are model-agnostic, you should evaluate both. This workshop does not run that comparison; it teaches one path. |
+| **Honest answer** | GPT models on Foundry are a valid choice and have a more complete Foundry integration today. This workshop is specifically about Claude's capabilities - extended thinking, the citations pattern, Claude-specific tool use behaviour, and the example scenarios written around those. If your organisation's requirements are model-agnostic, you should evaluate both. This workshop does not run that comparison; it teaches one path. |
 | **Evidence** | N/A - this is a framing answer, not a technical claim. |
-| **What NOT to say** | "Claude is better than GPT for FSI." This claim is not supported by evidence in this workshop. Benchmark comparisons depend heavily on the task, the prompt, and the evaluation methodology. Do not make the claim. |
+| **What NOT to say** | "Claude is better than GPT for regulated industries." This claim is not supported by evidence in this workshop. Benchmark comparisons depend heavily on the task, the prompt, and the evaluation methodology. Do not make the claim. |
 
 ---
 

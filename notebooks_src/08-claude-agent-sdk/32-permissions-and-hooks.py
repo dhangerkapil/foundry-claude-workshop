@@ -9,7 +9,7 @@
 2. `cwd`, `add_dirs` and sandbox settings bound the local runtime context, but are not an OS security boundary.
 3. The Claude Code text editor surface appears as Read/Edit/Write; the Anthropic API text-editor tool is `str_replace_based_edit_tool` with `str_replace` and `insert` commands.
 
-## FSI scenario
+## Example scenario
 
 A bank wants an agent PoC to read a prepared synthetic case file while keeping writes and shell commands outside the happy path.
 

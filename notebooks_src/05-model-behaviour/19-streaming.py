@@ -9,7 +9,7 @@
 2. Which event types arrive before the final message.
 3. Why streaming changes perceived latency but not token cost.
 
-## FSI scenario
+## Example scenario
 
 An analyst-facing fraud assistant should start showing progress quickly, even though policy validation happens after the full answer is available.
 

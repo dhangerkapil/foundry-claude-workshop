@@ -9,7 +9,7 @@
 2. How to attempt search-result blocks without pretending the outcome is known.
 3. How to capture the observed behavior as evidence.
 
-## FSI scenario
+## Example scenario
 
 A filing-review PoC may want RAG snippets with source URLs. Search-result blocks would be convenient if this Hosted on Azure endpoint accepts them.
 

@@ -22,7 +22,7 @@ These notebooks assume the earlier folders. Numbering is global across the repos
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Safety and evaluation** - 4 notebooks, 100 min. FSI scenario: Consumer banking assistant - concept: [08-safety-and-evaluation.md](../docs/08-safety-and-evaluation.md)
+**Safety and evaluation** - 4 notebooks, 100 min. Example scenario: Consumer banking assistant - concept: [08-safety-and-evaluation.md](../docs/08-safety-and-evaluation.md)
 
 | Notebook | What it covers |
 | --- | --- |

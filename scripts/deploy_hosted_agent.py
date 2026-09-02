@@ -1,11 +1,11 @@
-"""Deploy the FSI hosted agents to Microsoft Foundry.
+"""Deploy the workshop hosted agents to Microsoft Foundry.
 
     python scripts/deploy_hosted_agent.py                  # deploy both, wait, smoke test
     python scripts/deploy_hosted_agent.py --agent sdk      # just the Agent SDK one
     python scripts/deploy_hosted_agent.py --status         # read-only: what is deployed
     python scripts/deploy_hosted_agent.py --no-wait        # fire and forget
 
-Two containers do the same FSI job at different layers:
+Two containers do the same example task at different layers:
 
     messages   raw Anthropic Messages API - you own the tool loop and the skill
                loading, and you can see every step

@@ -9,7 +9,7 @@
 2. Why the compatibility matrix marks vision-and-pdf as partial on Hosted on Azure.
 3. How to record stop_reason and cost for image analysis.
 
-## FSI scenario
+## Example scenario
 
 An insurance operations team receives claim packets with scanned forms and simple charts. The PoC needs to prove the endpoint accepts image input before OCR or document workflows are designed.
 

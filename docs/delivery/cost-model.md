@@ -32,7 +32,7 @@ The minimum cacheable prefix is:
 - **512 tokens** on Claude Opus 5.
 - Haiku 4.5 cache write and read pricing on the Foundry endpoint has not been verified.
 
-Consequence: short system prompts cannot be cached. A system prompt of 200 tokens costs the full input rate on every call, even if it is identical across calls. To benefit from caching in a high-volume FSI scenario (e.g. a long policy document prepended to every question), the shared prefix must be at least 1,024 tokens and must appear at the beginning of the prompt.
+Consequence: short system prompts cannot be cached. A system prompt of 200 tokens costs the full input rate on every call, even if it is identical across calls. To benefit from caching in a high-volume scenario (e.g. a long policy document prepended to every question), the shared prefix must be at least 1,024 tokens and must appear at the beginning of the prompt.
 
 Cache economics on Sonnet 5:
 
@@ -292,7 +292,7 @@ Three levers are actually available. Each has a real trade-off.
 | Lever | How it works | Real trade-off |
 |-------|-------------|---------------|
 | Prompt caching | Set a cache breakpoint after a long shared prefix (minimum 1,024 tokens on Sonnet, 512 on Opus). Repeated calls reuse the cached prefix at $0.20/Mtok instead of $2.00/Mtok. | The first write costs more than a normal input. Short system prompts cannot be cached. Ordering matters absolutely - see below. |
-| `output_config.effort` | Set effort to `"low"` to reduce thinking tokens on Sonnet. Verified: HTTP 200 on `"low"`. Reduces output token count when the task does not require deep reasoning. | Lower effort may reduce output quality. For FSI tasks where accuracy matters (fraud triage, regulatory citation), cutting effort has a direct quality cost. Measure before optimising. |
+| `output_config.effort` | Set effort to `"low"` to reduce thinking tokens on Sonnet. Verified: HTTP 200 on `"low"`. Reduces output token count when the task does not require deep reasoning. | Lower effort may reduce output quality. For consequential tasks where accuracy matters (fraud triage, regulatory citation), cutting effort has a direct quality cost. Measure before optimising. |
 | Model routing | Route simple, high-volume tasks (classification, extraction) to Sonnet; route complex, low-volume tasks (long-form drafting, multi-step reasoning) to Opus. Reduces average cost per call. | Requires a routing layer in the application. Adds operational complexity. Different models may have inconsistent output schemas even with the same prompt. |
 
 ---

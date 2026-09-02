@@ -1,12 +1,12 @@
 # Responsible AI guidance
 
-This document describes the responsible-AI approach for running Claude models in financial services industry (FSI) scenarios on Microsoft Foundry. It is guidance for a PoC. It is not legal advice, regulatory advice, or a substitute for a formal model risk management process.
+This document describes the responsible-AI approach for running Claude models in consequential scenarios on Microsoft Foundry. It is guidance for a PoC. It is not legal advice, regulatory advice, or a substitute for a formal model risk management process.
 
 ---
 
 ## Shared responsibility
 
-Running a large language model in an FSI context involves multiple parties, each responsible for different aspects.
+Running a large language model in a regulated context involves multiple parties, each responsible for different aspects.
 
 | Party | Responsible for |
 |-------|----------------|
@@ -20,19 +20,19 @@ No party's controls substitute for another's. This workshop operates at the cust
 
 ## Why every lab is advisory-only
 
-Every lab in this workshop is advisory-only **in the FSI sense**: no notebook lets the model take a consequential business action - flagging a transaction, dispositioning an alert, issuing a credit recommendation, sending a communication - without a human approving it first.
+Every lab in this workshop is advisory-only by design: no notebook lets the model take a consequential business action - flagging a transaction, dispositioning an alert, issuing a credit recommendation, sending a communication - without a human approving it first.
 
 Two honest qualifications. The Claude Agent SDK notebooks (30-33) give the model file-system tools inside a bounded working directory, so it does write files there without a per-file prompt; the boundary is the permission model demonstrated in notebook 32, not a maker-checker step. And the Foundry Agent Service notebooks (34-36) create Azure resources - agents and threads - as a normal part of running the notebook. Those are infrastructure writes made by the notebook author, not consequential decisions made by the model, but they cost money and must be cleaned up. See [`docs/delivery/cleanup.md`](../delivery/cleanup.md).
 
 The mechanism is the maker-checker approval ledger in `src/fsi_workshop/approvals.py`. Every proposed action is recorded, a human is prompted to approve or reject it, and only an approved action is executed. The ledger is append-only in the session and the approval state is immutable after it is written.
 
-REJECTED: allowing the model to execute tool calls autonomously in a single pass, because FSI scenarios involve consequential actions (flagging a transaction, generating a credit recommendation, sending a communication) where a false positive or hallucinated output has real consequences. Maker-checker adds latency but is the appropriate pattern for advisory PoC work.
+REJECTED: allowing the model to execute tool calls autonomously in a single pass, because the example scenarios involve consequential actions (flagging a transaction, generating a credit recommendation, sending a communication) where a false positive or hallucinated output has real consequences. Maker-checker adds latency but is the appropriate pattern for advisory PoC work.
 
 ---
 
-## FSI-specific risks
+## Risks illustrated by the examples
 
-The following risks are concrete in the FSI context of this workshop. They are stated plainly, not softened.
+The following risks are concrete in the regulated examples used by this workshop. They are stated plainly, not softened.
 
 | Risk | Description |
 |------|-------------|

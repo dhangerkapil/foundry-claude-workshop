@@ -22,7 +22,7 @@ documentation, you would conclude Claude agents are not supported.
 
 **They are.** A live probe created and ran Claude prompt agents on the v1 `/agents` surface
 against a `claude-sonnet-5` deployment. **Function calling, code interpreter and web search all
-executed.** Six FSI agents created by notebook 34 across repeated probe runs were still
+executed.** Six workshop agents created by notebook 34 across repeated probe runs were still
 resolvable at re-verification - a single clean run of the notebook registers four.
 
 The absence of Claude from the model list is a documentation gap, not a platform limit - and it
@@ -65,7 +65,7 @@ Two caveats found by probing, both worth knowing before you design around it:
 
 **The endpoint does not block `tools/call` when a tool sets `require_approval=always`.** Approval
 enforcement is entirely the agent runtime's responsibility. Reading `require_approval` and
-assuming the platform enforces it gives you an approval gate that is not there. For FSI this is
+assuming the platform enforces it gives you an approval gate that is not there. For regulated workloads this is
 an excellent human-in-the-loop teaching point and a real trap in equal measure. Notebook 24
 builds the application-layer approval pattern; notebook 35 focuses on Toolbox authentication
 and grounding and does not claim that Toolbox enforces approval.
@@ -167,7 +167,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 Three labs, three shapes of the same fraud and surveillance problem:
 
@@ -176,7 +176,7 @@ reproduction of the `/assistants` failure with a GPT control. The lesson is as m
 diagnosis as about agents: when a platform fails on one model and not another, the control run is
 what tells you which.
 
-**Notebook 35 - grounded fraud pattern lookup.** An FSI Toolbox grounded on Azure AI Search, attached
+**Notebook 35 - grounded fraud pattern lookup.** A workshop Toolbox grounded on Azure AI Search, attached
 to a Claude agent over MCP, plus a skill exposed as an MCP resource. Because Anthropic ships no
 embeddings model ([Messages API](02-messages-api.md)), the retrieval side is a separate Foundry
 model - this lab is where that mixed-model architecture becomes concrete rather than a caveat.
@@ -198,19 +198,19 @@ prompt. Notebook 36 is gated at 55 minutes and needs additional RBAC - read its 
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Claude agents in Foundry Agent Service** - 30 min, 1 notebook(s). FSI scenario: Card fraud triage desk.
+**Claude agents in Foundry Agent Service** - 30 min, 1 notebook(s). Example scenario: Card fraud triage desk.
 
 | Notebook | What it covers |
 | --- | --- |
 | [`34-claude-agents-in-foundry.ipynb`](../09-foundry-agent-service/34-claude-agents-in-foundry.ipynb) | Claude agents in Foundry Agent Service |
 
-**Toolbox and Skills for Claude agents** - 30 min, 1 notebook(s). FSI scenario: Grounded fraud pattern lookup.
+**Toolbox and Skills for Claude agents** - 30 min, 1 notebook(s). Example scenario: Grounded fraud pattern lookup.
 
 | Notebook | What it covers |
 | --- | --- |
 | [`35-toolbox-and-skills.ipynb`](../09-foundry-agent-service/35-toolbox-and-skills.ipynb) | Toolbox and Skills for Claude agents |
 
-**Hosted agents - bring your own Claude runtime** - 40 min, 1 notebook(s). FSI scenario: Surveillance analyst assistant on a managed identity.
+**Hosted agents - bring your own Claude runtime** - 40 min, 1 notebook(s). Example scenario: Surveillance analyst assistant on a managed identity.
 
 | Notebook | What it covers |
 | --- | --- |
@@ -374,7 +374,7 @@ They are shaped like real surveillance data on purpose, because that is what mak
 
 If time is short, deploy nothing live. Walk through sections 1 to 4 of the notebook against agents deployed before the session, then show section 8's trap list. The deployment itself is 5 to 12 minutes of waiting and teaches less than the failure modes do.
 
-Safe stop point is after section 7, once both FSI queries have run and the credit query has been shown not to inherit the surveillance format.
+Safe stop point is after section 7, once both surveillance queries have run and the credit query has been shown not to inherit the surveillance format.
 
 This lab is an extension for a reason. It needs an extra Azure permission (creating a role
 assignment), adds active-session CPU and memory charges, and leaves persistent agent versions

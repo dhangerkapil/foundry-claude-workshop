@@ -9,7 +9,7 @@
 2. How adaptive thinking and `output_config.effort` behave on this endpoint.
 3. How to compare output tokens, latency and estimated cost without overselling small differences.
 
-## FSI scenario
+## Example scenario
 
 A fraud-operations team wants better explanations for escalations, but the shared deployment has strict RPM, TPM and cost ceilings.
 

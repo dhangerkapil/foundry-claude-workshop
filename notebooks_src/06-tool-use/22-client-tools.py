@@ -9,7 +9,7 @@
 2. That tools execute in your client, not inside the model.
 3. Why a max-turn ceiling is required even for read-only tools.
 
-## FSI scenario
+## Example scenario
 
 You triage synthetic card-fraud alerts for a bank. No real customers, cards or transactions are used.
 

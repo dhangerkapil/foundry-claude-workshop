@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "fsi-workshop"
 version = "0.1.0"
-description = "Claude on Microsoft Foundry - FSI immersion workshop"
+description = "Claude on Microsoft Foundry immersion workshop"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "Claude on Foundry Workshop maintainers" }]
-keywords = ["claude", "anthropic", "microsoft-foundry", "fsi", "workshop"]
+keywords = ["claude", "anthropic", "microsoft-foundry", "agent-sdk", "workshop"]
 
 # Runtime floor for every executable lab in the core path.
 # `anthropic>=1.0` is required: the structured-output parameter moved from

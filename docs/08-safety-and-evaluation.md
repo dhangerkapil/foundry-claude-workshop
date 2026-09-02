@@ -6,7 +6,7 @@
 This is the shortest capability list in the workshop - three rows - and that is the point.
 
 **Foundry provides almost no safety surface for Claude.** Safety on this stack is something you
-build, not something you configure. An FSI team expecting a content-filter toggle will not find
+build, not something you configure. A regulated-industry team expecting a content-filter toggle will not find
 one, and discovering that late is expensive.
 
 ---
@@ -47,7 +47,7 @@ The one genuinely rich capability in this area, and the one most applications ge
 **A refusal is an HTTP 200.**
 
 Monitoring built on error rates, 4xx counts or 5xx alerts will **never see it**. Your dashboard
-stays green while a fraction of requests return nothing usable. In FSI, where a stalled workflow
+stays green while a fraction of requests return nothing usable. In a consequential workflow, where a stalled process
 is itself a customer-outcome and conduct issue, that silence is the problem.
 
 The signals:
@@ -62,7 +62,7 @@ So refusal handling is a **required branch in any robust error handler**, alongs
 truncation and tool-use continuation. See [The Messages API](02-messages-api.md) for the full
 `stop_reason` table.
 
-The FSI angle is worth stating carefully. Legitimate banking content can trip safety categories -
+The domain angle is worth stating carefully. Legitimate banking content can trip safety categories -
 fraud investigation notes describe criminal methods, surveillance alerts describe evasion, AML
 narratives describe laundering typologies. A refusal is not necessarily the model being
 oversensitive about a badly behaved user; it may be the model declining to help with the exact
@@ -79,7 +79,7 @@ reason. Padding it to look more substantial would misrepresent what the platform
 What the lab actually covers:
 
 **Adversarial input.** Prompt injection through retrieved documents is the significant one in
-FSI, because retrieval is how these systems get their grounding. A claims bundle, an email
+regulated workflows, because retrieval is how these systems get their grounding. A claims bundle, an email
 attachment or a supplier PDF is untrusted content that reaches the model with the same status as
 your instructions. The lab builds injection cases and measures resistance rather than asserting
 it.
@@ -96,7 +96,7 @@ property. That is a good story for a privacy review, provided you can describe i
 support it? That is a mechanical check, and it is the closest thing to a factual-accuracy metric
 available.
 
-**Refusal-rate measurement** on realistic FSI content, as above.
+**Refusal-rate measurement** on representative domain content, as above.
 
 ---
 
@@ -122,7 +122,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 Notebooks 26-29 evaluate a **consumer banking assistant** - the highest-scrutiny surface in retail
 financial services, because it talks directly to customers, and conduct regulators care about
@@ -132,9 +132,9 @@ The deliverable is an **adversarial and citation evaluation report**: a document
 it. Injection attempts and how many succeeded. Refusal rate on legitimate content. Proportion of
 material claims carrying a supporting citation.
 
-That report is the artefact that matters. Nobody approves an FSI assistant because the demo went
-well. They approve it because someone measured how it fails, wrote the numbers down, and said
-what happens when it does.
+That report is the artefact that matters. Nobody approves an assistant for
+consequential work because the demo went well. They approve it because someone
+measured how it fails, wrote the numbers down, and said what happens when it does.
 
 An honest closing note: this lab makes the system **measurable**, not **safe**. Those are
 different claims, and conflating them is the most common way this kind of material misleads
@@ -149,7 +149,7 @@ gap to a deployable system actually is.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Safety and evaluation** - 100 min, 4 notebook(s). FSI scenario: Consumer banking assistant.
+**Safety and evaluation** - 100 min, 4 notebook(s). Example scenario: Consumer banking assistant.
 
 | Notebook | What it covers |
 | --- | --- |

@@ -109,14 +109,14 @@ This was the local workshop baseline before the repository's first public Git ta
   - `guardrails.py` - prompt-injection detection, PII detection and redaction helpers (`redact_pii`), groundedness checking, and refusal detection.
   - `ledger.py` - maker-checker approval ledger for any write action. (Renamed to `approvals.py` after this release.)
   - `telemetry.py` - optional Application Insights integration.
-- Seeded synthetic FSI dataset generator (`src/fsi_workshop/generate_data.py`): Luhn-valid but fictitious card numbers, `.invalid` email domains, deterministic output from a fixed seed. All data classified as Public.
+- Seeded synthetic workshop dataset generator (`src/fsi_workshop/generate_data.py`): Luhn-valid but fictitious card numbers, `.invalid` email domains, deterministic output from a fixed seed. All data classified as Public.
 - Living Claude-on-Foundry compatibility matrix: `config/compatibility.yaml` (source of truth) and `docs/compatibility.md` (generated - do not edit by hand).
 - The golden path, five modules:
   - 00-setup: Environment setup and preflight.
   - notebooks 02-05: Basic Claude API calls on Microsoft Foundry with Entra auth.
-  - notebooks 06-09: Prompt engineering for FSI scenarios.
-  - notebooks 22-25: Tool use - read-only FSI tools, prompt-injection demonstration.
-  - notebooks 10-13: Structured outputs for FSI record extraction.
+  - notebooks 06-09: Prompt engineering with domain scenarios.
+  - notebooks 22-25: Tool use - read-only domain tools, prompt-injection demonstration.
+  - notebooks 10-13: Structured outputs for domain record extraction.
 - Unit tests (`tests/unit`), contract tests (`tests/contract`), and smoke tests (`tests/smoke`).
 - Architecture, delivery, and governance documentation: `docs/architecture/` (later flattened to `docs/architecture.md` and `docs/authentication.md`), `docs/delivery/`, `docs/governance/`, `docs/accessibility.md`, `docs/references.md`.
 

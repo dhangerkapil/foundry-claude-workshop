@@ -114,7 +114,7 @@ Server-sent events, GA on all platforms, no caveats. Straightforward - and impor
 perceived latency once effort is above `low`, because a `max`-effort response can take a long
 time to produce its first token.
 
-The FSI relevance is not cosmetic: an analyst watching a blank screen for forty seconds
+The operational relevance is not cosmetic: an analyst watching a blank screen for forty seconds
 abandons the tool. Streaming is often the difference between an adopted internal tool and a
 shelved one.
 
@@ -155,7 +155,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 Notebooks 18-21 run two contrasting workloads deliberately:
 
@@ -183,7 +183,7 @@ notebooks. It is also the one that most often changes what people do at work.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Model behaviour and context efficiency** - 115 min, 4 notebook(s). FSI scenario: Fraud operations and credit-risk workloads.
+**Model behaviour and context efficiency** - 115 min, 4 notebook(s). Example scenario: Fraud operations and credit-risk workloads.
 
 | Notebook | What it covers |
 | --- | --- |

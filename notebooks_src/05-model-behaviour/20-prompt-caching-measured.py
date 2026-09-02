@@ -9,7 +9,7 @@
 2. How to read `cache_creation_input_tokens` and `cache_read_input_tokens`.
 3. How a one-character change in the cached prefix invalidates the read.
 
-## FSI scenario
+## Example scenario
 
 A risk-review assistant asks several questions over the same synthetic 10-K excerpt. Caching can reduce repeated-input cost if the prefix is long enough and stable.
 

@@ -7,9 +7,9 @@
 
 1. How far a plain prompt contract gets before schema enforcement.
 2. Why JSON-shaped text is not the same as a contract.
-3. How route-label drift becomes an operating problem in FSI queues.
+3. How route-label drift becomes an operating problem in downstream queues.
 
-## FSI scenario
+## Example scenario
 
 A bank onboarding team wants to extract customer-risk records from KYC files so cases can be queued for analyst review.
 

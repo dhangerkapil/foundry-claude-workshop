@@ -9,7 +9,7 @@
 2. Why per-token comparisons across model generations can mislead.
 3. How to reason about the 20,000 TPM Sonnet ceiling without causing a 429 storm.
 
-## FSI scenario
+## Example scenario
 
 A workshop facilitator needs to know whether a class exercise will exceed a shared Sonnet deployment before everyone runs it together.
 

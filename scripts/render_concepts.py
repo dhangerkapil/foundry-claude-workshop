@@ -1,7 +1,7 @@
 """Render per-area capability tables into the concept documents.
 
 `docs/` teaches Claude on Microsoft Foundry area by area. Each concept
-document is mostly human-written prose - what the capability is, why an FSI team
+document is mostly human-written prose - what the capability is, why a delivery team
 would reach for it, what to watch out for - but every one of them also needs to
 state which capabilities it covers and whether they actually work on each
 hosting type. That part is a fact, it lives in `config/compatibility.yaml`, and
@@ -26,7 +26,7 @@ learner opens.
 
 REJECTED: generating the whole concept document like `render_matrix.py` does,
 because these documents are teaching material. Prose that explains why prompt
-caching matters to a document-heavy FSI workload cannot be derived from a YAML
+caching matters to a document-heavy workload cannot be derived from a YAML
 row, and a template that tried would produce eleven documents that all read the
 same and taught nothing.
 
@@ -229,7 +229,7 @@ def render_notebooks(area: dict, labs_by_id: dict[int, dict]) -> str:
 
         add(f"**{_esc(lab['title'])}** - {lab.get('duration_min', '?')} min, "
             f"{len(notebooks)} notebook(s). "
-            f"FSI scenario: {_esc(lab.get('fsi_scenario', '-'))}.")
+            f"Example scenario: {_esc(lab.get('fsi_scenario', '-'))}.")
         add("")
         if not notebooks:
             add("_No notebooks for this module yet._")

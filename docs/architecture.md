@@ -18,7 +18,7 @@ Three paths exist for building with Claude on Microsoft Foundry. Choose based on
 | Operational surface | Low - you own all orchestration | High - framework manages orchestration, adds its own logs and state | Medium - you own orchestration but the SDK manages the loop |
 | Prerelease risk | Low - Anthropic SDK is stable | High - Microsoft Agent Framework is in preview as of 2026-08-30 | Medium - Claude Agent SDK is newer than the Messages SDK |
 | Capability surface on Hosted on Azure | Full within the hosting-type limits (see capability delta below) | Subject to framework's own capability wrapper | Subject to Agent SDK's wrapper; some capabilities unavailable |
-| Best fit | Porting existing Claude code to Azure; API-first FSI integration | Microsoft-centric multi-agent orchestration; deep Foundry integration | Semi-autonomous FSI workflows with bounded working directory and tool approval |
+| Best fit | Porting existing Claude code to Azure; API-first enterprise integration | Microsoft-centric multi-agent orchestration; deep Foundry integration | Semi-autonomous regulated workflows with bounded working directory and tool approval |
 
 REJECTED: building the PoC on the Microsoft Agent Framework, because its Claude provider is prerelease-only and it adds operational complexity that obscures the Claude-specific concepts the workshop teaches. No notebook in the 01-36 sequence uses it; catalog modules 09 and 10 remain `designed`. The reasoning is written up in [11 - Microsoft Agent Framework](11-agent-framework.md). The Claude Agent SDK used in notebooks 30-33 is a different, generally available package.
 
@@ -150,7 +150,7 @@ The reference deployments are fully allocated:
 - `claude-sonnet-5`: 20 requests per minute, 20,000 tokens per minute, East US 2.
 - `claude-opus-5`: 40 requests per minute, 40,000 tokens per minute, East US 2.
 
-The binding constraint for typical FSI prompts is tokens per minute, not requests per minute. At an average of 2,500 tokens per request:
+The binding constraint for typical workshop prompts is tokens per minute, not requests per minute. At an average of 2,500 tokens per request:
 
 - Sonnet saturates at 8 concurrent requests (20,000 / 2,500 = 8).
 - Opus saturates at 16 concurrent requests (40,000 / 2,500 = 16).

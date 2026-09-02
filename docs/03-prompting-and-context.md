@@ -5,7 +5,7 @@
 
 Claude's context window is large - up to 1M tokens on current models. The engineering problem
 is not fitting content in. It is that **you pay for every token on every turn**, and a
-long-running FSI conversation re-sends the same policy document, the same taxonomy and the same
+long-running conversation re-sends the same policy document, the same taxonomy and the same
 few-shot examples every time.
 
 This area is about making that affordable and stable: caching what does not change, removing
@@ -115,7 +115,7 @@ The memory tool (`memory_20250818`) is **client-side**, and this is the most mis
 thing about it. Claude does not gain server state. Claude *requests file operations* under a
 `/memories` path, and **your application executes them against storage you control**.
 
-For FSI that is good news: memory contents live in your systems, under your retention policy,
+For regulated workloads that is good news: memory contents live in your systems, under your retention policy,
 subject to your access controls and your deletion obligations. It is also a warning - you are
 implementing a filesystem on behalf of a model, so **path traversal protection is your job**.
 The lab keeps it in.
@@ -149,7 +149,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 Notebooks 06-09 analyse **10-K risk-factor sections**. That choice is deliberate:
 
@@ -175,7 +175,7 @@ regression suite is the part worth taking back to work.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Prompting and context engineering** - 70 min, 4 notebook(s). FSI scenario: 10-K risk-factor analysis.
+**Prompting and context engineering** - 70 min, 4 notebook(s). Example scenario: 10-K risk-factor analysis.
 
 | Notebook | What it covers |
 | --- | --- |

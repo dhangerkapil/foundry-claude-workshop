@@ -20,13 +20,13 @@ Complete [00-setup](../00-setup/README.md) and get a green `python -m fsi_worksh
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Architecture and hosting** - 1 notebook, 20 min. FSI scenario: Bank architecture review board - concept: [01-models-and-hosting.md](../docs/01-models-and-hosting.md)
+**Architecture and hosting** - 1 notebook, 20 min. Example scenario: Bank architecture review board - concept: [01-models-and-hosting.md](../docs/01-models-and-hosting.md)
 
 | Notebook | What it covers |
 | --- | --- |
 | [`01-hosting-and-capacity-probe.ipynb`](01-hosting-and-capacity-probe.ipynb) | Which Claude am I actually running, and what does it cost me? |
 
-**Messages API** - 4 notebooks, 60 min. FSI scenario: Customer-service complaint classification - concept: [02-messages-api.md](../docs/02-messages-api.md)
+**Messages API** - 4 notebooks, 60 min. Example scenario: Customer-service complaint classification - concept: [02-messages-api.md](../docs/02-messages-api.md)
 
 | Notebook | What it covers |
 | --- | --- |

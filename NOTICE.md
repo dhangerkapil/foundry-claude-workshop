@@ -27,7 +27,7 @@ repository. Each retains its own licence.
 
 Anything derived from an upstream sample is recorded here with the upstream
 source and licence. Adaptation means the structure or approach was reused; the
-FSI scenarios, data, and teaching narrative are original to this repository.
+example scenarios, data, and teaching narrative are original to this repository.
 
 | Local path | Upstream source | Licence | Nature of adaptation |
 | --- | --- | --- | --- |

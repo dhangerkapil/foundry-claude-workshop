@@ -14,11 +14,11 @@ When building with Claude on Microsoft Foundry, there are three paths. Choosing 
 |------|-----------|------------------|
 | **Anthropic Messages API on Foundry** | Direct `POST /anthropic/v1/messages` calls using the Anthropic SDK pointed at the Foundry endpoint. Same SDK as the direct Claude API, different base URL and authentication. | You are porting existing Claude code to Azure, or you need maximum API surface compatibility. |
 | **Foundry Responses API** | `POST /openai/v1/responses` on the Foundry endpoint, using Claude models. Verified working with `claude-sonnet-5` (returns status `completed`). | You are integrating Claude into an existing Foundry or OpenAI SDK workflow, or you need Foundry-native features such as project-level logging. |
-| **Claude Agent SDK on Foundry** | The Anthropic Agent SDK, pointed at the Foundry endpoint. Adds multi-turn agent orchestration, bounded working directory, and the maker-checker approval pattern. | You are building an autonomous or semi-autonomous FSI workflow, not a single-turn call. |
+| **Claude Agent SDK on Foundry** | The Anthropic Agent SDK, pointed at the Foundry endpoint. Adds multi-turn agent orchestration, bounded working directory, and the maker-checker approval pattern. | You are building an autonomous or semi-autonomous regulated workflow, not a single-turn call. |
 
-REJECTED: building directly against `api.anthropic.com` for enterprise FSI PoC work, because it bypasses Azure RBAC, Azure networking controls, and the single billing relationship. The direct API requires a static API key, which is a credential-management burden and a leak risk.
+REJECTED: building directly against `api.anthropic.com` for enterprise PoC work, because it bypasses Azure RBAC, Azure networking controls, and the single billing relationship. The direct API requires a static API key, which is a credential-management burden and a leak risk.
 
-REJECTED: using OpenAI models on Foundry for this workshop, because the workshop is specifically about Claude's capabilities (extended thinking, citations, tool use patterns) and the FSI scenarios are written to surface Claude-specific behaviour. A GPT comparison is a valid separate exercise, not part of this material.
+REJECTED: using OpenAI models on Foundry for this workshop, because the workshop is specifically about Claude's capabilities (extended thinking, citations, tool use patterns) and the example scenarios are written to surface Claude-specific behaviour. A GPT comparison is a valid separate exercise, not part of this material.
 
 REJECTED: using a key-based credential for the Foundry endpoint, because the reference resource has `disableLocalAuth: true`. The platform rejects API keys. Entra-only is the design, not a workaround.
 
@@ -43,7 +43,7 @@ The reference environment for this workshop shows `.Azure` suffixed quota pools.
 |-----------|--------|
 | Microsoft Entra ID authentication | No static API key. Access controlled by Azure RBAC. Short-lived tokens from Entra. `disableLocalAuth: true` means the platform enforces this. |
 | Azure RBAC | `Cognitive Services User` and similar roles control who can call the endpoint, managed in the same IAM system as the rest of the Azure estate. |
-| Azure networking | The provisioning steps mention optionally placing the resource in a virtual network, but **no Claude-specific private-endpoint behaviour is documented anywhere**. Do not assure a customer either way - a serious FSI PoC needs its own infrastructure spike here. It is a networking question, not a data-residency guarantee. |
+| Azure networking | The provisioning steps mention optionally placing the resource in a virtual network, but **no Claude-specific private-endpoint behaviour is documented anywhere**. Do not assure a customer either way - a serious enterprise PoC needs its own infrastructure spike here. It is a networking question, not a data-residency guarantee. |
 | Azure monitoring | Requests can be logged to Log Analytics and Application Insights. Token counts, latency, and error rates are observable with standard Azure tooling. |
 | Single billing relationship | Model consumption bills to the Azure subscription. No separate Anthropic account, no separate invoice, no separate payment method. |
 | Foundry project and deployment management | Deployments are Azure resources with ARM representation. Managed via Azure portal, Azure CLI, or Bicep/Terraform. |
@@ -74,7 +74,7 @@ The following capabilities are not available on Hosted on Azure in the reference
 
 ## Entra-only authentication: why local auth disabled is a feature
 
-In many API integrations, disabling key-based auth feels like a restriction. In an enterprise FSI context, it is a reduction in attack surface.
+In many API integrations, disabling key-based auth feels like a restriction. In an enterprise context, it is a reduction in attack surface.
 
 With `disableLocalAuth: true`:
 

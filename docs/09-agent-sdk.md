@@ -69,7 +69,7 @@ Both accept a prompt as a string or an async iterable for streaming input.
 
 ## The controls that make it approvable
 
-This is the part that matters for FSI, and it is why the Agent SDK is a better story than "an
+This is the part that matters for regulated workloads, and it is why the Agent SDK is a better story than "an
 agent framework" in general. The controls are specific and inspectable.
 
 **Permissions.** The permission system has a documented evaluation order: hooks, deny rules, ask
@@ -193,7 +193,7 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 ---
 
-## The FSI framing
+## Industry application
 
 The scenario in notebooks 30-33 is **credit-memo review**. A credit memo is a multi-document analytical task: financial
 statements, covenant schedules, the relationship manager's narrative, prior-year comparisons. It
@@ -228,7 +228,7 @@ this deep dive is unbuilt.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Claude Agent SDK** - 125 min, 4 notebook(s). FSI scenario: KYC and fraud case review.
+**Claude Agent SDK** - 125 min, 4 notebook(s). Example scenario: KYC and fraud case review.
 
 | Notebook | What it covers |
 | --- | --- |

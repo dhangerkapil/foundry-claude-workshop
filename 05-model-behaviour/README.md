@@ -22,7 +22,7 @@ These notebooks assume the earlier folders. Numbering is global across the repos
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**Model behaviour and context efficiency** - 4 notebooks, 115 min. FSI scenario: Fraud operations and credit-risk workloads - concept: [06-model-behaviour.md](../docs/06-model-behaviour.md)
+**Model behaviour and context efficiency** - 4 notebooks, 115 min. Example scenario: Fraud operations and credit-risk workloads - concept: [06-model-behaviour.md](../docs/06-model-behaviour.md)
 
 | Notebook | What it covers |
 | --- | --- |

@@ -11,9 +11,9 @@ Nothing on this page requires a subscription, a terminal or a login.
 ## 1. What this workshop is
 
 A hands-on workshop for building with **Anthropic's Claude models on Microsoft Foundry**,
-taught through **financial services** scenarios: complaint triage, KYC extraction, 10-K
-risk analysis, first-notice-of-loss review, card-fraud triage, credit-memo review,
-transaction surveillance.
+taught through concrete domain scenarios: complaint triage, KYC extraction, 10-K risk
+analysis, first-notice-of-loss review, card-fraud triage, credit-memo review, and
+transaction surveillance. The examples are transferable to other industries.
 
 It is aimed at engineers and architects who will build a **PoC or MVP** on this stack and
 have to defend the design to someone else - a risk function, an architecture review board,
@@ -209,7 +209,7 @@ There are three ways to build on Claude on Foundry. Picking the wrong one wastes
 | **Claude Agent SDK** | Anthropic's agent harness pointed at Foundry. Adds the agent loop, a bounded working directory, permission modes and hooks. | You are building a multi-step autonomous workflow, not a single call. | notebooks 30-33 |
 | **Foundry Agent Service** | Foundry's own agent runtime with Claude behind it, plus Toolbox over MCP and hosted agents. | You want Foundry-native agents, project-level management, or to deploy your own runtime as a managed container. | notebooks 34-36 |
 
-REJECTED: building against `api.anthropic.com` directly for enterprise FSI work, because it
+REJECTED: building against `api.anthropic.com` directly for enterprise work, because it
 bypasses Azure RBAC and networking controls and requires a static API key - a
 credential-management burden and a leak risk.
 
@@ -252,7 +252,7 @@ pip install -e ".[dev,notebooks,agent-sdk,agents]"
 Notebooks 01 to 29, across seven folders. This is the spine of the workshop, and each
 folder maps one-to-one onto the deep dive that shares its name.
 
-| Folder | Title | FSI scenario | Notebooks | Time |
+| Folder | Title | Example scenario | Notebooks | Time |
 | --- | --- | --- | ---: | ---: |
 | [`01-messages-api/`](../01-messages-api/README.md) | Architecture, hosting and the Messages API | Bank architecture review board, then complaint classification | 5 | 80 min |
 | [`02-prompting-and-context/`](../02-prompting-and-context/README.md) | Prompting and context engineering | 10-K risk-factor analysis | 4 | 70 min |
