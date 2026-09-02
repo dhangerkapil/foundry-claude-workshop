@@ -19,6 +19,12 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ## [Unreleased]
 
+No unreleased changes.
+
+---
+
+## [0.1.0] - 2026-09-02
+
 ### Added
 
 - **31 further notebooks**, taking the workshop to **36 notebooks in total**. Beyond the
@@ -63,10 +69,10 @@ This exists because the matrix is a living document. Learners who return to a la
   `supported` / `unknown` pair is gone. `Not documented` means unverified, not absent.
   100 capabilities are now tracked, 12 of which carry a different status on Hosted on Azure
   than on Hosted on Anthropic.
-- The maker-checker approval ledger module shipped in 0.1.0 as `ledger.py` is now
+- The pre-public maker-checker approval ledger module, formerly `ledger.py`, ships as
   `src/fsi_workshop/approvals.py`.
-- The architecture documentation that shipped as `docs/architecture/` is now two files at
-  the top of `docs/`: `docs/architecture.md` and `docs/authentication.md`.
+- The pre-public architecture drafts under `docs/architecture/` are consolidated into
+  `docs/architecture.md` and `docs/authentication.md`.
 
 ### Deprecated
 
@@ -88,7 +94,9 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ---
 
-## [0.1.0] - 2026-08-30
+## 0.1.0-preview - 2026-08-30
+
+This was the local workshop baseline before the repository's first public Git tag.
 
 ### Added
 
@@ -114,8 +122,8 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ### Compatibility matrix - initial status (2026-08-30)
 
-Recorded in the vocabulary of the time (`supported` / `unknown`), which was replaced in a
-later release by Native / Partial / Preview / Conflicting sources / Not documented / Missing.
+Recorded in the vocabulary of the time (`supported` / `unknown`), which was replaced for the
+public 0.1.0 release by Native / Partial / Preview / Conflicting sources / Not documented / Missing.
 Read `docs/compatibility.md` for the current status of every row; the list below is history,
 not a current statement.
 
