@@ -71,7 +71,7 @@ def test_budget_guard_record_counts_cache_tokens_at_cache_rates() -> None:
     assert recorded.usd == pytest.approx(estimate_usd(sonnet_spec(), 100, 200, 300, 400))
 
 
-def test_projected_class_load_identifies_tpm_binding_constraint() -> None:
+def test_projected_class_load_identifies_itpm_binding_constraint() -> None:
     load = projected_class_load(
         sonnet_spec(),
         class_size=12,
@@ -98,3 +98,17 @@ def test_projected_class_load_identifies_class_that_fits() -> None:
     assert load["rpm_utilisation"] < 0.75
     assert load["tpm_utilisation"] < 0.75
     assert load["binding_constraint"] == "tpm"
+
+
+def test_projected_class_load_identifies_rpm_binding_constraint() -> None:
+    load = projected_class_load(
+        sonnet_spec(),
+        class_size=25,
+        avg_tokens_per_request=100,
+        synchronised_fraction=1.0,
+    )
+
+    assert load["concurrent_requests"] == 25
+    assert load["rpm_utilisation"] == pytest.approx(1.25)
+    assert load["tpm_utilisation"] == pytest.approx(0.125)
+    assert load["binding_constraint"] == "rpm"

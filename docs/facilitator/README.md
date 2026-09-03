@@ -68,31 +68,36 @@ This section is blunt because the capacity constraint is the single most common 
 
 Reference deployments:
 
-| Model | Requests per minute | Tokens per minute |
-|-------|--------------------|--------------------|
+| Model | RPM | Configured input tokens per minute |
+|-------|----:|------------------------------------:|
 | `claude-sonnet-5` | 20 | 20,000 |
 | `claude-opus-5` | 40 | 40,000 |
 
 Both pools are fully allocated. There is no headroom to absorb extra requests without a quota increase.
 
-Assume an average of 2,500 tokens per request (system prompt plus a realistic domain prompt plus response). Assume 80 percent of learners run the same cell within a 60-second window, which is realistic when a facilitator says "run this cell now".
+Assume an average of 2,500 uncached input tokens per request (system prompt plus
+a realistic domain prompt; output is metered separately). Assume 80 percent of
+learners run the same cell within a 60-second window, which is realistic when a
+facilitator says "run this cell now".
 
 For `claude-sonnet-5`:
 
 - 80% of 12 learners = 10 concurrent requests
-- 10 requests x 2,500 tokens = 25,000 tokens per minute needed
-- Limit is 20,000 tokens per minute
+- 10 requests x 2,500 uncached input tokens = 25,000 ITPM needed
+- Limits are 20 RPM and 20,000 configured input tokens per minute
 - Result: 125% of limit - **the class will hit 429 errors**
 - Safe synchronised class size: approximately 7 learners
 
 For `claude-opus-5`:
 
 - 80% of 12 learners = 10 concurrent requests
-- 10 requests x 2,500 tokens = 25,000 tokens per minute needed
-- Limit is 40,000 tokens per minute
+- 10 requests x 2,500 uncached input tokens = 25,000 ITPM needed
+- Limits are 40 RPM and 40,000 configured input tokens per minute
 - Result: 62% of limit - acceptable headroom for a class of 12
 
-The binding constraint is tokens per minute, not requests per minute. Learners making one large request hit the token limit before they hit the request limit.
+For this one-large-request-per-learner profile, ITPM binds before RPM. That is
+workload-specific: small frequent calls can hit RPM first, and long generations
+must also be sized against the subscription tier's independent OTPM limit.
 
 ### The Agent SDK breaks this arithmetic entirely
 
@@ -109,21 +114,22 @@ Every figure below was read out of an executed notebook, on `claude-sonnet-5`, H
 
 The Claude Code harness ships a large system prompt and tool schema on every cold session. On the next session in the same working directory that same harness arrives as a cache read.
 
-**What this means for your room.** The cold start is the one every learner hits first, and it writes 18,000 to 30,000 tokens of uncached input depending on configuration. Twelve learners starting in unison is roughly 210,000 to 360,000 tokens inside one minute, against a 20,000 TPM Sonnet ceiling or a 40,000 TPM Opus one. It will fail. After the first start, the same learner's next sessions bill 2 tokens of uncached input, so the second and third exercises in the same lab are close to free.
+**What this means for your room.** The cold start is the one every learner hits first, and it writes 18,000 to 30,000 tokens of uncached input depending on configuration. Twelve learners starting in unison is roughly 210,000 to 360,000 uncached input tokens inside one minute, against a 20,000 ITPM Sonnet ceiling or a 40,000 ITPM Opus one. It will fail. After the first start, the same learner's next sessions bill 2 tokens of uncached input, so the second and third exercises in the same lab are close to free.
 
-Note the Opus cold start costs **more** than the Sonnet one while sending **fewer** tokens, because Opus is priced at $5/$25 per million against Sonnet's $2/$10. You are choosing Opus for its 40,000 TPM headroom, not to save money.
+Note the Opus cold start costs **more** than the Sonnet one while sending **fewer** tokens, because Opus is priced at $5/$25 per million against Sonnet's $2/$10. You are choosing Opus for its 40,000 ITPM headroom, not to save money.
 
-Two things you cannot assume, because neither was verified here:
-
-- **That the room shares a cache.** All measurements were one identity in one working directory. Plan as though every learner pays their own cold start.
-- **That cache reads are free against TPM.** The `quota-limits` row in the compatibility matrix records that only uncached input counts toward ITPM, which would make a warm session almost free. That is documentation, not something we drove a 429 to confirm.
+**Capacity boundaries.** All cache measurements used one identity in one working
+directory, so plan as though every learner pays an independent cold start.
+Microsoft documents that cache reads do not count toward ITPM, but a warm
+session is not quota-free: every invocation still uses RPM and its generated
+tokens count toward OTPM.
 
 Also note the cache is short: every run reported `ephemeral_5m_input_tokens`. **A coffee break makes the whole room cold again.** Budget one cold start per learner per lab segment, not per day.
 
 What to do, in order of preference:
 
 1. **Never cue an Agent SDK cell in unison.** This is the single highest-value mitigation, because the cost is concentrated entirely in simultaneous cold starts. Let learners start on their own.
-2. **Run Agent SDK labs on Opus.** 40,000 TPM absorbs roughly one cold session per minute rather than none.
+2. **Run Agent SDK labs on Opus.** 40,000 ITPM absorbs roughly one cold session per minute rather than none.
 3. **Keep the segment continuous.** Don't break in the middle of an Agent SDK lab; the 5-minute cache expiry turns the resumption into a second wave of cold starts.
 4. **Demonstrate rather than have everyone run it.** For a class above about six with no per-learner deployment, the first cold start is a demo. The warm exercises after it are fine hands-on.
 
@@ -139,7 +145,7 @@ There is no free option. Choose one.
 
 | Mitigation | How it works | Real cost |
 |-----------|-------------|----------|
-| Request a quota increase | Ask Microsoft to raise the TPM ceiling for your deployment | Lead time of days to weeks. May be refused. Must be requested at T-14, not T-0. |
+| Request a quota increase | Ask Microsoft to raise the applicable RPM, ITPM, or OTPM quota | Lead time of days to weeks. May be refused. Must be requested at T-14, not T-0. |
 | Split the class into waves | Run the exercise with half the class, then the second half | Doubles the wall-clock time for every synchronised exercise. A 45-minute lab becomes 90 minutes. Total half-day format becomes a full day. |
 | Reduce per-request tokens by shortening shared context | Cut the system prompt or the example scenario context | Weakens the prompt-caching lessons in notebooks 07 and 20, which rely on a long repeated context. They still run, but the cache savings are smaller and less visible. |
 
@@ -173,7 +179,7 @@ These segment durations are what a facilitator measured in the room, and they ar
 | Symptom | Likely cause | Fix | How long |
 |---------|-------------|-----|---------|
 | HTTP 401 on first call | Entra role assignment not propagated yet | Wait 5 minutes, then re-run `az account get-access-token` to force a fresh token | 5-10 min |
-| HTTP 429 storm when class runs a cell together | Synchronised requests exceeding TPM limit | Stagger execution: count off learners 1-4, 5-8, 9-12 with a 20-second gap between groups | 2 min to organise; recovers immediately |
+| HTTP 429 storm when class runs a cell together | Synchronised requests exceeding RPM, ITPM, or OTPM | Stagger execution: count off learners 1-4, 5-8, 9-12 with a 20-second gap between groups | 2 min to organise; recovers immediately |
 | `ValueError: base_url and resource are mutually exclusive` | Learner has set **both** `ANTHROPIC_FOUNDRY_BASE_URL` and `ANTHROPIC_FOUNDRY_RESOURCE`. `.env.example` ships the first uncommented and the second commented out for exactly this reason - they are alternative locators, not a pair | Unset one of them; keep `ANTHROPIC_FOUNDRY_BASE_URL` | 5 min |
 | Requests going to `api.anthropic.com` instead of Foundry | `ANTHROPIC_API_KEY` is set in the learner's environment from a previous project | Run `echo $env:ANTHROPIC_API_KEY` (Windows) or `echo $ANTHROPIC_API_KEY` (macOS/Linux); unset it | 2 min |
 | Zero quota / no model available | Subscription is a Free Trial | No fix on the day. The learner cannot participate on their own subscription. Pair them with another learner. Flag for follow-up. | Immediate pairing |

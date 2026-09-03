@@ -142,7 +142,7 @@ Anthropic-hosted deployments. A learner who reads it will wrongly abandon a work
 
 Quota is subscription-scoped and tier-dependent. Two facts cause the most confusion:
 
-- **Free Trial quota is zero** across all thirteen model and deployment-type combinations.
+- **Free Trial quota is zero** across all listed model and deployment-type combinations.
   Such a subscription fails with a *quota* error, not a *permission* error, which sends
   people looking in the wrong place entirely.
 - Since 2026-05-07, Global Standard deployments of the same model and version **share one
@@ -286,7 +286,8 @@ rather than attempting every core notebook.
 
 - **In-person or online, facilitated** - [facilitator guide](../docs/facilitator/README.md).
   Read the quota section before scheduling: a synchronized cohort can exhaust the
-  reference Sonnet deployment's 20 RPM / 20,000 TPM capacity.
+  reference Sonnet deployment's 20 RPM / 20,000 ITPM capacity; output-heavy
+  exercises must also fit the separate OTPM limit.
 - **Self-paced** - work through in the order above, against your own subscription.
 - **Take-home** - [take-home track](../docs/take-home.md).
 

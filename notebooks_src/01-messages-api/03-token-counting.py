@@ -41,7 +41,8 @@ from fsi_workshop.budget import estimate_usd
 
 client, model, cfg = workshop_client("small")
 print(f"role 'small' resolves to deployment : {model.deployment}")
-print(f"RPM / TPM                             : {model.rpm} / {model.tpm}")
+print(f"RPM / configured ITPM                  : {model.rpm} / {model.tpm}")
+print("OTPM                                   : separate subscription-tier limit")
 print(f"cache minimum                         : {model.cache_min_tokens} tokens")
 
 complaints = load_dataset("complaints")
@@ -163,5 +164,5 @@ This notebook did not cover deprecated sampling parameters, raw HTTPS errors, pr
 
 - Anthropic Messages API reference - request shape and `usage` fields
 - Anthropic token counting documentation
-- Microsoft Foundry documentation - Claude model deployments and Entra authentication
+- Microsoft Foundry documentation - Claude model RPM, ITPM, and OTPM limits
 - [`docs/references.md`](../docs/references.md) for pinned links

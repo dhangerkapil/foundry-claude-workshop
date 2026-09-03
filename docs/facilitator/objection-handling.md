@@ -82,7 +82,7 @@ The "what NOT to say" column is the point of this document. Its purpose is to pr
 
 | | |
 |-|--|
-| **Recommended response** | The Anthropic Message Batches API is not available on Hosted on Azure in the reference environment. For a nightly batch job, the alternatives are: sequential calls with a client-side rate limiter and retry logic, Azure Durable Functions for parallel fan-out within the TPM ceiling, or a request to Microsoft for higher quota to support a higher-throughput sequential workload. The Batches API would be preferable for cost reasons (it typically runs at half price asynchronously) but it is not an option here today. |
+| **Recommended response** | The Anthropic Message Batches API is not available on Hosted on Azure in the reference environment. For a nightly batch job, the alternatives are: sequential calls with a client-side rate limiter and retry logic, Azure Durable Functions for parallel fan-out within the RPM, ITPM, and OTPM limits, or a request to Microsoft for higher quota to support a higher-throughput sequential workload. The Batches API would be preferable for cost reasons (it typically runs at half price asynchronously) but it is not an option here today. |
 | **Evidence** | Compatibility matrix: Message Batches API - not available on Hosted on Azure. |
 | **What NOT to say** | "Batch processing is coming soon to Foundry." No published Microsoft roadmap is cited here; do not promise delivery dates. |
 
@@ -92,8 +92,8 @@ The "what NOT to say" column is the point of this document. Its purpose is to pr
 
 | | |
 |-|--|
-| **Recommended response** | For high-volume workloads, 20 RPM on Sonnet (and the token ceiling is more likely to bind than the request ceiling) is a real constraint. The options are: request a quota increase (outcome not guaranteed, lead time varies), use `claude-opus-5` at 40 RPM/40,000 TPM, design the application to work within the limit with client-side queuing, or evaluate whether Hosted on Anthropic or a different Foundry region offers higher limits. A PoC at 5-10 requests per minute is comfortably within the limit. A production-bound workload at hundreds of requests per minute is not. |
-| **Evidence** | Reference environment quota: Sonnet at 20 RPM / 20,000 TPM, both fully allocated, 2026-08-30. |
+| **Recommended response** | For high-volume workloads, 20 RPM on the reference Sonnet deployment is a real constraint. For this workshop's large-input request profile, ITPM binds first; small frequent requests can bind on RPM, and long generations can bind on OTPM. The options are: request a quota increase (outcome not guaranteed, lead time varies), use `claude-opus-5` at 40 RPM/40,000 configured input tokens per minute, design the application to work within all three limits with client-side queuing, or evaluate another hosting option or quota-backed subscription. A PoC at 5-10 requests per minute still needs token sizing; request count alone does not prove it fits. Global Standard deployments share a subscription-wide pool across regions, so changing region does not add capacity. |
+| **Evidence** | Reference deployments queried 2026-09-03: Sonnet at 20 RPM / 20,000 input tokens per minute and Opus at 40 RPM / 40,000 input tokens per minute. Microsoft Learn separately publishes RPM, ITPM, and OTPM by subscription tier. |
 | **What NOT to say** | "You can just request a quota increase and get whatever you need." Quota increases are not guaranteed. Do not promise an outcome Microsoft must approve. |
 
 ---

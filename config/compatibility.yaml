@@ -1322,17 +1322,21 @@ capabilities:
     source_urls:
       - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
       - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits
-    source_pin: ""
-    last_verified: 2026-08-30
+    source_pin: "Microsoft Learn git 58dd5172c7e3284a0c6d5044f00c9b22b9b51164"
+    last_verified: 2026-09-03
     evidence: >-
+      Microsoft documents three independent per-minute limits: RPM, uncached ITPM, and OTPM.
+      Every request counts toward RPM; cache reads are excluded only from ITPM; generated output
+      counts toward OTPM.
       Pay-as-you-go - Opus 5/4.8 and Sonnet 5 at 40 RPM / 40K ITPM / 8K OTPM; Sonnet 4.6/4.5 and
-      Haiku 4.5 at 80 / 80K / 16K. Enterprise and MCA-E - 2,000 / 2M / 400K and 4,000 / 4M / 800K.
-      FREE TRIAL IS 0 ACROSS ALL THIRTEEN MODEL AND DEPLOYMENT-TYPE COMBINATIONS, so such a
+      Haiku 4.5 at 80 / 80K / 16K. Enterprise and MCA-E - 10,000 RPM / 10M ITPM / 2M OTPM for
+      the listed Opus, Sonnet, and Haiku models; Fable 5/5.1 is 4,000 / 4M / 800K.
+      FREE TRIAL IS 0 ACROSS ALL LISTED MODEL AND DEPLOYMENT-TYPE COMBINATIONS, so such a
       subscription fails with a quota error rather than a permission error. claude-fable-5 is also 0
       on pay-as-you-go. Since 2026-05-07 Global Standard deployments of the same model and version
       share ONE pool across all regions in a subscription - deploying elsewhere is not extra capacity.
-      Only uncached input counts toward ITPM; cache reads and output do not. Anthropic models are the
-      only partner models that support quota-increase requests. Max 32 deployments per resource.
+      Anthropic models are the only partner models that support quota-increase requests. Max 32
+      deployments per resource.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2026-09-30
@@ -2092,27 +2096,28 @@ capabilities:
     live_evidence: >-
       Observed 2026-08-31. Verified, and the cold-versus-warm gap is the story.
       The Agent SDK labs run on claude-opus-5 because a cold session does not fit
-      inside the Sonnet TPM ceiling. On opus-5 a one-turn query with
+      inside the Sonnet ITPM ceiling. On opus-5 a one-turn query with
       allowed_tools=[] on a COLD session reported input_tokens=2,
       cache_creation_input_tokens=17,742, output_tokens=58,
       total_cost_usd=0.1123475. The equivalent Messages API call in notebook 02 used
       about 300 input tokens. A WARM session in the same working directory
       reported input_tokens=2, cache_creation_input_tokens=0,
       cache_read_input_tokens=17,742, output_tokens=47, total_cost_usd=0.010056 -
-      about 11x cheaper, with the harness arriving as a cache read. An earlier
-      probe on sonnet-5 measured a larger harness at input_tokens=2,452 +
+      about 11x cheaper, with the harness arriving as a cache read. A sonnet-5
+      probe measured a larger harness at input_tokens=2,452 +
       cache_creation_input_tokens=29,877 for total_cost_usd=0.0800, so harness
       size varies with SDK configuration and neither cold figure is a constant.
       Note the opus cold start costs MORE than the sonnet one while sending FEWER
       tokens, because opus is priced $5/$25 per million against sonnet $2/$10.
       Do not quote the cold number alone. The capacity risk is concentrated in
       SIMULTANEOUS COLD STARTS: one cold start writes 18,000-30,000 tokens of
-      uncached input against a 20,000 TPM sonnet or 40,000 TPM opus ceiling.
+      uncached input against a 20,000 ITPM sonnet or 40,000 ITPM opus ceiling.
       Every measured run reported ephemeral_5m_input_tokens and none reported
       ephemeral_1h, so a break of more than five minutes returns the room to cold.
-      NOT VERIFIED: whether one identity's cache write warms another identity's
-      session, and whether cache reads are genuinely exempt from ITPM as the
-      quota-limits row states.
+      Cross-identity cache reuse has not been measured, so capacity planning assigns
+      each learner an independent cold start. Microsoft documents that cache reads
+      are excluded from ITPM; every invocation still consumes RPM and generated
+      output counts toward OTPM.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2026-11-28

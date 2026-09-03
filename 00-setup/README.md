@@ -340,9 +340,10 @@ environment, so you can trip it without editing YAML at all. Revert.
 
 1. Preflight passes every check but the smoke call returns 401. Name two causes
    that preflight cannot detect and explain how you would distinguish them.
-2. Your class has 20 learners. Sonnet is 20 RPM and 20,000 TPM. Assuming an
-   average of 2,500 tokens per request and 80 percent of learners running the
-   same cell at once, does the class fit? Show the arithmetic.
+2. Your class has 20 learners. Sonnet is 20 RPM and 20,000 ITPM. Assuming an
+   average of 2,500 uncached input tokens per request and 80 percent of learners
+   running the same cell at once, does the class fit? Which limit binds? What
+   separate limit must you check for long outputs?
 3. Why does the repository refuse to ship a key-based fallback even though a key
    would be simpler for a two-hour workshop?
 4. What is the difference between `foundry.resource` and `foundry.base_url`, and
@@ -373,7 +374,7 @@ numbers will differ.
 | [ ok ] | Azure CLI sign-in                | you@example.com | your-subscription     |
 | [ ok ] | Foundry resource                 | <your-resource> (eastus2) kind=AIServices     |
 | [ ok ] | API key authentication           | disabled at the resource (Entra enforced)|
-| [ ok ] | Role 'sonnet' -> claude-sonnet-5 | claude-sonnet-5 v2 | 20 RPM / 20,000 TPM |
+| [ ok ] | Role 'sonnet' -> claude-sonnet-5 | claude-sonnet-5 v2 | 20 RPM / 20,000 ITPM |
 | [warn] | Role 'small' downgraded          | no Haiku deployment; runs on Sonnet      |
 | [ ok ] | Hosting version                  | azure (confirmed)                        |
 | [ ok ] | Entra token                      | <redacted: 2840 chars, starts eyJ0...>   |

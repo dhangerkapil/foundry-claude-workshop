@@ -53,7 +53,7 @@ class ModelSpec(BaseModel):
     provider: Literal["anthropic", "openai"] = "anthropic"
 
     rpm: int | None = None
-    tpm: int | None = None
+    tpm: int | None = None  # Claude ITPM; the deployment API calls this key "token".
     dimensions: int | None = None
 
     input_cost_per_mtok: float = 0.0
@@ -106,6 +106,8 @@ class FoundrySpec(BaseModel):
 
 
 class CapacitySpec(BaseModel):
+    """Peak-load assumptions; token average means uncached input tokens."""
+
     avg_tokens_per_request: int = 2500
     synchronised_fraction: float = 0.8
     max_pool_utilisation: float = 0.75

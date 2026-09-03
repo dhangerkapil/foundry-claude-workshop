@@ -5,7 +5,7 @@
 | Status | Accepted delivery design, incorporated into the canonical plan on 2026-08-30. |
 | Solves | Attendee self-provisioning is not executable in a managed enterprise environment |
 | Evidence | All constraints below are byte-verified; see `config/compatibility.yaml` |
-| Last verified | 2026-08-30 |
+| Last verified | 2026-09-03 |
 | Owner | kapil-dhanger |
 
 ## 1. Why facilitator provisioning is the default
@@ -18,7 +18,7 @@ Both planning documents assume attendees run `azd up` against their own subscrip
 
 **Many subscriptions an attendee can reach are ineligible or unsuitable.** Pay-as-you-go is supported, but its default quota is too small for the thirty-person concurrent profile below. Excluded categories include free trial, student, credit-based subscriptions, CSP, and Enterprise accounts in South Korea; Marketplace-wide purchase restrictions can exclude other benefit subscriptions. Check the current offer and quota rather than assuming an MSDN/Visual Studio benefit can purchase it.
 
-**Quota makes per-attendee subscriptions worse, not better, unless they are Enterprise.** Pay-as-you-go gives 40 RPM on the Opus and Sonnet 5 tier. Across thirty people that is one request each per forty-five seconds. Free trial is zero across all thirteen model and deployment-type combinations, which fails as a *quota* error rather than a permissions error - a diagnostic that will consume an hour of a facilitator's morning.
+**Quota makes per-attendee subscriptions worse, not better, unless they are Enterprise.** Pay-as-you-go gives 40 RPM on the Opus and Sonnet 5 tier. Across thirty people that is one request each per forty-five seconds. Free trial is zero across all listed model and deployment-type combinations, which fails as a *quota* error rather than a permissions error - a diagnostic that will consume an hour of a facilitator's morning.
 
 The conclusion is not that self-provisioning should be discouraged. It is that
 **it cannot be the default path**. The workshop therefore uses a
@@ -53,7 +53,11 @@ Learners get an Entra group membership and a `.env` file. That is the entire onb
 
 This is the counterintuitive part, and it follows directly from a verified fact: **since 2026-05-07, all Global Standard deployments of the same model and version in a subscription draw from one shared quota pool across all regions.**
 
-So a per-learner deployment buys nothing. Thirty deployments of `claude-sonnet-5` share exactly the same RPM and TPM ceiling as one. They add thirty objects to manage, consume the 32-deployments-per-resource cap immediately, and multiply teardown risk. Per-learner deployments are pure cost.
+So a per-learner deployment buys nothing. Thirty deployments of
+`claude-sonnet-5` share the same subscription-level RPM, ITPM, and OTPM pools as
+one. They add thirty objects to manage, consume the 32-deployments-per-resource
+cap immediately, and multiply teardown risk. Per-learner deployments are pure
+cost.
 
 The same fact kills the intuitive quota mitigation. Deploying into a second region does **not** add capacity. Only a second *subscription* does.
 
@@ -61,31 +65,45 @@ The same fact kills the intuitive quota mitigation. Deploying into a second regi
 
 Verified quota, per subscription, per model, shared across regions:
 
-| Tier | Opus 5 / Opus 4.8 / Sonnet 5 | Sonnet 4.6 / 4.5 / Haiku 4.5 |
-| --- | --- | --- |
-| Enterprise & MCA-E | 2,000 RPM · 2M ITPM · 400K OTPM | 4,000 RPM · 4M ITPM · 800K OTPM |
-| Pay-as-you-go | 40 RPM · 40K ITPM · 8K OTPM | 80 RPM · 80K ITPM · 16K OTPM |
-| Free Trial | 0 | 0 |
+| Tier | Opus 5 / 4.8 and Sonnet 5 | Sonnet 4.6 / 4.5 and Haiku 4.5 | Fable 5 / 5.1 |
+| --- | --- | --- | --- |
+| Enterprise & MCA-E | 10,000 RPM · 10M ITPM · 2M OTPM | 10,000 RPM · 10M ITPM · 2M OTPM | 4,000 RPM · 4M ITPM · 800K OTPM |
+| Pay-as-you-go | 40 RPM · 40K ITPM · 8K OTPM | 80 RPM · 80K ITPM · 16K OTPM | 0 |
+| Free Trial | 0 | 0 | 0 |
 
-**For the stated thirty-person simultaneous profile, Enterprise/MCA-E quota or an approved equivalent increase is mandatory.** Pay-as-you-go is a supported subscription type, so do not call it platform-ineligible; it is operationally insufficient here. At 40 RPM and 40,000 input tokens per minute, the cohort averages about 1.3 requests and 1,300 input tokens per learner per minute before retries. A synchronized structured-extraction exercise exceeds both limits.
+**For the stated thirty-person simultaneous profile, Enterprise/MCA-E quota or an approved equivalent increase is mandatory.** Pay-as-you-go is a supported subscription type, so do not call it platform-ineligible; it is operationally insufficient here. At 40 RPM, 40,000 ITPM, and 8,000 OTPM, a synchronized structured-extraction exercise exceeds all three limits.
 
 On Enterprise the picture inverts and is comfortable. Peak load is the moment everyone runs the same cell:
 
 | Quantity | Basis | Peak |
 | --- | --- | --- |
 | Concurrent calls | 30 learners × 1 in flight | 30 |
-| Request rate | 30 calls in a 20-second window | ~90 RPM vs 2,000 available |
-| Input rate | 30 × 5,000 tokens in 20 seconds, normalized per minute | 450K ITPM vs 2M available |
-| Output rate | 30 × 1,500 tokens in 20 seconds, normalized per minute | 135K OTPM vs 400K available |
+| Request rate | 30 calls in a 20-second window | ~90 RPM vs 10,000 available |
+| Input rate | 30 × 5,000 tokens in 20 seconds, normalized per minute | 450K ITPM vs 10M available |
+| Output rate | 30 × 1,500 tokens in 20 seconds, normalized per minute | 135K OTPM vs 2M available |
 
-The request, input, and output loads use about 4.5%, 22.5%, and 33.8% of the Enterprise Opus-tier limits respectively. Output tokens are the binding constraint. This leaves room for retries and an instructor demo, but a second synchronized cohort must be included in the capacity calculation rather than assumed safe.
+The request, input, and output loads use about 0.9%, 4.5%, and 6.8% of the
+Enterprise Opus-tier limits respectively. Output tokens are the binding
+constraint. This leaves substantial quota headroom, but additional synchronized
+cohorts must still be included in the capacity calculation rather than assumed
+safe.
 
 Two sizing rules that follow:
 
 - **Pods are for blast radius and the 32-deployment cap, not for quota.** One resource comfortably serves a whole cohort. Split into pods of ten to twelve only if you want a failed teardown or a misconfigured deployment to affect fewer people, or if a single delivery exceeds what one resource should hold.
-- **To genuinely add capacity, add quota or a subscription.** Under the example 5,000-input/1,500-output/20-second profile, keep one Enterprise subscription to roughly 60 synchronized learners for useful output-token headroom. Recompute from measured lab traces; this is not a universal class-size limit.
+- **To genuinely add capacity, add quota or a subscription.** Recompute RPM,
+  ITPM, and OTPM from measured lab traces for every delivery; practical class
+  size will usually be constrained by facilitation, venue networking, and
+  identity setup before the current Enterprise quota-only ceiling.
 
-Route high-volume exercises to `claude-haiku-4-5` - double the RPM and TPM of the Opus 5/Sonnet 5 quota tier, one-fifth the input price of Opus 5, and one-half the input price of Sonnet 5. Note the two consequences the compatibility matrix records: Haiku is the **old tokenizer**, so it needs its own cost baseline rather than the +30% correction that applies to Opus 5 and Sonnet 5; and its **minimum cacheable prompt is 4,096 tokens**, four times Sonnet 5's, so a caching lab built on Haiku with a short prompt silently does not cache and returns no error.
+Route high-volume exercises to `claude-haiku-4-5` - double the published RPM,
+ITPM, and OTPM of the Opus 5/Sonnet 5 quota tier, one-fifth the input price of
+Opus 5, and one-half the input price of Sonnet 5. Note the two consequences the
+compatibility matrix records: Haiku is the **old tokenizer**, so it needs its own
+cost baseline rather than the +30% correction that applies to Opus 5 and Sonnet
+5; and its **minimum cacheable prompt is 4,096 tokens**, four times Sonnet 5's,
+so a caching lab built on Haiku with a short prompt silently does not cache and
+returns no error.
 
 ## 4. Deployment budget
 

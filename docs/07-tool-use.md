@@ -222,7 +222,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Item | Value |
 | --- | --- |
 | Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
 | No deployment | No Haiku deployment exists in the verified environment |
 | Per-notebook ceiling | `BudgetGuard(max_usd=0.08)` in each live notebook |
 | Measured cost, all four notebooks | approximately $0.0438 |
@@ -246,7 +246,7 @@ If time is short, run notebooks 23 and 24. Notebook 23 teaches the surprising en
 
 Safe stop point is after notebook 24. Notebook 25 is valuable, but it can be assigned as take-home work if the group has already understood that all tool errors and loop ceilings are application responsibilities.
 
-If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has explicitly budgeted for it. The verified environment has 40 RPM / 40,000 TPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
+If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has explicitly budgeted for it. The verified environment has 40 RPM / 40,000 ITPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
 
 ### Knowledge check
 

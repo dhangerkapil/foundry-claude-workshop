@@ -335,6 +335,28 @@ def test_matrix_evidence_only_cites_known_issues_that_exist() -> None:
 README_PATH = Path("README.md")
 
 
+def test_rate_limit_guidance_keeps_all_three_claude_dimensions() -> None:
+    """RPM must not disappear when a large-input example happens to bind on ITPM."""
+    paths = [
+        README_PATH,
+        Path("config") / "lab-catalog.yaml",
+        *Path("docs").rglob("*.md"),
+        *Path("notebooks_src").rglob("*.py"),
+    ]
+    corpus = "\n".join(path.read_text(encoding="utf-8") for path in paths)
+    forbidden = [
+        r"tokens per minute,\s+not\s+requests per minute",
+        r"\bTPM,\s+not\s+RPM\b",
+    ]
+
+    matches = [pattern for pattern in forbidden if re.search(pattern, corpus, re.IGNORECASE)]
+    assert not matches, f"rate-limit guidance incorrectly excludes RPM: {matches}"
+
+    readme = README_PATH.read_text(encoding="utf-8")
+    for dimension in ("RPM", "ITPM", "OTPM"):
+        assert dimension in readme, f"README capacity guidance omits {dimension}"
+
+
 def test_readme_completeness_claims_match_the_data() -> None:
     """The README publishes hard completeness numbers. Pin them to the source.
 

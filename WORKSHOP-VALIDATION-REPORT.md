@@ -3,7 +3,7 @@
 
 # Workshop validation report
 
-**10 of 10 offline gates passed.** Generated 2026-09-02 17:02 on Windows 11, Python 3.14.5.
+**10 of 10 offline gates passed.** Generated 2026-09-03 11:03 on Windows 11, Python 3.14.5.
 
 This report covers the checks that run without credentials and without spending money. It does not, and cannot, tell you that the live labs work against your deployment - only `python -m fsi_workshop.cli preflight` and an actual notebook run can do that. Both sections matter; neither substitutes for the other.
 
@@ -37,9 +37,9 @@ All checks passed!
 ```text
 ........................................................................ [ 27%]
 ........................................................................ [ 54%]
-........................................................................ [ 82%]
-...............................................                          [100%]
-263 passed in 28.46s
+........................................................................ [ 81%]
+.................................................                        [100%]
+265 passed in 24.31s
 ```
 
 </details>

@@ -77,13 +77,14 @@ issues:
       once; the harness arrives as a cache READ afterwards. Every run reported
       ephemeral_5m_input_tokens and none reported ephemeral_1h, so a break
       longer than five minutes returns the session to cold. Microsoft documents
-      that cache reads do not count toward ITPM.
+      that cache reads do not count toward ITPM; each invocation still consumes
+      RPM, and generated tokens count toward OTPM.
       Validation scope: cross-learner cache warming has not been measured, so
       capacity planning treats every learner as an independent cold start.
     workaround: >
       Do not cue an Agent SDK cell in unison - that is the whole mitigation,
       because the cost is concentrated in simultaneous cold starts. Run Agent SDK
-      labs on claude-opus-5 (40,000 TPM) and keep the segment continuous rather
+      labs on claude-opus-5 (40,000 ITPM) and keep the segment continuous rather
       than breaking mid-lab. Plan as though every learner pays their own cold
       start. See the Agent SDK subsection in workshop/facilitator-guide.
     owner: workshop-maintainer

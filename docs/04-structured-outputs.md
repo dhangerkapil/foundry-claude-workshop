@@ -158,7 +158,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Item | Value |
 | --- | --- |
 | Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Deployment quota | 20 RPM and 20,000 TPM for `claude-sonnet-5` |
+| Deployment quota | 20 RPM and 20,000 ITPM for `claude-sonnet-5`; OTPM is separate |
 | Batch guard in notebook 13 | `BudgetGuard(max_usd=0.074, max_requests=24)` |
 | Measured batch spend | approximately $0.0655 over 10 completed requests |
 | Measured batch tokens | 14,690 input tokens and 3,614 output tokens |

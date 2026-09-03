@@ -20,7 +20,8 @@ All records are synthetic. Do not upload real onboarding files.
 
 The guard is intentionally visible. Cost control is part of the design, not an afterthought.
 
-REJECTED: running an unconstrained notebook loop against a shared deployment, because 20 RPM and 20,000 TPM are easy to exhaust.
+REJECTED: running an unconstrained notebook loop against a shared deployment,
+because its independent RPM, ITPM, and OTPM limits are easy to exhaust.
 
 #%% code
 import os

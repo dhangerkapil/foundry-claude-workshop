@@ -1,13 +1,13 @@
 #%% md
 # 21 - Token counting and shared limits
 
-**Duration** 25 minutes | **Tier** Core | **Path** count_tokens, TPM arithmetic and safe 429 handling
+**Duration** 25 minutes | **Tier** Core | **Path** count_tokens, RPM/ITPM arithmetic and safe 429 handling
 
 ## What you will learn
 
 1. How to count tokens before sending a request.
 2. Why per-token comparisons across model generations can mislead.
-3. How to reason about the 20,000 TPM Sonnet ceiling without causing a 429 storm.
+3. How RPM, ITPM, and OTPM constrain a shared Sonnet deployment.
 
 ## Example scenario
 
@@ -18,7 +18,10 @@ The prompt uses synthetic filing text.
 #%% md
 ## 1. Setup
 
-The live facts for this tenant say role small maps to Sonnet 5 with 20 RPM and 20,000 TPM. This notebook uses arithmetic and at most one normal request. It does not deliberately create a sustained 429.
+The live deployment reports 20 RPM and a 20,000 input-token-per-minute
+allocation for the small role. Microsoft also documents a separate OTPM limit.
+This notebook uses arithmetic and at most one normal request; it does not
+deliberately create a sustained 429.
 
 REJECTED: load-testing the shared reference resource, because it has no spare quota and would disrupt other users.
 
@@ -56,10 +59,22 @@ except Exception as exc:
     print(f"observed error type: {type(exc).__name__}")
     print(str(exc)[:800])
 
-print(f"deployment RPM={model.rpm} TPM={model.tpm}")
+print(f"deployment RPM={model.rpm} configured input-token limit={model.tpm}")
 for learners in [5, 10, 20, 30]:
-    projection = projected_class_load(model, class_size=learners, avg_tokens_per_request=input_tokens + 300, synchronised_fraction=1.0)
-    print(f"learners={learners:<2} tokens_needed={projection['tokens_per_minute_needed']:<6.0f} tpm_util={projection['tpm_utilisation']:.1f} rpm_util={projection['rpm_utilisation']:.1f} binding={projection['binding_constraint']}")
+    projection = projected_class_load(
+        model,
+        class_size=learners,
+        avg_tokens_per_request=input_tokens,
+        synchronised_fraction=1.0,
+    )
+    binding = "ITPM" if projection["binding_constraint"] == "tpm" else "RPM"
+    print(
+        f"learners={learners:<2} "
+        f"input_tokens_needed={projection['tokens_per_minute_needed']:<6.0f} "
+        f"itpm_util={projection['tpm_utilisation']:.1f} "
+        f"rpm_util={projection['rpm_utilisation']:.1f} "
+        f"binding={binding}"
+    )
 
 #%% code
 with timed() as t:
@@ -70,7 +85,7 @@ with timed() as t:
     )
 print(f"normal request stop_reason={msg.stop_reason} latency_ms={t['ms']:.0f}")
 print(f"usage input={msg.usage.input_tokens} output={msg.usage.output_tokens}")
-print("The 120-token output cap is deliberate: this lab measures quota and usage, not answer quality.")
+print("The 120-token output cap is deliberate: generated tokens count against the separate OTPM limit.")
 print("A 429 is a rate-limit response. In the Python SDK it is surfaced as an exception rather than a Message with stop_reason.")
 print("No deliberate 429 was triggered in this run.")
 
@@ -86,6 +101,6 @@ It did not create a 429 storm. If a single controlled 429 is observed during nor
 ## Primary sources
 
 - Anthropic token counting documentation
-- Microsoft Foundry quota documentation - RPM and TPM concepts
+- Microsoft Foundry Claude model documentation - RPM, ITPM, and OTPM limits
 - Anthropic Messages API reference - errors and stop_reason
 - config/compatibility.yaml - model behavior and quota rows

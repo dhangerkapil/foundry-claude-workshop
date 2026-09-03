@@ -351,18 +351,25 @@ purpose, so you recognise the error when it happens in your own build.
 
 ## The capacity problem, stated plainly
 
-Claude deployments on Foundry are constrained by **tokens per minute, not
-requests per minute**, and TPM is what breaks a classroom.
+Microsoft Foundry enforces three independent Claude rate limits: **requests per
+minute (RPM), uncached input tokens per minute (ITPM), and output tokens per
+minute (OTPM)**. Which limit binds first depends on the workload.
 
-A single Messages API exercise sends roughly 2,000 tokens. Twelve learners
-pressing Run at the same moment is about 25,000 TPM. On a 20,000 TPM Sonnet
-deployment that is 125% of the limit, and the class gets `429`s in the first
-five minutes.
+A single Messages API exercise sends roughly 2,000 uncached input tokens.
+Twelve learners pressing Run at the same moment consume 12 RPM and about 25,000
+ITPM. On the reference Sonnet deployment, RPM remains below its limit while
+ITPM reaches 125%, so input tokens bind first for this exercise. Short,
+high-frequency requests can bind on RPM; output-heavy requests can bind on
+OTPM.
 
-| Deployment | TPM | Learners at once before saturation |
+| Reference deployment | Observed RPM | Observed input-token limit |
 | --- | ---: | ---: |
-| Sonnet, 20K TPM | 20,000 | about 7 |
-| Opus, 40K TPM | 40,000 | about 19 |
+| Sonnet | 20 | 20,000 ITPM |
+| Opus | 40 | 40,000 ITPM |
+
+The deployment resource returned the RPM and input-token allocation shown
+above. For output-heavy workloads, also check the current subscription-tier
+OTPM in [Microsoft Learn](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models?tabs=pay-go#rate-limits-by-subscription-type).
 
 **The Claude Agent SDK is a different cost regime, and its cold and warm costs
 differ by a factor of fifteen.** Measured, not estimated:
@@ -422,7 +429,7 @@ handling, responsible AI, and a threat model - is in
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `401` or `403` on the first call | Missing data-plane role, or `az login` not run | `python -m fsi_workshop.cli preflight` names the missing role |
-| `429` immediately, whole room | TPM saturation from simultaneous starts | Stagger starts; see [the capacity problem](#the-capacity-problem-stated-plainly) |
+| `429` immediately, whole room | RPM, ITPM, or OTPM saturation from simultaneous starts | Stagger starts; see [the capacity problem](#the-capacity-problem-stated-plainly) |
 | `TypeError` on `temperature` | `anthropic` 1.0.0 removed it from the signature | Remove the parameter; current models reject it anyway |
 | `400` on a feature that works on `api.anthropic.com` | Hosted-on-Azure does not have it | Check [the matrix](docs/compatibility.md) |
 | Empty `text` with HTTP 200 | `max_tokens` truncation | Read `stop_reason`, not `content[0]` |

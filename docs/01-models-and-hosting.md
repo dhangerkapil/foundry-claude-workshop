@@ -112,14 +112,20 @@ this workshop they appear only as matrix rows and caveats, never as a model you 
 
 **Quota facts that change your plan:**
 
-- Pay-as-you-go: Opus 5, Opus 4.8 and Sonnet 5 at 40 RPM / 40K input TPM / 8K output TPM.
+- Published pay-as-you-go pool: Opus 5, Opus 4.8 and Sonnet 5 at 40 RPM / 40K
+  ITPM / 8K OTPM.
   Sonnet 4.6, Sonnet 4.5 and Haiku 4.5 at 80 / 80K / 16K.
-- Enterprise and MCA-E: 2,000 / 2M / 400K, and 4,000 / 4M / 800K.
-- **Free Trial is zero across all thirteen model and deployment-type combinations.** The
+- Enterprise and MCA-E: 10,000 RPM / 10M ITPM / 2M OTPM for the listed Opus,
+  Sonnet, and Haiku models; Fable 5 and 5.1 use 4,000 / 4M / 800K.
+- **Free Trial is zero across all listed model and deployment-type combinations.** The
   failure is a quota error, not a permission error, which sends people to the wrong page.
 - Since 2026-05-07, Global Standard deployments of the same model and version share **one
   pool across all regions** in a subscription. Deploying elsewhere is not extra capacity.
-- Only **uncached input** counts toward input TPM. Cache reads and output do not.
+- An individual deployment can expose a lower allocation than the published
+  subscription pool. The reference Sonnet deployment currently reports 20 RPM
+  and 20K input tokens per minute; preflight reads the deployment values.
+- Every request counts toward RPM. Only **uncached input** counts toward ITPM;
+  cache reads do not. Generated output counts toward the separate OTPM limit.
 - Anthropic models are the only partner models that support quota-increase requests.
 - Maximum 32 deployments per resource.
 

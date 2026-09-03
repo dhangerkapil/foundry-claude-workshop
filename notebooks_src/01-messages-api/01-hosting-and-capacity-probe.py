@@ -165,10 +165,15 @@ if not lost:
 #%% md
 ## 4. Does the room fit?
 
-Claude deployments on Foundry are constrained by **tokens per minute, not
-requests per minute**, and TPM is what breaks a classroom. Twelve learners each
-sending a modest 2,000-token request inside the same minute is 24,000 tokens -
-past a 20,000 TPM deployment before anybody has done anything unusual.
+Microsoft Foundry enforces three independent Claude limits: **requests per
+minute (RPM), uncached input tokens per minute (ITPM), and output tokens per
+minute (OTPM)**. Which one binds first depends on the request profile.
+
+If twelve learners each send a 2,000-token uncached-input request inside the
+same minute, demand is 12 RPM and 24,000 ITPM. Against the reference Sonnet
+allocation of 20 RPM and 20,000 input tokens per minute, ITPM binds first for
+this exercise. Smaller high-frequency requests can bind on RPM, while long
+generations can bind on OTPM.
 
 Change `CLASS_SIZE` to the number of people who will actually be in your room.
 
@@ -185,18 +190,19 @@ for row in result.capacity:
 
 1. **Stagger the room.** Split into two halves that run cells a minute apart.
    Free, and it halves the peak.
-2. **Move the heavy labs to the larger deployment.** Opus carries more TPM than
-   Sonnet on the reference account.
+2. **Move the heavy labs to the larger deployment.** Opus carries more input-token
+   headroom than Sonnet on the reference account.
 3. **Raise the quota.** Slow - this is a support request, not a slider - so it
    is a T-14 action, never a day-of one.
 4. **Cut the lab.** Genuinely the right answer for the Agent SDK labs on a small
    deployment. A single cold Agent SDK session consumed 32,329 input tokens in
-   the reference run, which does not fit inside a 20,000 TPM budget at all.
+   the reference run, which does not fit inside a 20,000 ITPM budget at all.
 
 `fsi-workshop preflight --class-size <n>` runs this same arithmetic from the
 command line, and it is what the facilitator checklist tells you to run at T-2
-days. Scope boundary: preflight models the Messages API profile only. It does
-not account for Agent SDK harness overhead.
+days. Scope boundary: preflight checks the deployment's observed RPM and
+input-token allocation for the Messages API profile. It does not project OTPM
+separately or account for Agent SDK harness overhead.
 
 #%% md
 ## 5. Write the decision record

@@ -205,8 +205,8 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Item | Value |
 | --- | --- |
 | Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Sonnet deployment quota | 20 RPM and 20,000 TPM |
-| Opus deployment quota | 40 RPM and 40,000 TPM |
+| Sonnet deployment quota | 20 RPM and 20,000 ITPM; OTPM is separate |
+| Opus deployment quota | 40 RPM and 40,000 ITPM; OTPM is separate |
 | Notebook 18 guard | `BudgetGuard(max_usd=0.08, max_requests=8)` |
 | Notebook 18 measured spend | approximately $0.0087 over 5 requests |
 | Notebook 18 measured tokens | 330 input tokens and 800 output tokens |
@@ -226,7 +226,9 @@ Synthetic throughout. Fraud prompts are fictional and the filing excerpt is `dat
 
 If time is short, run notebooks 18 and 20. They cover the highest-risk implementation traps: outdated thinking syntax and cache-prefix invalidation.
 
-Safe stop point is after notebook 20. Notebook 21 is strongly recommended for facilitators before a live class, because it shows when TPM becomes the binding constraint.
+Safe stop point is after notebook 20. Notebook 21 is strongly recommended for
+facilitators before a live class because it compares RPM and ITPM for the
+workshop request profile and explains the separate OTPM boundary.
 
 ### Knowledge check
 

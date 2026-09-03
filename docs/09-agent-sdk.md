@@ -289,7 +289,8 @@ Three operational caveats:
   configuration. Treat any cold figure as an order of magnitude.
 - **The Opus cold start costs more while sending fewer tokens**, because Opus is
   $5/$25 per million against Sonnet's $2/$10. This track runs on Opus for its
-  40,000 TPM headroom, not to save money.
+  40,000 ITPM headroom, not to save money. Every invocation still consumes RPM,
+  and generated tokens count toward OTPM.
 - **The cache is short.** Every measured run reported
   `ephemeral_5m_input_tokens`; none reported `ephemeral_1h`. **A coffee break
   makes the room cold again.** Budget a cold start per learner per *segment*,

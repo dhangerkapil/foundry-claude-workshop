@@ -146,21 +146,24 @@ Do not imply to customers that Claude does embeddings. It does not.
 
 ## Capacity as a first-class architectural constraint
 
-The reference deployments are fully allocated:
+The reference deployments report (queried 2026-09-03):
 
-- `claude-sonnet-5`: 20 requests per minute, 20,000 tokens per minute, East US 2.
-- `claude-opus-5`: 40 requests per minute, 40,000 tokens per minute, East US 2.
+- `claude-sonnet-5`: 20 RPM and 20,000 configured input tokens per minute, East US 2.
+- `claude-opus-5`: 40 RPM and 40,000 configured input tokens per minute, East US 2.
 
-The binding constraint for typical workshop prompts is tokens per minute, not requests per minute. At an average of 2,500 tokens per request:
+Microsoft documents an additional, independent OTPM limit by subscription tier.
+For the workshop's large-input profile, ITPM binds before RPM. At an average of
+2,500 uncached input tokens per request:
 
 - Sonnet saturates at 8 concurrent requests (20,000 / 2,500 = 8).
 - Opus saturates at 16 concurrent requests (40,000 / 2,500 = 16).
 
 For a system that will carry real customer traffic, capacity planning must happen before architecture is finalised. Key questions:
 
-- What is the peak concurrent request rate your use case requires?
-- What is the average token count per request (use `count_tokens` to measure, not estimate)?
-- Is the required throughput achievable within the quota ceiling, or does it require a quota increase request?
+- What peak RPM does the use case require?
+- What is the average uncached input token count (use `count_tokens` to measure, not estimate)?
+- What is the expected output-token count, and does it fit the separate OTPM limit?
+- Is the required throughput achievable within all three ceilings, or does it require a quota increase request?
 - How does the system behave when it hits the ceiling? Client-side queuing with exponential back-off is required; there is no server-side queue.
 
 Note: `count_tokens` and `messages` report identical `input_tokens` counts on the same payload (verified: 297 tokens on a test payload, 2026-08-30). Do not promise a delta in either direction. `count_tokens` is for sizing prompts, not predicting a bill.

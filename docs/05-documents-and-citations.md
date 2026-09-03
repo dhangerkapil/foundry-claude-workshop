@@ -172,7 +172,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Item | Value |
 | --- | --- |
 | Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Deployment quota | 20 RPM and 20,000 TPM for `claude-sonnet-5` |
+| Deployment quota | 20 RPM and 20,000 ITPM for `claude-sonnet-5`; OTPM is separate |
 | Measured image call | 81 input tokens, 183 output tokens, 4,440 ms |
 | Measured PDF call | accepted, 4,187 ms |
 | Measured citations call | accepted, `stop_reason=max_tokens`, 7,825 ms |

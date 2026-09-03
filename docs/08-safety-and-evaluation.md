@@ -174,7 +174,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Item | Value |
 | --- | --- |
 | Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
 | No deployment | No Haiku deployment exists in the verified environment |
 | Per-live-notebook ceiling | `BudgetGuard(max_usd=0.08)` in notebooks 26, 28 and 29 |
 | Local-only notebook | Notebook 27 makes 0 model calls by design |
@@ -199,7 +199,7 @@ If time is short, run notebooks 26 and 27. Notebook 26 shows the app-layer promp
 
 Safe stop point is after notebook 27. Notebook 28 and notebook 29 are valuable follow-ups, but they can be assigned as take-home work if the group has understood the pre-call control boundary.
 
-If Sonnet quota is exhausted, use Opus only if the facilitator has budgeted for it. The verified environment has 40 RPM / 40,000 TPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
+If Sonnet quota is exhausted, use Opus only if the facilitator has budgeted for it. The verified environment has 40 RPM / 40,000 ITPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
 
 ### Knowledge check
 

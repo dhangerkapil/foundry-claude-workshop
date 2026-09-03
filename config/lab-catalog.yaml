@@ -67,7 +67,7 @@ labs:
     teaches:
       - Entra ID authentication with a refreshing token provider
       - Why an API key variable must be empty, not merely unused
-      - TPM capacity arithmetic for a cohort
+      - RPM, ITPM, and OTPM capacity arithmetic for a cohort
 
   - id: "01"
     title: Architecture and hosting
@@ -376,7 +376,7 @@ labs:
     fsi_scenario: Peak-load contact centre
     deliverable: Backoff, model fallback and a measured saturation point.
     teaches:
-      - TPM, not RPM, is what saturates first
+      - Request shape determines whether RPM, ITPM, or OTPM saturates first
       - Falling back to a cheaper model is not always cheaper
 
   - id: "21"

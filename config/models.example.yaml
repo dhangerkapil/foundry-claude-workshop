@@ -32,9 +32,10 @@ models:
     deployment: claude-opus-5
     model_id: claude-opus-5
     model_version: "2"
-    # Requests and tokens per minute as reported by
+    # Requests and uncached input tokens per minute as reported by
     # `az cognitiveservices account deployment show --query properties.rateLimits`.
-    # These are the real throttle, not an estimate.
+    # The API names the second key `token`; for Claude it represents ITPM.
+    # OTPM is a separate published limit and is not returned in this pair.
     rpm: 40
     tpm: 40000
     # USD per million tokens. Update from the Foundry pricing blade at release
@@ -98,7 +99,7 @@ models:
 
 # Capacity planning inputs for `preflight --class-size N`.
 capacity:
-  # Tokens a single representative core-lab request consumes end to end.
+  # Uncached input tokens in one representative core-lab request.
   avg_tokens_per_request: 2500
   # Fraction of the class expected to fire a request in the same minute during
   # a synchronised "everyone run this cell now" moment.

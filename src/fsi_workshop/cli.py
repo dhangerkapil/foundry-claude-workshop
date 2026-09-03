@@ -520,7 +520,7 @@ def check_model_deployments(report: Report, cfg: ModelsConfig,
         limits = {rl.get("key"): rl.get("count") for rl in (props.get("rateLimits") or [])}
         rpm, tpm = limits.get("request"), limits.get("token")
         if rpm and tpm:
-            detail += f" | {int(rpm)} RPM / {int(tpm):,} TPM"
+            detail += f" | {int(rpm)} RPM / {int(tpm):,} ITPM"
             drift = []
             if spec.rpm and int(rpm) != spec.rpm:
                 drift.append(f"rpm {spec.rpm}->{int(rpm)}")
@@ -629,7 +629,7 @@ def check_hosting_version(report: Report, settings: Settings, cfg: ModelsConfig)
 
 
 def check_capacity(report: Report, cfg: ModelsConfig, class_size: int) -> None:
-    """Project a synchronised class moment against real RPM/TPM limits."""
+    """Project a synchronised class moment against observed RPM/ITPM limits."""
     from fsi_workshop.budget import projected_class_load
 
     cap = cfg.capacity
@@ -639,23 +639,24 @@ def check_capacity(report: Report, cfg: ModelsConfig, class_size: int) -> None:
         except KeyError:
             continue
         if not (spec.rpm and spec.tpm):
-            report.add(f"Capacity '{role}'", Status.MANUAL, "no rpm/tpm in config",
+            report.add(f"Capacity '{role}'", Status.MANUAL, "no rpm/itpm in config",
                        "Fill rpm/tpm in config/models.yaml from the live deployment.")
             continue
 
         load = projected_class_load(spec, class_size, cap.avg_tokens_per_request,
                                     cap.synchronised_fraction)
         worst = max(load["rpm_utilisation"], load["tpm_utilisation"])
+        binding = "ITPM" if load["binding_constraint"] == "tpm" else "RPM"
         detail = (
             f"{class_size} learners -> {load['concurrent_requests']} concurrent | "
             f"RPM {load['rpm_utilisation']:.0%} of {spec.rpm} | "
-            f"TPM {load['tpm_utilisation']:.0%} of {spec.tpm:,} | "
-            f"binding: {load['binding_constraint']}"
+            f"ITPM {load['tpm_utilisation']:.0%} of {spec.tpm:,} | "
+            f"binding: {binding}"
         )
         if worst > 1.0:
             report.add(
                 f"Capacity '{role}'", Status.FAIL, detail,
-                f"A synchronised moment exceeds the {load['binding_constraint'].upper()} "
+                f"A synchronised moment exceeds the {binding} "
                 f"limit. Options: raise deployment capacity, stagger learners into "
                 f"waves, or reduce class size to about "
                 f"{_max_class(spec, cap)} for this role.",

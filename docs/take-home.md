@@ -93,7 +93,7 @@ These are suggestions, not a guaranteed path.
 **Days 1-5: Understand your constraints**
 - Check the compatibility matrix (`docs/compatibility.md`) for the capabilities your use case needs. Its statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **Not documented** and **Missing**. Anything that is not Native needs investigation before an architecture commitment, and `Not documented` means current first-party documentation does not establish support.
 - Confirm your organisation's data classification and handling requirements. Do not mix workshop synthetic data patterns with real data until you have a handling plan.
-- Confirm your quota ceiling. If your use case needs more than 20 RPM or 20,000 TPM on Sonnet, initiate a quota increase request now.
+- Confirm all quota ceilings. If your use case needs more than 20 RPM or 20,000 ITPM on the reference Sonnet deployment, or exceeds its OTPM tier, initiate a quota increase request now.
 
 **Days 6-14: Build the minimum path**
 - Implement the one capability that is core to your use case (tool use, structured output, RAG, or agent orchestration).

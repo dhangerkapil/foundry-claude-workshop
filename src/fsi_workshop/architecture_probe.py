@@ -281,13 +281,14 @@ def render(result: ProbeResult, show: str) -> None:
         print("\nCapacity")
         for c in result.capacity:
             verdict = "OVER" if c.get("over_limit") else "OK"
+            binding = "ITPM" if c["binding_constraint"] == "tpm" else "RPM"
             print(
                 f"  {c['role']:<8} {c['deployment_rpm']:>4} RPM / "
-                f"{c['deployment_tpm']:>7,} TPM   "
+                f"{c['deployment_tpm']:>7,} ITPM  "
                 f"{c['concurrent_requests']:>3} concurrent -> "
                 f"RPM {c['rpm_utilisation'] * 100:>3.0f}%, "
-                f"TPM {c['tpm_utilisation'] * 100:>4.0f}%   "
-                f"BINDING: {c['binding_constraint']:<4} {verdict}"
+                f"ITPM {c['tpm_utilisation'] * 100:>4.0f}%   "
+                f"BINDING: {binding:<4} {verdict}"
             )
 
     if result.notes:

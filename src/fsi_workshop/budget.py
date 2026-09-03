@@ -159,7 +159,8 @@ def projected_class_load(
 
     The dangerous moment in a live workshop is not average load, it is
     "everyone run this cell now". This models that minute against the
-    deployment's real RPM and TPM limits.
+    deployment's observed RPM and uncached-input token limits. Claude OTPM is a
+    separate subscription-tier limit and is not exposed by this model contract.
     """
     concurrent = max(1, round(class_size * synchronised_fraction))
     tokens_needed = concurrent * avg_tokens_per_request

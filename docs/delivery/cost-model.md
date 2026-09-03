@@ -194,11 +194,13 @@ Two consequences, pointing in opposite directions:
 - **Cost is far better than the cold number suggests.** A learner who runs ten
   Agent SDK cells in a lab pays roughly $0.11 once and $0.01 nine times - about
   $0.20, not $1.12.
-- **TPM is better still.** Microsoft documents that only uncached input counts
-  toward ITPM; cache reads and output do not. Under that rule, a warm Agent
+- **Warm-session ITPM pressure is much lower.** Microsoft documents that only
+  uncached input counts toward ITPM; cache reads do not. Under that rule, a warm Agent
   SDK session contributes **2 uncached input tokens** rather than 17,744 to
   ITPM under Microsoft's documented quota accounting. This is a documented
-  platform rule; the workshop measurements validate token usage, not a 429 boundary test.
+  platform rule; the workshop measurements validate token usage, not a 429
+  boundary test. Each invocation still consumes RPM, and generated tokens count
+  toward the separate OTPM limit.
 
 ### High-cost paths
 

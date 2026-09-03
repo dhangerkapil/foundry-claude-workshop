@@ -231,7 +231,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Item | Value |
 | --- | --- |
 | Model role | `sonnet` resolves to `claude-sonnet-5` in the reference environment |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
 | No deployment | No Haiku deployment exists in the verified environment |
 | Authentication | Entra token via `DefaultAzureCredential` |
 | API-key fallback | None. The reference Foundry resource has `disableLocalAuth: true` |
@@ -258,7 +258,7 @@ If time is short, run the legacy assistants probe and the versioned prompt-agent
 
 Safe stop point is after the fraud analyst agent returns `status=completed`. The server-side tools are valuable, but they can be assigned as take-home work if the room already understands the distinction between the two agent APIs.
 
-If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has budgeted for it. The verified environment has `claude-opus-5` at 40 RPM / 40,000 TPM.
+If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has budgeted for it. The verified environment has `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate.
 
 #### Knowledge check
 
@@ -290,7 +290,7 @@ REJECTED: switching the whole lab to Opus by default, because the verified Sonne
 | Item | Value |
 | --- | --- |
 | Model role | `sonnet` resolves to `claude-sonnet-5` in the reference environment |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
 | No deployment | No Haiku deployment exists in the verified environment |
 | Authentication | Entra token via `DefaultAzureCredential` |
 | API-key fallback | None. The reference Foundry resource has `disableLocalAuth: true` |
@@ -346,7 +346,7 @@ REJECTED: adding `toolbox_search` as the stretch path for this small toolbox, be
 | Item | Value |
 | --- | --- |
 | Model role | `sonnet` (resolves to `claude-sonnet-5` in the reference environment) |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 TPM, `claude-opus-5` at 40 RPM / 40,000 TPM |
+| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
 | No deployment | No Haiku deployment exists in the verified environment |
 | Container size | `cpu="1"`, `memory="2Gi"` |
 | Runtime | `python_3_13` |

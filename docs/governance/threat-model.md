@@ -208,7 +208,7 @@ Naming these is the point of the section. Silence reads as coverage.
 | Threat | Why out of scope here |
 | --- | --- |
 | Model extraction / weight theft | Not applicable to a hosted API consumer |
-| Denial of service against the deployment | A class saturating TPM is a capacity problem, handled in the facilitator guide, not an adversary |
+| Denial of service against the deployment | A class saturating RPM, ITPM, or OTPM is a capacity problem, handled in the facilitator guide, not an adversary |
 | Supply-chain compromise of a pinned dependency | Pins reduce drift, not compromise. No SBOM, no signature verification, no dependency scanning in CI |
 | Container escape from the Foundry sandbox | Microsoft platform boundary; require the applicable service security documentation and contract review |
 | Insider threat with project-owner rights | Someone with owner rights can do anything described above by design |
