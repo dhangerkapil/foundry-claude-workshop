@@ -1,0 +1,13 @@
+---
+// Wraps every content table in a keyboard-focusable, labelled scroll region so
+// wide tables stay reachable on small screens (axe: scrollable-region-focusable).
+// No extra dependency: the rendered slot HTML is rewritten at build time.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+
+const html = await Astro.slots.render('default');
+const wrapped = html
+  .replace(/<table(?=[\s>])/g, '<div class="ws-table" role="region" tabindex="0" aria-label="Scrollable table"><table')
+  .replace(/<\/table>/g, '</table></div>');
+---
+
+<Default><Fragment set:html={wrapped} /></Default>

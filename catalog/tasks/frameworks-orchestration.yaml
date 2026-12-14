@@ -1,0 +1,197 @@
+pillar: frameworks-orchestration
+title: Agent frameworks and orchestration
+order: 5
+prefix: ORC
+summary: >-
+  Choose and use the right harness for Claude agents: the Claude Agent SDK and
+  Claude Code on Foundry, Microsoft Agent Framework with workflows and human
+  approval, harness agents with skills, and A2A delegation.
+lab_folders: [08-claude-agent-sdk, 13-agent-framework-and-workflows]
+areas:
+  - name: Choosing a stack
+    swimlanes: [Stack decision]
+  - name: Claude Agent SDK
+    swimlanes: [Claude Code and the SDK, Permissions and hooks]
+  - name: Agent Framework
+    swimlanes: [Agents and middleware, Workflows and human in the loop, Multi-agent]
+tasks:
+  - id: ORC-001
+    area: Choosing a stack
+    swimlane: Stack decision
+    title: Choose a stack per use case using the Ignite guidance
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Decide between the Messages API, the Claude Agent SDK, Microsoft Agent
+      Framework and Foundry Agent Service for each use case, and record why.
+      Most teams use more than one.
+    labs: [30, 45]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: ORC-002
+    area: Claude Agent SDK
+    swimlane: Claude Code and the SDK
+    title: Run Claude Code on Foundry with Entra authentication
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Point Claude Code at the Foundry deployment with native Entra sign-in so
+      usage is attributed and governed like any other Foundry call.
+    fsi_angle: Analysts get a controlled coding workspace instead of personal accounts.
+    labs: [30]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-claude-code
+    zt_refs: [AI_006]
+    status: not-reviewed
+  - id: ORC-003
+    area: Claude Agent SDK
+    swimlane: Permissions and hooks
+    title: Restrict Agent SDK tools with permission modes and hooks
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Start agents with the narrowest permission mode, allow-list tools, and
+      use hooks to block or log risky actions before they run. Never grant
+      unrestricted shell access on a shared machine.
+    labs: [31, 32]
+    learn:
+      - https://github.com/anthropics/claude-agent-sdk-python
+    zt_refs: [AI_184, AI_188]
+    status: not-reviewed
+  - id: ORC-004
+    area: Claude Agent SDK
+    swimlane: Claude Code and the SDK
+    title: Manage agent sessions, memory, subagents and skills deliberately
+    phase: Then
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Decide what an agent remembers between sessions, which subagents it can
+      start and which skills it loads. Keep these choices in config so they
+      can be reviewed.
+    labs: [32, 33]
+    learn:
+      - https://github.com/anthropics/claude-agent-sdk-python
+    status: not-reviewed
+  - id: ORC-005
+    area: Agent Framework
+    swimlane: Agents and middleware
+    title: Build a Claude agent with Agent Framework and AnthropicFoundryClient
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Use Agent Framework 1.x with the Foundry Anthropic client, function
+      tools, sessions and middleware. The Anthropic client package is beta, so
+      pin it exactly.
+    fsi_angle: A loan-policy assistant is the first agent most banks build.
+    labs: [45]
+    learn:
+      - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/providers/anthropic/anthropic_foundry.py
+    status: not-reviewed
+  - id: ORC-006
+    area: Agent Framework
+    swimlane: Workflows and human in the loop
+    title: Put a human decision inside the AML to SAR workflow
+    phase: Then
+    priority: P0
+    effort: Medium
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Model the case as an Agent Framework workflow with checkpoints. Claude
+      drafts, the analyst decides through a request for information step, and
+      the decision is stored with the case.
+    fsi_angle: Filing a SAR stays a human decision; the agent only drafts the narrative.
+    labs: [46]
+    learn:
+      - https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples
+      - https://github.com/Azure-Samples/azure-trust-agents/tree/f9543d21dcc38cf7516109f38e3417e81e9378db
+    zt_refs: [AI_185]
+    status: not-reviewed
+  - id: ORC-007
+    area: Agent Framework
+    swimlane: Workflows and human in the loop
+    title: Checkpoint long workflows so they resume after failure
+    phase: Next
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Use workflow checkpoints, and consider the Durable Task extension, so a
+      case resumes where it stopped instead of starting again.
+    labs: [46]
+    learn:
+      - https://learn.microsoft.com/azure/durable-task/sdks/durable-agents-langgraph
+    status: not-reviewed
+  - id: ORC-008
+    area: Agent Framework
+    swimlane: Agents and middleware
+    title: Build a harness agent with skills for research tasks
+    phase: Next
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      The Agent Framework harness agent runs a plan, tools and skills in one
+      loop. Use it for open-ended research with clear limits on tools and
+      budget.
+    fsi_angle: A portfolio-risk research assistant drafts notes for a human analyst.
+    labs: [47]
+    learn:
+      - https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/harness/build_your_own_claw
+    status: not-reviewed
+  - id: ORC-009
+    area: Agent Framework
+    swimlane: Multi-agent
+    title: Delegate between agents with A2A and give each its own identity
+    phase: Next
+    priority: P3
+    effort: High
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Use the A2A tool or A2AAgent so a KYC orchestrator delegates to sanctions
+      and adverse-media agents. Each agent keeps its own identity and audit
+      trail.
+    prerequisites: [A2A connection in the Foundry project]
+    labs: [48]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/agent-to-agent
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/host-agent-to-agent-server
+    zt_refs: [AI_017, AI_018]
+    status: not-reviewed
+  - id: ORC-010
+    area: Agent Framework
+    swimlane: Agents and middleware
+    title: Add policy and logging middleware to every agent
+    phase: Then
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Agent Framework middleware runs around every model and tool call. Use it
+      for PII redaction, policy checks and structured logging, so each team
+      does not reimplement them.
+    labs: [45]
+    learn:
+      - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/purview_agent/sample_purview_agent.py#L179-L215
+    zt_refs: [AI_164]
+    status: not-reviewed

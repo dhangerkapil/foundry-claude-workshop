@@ -1,0 +1,215 @@
+pillar: operate-cost
+title: Operate and cost
+order: 9
+prefix: OPS
+summary: >-
+  Run Claude agents within budget and under load: the model router for
+  Claude, cost per case and chargeback, the Cost Control gap, quota and 429
+  handling, fallback across data zones, and the capstone that pulls it
+  together.
+lab_folders: [17-operate-and-cost, 18-capstone]
+areas:
+  - name: Cost
+    swimlanes: [Routing, Budgets and chargeback]
+  - name: Capacity and resilience
+    swimlanes: [Quota, Fallback]
+  - name: Operating model
+    swimlanes: [Ownership and teardown]
+tasks:
+  - id: OPS-001
+    area: Cost
+    swimlane: Routing
+    title: Route Claude traffic by difficulty with the model router
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      The model router for the Messages API (preview) sends simple requests to
+      Haiku and hard ones to Opus. Measure quality and cost per case before
+      and after.
+    fsi_angle: Simple KYC checks go to Haiku and credit analysis goes to Opus.
+    prerequisites: [Anthropic-hosted Global Standard Claude deployment]
+    labs: [60]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis
+      - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-agents
+    status: not-reviewed
+  - id: OPS-002
+    area: Cost
+    swimlane: Budgets and chargeback
+    title: Measure cost per case, not cost per token
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Tag every request with a case or use-case id and report tokens and cost
+      per case. That is the number a business owner can compare with today's
+      manual cost.
+    labs: [60]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    checks: [RA-G05]
+    status: not-reviewed
+  - id: OPS-003
+    area: Cost
+    swimlane: Budgets and chargeback
+    title: Set budgets outside Foundry Cost Control, which excludes Claude
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Foundry Cost Control budgets do not count Claude spend today. Set Azure
+      budgets and alerts on the Marketplace charges and the resource tags
+      instead, and record the gap.
+    labs: [60]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/cost-controls
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    checks: [RA-C01]
+    status: not-reviewed
+  - id: OPS-004
+    area: Cost
+    swimlane: Budgets and chargeback
+    title: Charge back Claude usage by business line with resource tags
+    phase: Then
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Tag deployments and gateway subscriptions by business line and use Cost
+      Management to show each line its own Claude spend.
+    labs: [59, 60]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    checks: [RA-G05]
+    status: not-reviewed
+  - id: OPS-005
+    area: Capacity and resilience
+    swimlane: Quota
+    title: Plan RPM, ITPM and OTPM quota for peak load
+    phase: First
+    priority: P1
+    effort: Medium
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Estimate requests and tokens per minute at peak, compare them with quota
+      per deployment, and request increases ahead of launch.
+    fsi_angle: The contact centre peak after a card outage sets the quota, not the average day.
+    labs: [21, 61]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    checks: [RA-F06]
+    status: not-reviewed
+  - id: OPS-006
+    area: Capacity and resilience
+    swimlane: Fallback
+    title: Handle 429 responses with backoff and a client-side fallback
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Retry with backoff on 429, and fall back to a second deployment or a
+      smaller tier when the first is saturated. Log every fallback so it shows
+      up in capacity reviews.
+    labs: [21, 61]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: OPS-007
+    area: Capacity and resilience
+    swimlane: Fallback
+    title: Choose a data zone deployment that meets residency and resilience needs
+    phase: Then
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Data Zone deployments keep processing inside a geography while spreading
+      load. Agree the zone with privacy before using it as a fallback.
+    labs: [61]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    zt_refs: [AI_069]
+    checks: [RA-F05]
+    status: not-reviewed
+  - id: OPS-008
+    area: Operating model
+    swimlane: Ownership and teardown
+    title: Name an owner and a target date for every roadmap task
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Export the board after each session and load the backlog into the
+      customer's tracker with an owner and a date per task. Reassess every six
+      months.
+    labs: [62]
+    learn:
+      - https://learn.microsoft.com/en-us/security/zero-trust/workshop-zero-trust-ai-security
+    status: not-reviewed
+  - id: OPS-009
+    area: Operating model
+    swimlane: Ownership and teardown
+    title: Run the capstone from front door to examiner
+    phase: Then
+    priority: P2
+    effort: High
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Walk one Meridian case end to end, from the customer front door to the
+      evidence pack an examiner would ask for, and export the board. This is
+      the MVP pattern teams take home.
+    labs: [62]
+    learn:
+      - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    status: not-reviewed
+  - id: OPS-010
+    area: Operating model
+    swimlane: Ownership and teardown
+    title: Inventory and tear down workshop resources and release quota
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Use the cleanup inventory to find every resource the workshop created,
+      remove it through the customer's own process, and purge soft-deleted
+      accounts so no quota stays held.
+    labs: [0]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    checks: [RA-F08]
+    status: not-reviewed
+  - id: OPS-011
+    area: Operating model
+    swimlane: Ownership and teardown
+    title: Decide who operates the agent platform day to day
+    phase: Next
+    priority: P3
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Agree the team that runs deployments, quota, gateway and monitoring.
+      Azure SRE Agent is in preview and can be evaluated as an assistant to
+      that team.
+    labs: [61]
+    learn:
+      - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    zt_refs: [AI_089]
+    status: not-reviewed

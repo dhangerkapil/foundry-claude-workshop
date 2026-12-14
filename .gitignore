@@ -60,6 +60,9 @@ Thumbs.db
 node_modules/
 package.json
 package-lock.json
+# The docs site tracks its own manifest and lockfile (npm ci needs both).
+!site/package.json
+!site/package-lock.json
 
 # NOTE ON WHAT IS DELIBERATELY *NOT* IGNORED
 #

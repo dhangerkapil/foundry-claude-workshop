@@ -1,0 +1,60 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+
+// SITE_AUDIENCE=customer (default) builds the public edition for GitHub Pages.
+// SITE_AUDIENCE=facilitator builds the private facilitator edition as a CI artifact.
+const audience = process.env.SITE_AUDIENCE === 'facilitator' ? 'facilitator' : 'customer';
+
+const sidebar = [
+  {
+    label: 'Plan',
+    items: [
+      { label: 'Workshop guide', slug: 'guide' },
+      { label: 'Delivery guide', slug: 'guide/delivery-guide' },
+    ],
+  },
+  {
+    label: 'Learn',
+    items: [
+      { label: 'Pillars', items: [{ autogenerate: { directory: 'pillars' } }] },
+      { label: 'Hands-on labs', slug: 'labs' },
+      { label: 'Task catalog', slug: 'tasks' },
+    ],
+  },
+  { label: 'Board', slug: 'board' },
+  { label: 'Assess', slug: 'assess' },
+  { label: "What's new", slug: 'whats-new' },
+  {
+    label: 'FAQs',
+    items: [
+      { label: 'General', slug: 'faq/general' },
+      { label: 'Facilitator', slug: 'faq/facilitator' },
+    ],
+  },
+];
+if (audience === 'facilitator') {
+  sidebar.push({ label: 'Facilitator edition', items: [{ autogenerate: { directory: 'facilitator' } }] });
+}
+
+export default defineConfig({
+  site: process.env.SITE_URL ?? 'https://dhangerkapil.github.io',
+  base: process.env.SITE_BASE ?? '/foundry-claude-workshop',
+  trailingSlash: 'always',
+  integrations: [
+    starlight({
+      title: 'Agentic AI Immersion Workshop',
+      description:
+        'Agentic AI Immersion Workshop for Financial Services: Claude on Microsoft Foundry, Microsoft Agent Framework and Foundry Agent Service.',
+      logo: { src: './src/assets/logo.svg', alt: 'Agentic AI Immersion Workshop' },
+      customCss: ['./src/styles/theme.css'],
+      components: {
+        SocialIcons: './src/components/TopNav.astro',
+        MarkdownContent: './src/components/MarkdownContent.astro',
+      },
+      sidebar,
+      pagination: true,
+      // No telemetry and no third-party scripts: Pagefind search runs locally.
+    }),
+  ],
+});

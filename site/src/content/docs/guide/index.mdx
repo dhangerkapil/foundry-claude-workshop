@@ -1,0 +1,71 @@
+---
+title: Workshop guide
+description: The step-by-step plan for the Agentic AI Immersion Workshop for Financial Services. Prepare, run the immersion, then build an action plan.
+audience: customer
+sidebar:
+  order: 1
+---
+
+import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+This guide takes you from a first conversation to an owned agentic AI roadmap in three steps. It follows the shape of the [Microsoft Zero Trust Workshop](https://microsoft.github.io/zerotrustassessment/guide): prepare, run the sessions pillar by pillar, then turn the results into a plan.
+
+## Step 1: Prepare
+
+<Steps>
+
+1. **Identify your stakeholders.** Bring a sponsor (CDO or CIO), the head of the AI platform, model risk management, security architecture, compliance or the MLRO, the data protection officer, business-line owners and platform engineers. See [stakeholders by session](delivery-guide/#5-stakeholders-by-session).
+
+2. **Read the delivery guide.** The [delivery guide](delivery-guide/) explains the engagement model, the time boxes, tenancy, data handling and what success looks like.
+
+3. **Share the pitch deck.** Use the customer pitch deck to agree the scope and the pillars with your sponsor in a 30-minute scoping call. The deck is published with the workshop materials in the repository.
+
+4. **Run the readiness assessment for a baseline.** Run the [readiness assessment](../assess/) under your own identity. It is read-only, uses no inference tokens by default and writes an export that you review, redact and share one to two weeks before the sessions.
+
+5. **Pass the environment preflight.** Accept the Marketplace terms once, confirm quota and RBAC, then have every learner run [Lab 00: Setup and preflight](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md). Hold a dry run before the first session.
+
+</Steps>
+
+## Step 2: Run the immersion
+
+<Steps>
+
+1. **Open the workshop board.** Open the [workshop board](../board/) on the facilitator's machine and import the readiness export if you have one. Imported findings fill notes and suggest a status; the room confirms each one.
+
+2. **Choose your pillars in the proposed order.** Customers can pick a subset. The proposed groupings are:
+   - Session A: [1. Foundations and readiness](../pillars/foundations/) and [2. Claude on Foundry](../pillars/claude-on-foundry/)
+   - Session B: [3. Tools, MCP and skills](../pillars/tools-mcp-skills/) and [4. Knowledge and IQ](../pillars/knowledge-iq/)
+   - Session C: [5. Agent frameworks and orchestration](../pillars/frameworks-orchestration/) and [6. Foundry Agent Service and hosted agents](../pillars/hosted-agents/)
+   - Session D: [7. Evaluate, observe and improve](../pillars/evaluate-observe/) and [8. Secure and govern](../pillars/secure-govern/)
+   - Session E: [9. Operate and cost](../pillars/operate-cost/), the capstone and closeout
+
+3. **For each pillar, run the labs, then a board session.** Start with the hands-on labs listed on the pillar page, so the room has seen the capability work. Then walk the pillar's tasks on the board: set a status, an owner and a target date for each.
+
+4. **Export the board regularly.** The board keeps its state only in your browser. Export JSON at the end of every session and keep it with your workshop records.
+
+</Steps>
+
+## Step 3: Build an action plan
+
+<Steps>
+
+1. **Generate the report.** The board builds a roadmap report: P0 tasks are Immediate; P1, P2 and P3 tasks map to 30, 60 and 90+ days. It also lists top risks, low-hanging fruit and follow-ups.
+
+2. **Review the findings with the sponsor.** Walk the report in a one-hour closeout. Confirm the P0 items in Secure and govern have owners.
+
+3. **Assign owners and dates.** Aim for an owner and a target date on at least 80% of tasks.
+
+4. **Track the work in your tool.** Export CSV and load the backlog into Azure DevOps, Jira or your own tracker.
+
+5. **Re-assess every six months.** Platform capabilities move quickly. Re-run the readiness assessment and revisit the board twice a year.
+
+</Steps>
+
+## Help improve the workshop
+
+The workshop is an open community project. Report a problem, suggest a task or propose a lab through [GitHub issues](https://github.com/dhangerkapil/foundry-claude-workshop/issues), and check [what's new](../whats-new/) for the latest changes.
+
+<CardGrid>
+  <LinkCard title="Delivery guide" href="delivery-guide/" description="Engagement model, stakeholders, tenancy, data handling and success criteria." />
+  <LinkCard title="Pillars" href="../pillars/" description="The nine pillars, their labs and tasks." />
+</CardGrid>

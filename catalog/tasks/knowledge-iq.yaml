@@ -1,0 +1,206 @@
+pillar: knowledge-iq
+title: Knowledge and IQ
+order: 4
+prefix: KNW
+summary: >-
+  Ground Claude in your own policies and documents with citations: Foundry IQ
+  knowledge bases and agentic retrieval, document-level access control,
+  Content Understanding for packets, and Web IQ for outside sources.
+lab_folders: [04-documents-and-citations, 12-knowledge-and-iq]
+areas:
+  - name: Grounding and citations
+    swimlanes: [Citations, Knowledge bases]
+  - name: Access control
+    swimlanes: [Document-level permissions]
+  - name: Document intake and outside sources
+    swimlanes: [Document extraction, Web and work sources]
+tasks:
+  - id: KNW-001
+    area: Grounding and citations
+    swimlane: Citations
+    title: Require citations for every grounded answer
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Pass documents as search results or document blocks so Claude returns
+      citations, and reject answers that cite nothing. Reviewers can then
+      check the source in one click.
+    fsi_angle: A policy answer to a branch employee must point to the paragraph it came from.
+    labs: [14, 15, 16, 17]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    zt_refs: [AI_097]
+    status: not-reviewed
+  - id: KNW-002
+    area: Grounding and citations
+    swimlane: Knowledge bases
+    title: Build a Foundry IQ knowledge base over policies and procedures
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Create a knowledge base with agentic retrieval over the policy corpus
+      and feed its results to Claude as citable search results. The retrieval
+      planner is a GPT model, so budget one small control deployment.
+    prerequisites: [Azure AI Search service, GPT control deployment above minimal effort]
+    labs: [41]
+    learn:
+      - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+      - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    checks: [RA-R01]
+    status: not-reviewed
+  - id: KNW-003
+    area: Grounding and citations
+    swimlane: Knowledge bases
+    title: Measure retrieval quality with a golden question set
+    phase: Then
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Keep a set of questions with known answers and sources, and score
+      retrieval and answers against it after every index or prompt change.
+    labs: [41]
+    learn:
+      - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    zt_refs: [AI_102]
+    status: not-reviewed
+  - id: KNW-004
+    area: Access control
+    swimlane: Document-level permissions
+    title: Enforce document-level access control on agent indexes
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Index documents with their access control lists and query with the
+      caller's identity so an agent only retrieves what that person may read.
+      Test it with two users who have different rights.
+    fsi_angle: A teller, a credit officer and an auditor must see different parts of the same corpus.
+    labs: [42]
+    learn:
+      - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+      - https://github.com/Azure/azure-sdk-for-python/blob/cd74172428c91699eb8edc98fd71663d7f724b98/sdk/search/azure-search-documents/samples/sample_indexer_permissions.py#L100-L186
+    zt_refs: [AI_047, AI_050, AI_054]
+    checks: [RA-R02]
+    status: not-reviewed
+  - id: KNW-005
+    area: Access control
+    swimlane: Document-level permissions
+    title: Keep preview knowledge graphs away from restricted data
+    phase: Next
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Entity and topic knowledge graphs are in preview and do not support
+      access control lists yet. Use them only for PoC work on data everyone
+      may read.
+    labs: [41]
+    learn:
+      - https://learn.microsoft.com/azure/search/whats-new
+    zt_refs: [AI_061]
+    status: not-reviewed
+  - id: KNW-006
+    area: Access control
+    swimlane: Document-level permissions
+    title: Respect sensitivity labels in retrieval
+    phase: Next
+    priority: P2
+    effort: High
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Purview label enforcement and OneLake permission preservation are in
+      preview. Plan for label-aware retrieval and track the features on the
+      roadmap rather than building a custom filter that drifts.
+    labs: [42]
+    learn:
+      - https://learn.microsoft.com/azure/search/whats-new
+    zt_refs: [AI_101, AI_131]
+    status: not-reviewed
+  - id: KNW-007
+    area: Document intake and outside sources
+    swimlane: Document extraction
+    title: Extract loan and KYC packets with confidence gates and a Claude reviewer
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Use Content Understanding to extract fields from packets, route
+      low-confidence fields to a person, and let Claude review the extraction
+      against policy. Content Understanding needs its own GPT deployments.
+    fsi_angle: A missing proof of address sends the KYC packet back before it reaches an analyst.
+    prerequisites: [Content Understanding resource with its GPT deployments]
+    labs: [43]
+    learn:
+      - https://learn.microsoft.com/azure/ai-services/content-understanding/whats-new
+    zt_refs: [AI_164]
+    status: not-reviewed
+  - id: KNW-008
+    area: Document intake and outside sources
+    swimlane: Web and work sources
+    title: Scope web search for adverse media to approved domains
+    phase: Next
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Web IQ provides web search for agents, and Scopes limit it to approved
+      domains. Use it for adverse media and regulatory change scans, and
+      record every query in the case file.
+    prerequisites: [Paid subscription for Web IQ]
+    labs: [44]
+    learn:
+      - https://learn.microsoft.com/web-iq/overview
+      - https://learn.microsoft.com/web-iq/resources/pricing
+    zt_refs: [AI_179]
+    status: not-reviewed
+  - id: KNW-009
+    area: Document intake and outside sources
+    swimlane: Web and work sources
+    title: Decide how Work IQ and Fabric IQ data may reach Claude
+    phase: Next
+    priority: P3
+    effort: Medium
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Work IQ and Fabric IQ expose meetings, mail and governed KPIs over MCP.
+      Agree which sources may be used, under whose identity, before any PoC.
+      The workshop shows them as facilitator-tenant demos only.
+    labs: [44]
+    learn:
+      - https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/mcp/overview
+      - https://learn.microsoft.com/fabric/iq/connectors/fabric-iq-mcp
+    zt_refs: [AI_054]
+    status: not-reviewed
+  - id: KNW-010
+    area: Grounding and citations
+    swimlane: Knowledge bases
+    title: Expose the knowledge base to agents through its MCP endpoint
+    phase: Next
+    priority: P3
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      The knowledge base MCP endpoint lets any agent query it as a tool. The
+      extractive mode is generally available; synthesis and named tools are in
+      preview.
+    labs: [38, 41]
+    learn:
+      - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    status: not-reviewed

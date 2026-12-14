@@ -1,0 +1,207 @@
+pillar: evaluate-observe
+title: Evaluate, observe and improve
+order: 7
+prefix: EVL
+summary: >-
+  Prove Claude agents work and keep proving it: end-to-end traces, Agent
+  Insights, cloud evaluations with FSI rubrics, red teaming before go-live,
+  and a release gate for every model, prompt or tool change.
+lab_folders: [07-safety-and-evaluation, 15-evaluate-observe-improve]
+areas:
+  - name: Observability
+    swimlanes: [Tracing, Monitoring and insights]
+  - name: Evaluation
+    swimlanes: [Offline and cloud evaluation, Red teaming]
+  - name: Change management
+    swimlanes: [Release gates]
+tasks:
+  - id: EVL-001
+    area: Observability
+    swimlane: Tracing
+    title: Trace every Claude call with OpenTelemetry GenAI conventions
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Emit gen_ai spans for model and tool calls and send them to Application
+      Insights. Traces are the raw material for incident reconstruction and
+      for every later evaluation.
+    fsi_angle: DORA incident reporting needs a reconstruction of what the agent did and when.
+    labs: [53]
+    learn:
+      - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/observability/microsoft_opentelemetry_distro.py#L49-L71
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent
+    zt_refs: [AI_045, AI_089, AI_091]
+    checks: [RA-O01, RA-O02]
+    status: not-reviewed
+  - id: EVL-002
+    area: Observability
+    swimlane: Tracing
+    title: Redact PII from captured prompts and traces
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Prompts and completions in traces can carry customer data. Redact before
+      export, and use the Azure Monitor PII redaction preview where it fits.
+    labs: [53]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    zt_refs: [AI_164, AI_096]
+    checks: [RA-O03]
+    status: not-reviewed
+  - id: EVL-003
+    area: Observability
+    swimlane: Monitoring and insights
+    title: Turn on Agent Insights with a GPT judge for ongoing monitoring
+    phase: Then
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Agent Insights analyses Claude agent traffic, but its judge must be a
+      GPT-5 or later model. Deploy one small control model for it and say so
+      in the model inventory.
+    fsi_angle: Ongoing monitoring is an explicit expectation of SR 26-2.
+    prerequisites: [GPT-5 or later judge deployment]
+    labs: [53]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    zt_refs: [AI_104, AI_106]
+    checks: [RA-O04]
+    status: not-reviewed
+  - id: EVL-004
+    area: Observability
+    swimlane: Monitoring and insights
+    title: Alert on agent failures, refusals and cost spikes
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Define alerts on error rate, refusal rate, latency and tokens per case,
+      routed to the team that owns the agent.
+    labs: [53]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    zt_refs: [AI_134, AI_162, AI_173]
+    checks: [RA-O04, RA-T02]
+    status: not-reviewed
+  - id: EVL-005
+    area: Evaluation
+    swimlane: Offline and cloud evaluation
+    title: Run cloud evaluations with built-in evaluators on Claude outputs
+    phase: First
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Run Foundry cloud evaluations on a fixed dataset after every change.
+      Claude can be the target, while the judge is a GPT model.
+    labs: [26, 27, 54]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+      - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_evaluations_builtin_with_inline_data.py#L59-L159
+    zt_refs: [AI_102]
+    checks: [RA-E01]
+    status: not-reviewed
+  - id: EVL-006
+    area: Evaluation
+    swimlane: Offline and cloud evaluation
+    title: Score complaint and hardship conversations with an FSI rubric
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Write a rubric for suitability, vulnerable-customer handling and
+      escalation, and evaluate multi-turn conversations against it. Sources
+      disagree on whether multi-turn evaluation is GA, so footnote it.
+    fsi_angle: A hardship disclosure must always reach a human, and the rubric checks it does.
+    labs: [54]
+    learn:
+      - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_rubric_evaluator_manual.py#L106-L308
+      - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_multiturn_conversation_evaluation.py#L68-L151
+    status: not-reviewed
+  - id: EVL-007
+    area: Evaluation
+    swimlane: Red teaming
+    title: Red-team every agent before go-live
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Run AI red teaming against the agent, locally through a callback and in
+      the cloud against the agent target. Fix or accept each finding with a
+      named owner before launch.
+    labs: [28, 29, 55]
+    learn:
+      - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_redteam_evaluations.py#L69-L216
+      - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/evaluation/red_teaming/red_team_agent_sample.py#L77-L138
+    zt_refs: [AI_081, AI_082, AI_083]
+    checks: [RA-E01]
+    status: not-reviewed
+  - id: EVL-008
+    area: Change management
+    swimlane: Release gates
+    title: Gate model, prompt and tool changes on a held-out evaluation set
+    phase: Then
+    priority: P1
+    effort: High
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Every change runs against a held-out set and must meet recorded
+      thresholds before a person approves it. Optimizer candidates go through
+      the same gate.
+    fsi_angle: Model change management under SR 26-2 needs evidence that the new version is no worse.
+    labs: [56]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview
+      - https://github.com/responsibleai/ASSERT/tree/45da4c56768436dd255cd0a0fe8bb7cf7d7e466c
+    zt_refs: [AI_170]
+    status: not-reviewed
+  - id: EVL-009
+    area: Evaluation
+    swimlane: Offline and cloud evaluation
+    title: Collect human annotations for checker sign-off
+    phase: Next
+    priority: P3
+    effort: Medium
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Human annotation in Foundry is in preview and covers Foundry agents
+      only. Plan where reviewers record their judgements so they can feed the
+      evaluation set.
+    labs: [54]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+    status: not-reviewed
+  - id: EVL-010
+    area: Evaluation
+    swimlane: Red teaming
+    title: Schedule continuous evaluation and red-team runs
+    phase: Next
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Scheduled and continuous evaluation rules catch drift after launch.
+      Scheduled red-team runs are in preview; start with a monthly cadence.
+    labs: [54, 55]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+    zt_refs: [AI_182]
+    status: not-reviewed

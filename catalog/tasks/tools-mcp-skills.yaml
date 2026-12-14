@@ -1,0 +1,196 @@
+pillar: tools-mcp-skills
+title: Tools, MCP and skills
+order: 3
+prefix: TLS
+summary: >-
+  Give Claude governed access to systems: function tools with approval,
+  Foundry Toolboxes as one versioned MCP endpoint, Foundry Skills for
+  repeatable procedures, and read-only MCP servers in front of core systems.
+lab_folders: [06-tool-use, 11-tools-mcp-and-skills]
+areas:
+  - name: Tool design
+    swimlanes: [Function tools, Approval and side effects]
+  - name: MCP and toolboxes
+    swimlanes: [Toolboxes, MCP servers and connectors]
+  - name: Skills
+    swimlanes: [Skill lifecycle]
+tasks:
+  - id: TLS-001
+    area: Tool design
+    swimlane: Function tools
+    title: Design narrow, typed function tools with validated arguments
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Give each tool one job, a strict input schema and server-side argument
+      validation. Claude proposes calls; your code decides whether they run.
+    labs: [22, 23]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: TLS-002
+    area: Tool design
+    swimlane: Approval and side effects
+    title: Require human approval for tools that move money or change records
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Classify every tool as read or write. Write tools above a threshold
+      pause for a named approver, and the approval is logged with the call.
+    fsi_angle: Transfers over 10,000 dollars need a second person, as maker and checker.
+    labs: [24, 25, 40]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+    zt_refs: [AI_184, AI_185]
+    status: not-reviewed
+  - id: TLS-003
+    area: MCP and toolboxes
+    swimlane: Toolboxes
+    title: Publish approved tools through one versioned Foundry Toolbox
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Group approved tools into a Foundry Toolbox, which exposes one versioned
+      MCP endpoint. Agents consume the toolbox instead of wiring tools one by
+      one.
+    fsi_angle: One bank-wide client-servicing toolbox replaces a tangle of per-team integrations.
+    labs: [38]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+      - https://devblogs.microsoft.com/foundry/build-once-reuse-across-your-agent-fleet-tools-and-toolboxes-in-foundry/
+    zt_refs: [AI_001, AI_002]
+    status: not-reviewed
+  - id: TLS-004
+    area: MCP and toolboxes
+    swimlane: Toolboxes
+    title: Promote toolbox versions only after model-risk sign-off
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Treat a toolbox version change like a code release: test it against the
+      evaluation set, record sign-off, then promote. Agents pinned to the old
+      version keep working until they move.
+    labs: [38]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+    zt_refs: [AI_170]
+    status: not-reviewed
+  - id: TLS-005
+    area: MCP and toolboxes
+    swimlane: Toolboxes
+    title: Probe toolbox tool search with Claude before relying on it
+    phase: Next
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Tool search lets an agent find tools in a large toolbox, but a zero-match
+      search has ended a Claude run before. Probe it on your deployment and
+      keep a fallback list of core tools.
+    fsi_angle: Over 100 payments APIs sit behind one endpoint, so discovery must be dependable.
+    labs: [38]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+    status: not-reviewed
+  - id: TLS-006
+    area: MCP and toolboxes
+    swimlane: MCP servers and connectors
+    title: Put a read-only MCP server in front of core banking data
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Expose core system data through an MCP server that only reads and that
+      applies an approval policy to anything else. Log every call with the
+      calling agent identity.
+    labs: [40]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+    zt_refs: [AI_186, AI_187]
+    status: not-reviewed
+  - id: TLS-007
+    area: MCP and toolboxes
+    swimlane: MCP servers and connectors
+    title: Use managed connectors for SaaS systems instead of custom token code
+    phase: Next
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Azure Connector Namespace provides OAuth-managed MCP access to systems
+      such as ServiceNow or SharePoint. It removes custom token handling from
+      agent code. Treat it as an extension that needs extra resources.
+    labs: [40]
+    learn:
+      - https://learn.microsoft.com/azure/connector-namespace/connector-namespace-overview
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/connectors
+    status: not-reviewed
+  - id: TLS-008
+    area: Skills
+    swimlane: Skill lifecycle
+    title: Package repeatable procedures as versioned Foundry Skills
+    phase: Then
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Turn procedures such as drafting a credit memo or a SAR narrative into
+      versioned skills attached to a toolbox. Skills keep procedure text out
+      of individual prompts so it can be reviewed once.
+    fsi_angle: The SAR narrative procedure is owned by financial crime compliance, not by each app team.
+    labs: [39]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills
+      - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/skills/sample_skills_crud.py
+    status: not-reviewed
+  - id: TLS-009
+    area: Skills
+    swimlane: Skill lifecycle
+    title: Review and approve skill changes like policy changes
+    phase: Next
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Give every skill an owner, a reviewer and a change log. A skill change
+      runs through the same evaluation gate as a prompt change.
+    labs: [39]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills
+    zt_refs: [AI_171]
+    status: not-reviewed
+  - id: TLS-010
+    area: Tool design
+    swimlane: Function tools
+    title: Record which Foundry tools Claude cannot use and pick alternatives
+    phase: First
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Some Foundry tools are model-specific: computer use and the skills shell
+      tool are OpenAI only. List them in the design so nobody plans a Claude
+      PoC around a tool it cannot call.
+    labs: [22]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/computer-use
+    status: not-reviewed

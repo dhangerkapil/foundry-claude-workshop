@@ -1,0 +1,42 @@
+{
+  "_source": "docs/agentbus-ignite-upgrade-research.md section 10. Planned labs; a lab moves to 'built' when its notebook exists in the repo.",
+  "folders": {
+    "10": "10-claude-advanced",
+    "11": "11-tools-mcp-and-skills",
+    "12": "12-knowledge-and-iq",
+    "13": "13-agent-framework-and-workflows",
+    "14": "14-hosted-and-voice-agents",
+    "15": "15-evaluate-observe-improve",
+    "16": "16-secure-and-govern",
+    "17": "17-operate-and-cost",
+    "18": "18-capstone"
+  },
+  "labs": {
+    "37": { "folder": "10", "title": "Long-running Claude: compaction, task budgets, message threads, per-message effort" },
+    "38": { "folder": "11", "title": "Foundry Toolbox for Claude: versioned MCP endpoint, promotion, tool search" },
+    "39": { "folder": "11", "title": "Foundry Skills served to Claude over MCP: credit-memo and SAR-narrative skills" },
+    "40": { "folder": "11", "title": "A read-only core-banking MCP server with an approval policy" },
+    "41": { "folder": "12", "title": "Foundry IQ knowledge base to Claude search_result citations" },
+    "42": { "folder": "12", "title": "Need-to-know retrieval with document-level ACLs" },
+    "43": { "folder": "12", "title": "Loan and KYC packets: Content Understanding to a Claude reviewer with confidence gates" },
+    "44": { "folder": "12", "title": "(Extension) Adverse media and regulatory change with Web IQ Scopes", "ext": true },
+    "45": { "folder": "13", "title": "Agent Framework with Claude on Microsoft Foundry: tools, sessions, middleware" },
+    "46": { "folder": "13", "title": "AML alert to SAR draft: a workflow with human in the loop and checkpoints" },
+    "47": { "folder": "13", "title": "Harness agent with skills: a research and portfolio-risk assistant" },
+    "48": { "folder": "13", "title": "(Extension) A2A: a KYC orchestrator with sanctions and adverse-media agents", "ext": true },
+    "49": { "folder": "14", "title": "Hosted Claude agent: toolbox, egress allow-list, guardrails, agent identity and a policy gate" },
+    "50": { "folder": "14", "title": "Routines with human approval: an 08:00 payment-exception sweep" },
+    "51": { "folder": "14", "title": "(Extension) Resilient long-running case agent with a durable case file and memory", "ext": true },
+    "52": { "folder": "14", "title": "(Extension) Voice agent with cascaded Claude: card-lost hotline", "ext": true },
+    "53": { "folder": "15", "title": "Trace Claude end to end: OpenTelemetry, external agents, Agent Insights" },
+    "54": { "folder": "15", "title": "Cloud evaluations for Claude: built-in evaluators, an FSI rubric, multi-turn" },
+    "55": { "folder": "15", "title": "Red-team a Claude agent: local callback and cloud agent target" },
+    "56": { "folder": "15", "title": "(Extension) Release gate: optimizer candidates, held-out set, policy gate, human approval", "ext": true },
+    "57": { "folder": "16", "title": "Runtime policy as code around Claude: Agent Control Specification and hooks" },
+    "58": { "folder": "16", "title": "Agent identity and approved-model governance: Entra Agent ID, maker and checker, Azure Policy" },
+    "59": { "folder": "16", "title": "(Extension) AI Gateway in front of Claude: token limits, metrics, MCP governance", "ext": true },
+    "60": { "folder": "17", "title": "Model router for Claude and cost per case; the cost-control gap" },
+    "61": { "folder": "17", "title": "Quota, resilience and fallback: RPM, ITPM, OTPM, 429 handling, data zone" },
+    "62": { "folder": "18", "title": "Capstone: from front door to examiner" }
+  }
+}

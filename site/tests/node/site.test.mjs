@@ -1,0 +1,85 @@
+// Post-build checks on dist/ (run `npm run build` first): every internal link
+// resolves, the customer edition contains no facilitator page, and the
+// audience frontmatter matches the folder rule used by src/content.config.ts.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { join, resolve, dirname, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCatalog } from '../../scripts/generate.mjs';
+
+const site = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const dist = join(site, 'dist');
+const docs = join(site, 'src', 'content', 'docs');
+const BASE = '/foundry-claude-workshop/';
+
+function walk(dir, out = []) {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+
+test('customer build exists', () => {
+  assert.ok(existsSync(join(dist, 'index.html')), 'run `npm run build` before `npm test`');
+});
+
+test('every internal link in the customer build resolves', () => {
+  const broken = [];
+  for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
+    const html = readFileSync(file, 'utf8');
+    for (const m of html.matchAll(/\shref="([^"#?]*)(?:[#?][^"]*)?"/g)) {
+      let href = m[1];
+      if (!href || /^(https?:|mailto:|data:|\/\/)/.test(href)) continue;
+      let target;
+      if (href.startsWith('/')) {
+        if (!href.startsWith(BASE)) {
+          broken.push(`${relative(dist, file)} -> ${href} (outside base)`);
+          continue;
+        }
+        target = join(dist, href.slice(BASE.length));
+      } else {
+        target = resolve(dirname(file), href);
+      }
+      const ok = existsSync(target) && (statSync(target).isFile() || existsSync(join(target, 'index.html')));
+      if (!ok) broken.push(`${relative(dist, file)} -> ${href}`);
+    }
+  }
+  assert.deepEqual(broken, [], `broken links:\n${broken.join('\n')}`);
+});
+
+test('customer build contains no facilitator pages', () => {
+  assert.equal(existsSync(join(dist, 'facilitator')), false);
+  for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /This page is in the facilitator edition only/, file);
+  }
+});
+
+test('audience frontmatter matches the facilitator/ folder rule', () => {
+  for (const file of walk(docs).filter((f) => /\.mdx?$/.test(f))) {
+    const fm = readFileSync(file, 'utf8').split('---')[1] ?? '';
+    const audience = /^audience:\s*(\S+)/m.exec(fm)?.[1];
+    assert.ok(audience === 'customer' || audience === 'facilitator', `${file}: audience missing`);
+    const inFacilitator = relative(docs, file).split(sep)[0] === 'facilitator';
+    assert.equal(audience === 'facilitator', inFacilitator, `${file}: audience ${audience} in wrong folder`);
+  }
+});
+
+test('one generated page per catalog task and per pillar', () => {
+  const catalog = loadCatalog();
+  assert.equal(catalog.length, 9);
+  for (const p of catalog) {
+    assert.ok(existsSync(join(dist, 'pillars', p.pillar, 'index.html')), p.pillar);
+    for (const t of p.tasks) assert.ok(existsSync(join(dist, 'tasks', t.id.toLowerCase(), 'index.html')), t.id);
+  }
+});
+
+test('no third-party scripts in the customer build', () => {
+  for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
+    for (const m of readFileSync(file, 'utf8').matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) {
+      assert.ok(!/^(https?:)?\/\//.test(m[1]), `${file} loads ${m[1]}`);
+    }
+  }
+});

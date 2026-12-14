@@ -1,0 +1,249 @@
+pillar: secure-govern
+title: Secure and govern
+order: 8
+prefix: SEC
+summary: >-
+  Govern Claude agents like any other regulated system: agent identities with
+  sponsors, approved-model policy, runtime policy as code, content safety with
+  its Claude gaps stated, an AI gateway in front, and model risk management.
+lab_folders: [16-secure-and-govern]
+areas:
+  - name: Identity and inventory
+    swimlanes: [Agent identity, Inventory]
+  - name: Policy
+    swimlanes: [Platform policy, Runtime policy]
+  - name: Protection
+    swimlanes: [Content safety, Gateway and data protection]
+  - name: Risk management
+    swimlanes: [Model risk]
+tasks:
+  - id: SEC-001
+    area: Identity and inventory
+    swimlane: Agent identity
+    title: Give every agent an Entra Agent ID and an accountable sponsor
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Each agent runs on its own Entra Agent ID created from a blueprint, with
+      a named human sponsor who answers for it. No agent shares a service
+      principal.
+    labs: [49, 58]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    zt_refs: [AI_000, AI_003, AI_004, AI_005, AI_006, AI_012]
+    checks: [RA-I03, RA-I04]
+    status: not-reviewed
+  - id: SEC-002
+    area: Identity and inventory
+    swimlane: Agent identity
+    title: Separate maker and checker identities in agent workflows
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      The agent that prepares an action and the identity that approves it must
+      differ. Enforce it with RBAC, not only with prompt instructions.
+    fsi_angle: Four-eyes control applies to agents as it does to staff.
+    labs: [58]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    zt_refs: [AI_017, AI_018, AI_019, AI_084]
+    status: not-reviewed
+  - id: SEC-003
+    area: Identity and inventory
+    swimlane: Inventory
+    title: Keep a complete inventory of agents, models and tools
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      List every agent with its owner, sponsor, model deployment, tools and
+      data sources, including external agents. The inventory is the first
+      thing an examiner asks for.
+    labs: [53, 58]
+    learn:
+      - https://learn.microsoft.com/graph/mcp-server/overview
+    zt_refs: [AI_001, AI_002, AI_118, AI_148, AI_177]
+    checks: [RA-I04]
+    status: not-reviewed
+  - id: SEC-004
+    area: Policy
+    swimlane: Platform policy
+    title: Allow only approved models, including Anthropic, with Azure Policy
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Assign the approved-models policy with an explicit Anthropic allow-list.
+      Policies for tools and agent kinds are in preview; demo them with the
+      Audit effect in a separate resource group.
+    labs: [58]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    zt_refs: [AI_069, AI_075, AI_077]
+    checks: [RA-G01, RA-G02, RA-G03]
+    status: not-reviewed
+  - id: SEC-005
+    area: Policy
+    swimlane: Runtime policy
+    title: Enforce runtime policy as code around Claude agents
+    phase: Then
+    priority: P1
+    effort: High
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Express rules such as approval thresholds, mandatory human handoff and
+      PII withholding as code with the Agent Control Specification and agent
+      hooks. The host enforces them whatever the model says.
+    fsi_angle: Transfers over 10,000 dollars need approval, hardship goes to a human and PII is withheld.
+    labs: [49, 57]
+    learn:
+      - https://github.com/responsibleai/agent-hooks/tree/b8f4440b95539e0d2fd71c8875426ad5a86bbb5e
+      - https://github.com/microsoft/agent-governance-toolkit/tree/4545eb1422064064acc067721d857727a13c3a65
+    zt_refs: [AI_025, AI_072, AI_103]
+    status: not-reviewed
+  - id: SEC-006
+    area: Protection
+    swimlane: Content safety
+    title: State the content-safety path for Claude and close the gap
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Deployment-level guardrails do not apply to Claude. Document which
+      controls do apply (agent guardrails, prompt shields in code, gateway
+      checks) and who owns the residual risk.
+    labs: [26, 49, 58]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
+    zt_refs: [AI_029, AI_031, AI_191, AI_192]
+    checks: [RA-S01]
+    status: not-reviewed
+  - id: SEC-007
+    area: Protection
+    swimlane: Gateway and data protection
+    title: Put an AI gateway with token limits in front of Claude
+    phase: Then
+    priority: P1
+    effort: High
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Route Claude traffic through Azure AI Gateway or API Management v2 with
+      the Anthropic Messages backend, token limits and token metrics, and close
+      the direct path to the deployment.
+    fsi_angle: Each business line gets its own token budget and chargeback.
+    prerequisites: [API Management v2 tier or Azure AI Gateway]
+    labs: [59]
+    learn:
+      - https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities
+      - https://learn.microsoft.com/azure/api-management/unified-model-api
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/ai-gateway
+    zt_refs: [AI_105, AI_128]
+    checks: [RA-G04]
+    status: not-reviewed
+  - id: SEC-008
+    area: Protection
+    swimlane: Gateway and data protection
+    title: Govern MCP traffic through the gateway with an allow-list
+    phase: Next
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Route MCP calls through your own gateway and allow only approved
+      servers. Unknown MCP servers are blocked by default.
+    labs: [59]
+    learn:
+      - https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities
+    zt_refs: [AI_186, AI_187]
+    status: not-reviewed
+  - id: SEC-009
+    area: Protection
+    swimlane: Gateway and data protection
+    title: Apply Purview DLP, audit and eDiscovery to agent interactions
+    phase: Next
+    priority: P2
+    effort: High
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      The Agent Framework Purview middleware is in beta. Use it in a PoC to see
+      how agent prompts and responses appear in audit and DLP, and plan the
+      rollout with compliance.
+    labs: [57]
+    learn:
+      - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/purview_agent/sample_purview_agent.py#L179-L215
+    zt_refs: [AI_047, AI_050, AI_054, AI_061]
+    status: not-reviewed
+  - id: SEC-010
+    area: Risk management
+    swimlane: Model risk
+    title: Register each Claude use case under SR 26-2 model risk management
+    phase: First
+    priority: P0
+    effort: High
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Treat each Claude use case as a model under SR 26-2, which supersedes
+      SR 11-7: document intended use, limits, validation and ongoing
+      monitoring, with a named model-risk owner. Other regulations are prompts
+      for counsel review.
+    labs: [54, 58]
+    learn:
+      - https://learn.microsoft.com/en-us/security/zero-trust/workshop-zero-trust-ai-security
+    zt_refs: [AI_105, AI_107, AI_170, AI_171]
+    status: not-reviewed
+  - id: SEC-011
+    area: Risk management
+    swimlane: Model risk
+    title: Connect agent signals to the SOC and Defender for AI
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Send agent traces and alerts to the SIEM and turn on Defender for AI
+      services. Its Claude coverage is not documented, so confirm what it
+      detects before relying on it.
+    labs: [53]
+    learn:
+      - https://learn.microsoft.com/azure/firewall/ai-security-concepts
+    zt_refs: [AI_045, AI_174, AI_182]
+    checks: [RA-T01, RA-T02]
+    status: not-reviewed
+  - id: SEC-012
+    area: Protection
+    swimlane: Gateway and data protection
+    title: Keep secrets in Key Vault and use no API keys
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Agents authenticate with Entra ID. Any third-party secret an agent needs
+      sits in Key Vault and is read under the agent identity, never in code or
+      environment files.
+    labs: [49]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    zt_refs: [AI_184]
+    checks: [RA-K01]
+    status: not-reviewed
