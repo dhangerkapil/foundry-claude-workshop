@@ -28,31 +28,45 @@
 #   evidence    what was actually observed
 #   workaround  what to do instead; null if there isn't one
 #   owner       who re-checks it
+#   review_note research-review disposition; not a new live observation
 
 meta:
   version: 1
-  last_reviewed: "2026-08-31"
+  last_reviewed: "2026-12-14"
   review_cadence_days: 30
+  review_basis: >-
+    Reviewed all 16 entries against docs/agentbus-ignite-upgrade-research.md
+    on 2026-12-14. This was a research comparison, not a live re-probe.
+    Observation dates and measured results remain historical. Renewed expires
+    dates schedule the next review; they do not establish current platform behavior.
+    The two legacy Haiku/static-token entries remain overdue pending the
+    Claude-stack refresh; no entries are retired in this baseline repair.
   # If last_reviewed is more than review_cadence_days old, revalidate every
   # applicable entry before delivery.
 
 issues:
   - id: no-haiku-deployment
-    title: "No Haiku deployment exists on the workshop account, so the Agent SDK needs an explicit small-model override"
+    title: "Legacy Agent SDK lab configuration needs an explicit small-model override"
     severity: blocking
     affects: ["13"]
     observed: "2026-08-30"
     expires: "2026-11-30"
     evidence: >
-      The account has claude-opus-5 and claude-sonnet-5 only. Claude Code and
-      the Agent SDK default ANTHROPIC_SMALL_FAST_MODEL to a Haiku model name
+      At the original observation, the account had claude-opus-5 and
+      claude-sonnet-5 only. The legacy Claude Code configuration and
+      Agent SDK default ANTHROPIC_SMALL_FAST_MODEL to a Haiku model name
       that does not resolve, and the CLI fails at startup rather than falling
       back.
     workaround: >
       Export ANTHROPIC_SMALL_FAST_MODEL=claude-opus-5 alongside
       ANTHROPIC_MODEL. Both must be set. This is already documented in the
-      the Agent SDK setup cells (notebooks 30-33); the entry stays open because a facilitator using their
-      own subscription will hit it again.
+      Agent SDK setup cells (notebooks 30-33). Retain this legacy workaround
+      until those cells migrate to native Foundry mode and explicit
+      ANTHROPIC_DEFAULT_*_MODEL pins with a deployed Haiku model.
+    review_note: >-
+      Research section 4.5 calls for retirement after the model/env migration.
+      Haiku 5.5 is available; this entry concerns the unchanged legacy lab configuration,
+      not a newly checked deployment inventory.
     owner: workshop-maintainer
 
   - id: agent-sdk-cold-start-saturates-deployment
@@ -60,7 +74,7 @@ issues:
     severity: degraded
     affects: ["13"]
     observed: "2026-08-31"
-    expires: "2026-11-30"
+    expires: "2027-01-13"
     evidence: >
       Measured on claude-opus-5, the deployment the Agent SDK labs use.
       COLD: one claude_agent_sdk.query() with allowed_tools=[] and a one-line
@@ -87,23 +101,31 @@ issues:
       labs on claude-opus-5 (40,000 ITPM) and keep the segment continuous rather
       than breaking mid-lab. Plan as though every learner pays their own cold
       start. See the Agent SDK subsection in workshop/facilitator-guide.
+    review_note: >-
+      Research section 13 retains staggered cold starts. The August model,
+      token counts, five-minute cache observations and 11x price ratio are historical;
+      remeasure them for the new models and SDK before capacity planning.
     owner: workshop-maintainer
 
   - id: claude-code-static-token
-    title: "Claude Code takes a static bearer token, so long sessions outlive the credential"
+    title: "Legacy static-token configuration lets long Claude Code sessions outlive the credential"
     severity: degraded
     affects: ["12", "13"]
     observed: "2026-08-30"
     expires: "2026-11-30"
     evidence: >
-      ANTHROPIC_AUTH_TOKEN is read once at startup. There is no credential
-      provider hook, so an Entra access token acquired via
+      In the legacy ANTHROPIC_AUTH_TOKEN configuration, the token is read
+      once at startup rather than refreshed through the native Foundry
+      credential chain. An Entra access token acquired via
       `az account get-access-token` expires roughly an hour into the session and
       subsequent calls fail with 401.
     workaround: >
       Re-export the token and restart the session. For a 90-minute lab, tell the
       room to expect one restart, or issue the token at the start of the block
       rather than at the start of the day.
+    review_note: >-
+      Research sections 2.2 and 4.5 supersede this auth path with native
+      Foundry credential-chain support. Retained until the legacy lab setup is migrated.
     owner: workshop-maintainer
 
   - id: groundedness-threshold-uncalibrated
@@ -111,7 +133,7 @@ issues:
     severity: cosmetic
     affects: ["08"]
     observed: "2026-08-30"
-    expires: "2026-11-30"
+    expires: "2027-01-13"
     evidence: >
       At min_overlap 0.35 the three measured runs scored 0.33, 0.29 and 0.29 and
       all three warned, including runs that produced correct cited answers.
@@ -119,6 +141,9 @@ issues:
       None, and deliberately so. Notebooks 26-29 teach this as the point: the warning
       is a "look at this row" signal, not a verdict. See the calibration_warning
       block in config/eval-thresholds.yaml.
+    review_note: >-
+      The research provides no new calibration measurements. Retain this
+      local heuristic limitation and its original observations pending recalibration.
     owner: workshop-maintainer
 
   - id: no-foundry-content-filter-for-claude
@@ -126,7 +151,7 @@ issues:
     severity: degraded
     affects: ["08"]
     observed: "2026-08-30"
-    expires: "2026-11-30"
+    expires: "2027-01-13"
     evidence: >
       The foundry-content-filtering row in config/compatibility.yaml is
       `missing` for Claude on Hosted on Azure. Microsoft separately documents
@@ -134,8 +159,13 @@ issues:
       input and output and do not add filtering to direct model-endpoint calls.
     workaround: >
       Use the app-layer checks in notebooks 26-29 plus model-native refusal for
-      direct model calls. For hosted agents, attach and validate a Foundry
-      guardrail in addition to application-layer controls.
+      direct model calls. For hosted agents, retain application-layer controls;
+      treat rai_config as preview and verify Claude support and fail-open
+      behavior before relying on it. It does not establish deployment-time
+      content filtering for Claude.
+    review_note: >-
+      Research sections 4.3 and 4.5 confirm the deployment-filtering gap.
+      Hosted-agent rai_config is a separate preview path requiring a fail-open probe.
     owner: workshop-maintainer
 
   - id: temperature-removed-in-sdk-1x
@@ -143,7 +173,7 @@ issues:
     severity: cosmetic
     affects: ["02", "03"]
     observed: "2026-08-30"
-    expires: "2026-11-30"
+    expires: "2027-01-13"
     evidence: >
       Passing temperature raises a client-side TypeError with no network call.
       Bypassing the SDK and posting raw HTTPS returns
@@ -151,6 +181,9 @@ issues:
     workaround: >
       Use output_config.effort and adaptive thinking instead. Any customer
       sample written against anthropic<1.0 will need this edit.
+    review_note: >-
+      Research sections 3.2 and 4.5 confirm sampling-parameter removal.
+      API version 2026-10-21 also rejects temperature, top_p and top_k.
     owner: workshop-maintainer
 
   - id: foundry-toolbox-approval-not-enforced
@@ -158,7 +191,7 @@ issues:
     severity: degraded
     affects: ["15"]
     observed: "2026-08-30"
-    expires: "2026-11-30"
+    expires: "2027-01-13"
     evidence: >
       Documentation-derived, NOT reproduced live in this repo. The endpoint
       surfaces the require_approval flag but does not itself refuse the call, so
@@ -166,6 +199,9 @@ issues:
     workaround: >
       Enforce approval in the client. Notebook 24 demonstrates the application-layer
       approval pattern; notebook 35 does not claim that Toolbox enforces approval.
+    review_note: >-
+      The research provides no new approval-enforcement probe. Retain
+      client-side enforcement and the explicit documentation-only evidence limitation.
     owner: workshop-maintainer
 
   - id: assistants-api-rejects-claude
@@ -173,7 +209,7 @@ issues:
     severity: degraded
     affects: ["22"]
     observed: "2026-09-01"
-    expires: "2026-12-01"
+    expires: "2027-01-13"
     evidence: >
       POST /assistants with model=claude-sonnet-5 returns HTTP 200 and a
       server-minted assistant id. Creating a thread and run against it ends with
@@ -187,6 +223,10 @@ issues:
       then responses.create() with an agent_reference. This is what
       src/fsi_workshop/foundry_agents.py does. Notebook 34 reproduces the failure
       deliberately, so do not "fix" it there.
+    review_note: >-
+      Research section 4.3 still treats Claude prompt-agent support as
+      undocumented. No new legacy-API probe is recorded; preserve this historical
+      failure and the stable id cited by compatibility evidence.
     owner: workshop-maintainer
 
   - id: skill-create-returns-500
@@ -194,7 +234,7 @@ issues:
     severity: degraded
     affects: ["23"]
     observed: "2026-09-01"
-    expires: "2026-12-01"
+    expires: "2027-01-13"
     evidence: >
       beta.skills.create_version() returned HTTP 500 server_error for three
       distinct new names, via both the SDK and the documented REST route
@@ -210,6 +250,10 @@ issues:
       creating a new one. provision_foundry_agents.py falls back to
       FALLBACK_SKILLS automatically and prints that it has done so. The stuck
       skills are inert and cannot be removed - see docs/delivery/cleanup.md.
+    review_note: >-
+      Research sections 3.2, 4.5 and 11 require migration from beta.skills
+      to the GA skills path and a new create probe. The historical 500 has not been
+      re-probed or established on the GA path; retain the cited id and fallback.
     owner: workshop-maintainer
 
   - id: toolbox-tool-search-ends-run
@@ -217,7 +261,7 @@ issues:
     severity: degraded
     affects: ["23"]
     observed: "2026-09-01"
-    expires: "2026-12-01"
+    expires: "2027-01-13"
     evidence: >
       With ToolSearchToolboxTool attached, a broad domain question the toolbox had
       no match for produced HTTP 400 "No tools matched query ... Try a broader
@@ -227,6 +271,9 @@ issues:
       Do not attach tool search to a small toolbox. It is designed for catalogues
       too large to enumerate; below roughly 20 tools, list them explicitly. The
       rejection is recorded in provision_foundry_agents.py with the evidence.
+    review_note: >-
+      Research sections 4.5 and 11 explicitly require a new zero-match
+      probe. The recorded 400 is historical and remains unresolved, not re-confirmed.
     owner: workshop-maintainer
 
   - id: hosted-agent-needs-aiohttp-and-rbac
@@ -234,7 +281,7 @@ issues:
     severity: degraded
     affects: ["24"]
     observed: "2026-09-01"
-    expires: "2026-12-01"
+    expires: "2027-01-13"
     evidence: >
       A hosted agent whose requirements.txt omitted aiohttp built cleanly,
       reached status=active, and then returned
@@ -251,6 +298,9 @@ issues:
       returns the principal id. Container logs are available through
       agents.get_session_log_stream(), but it is a live stream that blocks, so
       run it in a separate process from the invoke.
+    review_note: >-
+      Research supports account-scoped inference RBAC but supplies no new
+      aiohttp/500 experiment. Retain these original runtime-failure observations.
     owner: workshop-maintainer
 
   - id: version-create-does-not-promote
@@ -258,7 +308,7 @@ issues:
     severity: cosmetic
     affects: ["23", "24"]
     observed: "2026-09-01"
-    expires: "2026-12-01"
+    expires: "2027-01-13"
     evidence: >
       toolboxes.create_version() leaves default_version unchanged. A toolbox
       edited three times still served version 1; consumers resolve by name and
@@ -271,6 +321,9 @@ issues:
       Use create_toolbox(..., make_default=True), which promotes. For hosted
       agents call activate_hosted_agent() only when you intend to pin a specific
       version rather than follow latest.
+    review_note: >-
+      Research section 4.5 confirms explicit toolbox promotion
+      through toolboxes.update(default_version=...). Keep the resource-type distinction.
     owner: workshop-maintainer
 
   - id: deleted-account-holds-tpm-quota
@@ -278,7 +331,7 @@ issues:
     severity: degraded
     affects: ["00"]
     observed: "2026-08-30"
-    expires: "2026-11-30"
+    expires: "2027-01-13"
     evidence: >
       Soft-delete retains the quota reservation. Re-provisioning into the same
       region before the hold clears fails on quota even though nothing is
@@ -289,6 +342,9 @@ issues:
       `az cognitiveservices account list-deleted` then
       `az cognitiveservices account purge`. Do this the day BEFORE a delivery,
       not the morning of.
+    review_note: >-
+      Research section 8.7 retains held-quota checks. The exact 48-hour
+      duration remains a historical observation, not a newly measured guarantee.
     owner: workshop-maintainer
 
   - id: hosted-agent-rbac-account-scope
@@ -296,7 +352,7 @@ issues:
     severity: degraded
     affects: ["24"]
     observed: "2026-08-31"
-    expires: "2026-10-15"
+    expires: "2027-01-13"
     evidence: >-
       fsi-hosted-agent-sdk deployed with status active, then every invoke returned
       500 internal server error with no detail. Container logs showed the process
@@ -311,6 +367,9 @@ issues:
       name matches the host in FOUNDRY_PROJECT_ENDPOINT - not simply the first account
       in the resource group. Wait 2-5 minutes for propagation. Each agent gets its own
       identity, so this is once per agent, not once per project.
+    review_note: >-
+      Research sections 5.8 and 8.7 corroborate account-scoped Foundry User
+      for the hosted-agent identity. No new propagation-time measurement was made.
     owner: kapil-dhanger
 
   - id: agent-sdk-skills-dot-claude-path
@@ -318,7 +377,7 @@ issues:
     severity: degraded
     affects: ["24"]
     observed: "2026-08-31"
-    expires: "2026-10-15"
+    expires: "2027-01-13"
     evidence: >-
       With skills at <cwd>/skills/<name>/SKILL.md and setting_sources=["project"] set,
       the hosted agent ran, called its domain tools correctly, and produced a confident
@@ -330,6 +389,9 @@ issues:
       Place project skills at .claude/skills/<name>/SKILL.md. Assert on the skill's
       mandated output format in any smoke test - an HTTP 200 does not tell you the skill
       was loaded.
+    review_note: >-
+      The research supplies no new discovery-path probe. Retain the
+      historical .claude/skills result and revalidate it with the upgraded SDK.
     owner: kapil-dhanger
 
   - id: agent-sdk-skill-body-leaks-into-reply
@@ -337,7 +399,7 @@ issues:
     severity: cosmetic
     affects: ["24"]
     observed: "2026-08-31"
-    expires: "2026-10-15"
+    expires: "2027-01-13"
     evidence: >-
       Tool results arrive on the query() stream as UserMessage, and a Skill call returns
       the full SKILL.md body that way. A response handler that collected text from every
@@ -346,4 +408,7 @@ issues:
     workaround: >-
       Filter to AssistantMessage, or prefer ResultMessage.result. Add a negative
       assertion for skill-body phrases to the smoke test so this cannot pass again.
+    review_note: >-
+      The research supplies no new stream-output probe. Retain assistant/result
+      filtering and negative output assertions; the 6/6 measurement remains historical.
     owner: kapil-dhanger

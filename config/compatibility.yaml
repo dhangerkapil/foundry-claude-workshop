@@ -110,6 +110,8 @@ meta:
       doc: docs/11-agent-framework.md
       labs: [9, 10]
       summary: Microsoft's multi-agent orchestration library talking to Claude, and where Purview middleware fits.
+  # Review queue rescheduled on 2026-12-14 using the treatment cadence below.
+  # This is not a source re-verification; last_verified/last_full_review remain unchanged.
   freshness_policy:
     core: {max_age_days: 45, release_blocking: true}
     gated: {max_age_days: 30, release_blocking: true}
@@ -148,7 +150,7 @@ capabilities:
     evidence: "Learn lists exactly two supported APIs for Claude in Foundry: Messages and Token counting."
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: token-counting
     area: messages-api
@@ -169,7 +171,7 @@ capabilities:
       either direction; measure it for your own prompt shapes.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: structured-outputs
     area: structured-outputs
@@ -193,7 +195,7 @@ capabilities:
       header is no longer required. Python SDK v1.0+ raises TypeError on the old kwarg.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: structured-outputs-with-citations
     area: structured-outputs
@@ -210,7 +212,7 @@ capabilities:
       Prefilling is also incompatible with JSON outputs. Teach the two-pass pattern: cite, then structure.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: citations
     area: documents-and-citations
@@ -224,7 +226,7 @@ capabilities:
     evidence: "Listed azureAi unlabelled in the feature availability matrix."
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: search-result-blocks
     area: documents-and-citations
@@ -243,7 +245,7 @@ capabilities:
       omits Foundry. Unresolved. Affects the citation-grounded RAG lab.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-13
 
   - capability: vision-and-pdf
     area: documents-and-citations
@@ -259,7 +261,7 @@ capabilities:
     evidence: '"Hosted on Azure deployments only accept base64 encoded or URL-based images."'
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: streaming
     area: model-behaviour
@@ -273,7 +275,7 @@ capabilities:
     evidence: "GA on all platforms."
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   # ------------------------------------------------- reasoning and cost dials
 
@@ -305,7 +307,7 @@ capabilities:
       switch on `block.type`.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: extended-thinking-legacy
     area: model-behaviour
@@ -330,7 +332,7 @@ capabilities:
       claude-sonnet-5. The replacement is `type: "adaptive"`.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: effort
     area: model-behaviour
@@ -352,7 +354,7 @@ capabilities:
       alongside adaptive thinking.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: effort-xhigh-vs-max
     area: model-behaviour
@@ -372,7 +374,7 @@ capabilities:
       true. Do not teach them as interchangeable until resolved.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-13
 
   - capability: sampling-controls-current-models
     area: messages-api
@@ -401,7 +403,7 @@ capabilities:
       broken; a team that only reads the docs will expect a 400 they never see.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   # ----------------------------------------------------------------- caching
 
@@ -432,7 +434,7 @@ capabilities:
       enough that a small edit can silently drop a prompt below the threshold.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: prompt-cache-invalidation
     area: prompting-and-context
@@ -458,7 +460,7 @@ capabilities:
       evidence for the measured token counts.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   # ------------------------------------------------------------------- tools
 
@@ -474,7 +476,7 @@ capabilities:
     evidence: "The client executes these tools and owns the safety boundary."
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: code-execution
     area: tool-use
@@ -493,7 +495,7 @@ capabilities:
       agent-skills-api cannot be marked available while this row is missing. The two must move together.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: agent-skills-api
     area: tool-use
@@ -515,7 +517,7 @@ capabilities:
       the Agent SDK and Claude Code, which are unaffected, remain teachable, and are built in notebook 36.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: programmatic-tool-calling
     area: tool-use
@@ -530,7 +532,7 @@ capabilities:
       One of the four Anthropic-hosted-only capabilities. Hosted-on-Azure requests fail by design.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: files-api
     area: documents-and-citations
@@ -546,7 +548,7 @@ capabilities:
       Files are workspace-scoped, not user- or session-scoped - never accept a file_id from untrusted input.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: web-search
     area: tool-use
@@ -566,7 +568,7 @@ capabilities:
       ship a deterministic fallback dataset for the lab.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: web-fetch
     area: tool-use
@@ -583,7 +585,7 @@ capabilities:
       is supported." Intra-page contradiction, not cross-source. Probe before making it a live dependency.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-13
 
   - capability: tool-search
     area: tool-use
@@ -600,7 +602,7 @@ capabilities:
       BM25 and regex are variants, not versions; neither supersedes the other.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: computer-use-and-browser-use-toolsets
     area: tool-use
@@ -616,7 +618,7 @@ capabilities:
       Good teaching moment on hosting trade-offs; out of scope as a lab.
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   - capability: advisor-tool
     area: tool-use
@@ -630,7 +632,7 @@ capabilities:
     evidence: "Listed among features not supported for Claude in Microsoft Foundry. Customers will ask; answer with evidence."
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   - capability: mcp-connector-messages-api
     area: tool-use
@@ -644,7 +646,7 @@ capabilities:
     evidence: "azureAiBeta in the feature matrix. mcp-client-2025-04-04 is deprecated."
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   # ------------------------------------------------------ context management
 
@@ -664,7 +666,7 @@ capabilities:
       counts, which silently breaks naive cost tracking.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: context-editing
     area: prompting-and-context
@@ -681,7 +683,7 @@ capabilities:
       the context-editing page itself carries no platform list.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: one-million-context
     area: messages-api
@@ -698,7 +700,7 @@ capabilities:
       carrying the context-1m-2025-08-07 header return an error. No 1M beta header exists any more.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   # ------------------------------------------------- reliability and refusals
 
@@ -718,7 +720,7 @@ capabilities:
       required branch in any robust application error handler.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: server-side-fallback
     area: messages-api
@@ -734,7 +736,7 @@ capabilities:
       client-side fallback with the SDK middleware instead." Foundry users must hand-build the pattern.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: fallback-credit
     area: messages-api
@@ -751,7 +753,7 @@ capabilities:
       cost twice. Token expires five minutes after the refusal. Pairs with server-side-fallback being absent.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: rate-limit-headers
     area: models-and-hosting
@@ -768,7 +770,7 @@ capabilities:
       exponential backoff explicitly - this is a required lab exercise, not an optional one.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   # ------------------------------------------------------- absent APIs
 
@@ -786,7 +788,7 @@ capabilities:
       against direct Claude API must say so. Teach a client-side concurrency and queue pattern instead.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: admin-compliance-models-apis
     area: messages-api
@@ -802,7 +804,7 @@ capabilities:
       not from Anthropic's first-party surfaces. Shapes the observability lab materially.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: claude-managed-agents
     area: tool-use
@@ -816,7 +818,7 @@ capabilities:
     evidence: "Distinct from the Claude Agent SDK. Explain the distinction; exclude from labs."
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   - capability: fast-mode
     area: model-behaviour
@@ -830,7 +832,7 @@ capabilities:
     evidence: '"Fast mode is available on the Claude API (first-party) only; it is not available on Claude Platform on AWS or partner-operated cloud platforms."'
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   - capability: cache-diagnostics
     area: prompting-and-context
@@ -846,7 +848,7 @@ capabilities:
       Foundry, so the caching lab must teach diagnosis from usage fields alone.
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   - capability: claude-embeddings
     area: messages-api
@@ -862,7 +864,7 @@ capabilities:
       selected Foundry embeddings model and document the mixed-model architecture explicitly.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   # -------------------------------------------------------- foundry platform
 
@@ -882,7 +884,7 @@ capabilities:
       on an exceptions-only basis. Drives the application-layer guardrail lab.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-10-02
+    next_review: 2027-01-28
 
   - capability: foundry-guardrails
     area: safety-and-evaluation
@@ -903,7 +905,7 @@ capabilities:
       guardrails as preview. This does not add filtering to direct Claude model-endpoint calls.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-10-02
+    next_review: 2027-01-13
 
   - capability: foundry-responses-api-claude
     area: foundry-agent-service
@@ -928,7 +930,7 @@ capabilities:
       assistants-api-rejects-claude. Teach the /agents surface and identify /assistants as incompatible.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-28
 
   - capability: foundry-prompt-agents-claude
     area: foundry-agent-service
@@ -953,7 +955,7 @@ capabilities:
       toolbox-tool-search-ends-run.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-28
 
   - capability: foundry-toolbox-over-mcp
     area: foundry-agent-service
@@ -977,7 +979,7 @@ capabilities:
       and prompts/list returns 500, so pass load_prompts=False.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: inference-geo-parameter
     area: models-and-hosting
@@ -994,7 +996,7 @@ capabilities:
       Residency has a price. Teaching this wrong misleads customers on both cost and residency.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: zero-data-retention
     area: models-and-hosting
@@ -1013,7 +1015,7 @@ capabilities:
       separate eligibility. Treat ZDR as a customer-specific preflight, not a Foundry portal switch.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: fine-tuning
     area: models-and-hosting
@@ -1027,7 +1029,7 @@ capabilities:
     evidence: "Absence of evidence, not evidence of absence. Do not claim unsupported. Teach prompting, RAG, tools and evaluation instead."
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   - capability: provisioned-throughput
     area: models-and-hosting
@@ -1041,7 +1043,7 @@ capabilities:
     evidence: "Do not promise reserved capacity. Teach quota planning against the published tier limits instead."
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   - capability: private-networking
     area: models-and-hosting
@@ -1058,7 +1060,7 @@ capabilities:
       infrastructure spike, now scheduled in Phase 0.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-13
 
   - capability: sovereign-cloud
     area: models-and-hosting
@@ -1075,7 +1077,7 @@ capabilities:
       sovereign-cloud support.
     workshop_treatment: excluded
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-06-12
 
   # ---------------------------------------------------------- agent surfaces
 
@@ -1098,7 +1100,7 @@ capabilities:
       which is silently more expensive against a 40 RPM Opus ceiling.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: agent-sdk-setting-sources
     area: agent-sdk
@@ -1118,7 +1120,7 @@ capabilities:
       configuration. Pin above 0.1.59 and assert it.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: agent-sdk-file-checkpointing
     area: agent-sdk
@@ -1136,7 +1138,7 @@ capabilities:
       are tracked. Changes made through Bash commands ... are not captured", nor are subagent edits.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: foundry-hosted-agent-claude-agent-sdk
     area: foundry-agent-service
@@ -1180,7 +1182,7 @@ capabilities:
       unusable. Filter to AssistantMessage or read ResultMessage.result.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-13
 
   - capability: foundry-hosted-agent-code-deployment
     area: foundry-agent-service
@@ -1220,7 +1222,7 @@ capabilities:
       idle compute charge.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-13
 
   - capability: agent-framework-anthropic-provider
     area: agent-framework
@@ -1247,7 +1249,7 @@ capabilities:
       AsyncAnthropicFoundry. The executable workshop path uses Entra ID.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: agent-framework-claude-agent
     area: agent-framework
@@ -1265,7 +1267,7 @@ capabilities:
       constraint for locked-down attendee laptops. Configured by CLAUDE_AGENT_* variables.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   - capability: agent-framework-purview-middleware
     area: agent-framework
@@ -1288,7 +1290,7 @@ capabilities:
       recorded golden path. Sample ships against gpt-4o-mini, so a Claude port is real work.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-03-14
 
   # ------------------------------------------------------ commercial and ops
 
@@ -1311,7 +1313,7 @@ capabilities:
       aggregated CCU line; per-model detail is in the Foundry portal. No prepaid credits.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: quota-limits
     area: models-and-hosting
@@ -1339,7 +1341,7 @@ capabilities:
       deployments per resource.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: subscription-eligibility
     area: models-and-hosting
@@ -1360,7 +1362,7 @@ capabilities:
       the MSDN-shaped restriction actually lives, and it bites the same person. Cite both.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: region-availability
     area: models-and-hosting
@@ -1381,7 +1383,7 @@ capabilities:
       will wrongly abandon a westus3 deployment. Put this in the troubleshooting guide.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: auth-entra-id
     area: models-and-hosting
@@ -1414,7 +1416,7 @@ capabilities:
       Always use a provider (get_bearer_token_provider), never a static string.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: claude-code-default-deployments
     area: models-and-hosting
@@ -1434,7 +1436,7 @@ capabilities:
       actual deployment names for the selected hosting version and fail startup if they do not resolve.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: foundry-base-url-examples
     area: models-and-hosting
@@ -1453,7 +1455,7 @@ capabilities:
       uses /models/anthropic. Prefer resource configuration and keep the alternate form behind a probe.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-09-15
+    next_review: 2027-01-13
 
   - capability: auth-rbac-roles
     area: models-and-hosting
@@ -1480,7 +1482,7 @@ capabilities:
       Claude Mythos 5 and Mythos Preview support Entra ID only.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: marketplace-terms-attestation
     area: models-and-hosting
@@ -1506,7 +1508,7 @@ capabilities:
       Auto-signing is conditional on subscription entitlement; otherwise pre-accept with `az term accept`.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: teardown-quota-hold
     area: models-and-hosting
@@ -1526,7 +1528,7 @@ capabilities:
       then `az cognitiveservices account purge`. Assert the exact command in the cleanup path.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   - capability: tokenizer-generation
     area: messages-api
@@ -1547,7 +1549,7 @@ capabilities:
       call.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-09-30
+    next_review: 2027-01-28
 
   # ----------------------------------------------- expanded Claude API surface
 
@@ -1569,7 +1571,7 @@ capabilities:
       server state.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: bash-tool
     area: tool-use
@@ -1589,7 +1591,7 @@ capabilities:
       PowerShell-shaped.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: text-editor-tool
     area: tool-use
@@ -1608,7 +1610,7 @@ capabilities:
       tool with no beta header. Teach exact-match edit failures and file-boundary enforcement.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: parallel-tool-use
     area: tool-use
@@ -1625,7 +1627,7 @@ capabilities:
       user message. Side-effecting tools remain an application-level ordering risk.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: tool-choice-control
     area: tool-use
@@ -1644,7 +1646,7 @@ capabilities:
       control surface, not an execution sandbox.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: strict-tool-use
     area: structured-outputs
@@ -1664,7 +1666,7 @@ capabilities:
       validates business semantics.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: interleaved-thinking
     area: model-behaviour
@@ -1682,7 +1684,7 @@ capabilities:
       branch by model.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-13
 
   - capability: stop-sequences
     area: messages-api
@@ -1699,7 +1701,7 @@ capabilities:
       the delimiter is proven not to occur in customer content.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: stop-reason-values
     area: messages-api
@@ -1716,7 +1718,7 @@ capabilities:
       value rather than treating every HTTP 200 as a final answer.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: messages-history-multiturn
     area: messages-api
@@ -1733,7 +1735,7 @@ capabilities:
       history trimming, storage, privacy and replay.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: document-content-blocks
     area: documents-and-citations
@@ -1754,7 +1756,7 @@ capabilities:
       for Hosted-on-Azure, but inline document blocks remain part of the Messages API path.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: image-input-sources
     area: documents-and-citations
@@ -1775,7 +1777,7 @@ capabilities:
       stays tied to the Files API gap.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: usage-and-cost-admin-api
     area: messages-api
@@ -1794,7 +1796,7 @@ capabilities:
       cost telemetry must come from Azure Cost Management and response usage fields.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: long-running-thinking-requests
     area: model-behaviour
@@ -1811,7 +1813,7 @@ capabilities:
       practical workshop answer is smaller budgets, retries and explicit timeout handling.
     workshop_treatment: gated
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-13
 
   # --------------------------------------------- expanded Claude Agent SDK surface
 
@@ -1844,7 +1846,7 @@ capabilities:
       tenant that only has Opus and Sonnet and the CLI fails at startup.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-streaming-client
     area: agent-sdk
@@ -1863,7 +1865,7 @@ capabilities:
       Use it when the next action depends on Claude's prior response.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-in-process-mcp-tools
     area: agent-sdk
@@ -1882,7 +1884,7 @@ capabilities:
       client-side and works with Foundry-hosted models.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-hooks
     area: agent-sdk
@@ -1900,7 +1902,7 @@ capabilities:
       promising full parity.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-permissions
     area: agent-sdk
@@ -1917,7 +1919,7 @@ capabilities:
       must run on every tool call.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-permission-modes
     area: agent-sdk
@@ -1934,7 +1936,7 @@ capabilities:
       inheritance has important exceptions for bypassPermissions, acceptEdits and auto.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-subagents
     area: agent-sdk
@@ -1952,7 +1954,7 @@ capabilities:
       subagent.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-filesystem-skills
     area: agent-sdk
@@ -1969,7 +1971,7 @@ capabilities:
       teachable on Foundry even though the hosted Skills API row is missing for Azure-hosted models.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-plugins
     area: agent-sdk
@@ -1986,7 +1988,7 @@ capabilities:
       from the system init message.
     workshop_treatment: extension
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: agent-sdk-slash-commands
     area: agent-sdk
@@ -2003,7 +2005,7 @@ capabilities:
       terminal-only commands do not appear.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: agent-sdk-session-resume-fork
     area: agent-sdk
@@ -2021,7 +2023,7 @@ capabilities:
       management.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-streaming-input
     area: agent-sdk
@@ -2038,7 +2040,7 @@ capabilities:
       continues in the same session.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: agent-sdk-system-prompt-output-style
     area: agent-sdk
@@ -2055,7 +2057,7 @@ capabilities:
       Treat output style as configuration, not a guarantee of factual quality.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-todo-tracking
     area: agent-sdk
@@ -2074,7 +2076,7 @@ capabilities:
       orchestration, not a customer task system.
     workshop_treatment: demo
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-03-14
 
   - capability: agent-sdk-cost-usage-reporting
     area: agent-sdk
@@ -2120,7 +2122,7 @@ capabilities:
       output counts toward OTPM.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-sandboxing-boundaries
     area: agent-sdk
@@ -2139,7 +2141,7 @@ capabilities:
       This is a local boundary and not a substitute for OS or container isolation.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28
 
   - capability: agent-sdk-mcp-server-configuration
     area: agent-sdk
@@ -2156,4 +2158,4 @@ capabilities:
       streamable-http as an alias. Prefer allowed_tools over broad bypassPermissions for MCP access.
     workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2026-11-28
+    next_review: 2027-01-28

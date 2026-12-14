@@ -145,6 +145,21 @@ Statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **No
 
 Supply this evidence in the pull request description. A status change without evidence will not be merged.
 
+**Freshness rule.** A row is overdue when today's date is later than `next_review`.
+The contract test fails for overdue rows whose treatment has `release_blocking: true`
+in `meta.freshness_policy` (currently `core` and `gated`). Other overdue rows produce
+a warning during ordinary development. Set `FSI_WORKSHOP_RELEASE=1` before running
+the tests for a release or delivery to make **every** overdue row fail. The weekly
+`link-and-source-watch.yml` workflow sets this variable and reports overdue rows
+and broken source URLs in its issue.
+
+Use the treatment's `max_age_days` cadence when scheduling the next review. A
+review-scheduling change does not verify a capability: retain `last_verified`,
+`evidence` and `source_pin` unless the listed sources were actually checked, and
+advance `meta.last_full_review` only after a full verification. The generated
+matrix displays the recorded dates without computing a current stale-row list,
+so `render_matrix.py --check` is independent of the calendar.
+
 ---
 
 ## Generated files

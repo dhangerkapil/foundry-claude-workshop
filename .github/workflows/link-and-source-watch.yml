@@ -1,7 +1,7 @@
 # Weekly source watch for config/compatibility.yaml.
 #
-# This keeps the living document alive: the contract test fails when rows pass
-# next_review, source URLs are probed before generated docs drift, and an issue is
+# This keeps the living document alive: release mode fails when any row passes
+# next_review, source URLs are probed independently of generated docs, and an issue is
 # opened or updated with the stale rows that need owner action.
 
 name: Link and source watch
@@ -33,6 +33,8 @@ jobs:
       - name: Run next-review contract test
         id: stale_contract
         continue-on-error: true
+        env:
+          FSI_WORKSHOP_RELEASE: "1"
         run: pytest tests/contract/test_compatibility_schema.py::test_compatibility_rows_are_not_past_next_review -q
 
       - name: Check compatibility source URLs and collect stale rows

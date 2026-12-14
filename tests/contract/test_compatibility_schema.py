@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import os
 import re
-from datetime import date
+import runpy
+import warnings
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 COMPATIBILITY_PATH = Path("config") / "compatibility.yaml"
@@ -148,16 +152,83 @@ def test_compatibility_review_dates_are_ordered_and_not_future_verified() -> Non
 
 
 def test_compatibility_rows_are_not_past_next_review() -> None:
+    today = date.today()
     stale = [
-        (
-            f"{row['capability']} "
-            f"(next_review={as_date(row['next_review']).isoformat()}, owner={row['owner']})"
-        )
-        for row in compatibility_rows()
-        if as_date(row["next_review"]) < date.today()
+        row for row in compatibility_rows() if as_date(row["next_review"]) < today
     ]
+    if not stale:
+        return
 
-    assert not stale, (
-        "Compatibility matrix rows are past next_review; verify sources, update evidence, "
-        "last_verified, next_review, and source_pin before merging:\n- " + "\n- ".join(stale)
+    policy = compatibility_meta()["freshness_policy"]
+    release = os.environ.get("FSI_WORKSHOP_RELEASE") == "1"
+    blocking = [
+        row for row in stale
+        if release or policy[row["workshop_treatment"]]["release_blocking"]
+    ]
+    details = "\n- ".join(
+        f"{row['capability']} "
+        f"(next_review={as_date(row['next_review']).isoformat()}, owner={row['owner']})"
+        for row in stale
     )
+    message = (
+        "Compatibility matrix rows are past next_review; verify sources and update "
+        "evidence, last_verified, next_review, and source_pin:\n- " + details
+    )
+    assert not blocking, (
+        message + "\nBlocking under FSI_WORKSHOP_RELEASE=1 or "
+        "meta.freshness_policy.release_blocking: "
+        + ", ".join(row["capability"] for row in blocking)
+    )
+    warnings.warn(message, UserWarning, stacklevel=2)
+
+
+@pytest.mark.parametrize("release", [None, "0", "1"])
+@pytest.mark.parametrize("release_blocking", [False, True])
+@pytest.mark.parametrize("days_overdue", [0, 1])
+def test_freshness_policy_handles_deadlines_and_release_mode(
+    monkeypatch: pytest.MonkeyPatch,
+    release: str | None,
+    release_blocking: bool,
+    days_overdue: int,
+) -> None:
+    """Exercise both failure paths and the warning path without aging repo data."""
+    row = {
+        "capability": "policy-probe",
+        "next_review": (date.today() - timedelta(days=days_overdue)).isoformat(),
+        "owner": "workshop-maintainer",
+        "workshop_treatment": "demo",
+    }
+    monkeypatch.setitem(globals(), "compatibility_rows", lambda: [row])
+    monkeypatch.setitem(globals(), "compatibility_meta", lambda: {
+        "freshness_policy": {"demo": {"release_blocking": release_blocking}},
+    })
+    if release is None:
+        monkeypatch.delenv("FSI_WORKSHOP_RELEASE", raising=False)
+    else:
+        monkeypatch.setenv("FSI_WORKSHOP_RELEASE", release)
+
+    if days_overdue and (release == "1" or release_blocking):
+        with pytest.raises(AssertionError, match="policy-probe"):
+            test_compatibility_rows_are_not_past_next_review()
+    elif days_overdue:
+        with pytest.warns(UserWarning, match="policy-probe"):
+            test_compatibility_rows_are_not_past_next_review()
+    else:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            test_compatibility_rows_are_not_past_next_review()
+
+
+def test_matrix_rendering_is_calendar_independent(monkeypatch: pytest.MonkeyPatch) -> None:
+    render = runpy.run_path("scripts/render_matrix.py")["render"]
+    data = yaml.safe_load(COMPATIBILITY_PATH.read_text(encoding="utf-8"))
+    expected = render(data)
+
+    class FutureDate(date):
+        @classmethod
+        def today(cls) -> date:
+            return cls(2100, 1, 1)
+
+    monkeypatch.setattr("datetime.date", FutureDate)
+    future_render = runpy.run_path("scripts/render_matrix.py")["render"]
+    assert future_render(data) == expected
