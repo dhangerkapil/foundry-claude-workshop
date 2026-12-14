@@ -5,11 +5,17 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections import defaultdict
 from pathlib import Path
-from typing import Any
 
 import yaml
+from scripts.render_readme import render_folder_times
+from scripts.workshop_catalog import (
+    built_labs,
+    deep_dive_folders,
+    iter_markdown,
+    notebook_specs,
+    published_notebooks,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "config" / "lab-catalog.yaml"
@@ -18,35 +24,6 @@ LEGACY_FOUNDRY_PATH = re.compile(
     r"09-foundry-agent-service/(?:01|02|03)(?:/|(?=[`'\"\s),.;:]|$))"
 )
 
-DEEP_DIVE_FOLDERS = {
-    "docs/01-models-and-hosting.md": "01-messages-api",
-    "docs/02-messages-api.md": "01-messages-api",
-    "docs/03-prompting-and-context.md": "02-prompting-and-context",
-    "docs/04-structured-outputs.md": "03-structured-outputs",
-    "docs/05-documents-and-citations.md": "04-documents-and-citations",
-    "docs/06-model-behaviour.md": "05-model-behaviour",
-    "docs/07-tool-use.md": "06-tool-use",
-    "docs/08-safety-and-evaluation.md": "07-safety-and-evaluation",
-    "docs/09-agent-sdk.md": "08-claude-agent-sdk",
-    "docs/10-foundry-agent-service.md": "09-foundry-agent-service",
-}
-
-
-def built_labs() -> list[dict[str, Any]]:
-    data = yaml.safe_load(CATALOG.read_text(encoding="utf-8"))
-    return [
-        lab
-        for lab in data["labs"]
-        if lab.get("state") == "built" and lab.get("notebooks")
-    ]
-
-
-def published_notebooks() -> list[Path]:
-    return [
-        REPO / lab["path"] / name
-        for lab in built_labs()
-        for name in lab["notebooks"]
-    ]
 
 
 def notebook_markdown(path: Path) -> str:
@@ -85,38 +62,18 @@ def test_catalogue_durations_equal_published_notebook_headers() -> None:
 
 def test_overview_folder_timings_equal_catalogue_totals() -> None:
     """The attendee overview must not publish a second, stale set of timings."""
-    expected: dict[str, int] = defaultdict(int)
-    for lab in built_labs():
-        expected[str(lab["path"]).rstrip("/")] += int(lab["duration_min"])
-
-    lines = (REPO / "docs" / "README.md").read_text(encoding="utf-8").splitlines()
-    problems: list[str] = []
-    for folder, total in expected.items():
-        matching = [
-            line
-            for line in lines
-            if f"`{folder}/`" in line and re.search(r"\b\d+\s+min\b", line)
-        ]
-        if len(matching) != 1:
-            problems.append(
-                f"docs/README.md has {len(matching)} timing rows for {folder}/"
-            )
-            continue
-        minutes = re.findall(r"\b(\d+)\s+min\b", matching[0])
-        if len(minutes) != 1 or int(minutes[0]) != total:
-            found = minutes[0] if len(minutes) == 1 else "unparseable"
-            problems.append(f"{folder}/ publishes {found} min; catalogue totals {total}")
-
-    assert not problems, "overview/catalogue timing drift:\n  " + "\n  ".join(problems)
+    catalog = yaml.safe_load(CATALOG.read_text(encoding="utf-8"))
+    overview = (REPO / "docs/README.md").read_text(encoding="utf-8")
+    for group in ("core", "agents"):
+        assert render_folder_times(catalog, group) in overview, f"stale {group} folder/time table"
 
 
 def test_every_notebook_ends_with_generated_continuation() -> None:
     notebooks = published_notebooks()
     assert notebooks, "the published attendee path has no notebooks"
-    numbers = [int(path.stem.split("-", 1)[0]) for path in notebooks]
-    assert numbers == list(range(1, len(notebooks) + 1)), (
-        "published notebooks must have one global, gap-free number sequence"
-    )
+    # Designed modules may reserve gaps in the published chain. The complete
+    # built + reserved number sequence and spec ownership are validated together.
+    notebook_specs(repo_root=REPO)
 
     problems: list[str] = []
     for index, path in enumerate(notebooks):
@@ -151,12 +108,13 @@ def test_every_notebook_ends_with_generated_continuation() -> None:
 
 def test_deep_dive_headers_link_to_the_matching_notebook_folder() -> None:
     problems: list[str] = []
-    for relative, folder in DEEP_DIVE_FOLDERS.items():
+    for relative, folders in deep_dive_folders().items():
         path = REPO / relative
         header = "\n".join(path.read_text(encoding="utf-8").splitlines()[:8])
-        expected = f"../{folder}/README.md"
-        if expected not in header:
-            problems.append(f"{relative}: expected {expected}")
+        for folder in folders:
+            expected = f"../{folder}/README.md"
+            if expected not in header:
+                problems.append(f"{relative}: expected {expected}")
 
     assert not problems, "deep-dive header points at the wrong labs:\n  " + "\n  ".join(
         problems
@@ -165,14 +123,8 @@ def test_deep_dive_headers_link_to_the_matching_notebook_folder() -> None:
 
 def test_attendee_content_has_no_retired_foundry_subfolder_paths() -> None:
     """The flattened Foundry track has no numbered 01/02/03 subdirectories."""
-    markdown = [REPO / "README.md"]
-    markdown.extend(
-        path
-        for path in REPO.rglob("*.md")
-        if "planning" not in path.parts
-        and path.name != "CHANGELOG.md"
-        and not set(path.parts) & {".venv", ".artifacts", ".archive", ".git"}
-    )
+    markdown = [path for path in iter_markdown(REPO)
+                if "planning" not in path.parts and path.name != "CHANGELOG.md"]
 
     problems: list[str] = []
     for path in sorted(set(markdown)):

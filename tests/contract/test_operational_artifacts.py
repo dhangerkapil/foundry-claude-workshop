@@ -13,12 +13,14 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-import sys
+import shlex
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
+from scripts.workshop_catalog import iter_markdown, published_notebooks
 
 KNOWN_ISSUES_PATH = Path("config") / "known-issues.yaml"
 THRESHOLDS_PATH = Path("config") / "eval-thresholds.yaml"
@@ -128,12 +130,10 @@ _DuplicateKeyDetector.add_constructor(
 )
 
 
-DUPLICATE_KEY_FILES = [
-    KNOWN_ISSUES_PATH,
-    THRESHOLDS_PATH,
-    CATALOG_PATH,
-    Path("config") / "compatibility.yaml",
-]
+DUPLICATE_KEY_FILES = sorted([
+    *Path("config").glob("*.yaml"),
+    *Path("catalog").rglob("*.yaml"),
+])
 
 
 @pytest.mark.parametrize("path", DUPLICATE_KEY_FILES)
@@ -287,10 +287,7 @@ def test_generated_notebooks_use_lf_line_endings() -> None:
     # LF. If either drifts, every notebook shows as modified in `git status`
     # straight after a clean build, and reviewers start ignoring notebook diffs.
     offenders = [
-        str(nb) for nb in Path().rglob("*.ipynb")
-        if ".venv" not in nb.parts
-        and ".artifacts" not in nb.parts
-        and b"\r\n" in nb.read_bytes()
+        str(nb) for nb in published_notebooks() if b"\r\n" in nb.read_bytes()
     ]
     assert not offenders, f"notebooks written with CRLF: {sorted(offenders)[:5]}"
 
@@ -338,9 +335,8 @@ README_PATH = Path("README.md")
 def test_rate_limit_guidance_keeps_all_three_claude_dimensions() -> None:
     """RPM must not disappear when a large-input example happens to bind on ITPM."""
     paths = [
-        README_PATH,
         Path("config") / "lab-catalog.yaml",
-        *Path("docs").rglob("*.md"),
+        *iter_markdown(),
         *Path("notebooks_src").rglob("*.py"),
     ]
     corpus = "\n".join(path.read_text(encoding="utf-8") for path in paths)
@@ -358,79 +354,105 @@ def test_rate_limit_guidance_keeps_all_three_claude_dimensions() -> None:
 
 
 def test_readme_completeness_claims_match_the_data() -> None:
-    """The README publishes hard completeness numbers. Pin them to the source.
+    """README completeness and issue counts are generated from their sources."""
+    from scripts.render_readme import render_completeness, render_known_issues
 
-    This exists because the completeness table is the single easiest
-    place in the repository to quietly oversell. A lab getting built, or a
-    capability being added, silently turns a true statement into a false one.
-    Rather than trust a human to remember, fail here.
-    """
     readme = README_PATH.read_text(encoding="utf-8")
+    assert render_completeness(_load(CATALOG_PATH), _load(COMPATIBILITY_PATH)) in readme
+    assert render_known_issues(_load(KNOWN_ISSUES_PATH)) in readme
 
-    capabilities = yaml.safe_load(COMPATIBILITY_PATH.read_text(encoding="utf-8"))["capabilities"]
-    catalog = yaml.safe_load(CATALOG_PATH.read_text(encoding="utf-8"))
-    labs = catalog["labs"] if "labs" in catalog else catalog
-    if isinstance(labs, dict):
-        labs = list(labs.values())
 
-    built = sum(1 for lab in labs if lab.get("state") == "built")
-    probed = sum(1 for row in capabilities if row.get("verification_method") == "probed")
+_INSTALL_RE = re.compile(
+    r"\b(?P<tool>pip(?:3)?\s+install|uv\s+sync)\b(?P<arguments>[^\n`;&|]*)"
+)
 
-    # Reuse the coverage script's own alias logic so the README cannot claim a
-    # different definition of "exercised" than the gate enforces.
-    sys.path.insert(0, str(Path("scripts").resolve()))
-    import check_coverage as cc  # noqa: PLC0415
 
-    notebooks = cc._notebook_corpus()  # noqa: SLF001
-    exercised = sum(
-        1
-        for row in capabilities
-        if any(re.search(re.escape(t), notebooks) for t in cc._terms(row["capability"]))  # noqa: SLF001
-    )
+@dataclass
+class _InstallExtras:
+    explicit: set[str]
+    all_extras: bool = False
+    excluded: set[str] | None = None
 
-    expected = {
-        f"| Capabilities documented in the matrix | {len(capabilities)} of {len(capabilities)} |",
-        f"| Capabilities exercised in a runnable notebook | {exercised} of {len(capabilities)} |",
-        f"| Modules built, with notebooks you can run | {built} of {len(labs)} |",
-        f"| Modules specified but not yet built | {len(labs) - built} |",
-        (
-            "| Matrix rows verified by a live probe rather than by reading docs "
-            f"| {probed} |"
-        ),
-    }
-
-    # The README also summarises the known-issue register in prose. It said
-    # "Two entries are currently blocking" when exactly one was, which is the
-    # sort of error that costs a facilitator's trust in the one file they are
-    # told to read before delivering.
-    issues = yaml.safe_load(KNOWN_ISSUES_PATH.read_text(encoding="utf-8"))["issues"]
-    blocking = sum(1 for issue in issues if issue.get("severity") == "blocking")
-    expected.add(f"**{blocking} of the {len(issues)} entries is currently")
-    missing = sorted(line for line in expected if line not in readme)
-    if missing:
-        joined = "\n".join(missing)
-        msg = (
-            "README completeness table no longer matches config/. "
-            f"These exact rows are absent:\n{joined}"
+    def includes(self, extra: str) -> bool:
+        return extra not in (self.excluded or set()) and (
+            self.all_extras or extra in self.explicit
         )
-        raise AssertionError(msg)
 
 
+def _project_install_extras(text: str) -> list[_InstallExtras]:
+    """Parse project install commands without executing any shell content."""
+    installs: list[_InstallExtras] = []
+    for match in _INSTALL_RE.finditer(text):
+        tokens = shlex.split(match["arguments"])
+        if match["tool"].startswith("pip"):
+            for token in tokens:
+                project = re.fullmatch(r"\.(?:\[([a-z0-9,-]+)\])?", token)
+                if project:
+                    installs.append(_InstallExtras(set(filter(None, (project[1] or "").split(",")))))
+            continue
+        explicit: set[str] = set()
+        excluded: set[str] = set()
+        for index, token in enumerate(tokens):
+            option, _, value = token.partition("=")
+            if option not in {"--extra", "--no-extra"}:
+                continue
+            if not value:
+                assert index + 1 < len(tokens), f"missing extra in {match[0]!r}"
+                value = tokens[index + 1]
+            assert re.fullmatch(r"[a-z0-9-]+", value), f"invalid extra in {match[0]!r}"
+            (explicit if option == "--extra" else excluded).add(value)
+        installs.append(_InstallExtras(explicit, "--all-extras" in tokens, excluded))
+    return installs
 
-_INSTALL_RE = re.compile(r'pip install -e "\.\[([a-z0-9,\-]+)\]"')
-_EXCLUDED_DIRS = {".artifacts", ".venv", "node_modules", ".git"}
+
+@pytest.mark.parametrize("command", [
+    'pip install -e ".[dev,notebooks,agent-sdk,agents]"',
+    "python -m pip install --no-cache-dir -e '.[dev,notebooks,agent-sdk,agents]'",
+    "uv pip install --editable .[dev,notebooks,agent-sdk,agents]",
+    "uv sync --locked --extra dev --extra notebooks --extra agent-sdk --extra agents",
+    "uv sync --extra=dev --extra='notebooks' --extra=agent-sdk --extra=agents",
+    "uv sync --all-extras",
+])
+def test_install_parser_accepts_pip_and_uv_workshop_extras(command: str) -> None:
+    installs = _project_install_extras(command)
+    assert len(installs) == 1
+    assert all(installs[0].includes(extra) for extra in ("dev", "notebooks", "agent-sdk", "agents"))
+
+
+@pytest.mark.parametrize("command", [
+    "pip install -e '.[dev,agents]'",
+    "pip install -e .",
+    "uv sync",
+    "uv sync --extra dev --extra agents",
+    "uv sync --all-extras --no-extra notebooks",
+    "uv sync --all-extras --no-extra=notebooks",
+])
+def test_install_parser_does_not_invent_missing_notebook_dependencies(command: str) -> None:
+    installs = _project_install_extras(command)
+    assert len(installs) == 1
+    assert not installs[0].includes("notebooks")
+
+
+def test_install_parser_keeps_chained_commands_separate() -> None:
+    installs = _project_install_extras(
+        "pip install --upgrade pip && uv sync --extra notebooks; uv sync --extra dev"
+    )
+    assert len(installs) == 2
+    assert installs[0].includes("notebooks") and not installs[0].includes("dev")
+    assert installs[1].includes("dev") and not installs[1].includes("notebooks")
+    assert not _project_install_extras("pip install pytest; pip uninstall fsi-workshop")
 
 
 def test_devcontainer_installs_the_complete_workshop() -> None:
     """The supported default environment must not omit or mask dependencies."""
     config = json.loads(Path(".devcontainer/devcontainer.json").read_text(encoding="utf-8"))
     command = config["postCreateCommand"]
-    match = re.search(r"\.\[([a-z0-9,\-]+)\]", command)
-    assert match, "devcontainer postCreateCommand does not install project extras"
-
-    extras = set(match.group(1).split(","))
+    installs = _project_install_extras(command)
+    assert installs, "devcontainer postCreateCommand does not install the project"
     required = {"dev", "notebooks", "agent-sdk", "agents"}
-    assert required <= extras, f"devcontainer omits required extras: {sorted(required - extras)}"
+    assert any(all(extras.includes(extra) for extra in required) for extras in installs), (
+        f"devcontainer must install all required extras: {sorted(required)}"
+    )
     assert "|| true" not in command, "devcontainer must not hide a failed dependency install"
 
 
@@ -449,13 +471,10 @@ def test_documented_install_commands_include_the_notebooks_extra() -> None:
     instruction* omits `notebooks`.
     """
     offenders: list[str] = []
-    for path in sorted(Path().rglob("*.md")):
-        if _EXCLUDED_DIRS & set(path.parts):
-            continue
+    for path in iter_markdown():
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for match in _INSTALL_RE.finditer(line):
-                extras = set(match.group(1).split(","))
-                if "notebooks" not in extras:
+            for extras in _project_install_extras(line):
+                if not extras.includes("notebooks"):
                     offenders.append(f"{path.as_posix()}:{lineno}  {line.strip()}")
 
     if offenders:
@@ -470,13 +489,10 @@ def test_documented_install_commands_include_the_notebooks_extra() -> None:
 def test_full_workshop_installs_include_the_agents_extra() -> None:
     """A documented full install must support the Foundry Agent Service labs."""
     offenders: list[str] = []
-    for path in sorted(Path().rglob("*.md")):
-        if _EXCLUDED_DIRS & set(path.parts):
-            continue
+    for path in iter_markdown():
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for match in _INSTALL_RE.finditer(line):
-                extras = set(match.group(1).split(","))
-                if "dev" in extras and "agents" not in extras:
+            for extras in _project_install_extras(line):
+                if extras.includes("dev") and not extras.includes("agents"):
                     offenders.append(f"{path.as_posix()}:{lineno}  {line.strip()}")
 
     assert not offenders, (

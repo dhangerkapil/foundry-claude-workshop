@@ -29,6 +29,11 @@ import os
 import sys
 from pathlib import Path
 
+if __package__:
+    from .workshop_catalog import notebook_specs
+else:
+    from workshop_catalog import notebook_specs
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "notebooks_src"
 
@@ -229,7 +234,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"no spec directory at {SRC_DIR}")
         return 1
 
-    specs = sorted(SRC_DIR.rglob("*.py"))
+    try:
+        specs = notebook_specs(repo_root=REPO_ROOT)
+    except ValueError as exc:
+        print(f"ERROR {exc}")
+        return 1
     if not specs:
         print(f"no specs found under {SRC_DIR}")
         return 1

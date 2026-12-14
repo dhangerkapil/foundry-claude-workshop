@@ -76,6 +76,7 @@ load-bearing for real designs. The matrix names them.
 The workshop is maintained as a living resource. Current coverage is measured by
 `scripts/check_coverage.py`:
 
+<!-- BEGIN GENERATED: completeness -->
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 100 of 100 |
@@ -83,6 +84,7 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | Modules built, with notebooks you can run | 13 of 24 |
 | Modules specified but not yet built | 11 |
 | Matrix rows verified by a live probe rather than by reading docs | 6 |
+<!-- END GENERATED: completeness -->
 
 So: **the compatibility matrix is complete, the notebooks are not.** 34
 capabilities are described in prose without a cell you can run, and the Agent
@@ -214,12 +216,14 @@ validation script, so there is one entry point rather than eight:
 ./scripts/workshop.sh audit       # what actually ran, from .artifacts/executed/
 ```
 
+<!-- BEGIN GENERATED: known-issues -->
 Before delivering, read
 [`config/known-issues.yaml`](config/known-issues.yaml). It records what is
 currently broken or substituted, with an expiry date on every entry so nothing
 becomes permanent folklore. **1 of the 16 entries is currently `blocking`**, and
 it has a tested workaround. A contract test keeps that count synchronized with
 the source register.
+<!-- END GENERATED: known-issues -->
 
 ## Learning path
 

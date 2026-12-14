@@ -24,14 +24,12 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .workshop_catalog import iter_markdown
+else:
+    from workshop_catalog import iter_markdown
 
-# site/ holds Astro Starlight content whose relative links are web routes, not
-# file paths; the site's own post-build test (site/tests/node) checks them.
-SKIP_DIRS = {
-    ".git", ".venv", ".artifacts", ".pytest_cache", ".ruff_cache",
-    "node_modules", "__pycache__", "site",
-}
+ROOT = Path(__file__).resolve().parents[1]
 
 # [text](target) but not ![image](target); targets with a scheme are external.
 LINK_RE = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -65,10 +63,7 @@ def _anchors(path: Path) -> set[str]:
 
 
 def main() -> int:
-    md_files = [
-        p for p in ROOT.rglob("*.md")
-        if not any(part in SKIP_DIRS for part in p.parts)
-    ]
+    md_files = list(iter_markdown(ROOT))
 
     broken: list[str] = []
     anchor_warnings: list[str] = []

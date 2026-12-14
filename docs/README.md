@@ -252,6 +252,7 @@ pip install -e ".[dev,notebooks,agent-sdk,agents]"
 Notebooks 01 to 29, across seven folders. This is the spine of the workshop, and each
 folder maps one-to-one onto the deep dive that shares its name.
 
+<!-- BEGIN GENERATED: folder-times-core -->
 | Folder | Title | Example scenario | Notebooks | Time |
 | --- | --- | --- | ---: | ---: |
 | [`01-messages-api/`](../01-messages-api/README.md) | Architecture, hosting and the Messages API | Bank architecture review board, then complaint classification | 5 | 80 min |
@@ -261,15 +262,18 @@ folder maps one-to-one onto the deep dive that shares its name.
 | [`05-model-behaviour/`](../05-model-behaviour/README.md) | Model behaviour and context efficiency | Contact-centre and credit-risk workloads | 4 | 115 min |
 | [`06-tool-use/`](../06-tool-use/README.md) | Tool use | Card-fraud alert triage | 4 | 105 min |
 | [`07-safety-and-evaluation/`](../07-safety-and-evaluation/README.md) | Safety and evaluation | Consumer banking assistant | 4 | 100 min |
+<!-- END GENERATED: folder-times-core -->
 
 ### Step 3 - choose an agent surface
 
 Both folders build agents, but on different runtimes. Do either, or both.
 
+<!-- BEGIN GENERATED: folder-times-agents -->
 | Folder | Notebooks | What you get |
 | --- | --- | --- |
 | [`08-claude-agent-sdk/`](../08-claude-agent-sdk/README.md) | 30 to 33 (4 notebooks, 125 min) | A least-privilege agent with a bounded working directory, reviewing a credit memo. Runs on your machine. |
 | [`09-foundry-agent-service/`](../09-foundry-agent-service/README.md) | 34 to 36 (3 notebooks, 100 min) | Claude agents registered in a Foundry project, grounded on Azure AI Search over MCP, and your own runtime deployed as a hosted agent. |
+<!-- END GENERATED: folder-times-agents -->
 
 Notebook 36 is gated: it invokes hosted-agent containers that a facilitator must
 deploy first with `python scripts/deploy_hosted_agent.py`; deployment needs
