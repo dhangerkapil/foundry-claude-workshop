@@ -3,8 +3,9 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 // SITE_AUDIENCE=customer (default) builds the public edition for GitHub Pages.
-// SITE_AUDIENCE=facilitator builds the facilitator edition locally (dist-facilitator/).
-// It is never deployed or uploaded; its source is public, so it holds nothing confidential.
+// SITE_AUDIENCE=facilitator builds the facilitator edition (dist-facilitator/). It is
+// never deployed; CI uploads it only encrypted (see .github/workflows/site.yml). Its
+// source is public, so it holds nothing confidential.
 const audience = process.env.SITE_AUDIENCE === 'facilitator' ? 'facilitator' : 'customer';
 
 const sidebar = [

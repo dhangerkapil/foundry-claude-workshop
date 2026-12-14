@@ -70,6 +70,31 @@ test('hub navigation works at the current width', async ({ page }, info) => {
   }
 });
 
+// Short landscape phones: every menu link must be reachable (scrolled into the
+// viewport inside the bounded menu) and followable, not just "visible".
+for (const [w, h] of [[667, 375], [568, 320]]) {
+  test(`hub menu links are reachable at ${w}x${h} landscape`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'mobile project only');
+    await page.setViewportSize({ width: w, height: h });
+    const labels = ['Plan', 'Pillars', 'Hands-on labs', 'Delivery guide', 'Board', 'Assess', 'General', 'Facilitator', "What's new"];
+    for (const label of labels) {
+      await page.goto('');
+      await page.locator('.ws-mobilenav summary').click();
+      const nav = page.getByRole('navigation', { name: 'Workshop menu' });
+      const box = await nav.boundingBox();
+      expect(box.y + box.height).toBeLessThanOrEqual(h);
+      const link = nav.getByRole('link', { name: label, exact: true });
+      await link.scrollIntoViewIfNeeded();
+      const lb = await link.boundingBox();
+      expect(lb.y).toBeGreaterThanOrEqual(0);
+      expect(lb.y + lb.height).toBeLessThanOrEqual(h);
+      const target = await link.getAttribute('href');
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+    }
+  });
+}
+
 for (const [name, path] of [['hub', ''], ['guide', 'guide/']]) {
   test(`screenshot ${name}`, async ({ page }, info) => {
     await page.goto(path);

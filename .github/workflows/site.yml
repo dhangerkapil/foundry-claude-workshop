@@ -5,11 +5,15 @@ name: site
 # facilitator edition builds, and deploys only the customer edition to GitHub
 # Pages, only from main. Actions are pinned to commit SHAs.
 #
-# The facilitator edition is NOT uploaded: Actions artifacts of a public
-# repository can be downloaded by any signed-in GitHub user, so an artifact is
-# not access control. Facilitators build it locally (npm run build:facilitator).
-# Its source is public in this repository, so it must never contain anything
-# confidential (see site/src/content/docs/facilitator/index.md).
+# Facilitator edition (decision D7: a private build artifact, never on Pages).
+# Actions artifacts of a public repository can be downloaded by any signed-in
+# GitHub user, so the build is encrypted (gpg, AES-256, symmetric) with the
+# FACILITATOR_ARTIFACT_PASSPHRASE repository secret before upload: only holders
+# of that passphrase can open the artifact. When the secret is not available
+# (forks, unconfigured repos) the build is still checked but nothing is
+# uploaded. This protects the built artifact only: the facilitator source is
+# public in this repository, so it must never contain anything confidential
+# (see site/src/content/docs/facilitator/index.md).
 
 on:
   push:
@@ -63,8 +67,31 @@ jobs:
           name: site-screenshots
           path: site/screenshots/
           if-no-files-found: ignore
-      - name: Check the facilitator edition builds (not uploaded, never deployed)
+      - name: Build the facilitator edition (never deployed to Pages)
         run: npm run build:facilitator
+      - name: Encrypt the facilitator edition
+        id: facilitator
+        env:
+          PASSPHRASE: ${{ secrets.FACILITATOR_ARTIFACT_PASSPHRASE }}
+        run: |
+          if [ -z "$PASSPHRASE" ]; then
+            echo "FACILITATOR_ARTIFACT_PASSPHRASE is not set: facilitator edition built but not uploaded."
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tar -czf facilitator-edition.tar.gz -C dist-facilitator .
+          # Passphrase on stdin, never on the command line.
+          printf '%s' "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback             --passphrase-fd 0 --symmetric --cipher-algo AES256             --output facilitator-edition.tar.gz.gpg facilitator-edition.tar.gz
+          rm -f facilitator-edition.tar.gz
+          echo "upload=true" >> "$GITHUB_OUTPUT"
+      - name: Upload the encrypted facilitator edition
+        if: steps.facilitator.outputs.upload == 'true'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: facilitator-edition-encrypted
+          path: site/facilitator-edition.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
       - name: Upload the customer edition for Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

@@ -82,6 +82,12 @@ const hasSidebar = Astro.locals.starlightRoute.hasSidebar;
     border-radius: 0.5rem;
     box-shadow: var(--sl-shadow-md);
     padding: 0.5rem;
+    /* Stay inside the viewport below the fixed header (short landscape phones)
+       and scroll inside the menu instead of overflowing off-screen. */
+    max-height: calc(100vh - var(--sl-nav-height, 3.5rem) - 0.75rem);
+    max-height: calc(100dvh - var(--sl-nav-height, 3.5rem) - 0.75rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .ws-mobilenav ul {
     list-style: none;
