@@ -4,7 +4,7 @@ import starlight from '@astrojs/starlight';
 
 // SITE_AUDIENCE=customer (default) builds the public edition for GitHub Pages.
 // SITE_AUDIENCE=facilitator builds the facilitator edition (dist-facilitator/). It is
-// never deployed; CI uploads it only encrypted (see .github/workflows/site.yml). Its
+// never deployed to Pages; CI uploads it as a workflow artifact (see .github/workflows/site.yml). Its
 // source is public, so it holds nothing confidential.
 const audience = process.env.SITE_AUDIENCE === 'facilitator' ? 'facilitator' : 'customer';
 
@@ -24,7 +24,7 @@ const sidebar = [
       { label: 'Task catalog', slug: 'tasks' },
     ],
   },
-  { label: 'Board', slug: 'board' },
+  { label: 'Board', items: [{ label: 'Workshop board', slug: 'board' }, { label: 'Roadmap report', slug: 'report' }] },
   { label: 'Assess', slug: 'assess' },
   { label: "What's new", slug: 'whats-new' },
   {

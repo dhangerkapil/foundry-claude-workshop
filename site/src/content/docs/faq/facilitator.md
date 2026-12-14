@@ -26,4 +26,4 @@ Say so. [What's new](../../whats-new/) lists the known status conflicts (for exa
 
 ## Where are the run sheets and the runbook?
 
-In the facilitator edition of this site, which is never published to Pages: download the encrypted `facilitator-edition-encrypted` artifact from the site workflow (the passphrase comes from the workshop owner) or build it locally with `npm run build:facilitator`. The runbook is also in `docs/facilitator/` in the repository. The sources of both are public in the repository, so they hold no confidential material.
+In the facilitator edition of this site, which is never published to Pages: download the `facilitator-edition` artifact from the latest site workflow run or build it locally with `npm run build:facilitator`. The runbook is also in `docs/facilitator/` in the repository. The sources of both are public in the repository, so they hold no confidential material.

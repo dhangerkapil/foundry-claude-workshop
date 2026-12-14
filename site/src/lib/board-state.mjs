@@ -1,0 +1,425 @@
+// Pure workshop-board state: statuses, storage keys, validation, import
+// (board exports and the readiness export's workshopImport block), merge,
+// JSON and CSV export, and the roadmap report rules. No DOM, no storage, no
+// network: the board and report pages call these functions, and
+// tests/node/board-state.test.mjs tests them with node --test.
+//
+// Formats follow the Zero Trust Workshop board where it is public (research
+// 8.1 and 8.8): the JSON envelope (metadata.formatVersion "1.0",
+// configuration.pillars.<id>.taskOverrides), the 13 statuses and the report
+// rules. The ZT SPA source is not public, so the 13 base CSV columns are a
+// reconstruction from its published export, not a byte-for-byte copy.
+
+export const FORMAT_VERSION = '1.0';
+export const STORAGE_VERSION = 'v1';
+export const NOTES_MAX = 1000;
+export const FIELD_MAX = 200;
+export const EVIDENCE_MAX = 1000;
+
+export const STATUSES = [
+  ['not-reviewed', 'Not Reviewed'],
+  ['not-started', 'Not Started'],
+  ['in-planning', 'In Planning'],
+  ['planned', 'Planned'],
+  ['in-progress', 'In Progress'],
+  ['completed', 'Completed'],
+  ['blocked', 'Blocked'],
+  ['first-party-other', 'First Party Other'],
+  ['third-party', 'Third Party'],
+  ['will-not-pursue', 'Will Not Pursue'],
+  ['ms-roadmap', 'MS Roadmap'],
+  ['follow-up', 'Follow Up'],
+  ['not-applicable', 'Not Applicable'],
+];
+export const STATUS_KEYS = STATUSES.map(([k]) => k);
+export const STATUS_LABEL = Object.fromEntries(STATUSES);
+
+/** Statuses that need no further roadmap action: the report leaves them out. */
+export const TERMINAL = new Set(['completed', 'not-applicable', 'will-not-pursue', 'third-party', 'first-party-other']);
+
+export const PHASES = ['First', 'Then', 'Next'];
+export const PRIORITY_WINDOW = { P0: 'Immediate', P1: '30 days', P2: '60 days', P3: '90+ days' };
+const LEVEL = { Low: 1, Medium: 2, High: 3 };
+const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
+const PHASE_RANK = { First: 0, Then: 1, Next: 2 };
+
+const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const TASK_ID_RE = /^[A-Z]{3}-\d{3}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** `aai:v1:<workshopId>:<pillar>`. Both parts are lower-case slugs. */
+export function storageKey(workshopId, pillar) {
+  if (!ID_RE.test(workshopId)) throw new Error(`invalid workshop id: ${workshopId}`);
+  if (!ID_RE.test(pillar)) throw new Error(`invalid pillar id: ${pillar}`);
+  return `aai:${STORAGE_VERSION}:${workshopId}:${pillar}`;
+}
+
+export const isStorageKey = (k) => typeof k === 'string' && k.startsWith(`aai:${STORAGE_VERSION}:`);
+
+/** Normalise a workshop id from user input (for example the ?workshop= parameter); falls back to "default". */
+export function workshopIdFrom(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  return ID_RE.test(s) ? s : 'default';
+}
+
+/** Remove control characters (keeps tab and newline) and trim. */
+export function sanitizeText(s) {
+  return String(s ?? '')
+    .replace(/\r\n?/g, '\n')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, '')
+    .trim();
+}
+
+const valid = (iso) => {
+  if (!DATE_RE.test(iso)) return false;
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso;
+};
+
+/**
+ * Validate one task override. Returns { value, errors }. Unknown fields are
+ * errors (strict). Empty strings are dropped so the stored state stays small.
+ */
+export function validateOverride(raw, where = 'override') {
+  const errors = [];
+  const value = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { value: null, errors: [`${where}: not an object`] };
+  const allowed = new Set(['status', 'notes', 'owner', 'targetDate', 'evidence', 'suggestedStatus']);
+  for (const k of Object.keys(raw)) if (!allowed.has(k)) errors.push(`${where}: unknown field "${k}"`);
+  for (const k of ['status', 'suggestedStatus']) {
+    if (raw[k] === undefined || raw[k] === null || raw[k] === '') continue;
+    if (typeof raw[k] !== 'string' || !STATUS_KEYS.includes(raw[k])) errors.push(`${where}.${k}: "${raw[k]}" is not one of the 13 statuses`);
+    else value[k] = raw[k];
+  }
+  const text = [
+    ['notes', NOTES_MAX],
+    ['owner', FIELD_MAX],
+    ['evidence', EVIDENCE_MAX],
+  ];
+  for (const [k, max] of text) {
+    if (raw[k] === undefined || raw[k] === null) continue;
+    if (typeof raw[k] !== 'string') {
+      errors.push(`${where}.${k}: must be text`);
+      continue;
+    }
+    const s = sanitizeText(raw[k]);
+    if (s.length > max) errors.push(`${where}.${k}: ${s.length} characters (limit ${max})`);
+    else if (s) value[k] = s;
+  }
+  if (raw.targetDate !== undefined && raw.targetDate !== null && raw.targetDate !== '') {
+    if (typeof raw.targetDate !== 'string' || !valid(raw.targetDate)) errors.push(`${where}.targetDate: use YYYY-MM-DD`);
+    else value.targetDate = raw.targetDate;
+  }
+  return { value, errors };
+}
+
+/** True when an override carries nothing beyond the catalog default. */
+export function isEmptyOverride(o) {
+  return !o || Object.keys(o).every((k) => (k === 'status' ? o[k] === 'not-reviewed' : !o[k]));
+}
+
+/**
+ * Parse stored state (one pillar) from a localStorage string. Bad or foreign
+ * data yields an empty state plus an error, never an exception.
+ */
+export function parseStored(text, known) {
+  if (text === null || text === undefined) return { tasks: {}, errors: [] };
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { tasks: {}, errors: ['stored data is not valid JSON'] };
+  }
+  if (!data || data.version !== STORAGE_VERSION || typeof data.tasks !== 'object' || !data.tasks) {
+    return { tasks: {}, errors: ['stored data has an unknown version'] };
+  }
+  const tasks = {};
+  const errors = [];
+  for (const [id, o] of Object.entries(data.tasks)) {
+    if (known && !known.has(id)) continue;
+    const r = validateOverride(o, id);
+    if (r.errors.length) errors.push(...r.errors);
+    else if (!isEmptyOverride(r.value)) tasks[id] = r.value;
+  }
+  return { tasks, errors };
+}
+
+export function serializeStored(tasks) {
+  const clean = {};
+  for (const [id, o] of Object.entries(tasks)) if (!isEmptyOverride(o)) clean[id] = o;
+  return JSON.stringify({ version: STORAGE_VERSION, updated: new Date().toISOString(), tasks: clean });
+}
+
+/**
+ * Parse an import file (JSON text). Accepts a board export
+ * ({ metadata, configuration }) or a readiness export with a workshopImport
+ * block holding the same envelope. Validation is strict: any error rejects the
+ * whole file. `catalog` maps task id -> pillar id.
+ *
+ * Returns { source: 'board' | 'readiness', pillars: { [pillar]: { [taskId]: override } }, errors, warnings }.
+ * From a readiness export, status stays not-reviewed: a status it carries
+ * becomes suggestedStatus, for the room to accept or reject.
+ */
+export function parseImport(text, catalog) {
+  const fail = (e) => ({ source: null, pillars: {}, errors: Array.isArray(e) ? e : [e], warnings: [] });
+  if (typeof text !== 'string' || text.length > 5_000_000) return fail('the file is empty or larger than 5 MB');
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return fail('the file is not valid JSON');
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return fail('the file is not a JSON object');
+  let source = 'board';
+  let env = data;
+  if (data.workshopImport !== undefined) {
+    source = 'readiness';
+    env = data.workshopImport;
+    if (!env || typeof env !== 'object') return fail('workshopImport is not an object');
+  }
+  const errors = [];
+  const warnings = [];
+  const fv = env.metadata?.formatVersion;
+  if (fv !== FORMAT_VERSION) errors.push(`metadata.formatVersion must be "${FORMAT_VERSION}" (found ${JSON.stringify(fv ?? null)})`);
+  const pillarsIn = env.configuration?.pillars;
+  if (!pillarsIn || typeof pillarsIn !== 'object' || Array.isArray(pillarsIn)) errors.push('configuration.pillars is missing');
+  if (errors.length) return fail(errors);
+  const pillarIds = new Set(catalog.values());
+  const pillars = {};
+  for (const [pid, p] of Object.entries(pillarsIn)) {
+    if (!pillarIds.has(pid)) {
+      errors.push(`unknown pillar "${pid}"`);
+      continue;
+    }
+    const overrides = p?.taskOverrides;
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+      errors.push(`configuration.pillars.${pid}.taskOverrides is missing`);
+      continue;
+    }
+    pillars[pid] = {};
+    for (const [tid, o] of Object.entries(overrides)) {
+      if (!TASK_ID_RE.test(tid) || catalog.get(tid) !== pid) {
+        errors.push(`${pid}: unknown task "${tid}"`);
+        continue;
+      }
+      const r = validateOverride(o, `${pid}.${tid}`);
+      if (r.errors.length) {
+        errors.push(...r.errors);
+        continue;
+      }
+      const v = r.value;
+      if (source === 'readiness') {
+        if (v.status && v.status !== 'not-reviewed') {
+          v.suggestedStatus = v.suggestedStatus ?? v.status;
+          warnings.push(`${tid}: status from the readiness export kept as a suggestion`);
+        }
+        delete v.status;
+      }
+      pillars[pid][tid] = v;
+    }
+  }
+  if (errors.length) return fail(errors);
+  return { source, pillars, errors: [], warnings };
+}
+
+/**
+ * Apply imported overrides to the current state of one pillar.
+ * mode 'replace': the import becomes the state (tasks it doesn't mention reset).
+ * mode 'merge': imported fields win; fields it doesn't carry are kept; notes
+ * from a readiness import are appended (within the limit) instead of replacing.
+ */
+export function applyImport(current, incoming, mode, source = 'board') {
+  if (mode === 'replace') {
+    const out = {};
+    for (const [id, o] of Object.entries(incoming)) if (!isEmptyOverride(o)) out[id] = { ...o };
+    return out;
+  }
+  if (mode !== 'merge') throw new Error(`unknown import mode: ${mode}`);
+  const out = structuredClone(current);
+  for (const [id, o] of Object.entries(incoming)) {
+    const prev = out[id] ?? {};
+    const next = { ...prev, ...o };
+    if (source === 'readiness' && prev.notes && o.notes && !prev.notes.includes(o.notes)) {
+      next.notes = `${prev.notes}\n\n${o.notes}`.slice(0, NOTES_MAX);
+    }
+    if (!isEmptyOverride(next)) out[id] = next;
+    else delete out[id];
+  }
+  return out;
+}
+
+/** The JSON export envelope for the given pillars' state ({ [pillar]: { [taskId]: override } }). */
+export function exportJson(workshopId, state, now = new Date()) {
+  const pillars = {};
+  for (const [pid, tasks] of Object.entries(state)) {
+    const taskOverrides = {};
+    for (const [tid, o] of Object.entries(tasks)) if (!isEmptyOverride(o)) taskOverrides[tid] = o;
+    pillars[pid] = { taskOverrides };
+  }
+  return {
+    metadata: {
+      formatVersion: FORMAT_VERSION,
+      tool: 'Agentic AI Immersion Workshop board',
+      workshopId,
+      exportedAt: now.toISOString(),
+    },
+    configuration: { pillars },
+  };
+}
+
+/** The 13 base columns (ZT-style, reconstructed), then the workshop's extra columns. */
+export const CSV_COLUMNS = [
+  'Pillar',
+  'Area',
+  'Swimlane',
+  'Task ID',
+  'Task',
+  'Phase',
+  'Priority',
+  'Implementation effort',
+  'User impact',
+  'Prerequisites',
+  'Status',
+  'Notes',
+  'Link',
+  'Owner',
+  'Target date',
+  'Evidence',
+  'ZT ref',
+  'Check ID',
+  'Suggested status',
+];
+
+/**
+ * One CSV cell. CSV-injection guard: a value that starts with = + - @, tab or
+ * carriage return is prefixed with a single quote so spreadsheets treat it as
+ * text. Every cell is quoted, with quotes doubled.
+ */
+export function csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+/** CSV (RFC 4180, CRLF) of every catalog task with its current state. `tasks` are catalog rows with a `pillarTitle` and a `url`. */
+export function exportCsv(tasks, state) {
+  const rows = [CSV_COLUMNS.map(csvCell).join(',')];
+  for (const t of tasks) {
+    const o = state[t.pillar]?.[t.id] ?? {};
+    const status = o.status ?? t.status ?? 'not-reviewed';
+    rows.push(
+      [
+        t.pillarTitle,
+        t.area,
+        t.swimlane,
+        t.id,
+        t.title,
+        t.phase,
+        t.priority,
+        t.effort,
+        t.user_impact,
+        (t.prerequisites ?? []).join('; '),
+        STATUS_LABEL[status],
+        o.notes ?? '',
+        t.url ?? '',
+        o.owner ?? '',
+        o.targetDate ?? '',
+        o.evidence ?? '',
+        (t.zt_refs ?? []).join('; '),
+        (t.checks ?? []).join('; '),
+        o.suggestedStatus ? STATUS_LABEL[o.suggestedStatus] : '',
+      ]
+        .map(csvCell)
+        .join(','),
+    );
+  }
+  return `${rows.join('\r\n')}\r\n`;
+}
+
+/** Minimal RFC 4180 parser (used by the tests to round-trip the export). */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (c === '\n' || (c === '\r' && text[i + 1] === '\n')) {
+      if (c === '\r') i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else cell += c;
+  }
+  if (cell || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+const byPlan = (a, b) =>
+  PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+  PHASE_RANK[a.phase] - PHASE_RANK[b.phase] ||
+  LEVEL[b.user_impact] - LEVEL[a.user_impact] ||
+  LEVEL[a.effort] - LEVEL[b.effort] ||
+  a.id.localeCompare(b.id);
+
+/**
+ * The roadmap report (ZT rules, research 8.8). `tasks` are catalog rows,
+ * `state` is { [pillar]: { [taskId]: override } }, `pillars` is [{ pillar, title }].
+ * - roadmap: P0 Immediate, P1 30 days, P2 60 days, P3 90+ days, excluding terminal statuses.
+ * - topRisks: open P0/P1 tasks with a High risk tier, plus every blocked task.
+ * - nextSteps: the first 15 open tasks by priority, phase, impact and effort.
+ * - lowHangingFruit: Not Started, Low effort, Low user impact, phase First (ZT's definition).
+ * - followUps: Follow Up and Blocked tasks, and suggestions not yet confirmed.
+ * - completion: per pillar, completed / (total - not applicable).
+ */
+export function buildReport(tasks, state, pillars) {
+  const rows = tasks.map((t) => {
+    const o = state[t.pillar]?.[t.id] ?? {};
+    return { ...t, ...o, status: o.status ?? t.status ?? 'not-reviewed' };
+  });
+  const open = rows.filter((r) => !TERMINAL.has(r.status)).sort(byPlan);
+  const roadmap = Object.entries(PRIORITY_WINDOW).map(([p, window]) => ({
+    priority: p,
+    window,
+    tasks: open.filter((r) => r.priority === p),
+  }));
+  const topRisks = open.filter((r) => r.status === 'blocked' || (r.risk_tier === 'High' && (r.priority === 'P0' || r.priority === 'P1')));
+  const nextSteps = open.filter((r) => r.status !== 'blocked').slice(0, 15);
+  const lowHangingFruit = rows
+    .filter((r) => r.status === 'not-started' && r.effort === 'Low' && r.user_impact === 'Low' && r.phase === 'First')
+    .sort(byPlan);
+  const followUps = rows
+    .filter((r) => r.status === 'follow-up' || r.status === 'blocked' || (r.suggestedStatus && r.status === 'not-reviewed'))
+    .sort(byPlan);
+  const completion = pillars.map(({ pillar, title }) => {
+    const mine = rows.filter((r) => r.pillar === pillar);
+    const applicable = mine.filter((r) => r.status !== 'not-applicable');
+    const done = applicable.filter((r) => r.status === 'completed').length;
+    const reviewed = mine.filter((r) => r.status !== 'not-reviewed').length;
+    return {
+      pillar,
+      title,
+      total: mine.length,
+      applicable: applicable.length,
+      completed: done,
+      reviewed,
+      percent: applicable.length ? Math.round((100 * done) / applicable.length) : 0,
+    };
+  });
+  return { roadmap, topRisks, nextSteps, lowHangingFruit, followUps, completion };
+}

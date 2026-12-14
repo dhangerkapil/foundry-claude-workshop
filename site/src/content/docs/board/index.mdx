@@ -1,0 +1,17 @@
+---
+title: Workshop board
+description: The interactive workshop board for the nine pillars. Review every task, set a status, owner, target date and evidence, and export the result.
+audience: customer
+template: splash
+tableOfContents: false
+---
+
+import Board from '../../../components/Board.astro';
+
+Pick a pillar, then open a task card to review it with the room. Each card shows its priority, implementation effort and user impact; the columns are the phases First, Then and Next. Use the [report](../report/) for the roadmap, and the [task catalog](../tasks/) for the guidance behind each task.
+
+:::caution[Where your entries live]
+Entries are kept only in this browser's local storage, which every site on the same GitHub Pages origin can read. For a customer engagement, run the site locally or on its own domain, export JSON at the end of each session, and use **Clear all data** on shared machines. The board loads no third-party scripts and sends no telemetry.
+:::
+
+<Board />

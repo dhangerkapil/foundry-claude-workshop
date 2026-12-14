@@ -1,0 +1,157 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+
+// Board, editor, export, import and report flows (T5). Every test starts
+// with its own workshop id, so tests never share localStorage entries.
+// Generous timeout: each flow runs several axe scans and downloads.
+test.describe.configure({ timeout: 180_000 });
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const axe = async (page) => {
+  const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+};
+const shot = (page, info, name, fullPage = false) => page.screenshot({ path: `screenshots/${name}-${info.project.name}.png`, fullPage });
+const card = (page, id) => page.locator(`.ws-card[data-task="${id}"]`);
+
+async function editTask(page, id, { status, owner, notes, date }) {
+  await card(page, id).click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg).toBeVisible();
+  await expect(page.getByLabel('Status', { exact: true })).toBeFocused();
+  await page.getByLabel('Status', { exact: true }).selectOption({ label: status });
+  if (owner) await page.getByLabel('Owner', { exact: true }).fill(owner);
+  if (date) await page.getByLabel('Target date', { exact: true }).fill(date);
+  if (notes) await page.getByLabel('Notes', { exact: true }).fill(notes);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(dlg).toBeHidden();
+}
+
+test('board: tabs, keyboard, edit, persistence and axe', async ({ page }, info) => {
+  await page.goto('board/?workshop=e2e-edit');
+  await expect(page.getByRole('tablist', { name: 'Pillars' })).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(9);
+  await expect(page.getByRole('columnheader', { name: 'First' }).first()).toBeVisible();
+  await axe(page);
+  await shot(page, info, 'board', true);
+
+  // Keyboard: arrows move between pillar tabs.
+  const first = page.getByRole('tab').first();
+  await first.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab').nth(1)).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+
+  // Keyboard: open a card with Enter, Escape closes and returns focus.
+  await card(page, 'FND-001').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByLabel('Notes', { exact: true })).toHaveAttribute('maxlength', '1000');
+  await expect(page.getByLabel('Status', { exact: true }).locator('option')).toHaveCount(13);
+  await axe(page);
+  await page.getByLabel('Owner', { exact: true }).fill('Platform lead');
+  await page.getByLabel('Notes', { exact: true }).fill('Agreed in the session.');
+  await shot(page, info, 'board-editor');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(card(page, 'FND-001')).toBeFocused();
+
+  await editTask(page, 'FND-001', { status: 'In Progress', owner: 'Platform lead', notes: 'Agreed in the session.', date: '2027-03-31' });
+  await expect(card(page, 'FND-001').locator('.ws-status')).toHaveText('In Progress');
+  await expect(page.locator('#ws-live')).toContainText('FND-001 saved: In Progress');
+
+  await page.reload();
+  await expect(card(page, 'FND-001').locator('.ws-status')).toHaveText('In Progress');
+  const stored = await page.evaluate(() => localStorage.getItem('aai:v1:e2e-edit:foundations'));
+  expect(JSON.parse(stored).tasks['FND-001']).toEqual({
+    status: 'in-progress',
+    owner: 'Platform lead',
+    targetDate: '2027-03-31',
+    notes: 'Agreed in the session.',
+  });
+});
+
+test('board: export JSON and CSV', async ({ page }) => {
+  await page.goto('board/?workshop=e2e-export');
+  await editTask(page, 'FND-001', { status: 'Completed', owner: '=cmd|calc' });
+  const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
+  const env = JSON.parse(readFileSync(await json.path(), 'utf8'));
+  expect(env.metadata.formatVersion).toBe('1.0');
+  expect(env.metadata.workshopId).toBe('e2e-export');
+  expect(env.configuration.pillars.foundations.taskOverrides['FND-001']).toEqual({ status: 'completed', owner: '=cmd|calc' });
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
+  const text = readFileSync(await csv.path(), 'utf8').replace(/^﻿/, '');
+  const [header, ...rows] = text.split('\r\n');
+  expect(header).toContain('"Owner","Target date","Evidence","ZT ref","Check ID","Suggested status"');
+  const row = rows.find((r) => r.includes('"FND-001"'));
+  expect(row).toContain('"Completed"');
+  expect(row).toContain(`"'=cmd|calc"`);
+});
+
+test('board: import a readiness export (suggestions) and reject a bad file', async ({ page }) => {
+  await page.goto('board/?workshop=e2e-import');
+  const readiness = {
+    summary: {},
+    workshopImport: {
+      metadata: { formatVersion: '1.0' },
+      configuration: { pillars: { foundations: { taskOverrides: { 'FND-002': { status: 'completed', notes: 'RA-F01 PASS' } } } } },
+    },
+  };
+  await page.locator('#ws-import-file').setInputFiles({ name: 'agentic-readiness.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(readiness)) });
+  await expect(page.locator('#ws-live')).toContainText('readiness export');
+  await expect(card(page, 'FND-002').locator('.ws-status')).toHaveText('Not Reviewed');
+  await expect(card(page, 'FND-002').locator('.ws-suggest')).toHaveText('Suggested: Completed');
+  await card(page, 'FND-002').click();
+  await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('RA-F01 PASS');
+  await page.getByRole('button', { name: 'Accept suggestion' }).click();
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('completed');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(card(page, 'FND-002').locator('.ws-status')).toHaveText('Completed');
+
+  const bad = { metadata: { formatVersion: '1.0' }, configuration: { pillars: { foundations: { taskOverrides: { 'FND-002': { status: 'done' } } } } } };
+  await page.locator('#ws-import-file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) });
+  await expect(page.locator('#ws-errors')).toContainText('The import was rejected');
+  await expect(card(page, 'FND-002').locator('.ws-status')).toHaveText('Completed');
+});
+
+test('board: clear all data', async ({ page }) => {
+  await page.goto('board/?workshop=e2e-clear');
+  await editTask(page, 'FND-001', { status: 'Blocked' });
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Clear all data' }).click();
+  await expect(card(page, 'FND-001').locator('.ws-status')).toHaveText('Not Reviewed');
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('aai:v1:')))).toEqual([]);
+});
+
+test('board: blocked storage shows the banner', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+  });
+  await page.goto('board/');
+  await expect(page.locator('#ws-storage-banner')).toBeVisible();
+  await expect(page.locator('#ws-storage-banner')).toContainText('blocking storage');
+});
+
+test('report: ZT rules from the board entries, printable, and axe', async ({ page }, info) => {
+  await page.goto('board/?workshop=e2e-report');
+  await editTask(page, 'FND-001', { status: 'Blocked', owner: 'Risk' });
+  await page.getByRole('link', { name: 'Open the report' }).click();
+  await expect(page).toHaveURL(/report\/\?workshop=e2e-report/);
+  await expect(page.getByRole('heading', { name: 'Roadmap', exact: true })).toBeVisible();
+  for (const h of ['P0: Immediate', 'P1: 30 days', 'P2: 60 days', 'P3: 90+ days']) {
+    await expect(page.getByRole('heading', { name: new RegExp(`^${h.replace(/[+.]/g, '\\$&')}`) })).toBeVisible();
+  }
+  for (const h of ['Top risks', 'Next steps', 'Low-hanging fruit', 'Follow-ups', 'Completion by pillar']) {
+    await expect(page.getByRole('heading', { name: h })).toBeVisible();
+  }
+  await expect(page.locator('#wr-risks')).toContainText('FND-001');
+  await expect(page.locator('#wr-follow')).toContainText('FND-001');
+  await expect(page.locator('#wr-next tbody tr')).toHaveCount(15);
+  await expect(page.locator('#wr-empty')).toBeHidden();
+  await axe(page);
+  await shot(page, info, 'report', true);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#wr-print')).toBeHidden();
+});

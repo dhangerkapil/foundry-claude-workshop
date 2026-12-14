@@ -135,3 +135,64 @@ site-search button[data-open-modal] > kbd {
     line-height: 1.2;
   }
 }
+
+/* ---- Workshop board and report (T5) ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ws-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .8rem; border: 1px solid var(--sl-color-gray-4); border-radius: .4rem; background: var(--sl-color-bg); color: var(--sl-color-text); font: inherit; font-size: var(--sl-text-sm); cursor: pointer; text-decoration: none; }
+.ws-btn:hover { border-color: var(--sl-color-accent); }
+.ws-btn:focus-visible, .ws-card:focus-visible, .ws-tabs [role='tab']:focus-visible, .ws-board select:focus-visible, .ws-board input:focus-visible, .ws-board textarea:focus-visible, .ws-grid-wrap:focus-visible { outline: 3px solid var(--sl-color-accent); outline-offset: 2px; }
+.ws-btn-primary { background: var(--sl-color-accent); color: var(--sl-color-black); border-color: var(--sl-color-accent); font-weight: 600; }
+:root[data-theme='light'] .ws-btn-primary { color: var(--sl-color-white); }
+.ws-btn-danger { border-color: #b3261e; color: #b3261e; }
+:root[data-theme='dark'] .ws-btn-danger { border-color: #ffb4ab; color: #ffb4ab; }
+.ws-import:focus-within label.ws-btn { outline: 3px solid var(--sl-color-accent); outline-offset: 2px; }
+.ws-board-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: 1rem; }
+.ws-import { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--sl-text-sm); }
+.ws-board-banner { padding: .75rem 1rem; border: 2px solid #b3261e; border-radius: .4rem; }
+.ws-board-privacy, .ws-progress, .ws-help { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.ws-errors { border-inline-start: 4px solid #b3261e; padding: .5rem 1rem; }
+.ws-tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--sl-color-gray-5); margin-top: 1rem; }
+.ws-tabs [role='tab'] { padding: .5rem .8rem; border: 1px solid transparent; border-bottom: none; border-radius: .4rem .4rem 0 0; background: none; color: var(--sl-color-text); font: inherit; font-size: var(--sl-text-sm); cursor: pointer; }
+.ws-tabs [role='tab'][aria-selected='true'] { border-color: var(--sl-color-gray-5); background: var(--sl-color-bg-nav); font-weight: 600; box-shadow: inset 0 -3px 0 var(--sl-color-accent); }
+.ws-grid-wrap { overflow-x: auto; margin-top: .5rem; }
+.ws-grid { width: 100%; min-width: 48rem; border-collapse: collapse; table-layout: fixed; }
+.ws-grid th, .ws-grid td { border: 1px solid var(--sl-color-gray-5); vertical-align: top; padding: .5rem; }
+.ws-grid thead th { background: var(--sl-color-bg-nav); text-align: start; }
+.ws-grid thead th:first-child, .ws-grid tbody th { width: 11rem; }
+.ws-grid tbody th { text-align: start; font-weight: normal; }
+.ws-area { display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); text-transform: uppercase; letter-spacing: .03em; }
+.ws-lane { display: block; font-weight: 600; }
+.ws-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.ws-cards li { margin: 0; }
+.ws-card { display: block; width: 100%; text-align: start; padding: .5rem .6rem; border: 1px solid var(--sl-color-gray-5); border-inline-start: 4px solid var(--sl-color-accent); border-radius: .4rem; background: var(--sl-color-bg); color: var(--sl-color-text); font: inherit; cursor: pointer; }
+.ws-card:hover { border-color: var(--sl-color-accent); }
+.ws-card-id { display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); font-weight: 600; }
+.ws-card-title { display: block; font-size: var(--sl-text-sm); margin-block: .15rem .35rem; }
+.ws-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+.ws-chip { font-size: var(--sl-text-xs); padding: .05rem .4rem; border: 1px solid var(--sl-color-gray-4); border-radius: 1rem; }
+.ws-pri-P0 { font-weight: 700; border-width: 2px; }
+.ws-status[data-status='completed'] { background: var(--sl-color-accent-low); }
+.ws-status[data-status='blocked'] { border-color: #b3261e; border-width: 2px; }
+.ws-suggest { border-style: dashed; }
+.ws-editor { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(28rem, 100vw); padding: 1rem 1.25rem; border: none; border-inline-start: 1px solid var(--sl-color-gray-4); background: var(--sl-color-bg); color: var(--sl-color-text); }
+.ws-editor::backdrop { background: rgb(0 0 0 / .45); }
+.ws-editor-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.ws-editor h2 { font-size: var(--sl-text-h4); margin: 0; }
+.ws-editor-meta { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+.ws-editor label { display: block; font-weight: 600; margin-top: .8rem; }
+.ws-editor select, .ws-editor input, .ws-editor textarea { width: 100%; padding: .4rem; font: inherit; border: 1px solid var(--sl-color-gray-4); border-radius: .3rem; background: var(--sl-color-bg); color: var(--sl-color-text); }
+.ws-editor-actions { display: flex; gap: .5rem; margin-top: 1rem; }
+.ws-suggest-box { border: 1px dashed var(--sl-color-accent); border-radius: .4rem; padding: .5rem .75rem; }
+.ws-completion { list-style: none; padding: 0; }
+.ws-completion li { display: grid; gap: .25rem; margin-bottom: .5rem; }
+.ws-completion progress { width: 100%; max-width: 30rem; }
+@media print {
+  header.header, .sidebar, nav.sidebar, .right-sidebar-container, .ws-noprint, .pagination-links, footer, starlight-theme-select, .ws-mobilenav { display: none !important; }
+  .main-frame { padding: 0 !important; }
+  .ws-report .ws-table { overflow: visible !important; }
+  .ws-report a { color: inherit; text-decoration: none; }
+  .ws-report h2 { break-after: avoid; }
+  .ws-report tr { break-inside: avoid; }
+}
+/* Starlight spaces consecutive content blocks; the board's flex rows must not inherit that. */
+.sl-markdown-content .ws-board-toolbar > *, .sl-markdown-content .ws-tabs > *, .sl-markdown-content .ws-import > *, .sl-markdown-content .ws-chips > *, .sl-markdown-content .ws-cards > *, .sl-markdown-content .ws-editor-actions > * { margin-top: 0; }

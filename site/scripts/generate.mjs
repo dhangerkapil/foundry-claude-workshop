@@ -318,6 +318,8 @@ function labsIndex(catalog, labs) {
     ':::',
     '',
   ];
+  const folders = [...new Set([...labs.values()].filter((l) => l.built && l.folder).map((l) => l.folder))].sort();
+  lines.push('## Lab folders', '', 'Each folder README explains what its labs cover and what you need before you start:', '', ...folders.map((f) => `- [${f}](./folders/${f}/)`), '');
   for (const p of catalog) {
     const nums = pillarLabs(p, labs);
     lines.push(`## ${p.order}. ${esc(p.title)}`, '', ...nums.map((n) => labLine(labs.get(n), './')).filter(Boolean), '');
@@ -325,10 +327,81 @@ function labsIndex(catalog, labs) {
   return lines.join('\n');
 }
 
+/** Flat catalog rows for the board and report (src/data/board-catalog.json, gitignored). */
+export function boardData(catalog) {
+  return {
+    pillars: catalog.map((p) => ({ pillar: p.pillar, title: p.title, order: p.order, areas: p.areas })),
+    tasks: catalog.flatMap((p) =>
+      p.tasks.map((t) => ({
+        id: t.id,
+        pillar: p.pillar,
+        pillarTitle: p.title,
+        area: t.area,
+        swimlane: t.swimlane,
+        title: t.title,
+        phase: t.phase,
+        priority: t.priority,
+        effort: t.effort,
+        user_impact: t.user_impact,
+        risk_tier: t.risk_tier,
+        status: t.status,
+        prerequisites: t.prerequisites ?? [],
+        zt_refs: t.zt_refs ?? [],
+        checks: t.checks ?? [],
+        url: `tasks/${t.id.toLowerCase()}/`,
+      })),
+    ),
+  };
+}
+
+/** A page from a lab folder README (links rewritten to GitHub). */
+export function folderPage(folder, text) {
+  const body = text.replace(/\r\n/g, '\n');
+  const h1 = /^#\s+(.+)$/m.exec(body);
+  const title = h1 ? h1[1].trim() : folder;
+  const rest = h1 ? body.replace(h1[0], '').trim() : body.trim();
+  return [
+    '---',
+    `title: ${yamlStr(title)}`,
+    `description: ${yamlStr(`The ${folder} lab folder of the Agentic AI Immersion Workshop.`)}`,
+    'audience: customer',
+    'sidebar:',
+    '  hidden: true',
+    '---',
+    '',
+    ':::note[Source]',
+    `Generated from [${folder}/README.md](${REPO_URL}/${folder}/README.md).`,
+    ':::',
+    '',
+    rewriteLinks(rest, folder),
+    '',
+    '[Back to the hands-on labs](../../)',
+    '',
+  ].join('\n');
+}
+
+/** A facilitator run-sheet page (facilitator edition only: it lives under facilitator/). */
+export function runSheetPage(name, text) {
+  const body = text.replace(/\r\n/g, '\n');
+  const h1 = /^#\s+(.+)$/m.exec(body);
+  const title = h1 ? h1[1].trim() : name;
+  const rest = h1 ? body.replace(h1[0], '').trim() : body.trim();
+  return [
+    '---',
+    `title: ${yamlStr(title)}`,
+    `description: ${yamlStr(`Facilitator run sheet: ${title}.`)}`,
+    'audience: facilitator',
+    '---',
+    '',
+    rewriteLinks(rest, 'docs/facilitator/run-sheets'),
+    '',
+  ].join('\n');
+}
+
 export function generate() {
   const catalog = loadCatalog();
   const labs = loadLabs();
-  for (const d of ['pillars', 'tasks', 'labs']) rmSync(join(docs, d), { recursive: true, force: true });
+  for (const d of ['pillars', 'tasks', 'labs', join('facilitator', 'run-sheets')]) rmSync(join(docs, d), { recursive: true, force: true });
   mkdirSync(join(docs, 'pillars'), { recursive: true });
   mkdirSync(join(docs, 'tasks'), { recursive: true });
   mkdirSync(join(docs, 'labs'), { recursive: true });
@@ -345,8 +418,29 @@ export function generate() {
     writeFileSync(join(docs, 'labs', `${lab.slug}.md`), labPage(lab));
     labPages += 1;
   }
+  let folderPages = 0;
+  mkdirSync(join(docs, 'labs', 'folders'), { recursive: true });
+  for (const folder of readdirSync(repo).filter((d) => /^\d\d-/.test(d)).sort()) {
+    const readme = join(repo, folder, 'README.md');
+    if (!existsSync(readme)) continue;
+    writeFileSync(join(docs, 'labs', 'folders', `${folder}.md`), folderPage(folder, readFileSync(readme, 'utf8')));
+    folderPages += 1;
+  }
+  let runSheets = 0;
+  const sheets = join(repo, 'docs', 'facilitator', 'run-sheets');
+  if (existsSync(sheets)) {
+    mkdirSync(join(docs, 'facilitator', 'run-sheets'), { recursive: true });
+    for (const f of readdirSync(sheets).filter((x) => x.endsWith('.md') && x !== 'README.md').sort()) {
+      writeFileSync(join(docs, 'facilitator', 'run-sheets', f), runSheetPage(f.slice(0, -3), readFileSync(join(sheets, f), 'utf8')));
+      runSheets += 1;
+    }
+  }
+  mkdirSync(join(site, 'src', 'data'), { recursive: true });
+  writeFileSync(join(site, 'src', 'data', 'board-catalog.json'), JSON.stringify(boardData(catalog)));
   const n = catalog.reduce((a, p) => a + p.tasks.length, 0);
-  console.log(`generated ${catalog.length} pillar pages, ${n} task pages, the labs index and ${labPages} lab pages`);
+  console.log(
+    `generated ${catalog.length} pillar pages, ${n} task pages, the labs index, ${labPages} lab pages, ${folderPages} lab folder pages, ${runSheets} run sheets and the board data`,
+  );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

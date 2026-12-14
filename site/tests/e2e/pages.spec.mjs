@@ -18,6 +18,8 @@ const PAGES = [
   ['faq-facilitator', 'faq/facilitator/'],
   ['board', 'board/'],
   ['assess', 'assess/'],
+  ['report', 'report/'],
+  ['lab-folder', 'labs/folders/03-structured-outputs/'],
 ];
 
 for (const [name, path] of PAGES) {

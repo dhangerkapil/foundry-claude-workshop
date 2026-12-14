@@ -6,11 +6,11 @@ audience: facilitator
 
 This page is in the facilitator edition only. It is never published to GitHub Pages. You can get it in two ways:
 
-- **From CI (decision D7, private build artifact).** The site workflow encrypts the facilitator build (gpg, AES-256) with the `FACILITATOR_ARTIFACT_PASSPHRASE` repository secret and uploads it as the `facilitator-edition-encrypted` artifact (kept 30 days). Download it from the workflow run, then decrypt and unpack it: `gpg --decrypt facilitator-edition.tar.gz.gpg | tar -xz`. The workshop owner shares the passphrase with facilitators out of band. If the secret isn't set, CI only checks that the edition builds and uploads nothing.
+- **From CI (decision D7).** The site workflow builds the facilitator edition on every run and uploads it as the `facilitator-edition` workflow artifact (kept 14 days). Open the latest run of the site workflow in the repository's Actions tab and download the artifact.
 - **Locally.** `npm run build:facilitator` in `site/` (output in `site/dist-facilitator/`).
 
 :::caution[What this protects, and what it does not]
-The encryption restricts the built artifact to passphrase holders, and keeping the edition off Pages separates the audiences. Neither makes the content confidential: the facilitator source is public in this repository, like the rest of the site. Never add customer names, credentials, pricing or anything else confidential here. Keep engagement-specific material in the customer's or your own access-controlled storage.
+Keeping the edition off Pages separates the audiences. It does not make the content confidential: the facilitator source is public in this repository, like the rest of the site. Never add customer names, credentials, pricing or anything else confidential here. Keep engagement-specific material in the customer's or your own access-controlled storage.
 :::
 
 ## 11. Facilitator runbook (T-14 to T+1)
