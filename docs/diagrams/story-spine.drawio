@@ -371,13 +371,13 @@
           <mxGeometry x="8" y="6" width="136" height="40.4" as="geometry" />
         </mxCell>
         <mxCell id="c123" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
-          <mxGeometry x="608" y="1124" width="152" height="31.2" as="geometry" />
+          <mxGeometry x="608" y="1124" width="152" height="50.4" as="geometry" />
         </mxCell>
-        <mxCell id="c124" value="6 Voice agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#1F2937;align=center;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c123">
-          <mxGeometry x="8" y="6" width="136" height="21.2" as="geometry" />
+        <mxCell id="c124" value="6 Hosted and&#xa;voice agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#1F2937;align=center;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c123">
+          <mxGeometry x="8" y="6" width="136" height="40.4" as="geometry" />
         </mxCell>
         <mxCell id="c125" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
-          <mxGeometry x="608" y="1161.2" width="152" height="31.2" as="geometry" />
+          <mxGeometry x="608" y="1180.4" width="152" height="31.2" as="geometry" />
         </mxCell>
         <mxCell id="c126" value="7 Evaluate" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#1F2937;align=center;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c125">
           <mxGeometry x="8" y="6" width="136" height="21.2" as="geometry" />
@@ -401,10 +401,10 @@
           <mxGeometry x="8" y="6" width="136" height="21.2" as="geometry" />
         </mxCell>
         <mxCell id="c133" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
-          <mxGeometry x="928" y="1161.2" width="152" height="31.2" as="geometry" />
+          <mxGeometry x="928" y="1161.2" width="152" height="50.4" as="geometry" />
         </mxCell>
-        <mxCell id="c134" value="6 Hosted agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#1F2937;align=center;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c133">
-          <mxGeometry x="8" y="6" width="136" height="21.2" as="geometry" />
+        <mxCell id="c134" value="6 Hosted and&#xa;voice agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#1F2937;align=center;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c133">
+          <mxGeometry x="8" y="6" width="136" height="40.4" as="geometry" />
         </mxCell>
         <mxCell id="c135" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
           <mxGeometry x="1088" y="1124" width="152" height="31.2" as="geometry" />
