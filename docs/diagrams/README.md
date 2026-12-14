@@ -103,7 +103,7 @@ Two marks are derived rather than stated in the story outline. Each dataset mark
 - The services each lab uses and the GPT-only dependencies: the prerequisites of the matching tasks in the same catalog (for example the Foundry IQ, Content Understanding, memory and Agent Insights tasks) and the site's [what's new](../../site/src/content/docs/whats-new.md) page.
 - Engagement phases, time boxes, outputs and session groupings: the [workshop guide](../../site/src/content/docs/guide/index.mdx) and the [delivery guide](../../site/src/content/docs/guide/delivery-guide.md).
 - Notebooks 37 to 62, their folders and the extension notebooks: the site's [planned labs list](../../site/src/data/planned-labs.json).
-- Story acts, anchor customers, scenarios and datasets: the Meridian story design from the Ignite 2026 upgrade plan, summarized in the capstone task of the Operate and cost pillar.
+- Story acts, anchor customers, scenarios and datasets: the Meridian story design, summarized in the capstone task of the Operate and cost pillar.
 
 ## Editing and exporting
 
