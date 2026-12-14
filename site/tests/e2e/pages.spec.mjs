@@ -11,6 +11,8 @@ const PAGES = [
   ['task', 'tasks/sec-001/'],
   ['tasks', 'tasks/'],
   ['labs', 'labs/'],
+  ['lab', 'labs/07-cache-ordering/'],
+  ['lab-fenced', 'labs/36-hosted-claude-agent/'],
   ['whats-new', 'whats-new/'],
   ['faq-general', 'faq/general/'],
   ['faq-facilitator', 'faq/facilitator/'],
@@ -44,6 +46,27 @@ test('guide has the three steps', async ({ page }) => {
   await page.goto('guide/');
   for (const h of ['Step 1: Prepare', 'Step 2: Run the immersion', 'Step 3: Build an action plan', 'Help improve the workshop']) {
     await expect(page.getByRole('heading', { name: h })).toBeVisible();
+  }
+});
+
+test('hub navigation works at the current width', async ({ page }, info) => {
+  await page.goto('');
+  if (info.project.name === 'mobile') {
+    await expect(page.locator('nav[aria-label="Workshop"]')).toBeHidden();
+    const menu = page.locator('.ws-mobilenav');
+    await menu.locator('summary').click();
+    const nav = page.getByRole('navigation', { name: 'Workshop menu' });
+    for (const label of ['Plan', 'Pillars', 'Hands-on labs', 'Delivery guide', 'Board', 'Assess', 'General', 'Facilitator']) {
+      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
+    }
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+    await page.screenshot({ path: 'screenshots/hub-mobile-menu-open.png' });
+    await nav.getByRole('link', { name: 'General', exact: true }).click();
+    await expect(page).toHaveURL(/\/faq\/general\/$/);
+  } else {
+    await expect(page.locator('.ws-mobilenav')).toBeHidden();
+    await expect(page.locator('nav[aria-label="Workshop"]').getByRole('link', { name: 'Plan' })).toBeVisible();
   }
 });
 

@@ -1,16 +1,22 @@
 name: site
 
 # Builds the workshop site (Astro Starlight) from site/ and catalog/, runs the
-# node tests and the Playwright + axe accessibility tests, builds the private
-# facilitator edition as an artifact, and deploys only the customer edition to
-# GitHub Pages, only from main. Actions are pinned to commit SHAs.
+# node tests and the Playwright + axe accessibility tests, checks that the
+# facilitator edition builds, and deploys only the customer edition to GitHub
+# Pages, only from main. Actions are pinned to commit SHAs.
+#
+# The facilitator edition is NOT uploaded: Actions artifacts of a public
+# repository can be downloaded by any signed-in GitHub user, so an artifact is
+# not access control. Facilitators build it locally (npm run build:facilitator).
+# Its source is public in this repository, so it must never contain anything
+# confidential (see site/src/content/docs/facilitator/index.md).
 
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'catalog/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', '.github/workflows/site.yml']
   pull_request:
-    paths: ['site/**', 'catalog/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
@@ -40,6 +46,14 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      # Validate excludes site/ (its relative links are web routes, checked by
+      # npm test above), so external URLs in the site content and the
+      # generated pages are checked here instead.
+      - name: Check external links in the site content
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --scheme https --scheme http 'site/src/content/docs/**/*.md' 'site/src/content/docs/**/*.mdx' 'catalog/tasks/*.yaml'
+          fail: true
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - name: Upload screenshots
@@ -49,13 +63,8 @@ jobs:
           name: site-screenshots
           path: site/screenshots/
           if-no-files-found: ignore
-      - name: Build the facilitator edition (private artifact, never deployed)
+      - name: Check the facilitator edition builds (not uploaded, never deployed)
         run: npm run build:facilitator
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
-        with:
-          name: facilitator-edition
-          path: site/dist-facilitator/
-          retention-days: 14
       - name: Upload the customer edition for Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

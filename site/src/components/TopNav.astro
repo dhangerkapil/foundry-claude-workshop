@@ -1,30 +1,30 @@
 ---
 // ZT-style top navigation: Plan, Learn, Board, Assess, FAQs. Rendered in the
-// header slot Starlight uses for social icons, so search and the theme picker
-// keep their defaults. Links are base-aware.
+// header slot Starlight uses for social icons (visible from 50rem up), so
+// search and the theme picker keep their defaults. Narrow screens get the same
+// links from the sidebar menu, or from the Header menu on splash pages.
 import Default from '@astrojs/starlight/components/SocialIcons.astro';
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const href = (p: string) => `${base}/${p}`;
+import { NAV, href } from './nav';
 ---
 
 <nav class="ws-topnav" aria-label="Workshop">
-  <a href={href('guide/')}>Plan</a>
-  <details>
-    <summary>Learn</summary>
-    <ul>
-      <li><a href={href('pillars/')}>Pillars</a></li>
-      <li><a href={href('labs/')}>Hands-on labs</a></li>
-      <li><a href={href('guide/delivery-guide/')}>Delivery guide</a></li>
-    </ul>
-  </details>
-  <a href={href('board/')}>Board</a>
-  <a href={href('assess/')}>Assess</a>
-  <details>
-    <summary>FAQs</summary>
-    <ul>
-      <li><a href={href('faq/general/')}>General</a></li>
-      <li><a href={href('faq/facilitator/')}>Facilitator</a></li>
-    </ul>
-  </details>
+  {
+    NAV.map((item) =>
+      'items' in item ? (
+        <details>
+          <summary>{item.label}</summary>
+          <ul>
+            {item.items.map((l) => (
+              <li>
+                <a href={href(l.path)}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <a href={href(item.path)}>{item.label}</a>
+      ),
+    )
+  }
 </nav>
 <Default />

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCatalog } from '../../scripts/generate.mjs';
+import { loadCatalog, loadLabs, parseSpec, rewriteLinks } from '../../scripts/generate.mjs';
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = join(site, 'dist');
@@ -82,4 +82,55 @@ test('no third-party scripts in the customer build', () => {
       assert.ok(!/^(https?:)?\/\//.test(m[1]), `${file} loads ${m[1]}`);
     }
   }
+});
+
+test('one generated lab page per notebook spec, with its code cells', () => {
+  const labs = [...loadLabs().values()].filter((l) => l.spec);
+  assert.ok(labs.length >= 36, `expected the 36 built notebooks, found ${labs.length}`);
+  for (const lab of labs) {
+    const page = join(dist, 'labs', lab.slug, 'index.html');
+    assert.ok(existsSync(page), `${lab.slug}: no lab page`);
+    const codeCells = parseSpec(readFileSync(lab.spec, 'utf8')).filter((c) => c.type === 'code').length;
+    const blocks = (readFileSync(page, 'utf8').match(/<pre[\s>]/g) ?? []).length;
+    assert.ok(blocks >= codeCells, `${lab.slug}: ${blocks} code blocks for ${codeCells} code cells`);
+  }
+});
+
+test('notebook spec parsing and link rewriting', () => {
+  assert.deepEqual(parseSpec('#%% md\n# T\n\ntext\n#%% code\nprint(1)\n#%% md\n\n'), [
+    { type: 'md', text: '# T\n\ntext' },
+    { type: 'code', text: 'print(1)' },
+  ]);
+  assert.match(rewriteLinks('[d](../docs/x.md)', '01-messages-api'), /\(https:\/\/github\.com\/.+\/blob\/main\/docs\/x\.md\)/);
+  assert.equal(rewriteLinks('[a](https://x.y/) [b](#h)', '01-messages-api'), '[a](https://x.y/) [b](#h)');
+});
+
+test("every pillar lists every lab in its declared lab folders", () => {
+  const labs = [...loadLabs().values()];
+  for (const p of loadCatalog()) {
+    const html = readFileSync(join(dist, 'pillars', p.pillar, 'index.html'), 'utf8');
+    for (const lab of labs.filter((l) => (p.lab_folders ?? []).includes(l.folder))) {
+      assert.match(html, new RegExp(`Lab ${String(lab.n).padStart(2, '0')}:`), `${p.pillar} misses lab ${lab.n}`);
+    }
+  }
+});
+
+test("What's new marks exactly the labs that are not built as planned", () => {
+  const labs = loadLabs();
+  const md = readFileSync(join(docs, 'whats-new.md'), 'utf8');
+  const wrong = [];
+  for (const line of md.split('\n')) {
+    const cells = line.split('|');
+    if (cells.length !== 6 || !/\d/.test(cells[4])) continue;
+    for (const item of cells[4].split(',')) {
+      const m = /^\s*(\d+)(?:\s+to\s+(\d+))?\s*(\*\(planned\)\*)?\s*$/.exec(item);
+      if (!m) continue;
+      for (let n = Number(m[1]); n <= Number(m[2] ?? m[1]); n++) {
+        const lab = labs.get(n);
+        if (!lab) wrong.push(`${line}: lab ${n} unknown`);
+        else if (lab.built === Boolean(m[3])) wrong.push(`${line}: lab ${n} is ${lab.built ? 'built' : 'planned'}`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
 });

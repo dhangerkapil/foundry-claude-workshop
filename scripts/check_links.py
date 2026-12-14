@@ -26,9 +26,11 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# site/ holds Astro Starlight content whose relative links are web routes, not
+# file paths; the site's own post-build test (site/tests/node) checks them.
 SKIP_DIRS = {
     ".git", ".venv", ".artifacts", ".pytest_cache", ".ruff_cache",
-    "node_modules", "__pycache__",
+    "node_modules", "__pycache__", "site",
 }
 
 # [text](target) but not ![image](target); targets with a scheme are external.

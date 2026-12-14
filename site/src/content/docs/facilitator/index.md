@@ -4,7 +4,11 @@ description: Facilitator-only sections of the delivery guide. Runbook, run sheet
 audience: facilitator
 ---
 
-This page is in the facilitator edition only. The facilitator edition is built as a private CI artifact and is never published to GitHub Pages.
+This page is in the facilitator edition only. Facilitators build that edition locally with `npm run build:facilitator` (output in `site/dist-facilitator/`); it is never published to GitHub Pages and CI does not upload it.
+
+:::caution[Not confidential]
+Keeping the facilitator edition off Pages separates the audiences; it is not access control. Its source is public in the repository, like the rest of the site. Never add customer names, credentials, pricing or anything else confidential here. Keep engagement-specific material in the customer's or your own access-controlled storage.
+:::
 
 ## 11. Facilitator runbook (T-14 to T+1)
 

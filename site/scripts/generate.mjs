@@ -1,8 +1,10 @@
-// Generates the pillar pages, one page per catalog task and the labs index
-// from ../catalog/tasks/*.yaml. Output folders are gitignored and rebuilt on
-// every `npm run build`, so the catalog stays the single source of truth.
+// Generates the pillar pages, one page per catalog task, the labs index and one
+// page per lab notebook (converted from its notebooks_src/ spec) from
+// ../catalog/tasks/*.yaml and the lab folders. Output folders are gitignored and
+// rebuilt on every `npm run build`, so the catalog and the notebook specs stay
+// the single source of truth.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
@@ -51,14 +53,25 @@ export function loadLabs(root = repo) {
     for (const f of files.filter((x) => /^\d\d-.*\.ipynb$/.test(x))) {
       const n = Number(f.slice(0, 2));
       const title = f.slice(3, -6).replace(/-/g, ' ');
-      labs.set(n, { n, title: title[0].toUpperCase() + title.slice(1), path: `${folder}/${f}`, built: true });
+      const slug = f.slice(0, -6);
+      const spec = join(root, 'notebooks_src', folder, `${slug}.py`);
+      labs.set(n, {
+        n,
+        title: title[0].toUpperCase() + title.slice(1),
+        path: `${folder}/${f}`,
+        folder,
+        slug,
+        built: true,
+        spec: existsSync(spec) ? spec : null,
+      });
     }
   }
   const planned = JSON.parse(readFileSync(join(site, 'src', 'data', 'planned-labs.json'), 'utf8'));
   for (const [num, lab] of Object.entries(planned.labs)) {
     const n = Number(num);
     if (!labs.has(n)) {
-      labs.set(n, { n, title: lab.title, path: `${planned.folders[lab.folder]}/`, built: false, ext: !!lab.ext });
+      const folder = planned.folders[lab.folder];
+      labs.set(n, { n, title: lab.title, path: `${folder}/`, folder, built: false, ext: !!lab.ext });
     }
   }
   return labs;
@@ -68,11 +81,82 @@ const esc = (s) => String(s).replace(/[<>{}]/g, (c) => ({ '<': '&lt;', '>': '&gt
 const yamlStr = (s) => JSON.stringify(String(s));
 const pad = (n) => String(n).padStart(2, '0');
 
-function labLine(lab) {
+/** A lab bullet. Built labs with a spec link to their generated page (`toLabs` is the relative path to /labs/), others to GitHub. */
+function labLine(lab, toLabs = '../../labs/') {
   if (!lab) return '';
   const state = lab.built ? 'built' : lab.ext ? 'planned, extension' : 'planned';
-  const link = lab.built ? `[${esc(lab.title)}](${REPO_URL}/${lab.path})` : esc(lab.title);
+  let link = esc(lab.title);
+  if (lab.built) link = lab.spec ? `[${link}](${toLabs}${lab.slug}/)` : `[${link}](${REPO_URL}/${lab.path})`;
   return `- Lab ${pad(lab.n)}: ${link} (${state})`;
+}
+
+/** Every lab a pillar covers: the labs its tasks reference plus every lab in its declared lab folders. */
+function pillarLabs(p, labs) {
+  const nums = new Set(p.tasks.flatMap((t) => t.labs ?? []));
+  const folders = new Set(p.lab_folders ?? []);
+  for (const lab of labs.values()) if (folders.has(lab.folder)) nums.add(lab.n);
+  return [...nums].sort((a, b) => a - b);
+}
+
+/** Split a notebook spec (`#%% md` / `#%% code` markers) into non-empty cells. */
+export function parseSpec(text) {
+  const cells = [];
+  let cur = null;
+  for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
+    const m = /^#%%\s+(md|code)\s*$/.exec(line);
+    if (m) {
+      cur = { type: m[1], lines: [] };
+      cells.push(cur);
+    } else if (cur) cur.lines.push(line);
+  }
+  return cells.map((c) => ({ type: c.type, text: c.lines.join('\n').trim() })).filter((c) => c.text);
+}
+
+/** Rewrite relative Markdown links in a notebook cell to the file on GitHub, resolved from the notebook's folder. */
+export function rewriteLinks(md, folder) {
+  return md.replace(/(\]\()([^)\s]+)(\))/g, (all, open, target, close) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) return all;
+    const resolved = posix.normalize(posix.join(folder, target));
+    if (resolved.startsWith('..')) return all;
+    return `${open}${REPO_URL}/${resolved}${close}`;
+  });
+}
+
+/** One lab page from its notebook spec: Markdown cells as prose, code cells as Python blocks. */
+export function labPage(lab) {
+  const cells = parseSpec(readFileSync(lab.spec, 'utf8'));
+  let title = lab.title;
+  const h1 = cells[0]?.type === 'md' ? /^#\s+(.+)$/.exec(cells[0].text.split('\n')[0]) : null;
+  if (h1) {
+    title = h1[1].replace(/^\d+\s*[-:]\s*/, '').trim();
+    cells[0].text = cells[0].text.split('\n').slice(1).join('\n').trim();
+  }
+  const specRel = `notebooks_src/${lab.folder}/${lab.slug}.py`;
+  const lines = [
+    '---',
+    `title: ${yamlStr(`Lab ${pad(lab.n)}: ${title}`)}`,
+    `description: ${yamlStr(`Lab ${pad(lab.n)} of the Agentic AI Immersion Workshop: ${title}.`)}`,
+    'audience: customer',
+    'sidebar:',
+    '  hidden: true',
+    '---',
+    '',
+    ':::note[Run this lab]',
+    `Open the notebook [${lab.path}](${REPO_URL}/${lab.path}) in VS Code or Jupyter after [setup and preflight](${REPO_URL}/00-setup/README.md), and run the cells in order. This page is generated from [the notebook spec](${REPO_URL}/${specRel}): it shows the steps and the code, not the outputs.`,
+    ':::',
+    '',
+  ];
+  for (const c of cells) {
+    if (c.type === 'md') {
+      lines.push(rewriteLinks(c.text, lab.folder), '');
+    } else {
+      const longest = Math.max(0, ...(c.text.match(/`+/g) ?? []).map((x) => x.length));
+      const fence = '`'.repeat(Math.max(3, longest + 1));
+      lines.push(`${fence}python`, c.text, fence, '');
+    }
+  }
+  lines.push('[Back to the hands-on labs](../)', '');
+  return lines.join('\n');
 }
 
 function taskPage(pillar, t, labs) {
@@ -144,7 +228,7 @@ function pillarPage(p, labs) {
     `**${p.tasks.length} tasks** in ${p.areas.length} areas. Prefix \`${p.prefix}-\`. Use them in the [board](../../board/) session for this pillar after the labs.`,
     '',
   ];
-  const labNums = [...new Set(p.tasks.flatMap((t) => t.labs ?? []))].sort((a, b) => a - b);
+  const labNums = pillarLabs(p, labs);
   lines.push('## Labs for this pillar', '', ...labNums.map((n) => labLine(labs.get(n))).filter(Boolean), '');
   for (const area of p.areas) {
     lines.push(`## ${esc(area.name)}`, '');
@@ -227,7 +311,7 @@ function labsIndex(catalog, labs) {
     'audience: customer',
     '---',
     '',
-    'The labs are Jupyter notebooks in the [GitHub repository](https://github.com/dhangerkapil/foundry-claude-workshop). Start with [Lab 00: Setup and preflight](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md), then follow the pillars you chose.',
+    'The labs are Jupyter notebooks in the [GitHub repository](https://github.com/dhangerkapil/foundry-claude-workshop); every built lab also has a page here with its steps and code. A lab can appear under more than one pillar. Start with [Lab 00: Setup and preflight](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md), then follow the pillars you chose.',
     '',
     ':::note',
     'Labs 37 to 62 are planned for the Ignite 2026 upgrade and are marked "planned" until their notebooks are built and run live.',
@@ -235,8 +319,8 @@ function labsIndex(catalog, labs) {
     '',
   ];
   for (const p of catalog) {
-    const nums = [...new Set(p.tasks.flatMap((t) => t.labs ?? []))].sort((a, b) => a - b);
-    lines.push(`## ${p.order}. ${esc(p.title)}`, '', ...nums.map((n) => labLine(labs.get(n))).filter(Boolean), '');
+    const nums = pillarLabs(p, labs);
+    lines.push(`## ${p.order}. ${esc(p.title)}`, '', ...nums.map((n) => labLine(labs.get(n), './')).filter(Boolean), '');
   }
   return lines.join('\n');
 }
@@ -255,8 +339,14 @@ export function generate() {
   }
   writeFileSync(join(docs, 'tasks', 'index.md'), tasksIndex(catalog));
   writeFileSync(join(docs, 'labs', 'index.md'), labsIndex(catalog, labs));
+  let labPages = 0;
+  for (const lab of labs.values()) {
+    if (!lab.spec) continue;
+    writeFileSync(join(docs, 'labs', `${lab.slug}.md`), labPage(lab));
+    labPages += 1;
+  }
   const n = catalog.reduce((a, p) => a + p.tasks.length, 0);
-  console.log(`generated ${catalog.length} pillar pages, ${n} task pages and the labs index`);
+  console.log(`generated ${catalog.length} pillar pages, ${n} task pages, the labs index and ${labPages} lab pages`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

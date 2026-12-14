@@ -1,0 +1,119 @@
+---
+// Starlight hides the header's right group (and our TopNav) below 50rem and
+// relies on the sidebar's mobile menu instead. Splash pages such as the hub have
+// no sidebar, so on narrow screens they get this disclosure menu with the same
+// workshop links. Pages with a sidebar keep Starlight's own mobile menu.
+import Default from '@astrojs/starlight/components/Header.astro';
+import { NAV, href } from './nav';
+
+const hasSidebar = Astro.locals.starlightRoute.hasSidebar;
+---
+
+<div class="ws-header">
+  <div class="ws-header-default"><Default /></div>
+  {
+    !hasSidebar && (
+      <details class="ws-mobilenav">
+        <summary>Menu</summary>
+        <nav aria-label="Workshop menu">
+          <ul>
+            {NAV.map((item) =>
+              'items' in item ? (
+                <li>
+                  <span class="ws-mobilenav-group">{item.label}</span>
+                  <ul>
+                    {item.items.map((l) => (
+                      <li>
+                        <a href={href(l.path)}>{l.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ) : (
+                <li>
+                  <a href={href(item.path)}>{item.label}</a>
+                </li>
+              ),
+            )}
+            <li>
+              <a href={href('whats-new/')}>What's new</a>
+            </li>
+          </ul>
+        </nav>
+      </details>
+    )
+  }
+</div>
+
+<style>
+  .ws-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 100%;
+  }
+  .ws-header-default {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+  .ws-mobilenav {
+    position: relative;
+  }
+  .ws-mobilenav summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    color: var(--sl-color-white);
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+  .ws-mobilenav nav {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 0.4rem);
+    z-index: 30;
+    min-width: 14rem;
+    background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    box-shadow: var(--sl-shadow-md);
+    padding: 0.5rem;
+  }
+  .ws-mobilenav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .ws-mobilenav ul ul {
+    padding-inline-start: 0.75rem;
+  }
+  .ws-mobilenav a,
+  .ws-mobilenav-group {
+    display: block;
+    padding: 0.45rem 0.5rem;
+    min-height: 2.75rem;
+    box-sizing: border-box;
+  }
+  .ws-mobilenav a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  .ws-mobilenav a:hover,
+  .ws-mobilenav a:focus-visible {
+    color: var(--sl-color-accent);
+    text-decoration: underline;
+  }
+  .ws-mobilenav-group {
+    font-weight: 700;
+    color: var(--sl-color-gray-2);
+  }
+  @media (min-width: 50rem) {
+    .ws-mobilenav {
+      display: none;
+    }
+  }
+</style>

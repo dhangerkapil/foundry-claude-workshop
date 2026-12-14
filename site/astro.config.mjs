@@ -3,7 +3,8 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 // SITE_AUDIENCE=customer (default) builds the public edition for GitHub Pages.
-// SITE_AUDIENCE=facilitator builds the private facilitator edition as a CI artifact.
+// SITE_AUDIENCE=facilitator builds the facilitator edition locally (dist-facilitator/).
+// It is never deployed or uploaded; its source is public, so it holds nothing confidential.
 const audience = process.env.SITE_AUDIENCE === 'facilitator' ? 'facilitator' : 'customer';
 
 const sidebar = [
@@ -49,6 +50,7 @@ export default defineConfig({
       logo: { src: './src/assets/logo.svg', alt: 'Agentic AI Immersion Workshop' },
       customCss: ['./src/styles/theme.css'],
       components: {
+        Header: './src/components/Header.astro',
         SocialIcons: './src/components/TopNav.astro',
         MarkdownContent: './src/components/MarkdownContent.astro',
       },

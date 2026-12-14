@@ -26,4 +26,4 @@ Say so. [What's new](../../whats-new/) lists the known status conflicts (for exa
 
 ## Where are the run sheets and the runbook?
 
-In the facilitator edition of this site, which is built as a private artifact, and in `docs/facilitator/` in the repository.
+In the facilitator edition of this site, which you build locally with `npm run build:facilitator` (it is not published to Pages), and in `docs/facilitator/` in the repository. Both are public in the repository, so they hold no confidential material.
