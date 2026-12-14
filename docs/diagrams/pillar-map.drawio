@@ -1,0 +1,418 @@
+<mxfile host="drawio" type="device">
+  <diagram id="pillar-map" name="Pillar map: nine pillars, their lab folders and notebooks">
+    <mxGraphModel dx="1600" dy="1197" grid="1" gridSize="8" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1197" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="Pillar map: nine pillars, their lab folders and notebooks" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=30;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="28" width="1520" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="Existing folders 00 to 09 hold notebooks 01 to 36; new folders 10 to 18 hold notebooks 37 to 62. Each pillar is tagged with its proposed session, A to E." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=0;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="76" width="1520" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="127" width="492" height="339" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="1" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c3">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="Foundations and readiness" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c3">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Session A" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c3">
+          <mxGeometry x="60" y="56" width="99" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Tasks FND-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c3">
+          <mxGeometry x="167" y="56" width="111.9" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c3">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c3">
+          <mxGeometry x="14" y="123.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="00-setup" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c9">
+          <mxGeometry x="10" y="7.4" width="68.3" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="setup and preflight" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c9">
+          <mxGeometry x="311.8" y="7.4" width="142.2" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c3">
+          <mxGeometry x="14" y="167.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="01-messages-api" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c12">
+          <mxGeometry x="10" y="7.4" width="129.3" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="notebooks 01 to 05" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c12">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c3">
+          <mxGeometry x="14" y="219.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="No new folder" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c3">
+          <mxGeometry x="14" y="244.4" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="554" y="127" width="492" height="339" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="2" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c17">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="Claude on Foundry: model fundamentals" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c17">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="Session A" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c17">
+          <mxGeometry x="60" y="56" width="99" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="Tasks CLD-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c17">
+          <mxGeometry x="167" y="56" width="108.7" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c17">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c17">
+          <mxGeometry x="14" y="123.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="02-prompting-and-context" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c23">
+          <mxGeometry x="10" y="7.4" width="201" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" value="notebooks 06 to 09" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c23">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c17">
+          <mxGeometry x="14" y="167.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" value="03-structured-outputs" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c26">
+          <mxGeometry x="10" y="7.4" width="166.8" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" value="notebooks 10 to 13" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c26">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c29" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c17">
+          <mxGeometry x="14" y="211.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" value="05-model-behaviour" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c29">
+          <mxGeometry x="10" y="7.4" width="156.1" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" value="notebooks 18 to 21" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c29">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c17">
+          <mxGeometry x="14" y="263.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c33" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c17">
+          <mxGeometry x="14" y="288.4" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c34" value="10-claude-advanced" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c33">
+          <mxGeometry x="10" y="7.4" width="152.9" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c35" value="notebook 37" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c33">
+          <mxGeometry x="357.8" y="7.4" width="96.2" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c36" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1068" y="127" width="492" height="339" as="geometry" />
+        </mxCell>
+        <mxCell id="c37" value="3" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c36">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c38" value="Tools, MCP and skills" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c36">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c39" value="Session B" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c36">
+          <mxGeometry x="60" y="56" width="98" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c40" value="Tasks TLS-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c36">
+          <mxGeometry x="166" y="56" width="104.4" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c41" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c36">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c42" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c36">
+          <mxGeometry x="14" y="123.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c43" value="06-tool-use" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c42">
+          <mxGeometry x="10" y="7.4" width="88.7" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c44" value="notebooks 22 to 25" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c42">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c45" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c36">
+          <mxGeometry x="14" y="175.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c46" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c36">
+          <mxGeometry x="14" y="200.4" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c47" value="11-tools-mcp-and-skills" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c46">
+          <mxGeometry x="10" y="7.4" width="179.6" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c48" value="notebooks 38 to 40" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c46">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c49" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="488" width="492" height="251" as="geometry" />
+        </mxCell>
+        <mxCell id="c50" value="4" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c49">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c51" value="Knowledge and IQ" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c49">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c52" value="Session B" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c49">
+          <mxGeometry x="60" y="56" width="98" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c53" value="Tasks KNW-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c49">
+          <mxGeometry x="166" y="56" width="118.3" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c54" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c49">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c55" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c49">
+          <mxGeometry x="14" y="123.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c56" value="04-documents-and-citations" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c55">
+          <mxGeometry x="10" y="7.4" width="212.8" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c57" value="notebooks 14 to 17" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c55">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c58" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c49">
+          <mxGeometry x="14" y="175.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c59" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c49">
+          <mxGeometry x="14" y="200.4" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c60" value="12-knowledge-and-iq" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c59">
+          <mxGeometry x="10" y="7.4" width="163.6" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c61" value="notebooks 41 to 44" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c59">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c62" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="554" y="488" width="492" height="251" as="geometry" />
+        </mxCell>
+        <mxCell id="c63" value="5" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c62">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c64" value="Agent frameworks and orchestration" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c62">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c65" value="Session C" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c62">
+          <mxGeometry x="60" y="56" width="98" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c66" value="Tasks ORC-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c62">
+          <mxGeometry x="166" y="56" width="110.8" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c67" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c62">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c68" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c62">
+          <mxGeometry x="14" y="123.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c69" value="08-claude-agent-sdk" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c68">
+          <mxGeometry x="10" y="7.4" width="156.1" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c70" value="notebooks 30 to 33" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c68">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c71" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c62">
+          <mxGeometry x="14" y="175.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c72" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c62">
+          <mxGeometry x="14" y="200.4" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c73" value="13-agent-framework-and-workflows" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c72">
+          <mxGeometry x="10" y="7.4" width="274.8" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c74" value="notebooks 45 to 48" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c72">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c75" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1068" y="488" width="492" height="251" as="geometry" />
+        </mxCell>
+        <mxCell id="c76" value="6" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c75">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c77" value="Foundry Agent Service and hosted agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c75">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c78" value="Session C" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c75">
+          <mxGeometry x="60" y="56" width="98" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c79" value="Tasks HST-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c75">
+          <mxGeometry x="166" y="56" width="108.7" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c80" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c75">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c81" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c75">
+          <mxGeometry x="14" y="123.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c82" value="09-foundry-agent-service" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c81">
+          <mxGeometry x="10" y="7.4" width="192.4" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c83" value="notebooks 34 to 36" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c81">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c84" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c75">
+          <mxGeometry x="14" y="175.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c85" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c75">
+          <mxGeometry x="14" y="200.4" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c86" value="14-hosted-and-voice-agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c85">
+          <mxGeometry x="10" y="7.4" width="212.8" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c87" value="notebooks 49 to 52" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c85">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c88" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="761" width="492" height="251" as="geometry" />
+        </mxCell>
+        <mxCell id="c89" value="7" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c88">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c90" value="Evaluate, observe and improve" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c88">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c91" value="Session D" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c88">
+          <mxGeometry x="60" y="56" width="100.1" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c92" value="Tasks EVL-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c88">
+          <mxGeometry x="168.1" y="56" width="106.5" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c93" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c88">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c94" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c88">
+          <mxGeometry x="14" y="123.2" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c95" value="07-safety-and-evaluation" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c94">
+          <mxGeometry x="10" y="7.4" width="189.2" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c96" value="notebooks 26 to 29" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#2F5D8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c94">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c97" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c88">
+          <mxGeometry x="14" y="175.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c98" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c88">
+          <mxGeometry x="14" y="200.4" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c99" value="15-evaluate-observe-improve" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c98">
+          <mxGeometry x="10" y="7.4" width="223.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c100" value="notebooks 53 to 56" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c98">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c101" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="554" y="761" width="492" height="251" as="geometry" />
+        </mxCell>
+        <mxCell id="c102" value="8" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c101">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c103" value="Secure and govern" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c101">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c104" value="Session D" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c101">
+          <mxGeometry x="60" y="56" width="100.1" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c105" value="Tasks SEC-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c101">
+          <mxGeometry x="168.1" y="56" width="106.5" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c106" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c101">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c107" value="No lab folder; the governance pack lives in docs/governance" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c101">
+          <mxGeometry x="14" y="123.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c108" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c101">
+          <mxGeometry x="14" y="158.4" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c109" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c101">
+          <mxGeometry x="14" y="183.6" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c110" value="16-secure-and-govern" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c109">
+          <mxGeometry x="10" y="7.4" width="168.9" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c111" value="notebooks 57 to 59" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c109">
+          <mxGeometry x="307.5" y="7.4" width="146.5" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c112" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1068" y="761" width="492" height="251" as="geometry" />
+        </mxCell>
+        <mxCell id="c113" value="9" style="ellipse;html=0;fillColor=#2F5D8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c112">
+          <mxGeometry x="14" y="14" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c114" value="Operate and cost" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c112">
+          <mxGeometry x="60" y="19.6" width="418" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c115" value="Session E" style="rounded=1;arcSize=50;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c112">
+          <mxGeometry x="60" y="56" width="96.9" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c116" value="Tasks OPS-" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c112">
+          <mxGeometry x="164.9" y="56" width="109.7" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c117" value="Existing" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c112">
+          <mxGeometry x="14" y="98" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c118" value="No lab folder; the delivery docs live in docs/delivery" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c112">
+          <mxGeometry x="14" y="123.2" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c119" value="New in this upgrade" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c112">
+          <mxGeometry x="14" y="158.4" width="464" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c120" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c112">
+          <mxGeometry x="14" y="183.6" width="464" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c121" value="17-operate-and-cost" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c120">
+          <mxGeometry x="10" y="7.4" width="155" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c122" value="notebooks 60 and 61" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c120">
+          <mxGeometry x="294.7" y="7.4" width="159.3" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c123" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1034" width="1520" height="67" as="geometry" />
+        </mxCell>
+        <mxCell id="c124" value="C" style="ellipse;html=0;fillColor=#5B4B8A;strokeColor=none;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c123">
+          <mxGeometry x="14" y="16.5" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c125" value="Capstone" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#5B4B8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c123">
+          <mxGeometry x="60" y="22.1" width="90.8" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c126" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c123">
+          <mxGeometry x="172.8" y="15.5" width="330" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c127" value="18-capstone" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c126">
+          <mxGeometry x="10" y="7.4" width="94" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c128" value="notebook 62" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#5B4B8A;align=right;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c126">
+          <mxGeometry x="223.8" y="7.4" width="96.2" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c129" value="From front door to examiner: replays A1 end to end, then the evidence pack and the board export. Draws on every pillar; run it in&#xa;session E with closeout." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c123">
+          <mxGeometry x="526.8" y="14.3" width="977.2" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c130" value="Legend" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1132" width="90" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c131" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="130" y="1129" width="44" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="c132" value="Existing folder (notebooks 01 to 36)" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="184" y="1133" width="266.3" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c133" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="482.3" y="1129" width="44" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="c134" value="New folder (notebooks 37 to 62)" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="536.3" y="1133" width="243.8" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c135" value="Optional extension notebooks: 44, 48, 51, 52, 56 and 59" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="812.1" y="1133" width="412.9" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c136" value="Tasks: board task ID prefix" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1257" y="1133" width="194.6" height="21.2" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
