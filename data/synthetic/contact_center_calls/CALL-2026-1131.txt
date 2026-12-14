@@ -1,0 +1,18 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1131
+brand: Meridian Bank N.A.
+queue: rates_and_fees
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10016
+caller: Quentin Norland
+started_at: 2026-12-04T17:30:00Z
+duration_seconds: 70
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:07] CUSTOMER: What do you charge for wires, coming in and going out?
+[00:15] VIRTUAL AGENT: Incoming wires cost $15. Outgoing domestic wires are $30 and international wires are $45.
+[00:33] VIRTUAL AGENT: Is there anything else I can help with today?
+[00:49] CUSTOMER: No, that's everything. Thanks.
+[00:58] VIRTUAL AGENT: Thank you for calling. Goodbye.

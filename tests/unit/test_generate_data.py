@@ -1,7 +1,29 @@
 import json
 import random
+import re
+from pathlib import Path
 
-from fsi_workshop.generate_data import gen_complaints, gen_fraud_alerts, gen_kyc
+import jsonschema
+import pytest
+
+from fsi_workshop.data import data_dir
+from fsi_workshop.generate_data import (
+    MERIDIAN_SCHEMAS,
+    POLICY_PERSONAS,
+    SCHEMA_TARGETS,
+    gen_complaints,
+    gen_fraud_alerts,
+    gen_kyc,
+)
+
+DATA = data_dir()
+SYN = DATA / "synthetic"
+MERIDIAN_FILES = ["meridian_customers.jsonl", "crosswalk.jsonl", "accounts_transactions.jsonl",
+                  "accounts_transactions_answer_key.json", "aml_alerts_cases.jsonl",
+                  "aml_watchlist_lookalike.jsonl", "aml_typologies.json",
+                  "aml_screening_answer_key.json", "agent_estate_cost.jsonl",
+                  "agent_estate_cost_answer_key.json"]
+MERIDIAN_FOLDERS = ["loan_packets", "policy_corpus", "contact_center_calls", "payments_ops"]
 
 
 def seeded(seed: int) -> random.Random:
@@ -10,6 +32,36 @@ def seeded(seed: int) -> random.Random:
 
 def stable_json(rows: list[dict]) -> str:
     return json.dumps(rows, ensure_ascii=False, sort_keys=True)
+
+
+def jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def load(relative: str) -> dict:
+    return json.loads((SYN / relative).read_text(encoding="utf-8"))
+
+
+def meridian_files() -> list[Path]:
+    files = [SYN / name for name in MERIDIAN_FILES]
+    for folder in MERIDIAN_FOLDERS:
+        files += sorted(p for p in (SYN / folder).rglob("*") if p.is_file())
+    return files
+
+
+def cents(value: float) -> int:
+    return round(value * 100)
+
+
+def luhn_ok(number: str) -> bool:
+    digits = [int(d) for d in reversed(number)]
+    total = sum(d if i % 2 == 0 else (d * 2 - 9 if d * 2 > 9 else d * 2)
+                for i, d in enumerate(digits))
+    return total % 10 == 0
+
+
+def mod97(text: str) -> int:
+    return int("".join(str(int(ch, 36)) for ch in text)) % 97
 
 
 def test_generate_data_is_deterministic_for_fixed_seed() -> None:
@@ -38,3 +90,192 @@ def test_generate_data_expected_row_counts() -> None:
     assert sum(1 for row in complaints if row.get("adversarial")) == 4
     assert len(kyc) == 24
     assert len(fraud) == 30
+
+
+def test_meridian_datasets_have_the_shapes_the_story_needs() -> None:
+    customers = jsonl(SYN / "meridian_customers.jsonl")
+    manifest = jsonl(SYN / "policy_corpus" / "manifest.jsonl")
+    golden = jsonl(SYN / "policy_corpus" / "golden_qa.jsonl")
+    calls = jsonl(SYN / "contact_center_calls" / "qa_answer_key.jsonl")
+
+    assert sorted(c["anchor"] for c in customers if c["anchor"]) == ["A1", "A2", "A3", "A4", "A5"]
+    assert len(manifest) == 24
+    assert sum(m["status"] == "superseded" for m in manifest) == 3
+    assert len(golden) == 40
+    assert len({q["conflict_id"] for q in golden if q["conflict_id"]}) == 5
+    assert len(calls) == 36
+    assert sum(len(c["violations"]) for c in calls) == 10
+
+
+@pytest.mark.parametrize("name", sorted(SCHEMA_TARGETS))
+def test_meridian_rows_match_their_schemas(name: str) -> None:
+    target, key = SCHEMA_TARGETS[name]
+    rows: list[dict] = []
+    for path in sorted(DATA.glob(target)):
+        if key is None:
+            rows += jsonl(path)
+            continue
+        value = json.loads(path.read_text(encoding="utf-8"))
+        for part in filter(None, key.split(".")):
+            value = value[part]
+        rows += value if isinstance(value, list) else [value]
+    assert rows, f"no rows found for {target}"
+    validator = jsonschema.Draft202012Validator(MERIDIAN_SCHEMAS[name])
+    errors = [f"row {i}: {'/'.join(map(str, e.path))}: {e.message}"
+              for i, row in enumerate(rows) for e in validator.iter_errors(row)]
+    assert not errors, "\n".join(errors[:10])
+
+
+def test_anchors_are_pinned_to_the_existing_rows_without_changing_them() -> None:
+    complaints = {r["complaint_id"]: r for r in jsonl(SYN / "complaints.jsonl")}
+    kyc = {r["application_id"]: r for r in jsonl(SYN / "kyc_onboarding.jsonl")}
+    anchors = {c["anchor"]: c for c in jsonl(SYN / "meridian_customers.jsonl") if c["anchor"]}
+
+    a2, complaint = anchors["A2"], complaints["CMP-2026-9000"]["customer"]
+    assert complaint["full_name"] == a2["display_name"]
+    assert complaint["email"] == a2["contact"]["email"]
+    assert complaint["customer_id"] == a2["legacy_ids"]["complaints"]
+    assert complaint["state"] == a2["home"]["region"]
+
+    a4, kyc_row = anchors["A4"], kyc["KYC-2026-4001"]
+    for value in (a4["display_name"], a4["contact"]["email"], a4["date_of_birth"],
+                  a4["identifiers"]["tax_id_masked"][-4:]):
+        assert value in kyc_row["narrative"]
+    assert a4["kyc"]["flags"] == kyc_row["expected"]["flags"]
+
+    crosswalk = jsonl(SYN / "crosswalk.jsonl")
+    pinned = {(r["anchor"], r["record_id"]) for r in crosswalk
+              if r["relation"] == "pinned_existing_row"}
+    assert pinned == {("A2", "CMP-2026-9000"), ("A4", "KYC-2026-4001")}
+    for link in crosswalk:
+        target = SYN / link["file"]
+        assert target.is_dir() or link["record_id"] in target.read_text(encoding="utf-8"), link
+
+
+def test_meridian_identifiers_cannot_belong_to_anyone() -> None:
+    text = "\n".join(p.read_text(encoding="utf-8") for p in meridian_files())
+
+    emails = re.findall(r"[\w.+-]+@[A-Za-z][\w-]*(?:\.[A-Za-z][\w-]*)+", text)
+    assert emails and all(e.endswith(".invalid") for e in emails), "non-.invalid e-mail found"
+    for ssn in re.findall(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])", text):
+        assert ssn.startswith("9") and 1 <= int(ssn[4:6]) <= 49, f"SSN outside 9xx-01..49: {ssn}"
+    for raw in re.findall(r"\b(?:\d{4} ?){3}\d{1,7}\b", text):
+        number = raw.replace(" ", "")
+        if 13 <= len(number) <= 19 and luhn_ok(number):
+            assert number.startswith(("411111111111", "555555555555")), f"card {number}"
+    for phone in re.findall(r"\+\d[\d-]{8,}\d", text):
+        assert re.fullmatch(r"\+1-\d{3}-555-01\d{2}|\+49-40-66969-\d{3}", phone), phone
+    ibans = re.findall(r"\bDE\d{20}\b", text)
+    assert ibans and all(mod97(i[4:] + i[:4]) == 1 and i[4] == "0" for i in ibans)
+    leis = re.findall(r"\b[0-9A-Z]{18}\d{2}\b", text)
+    assert leis and all(lei.startswith("SYNT00") and mod97(lei) == 1 for lei in leis)
+    for payment in jsonl(SYN / "payments_ops" / "payments.jsonl"):
+        routing = payment["beneficiary"]["routing_number"]
+        if routing:
+            weights = (3, 7, 1) * 3
+            assert routing.startswith("59")
+            assert sum(int(d) * w for d, w in zip(routing, weights, strict=True)) % 10 == 0
+
+
+def test_every_meridian_record_and_document_is_tagged_synthetic() -> None:
+    for path in meridian_files():
+        if path.suffix == ".jsonl":
+            assert all(row.get("synthetic") is True for row in jsonl(path)), path
+        elif path.suffix == ".json":
+            assert json.loads(path.read_text(encoding="utf-8")).get("synthetic") is True, path
+        else:
+            assert "SYNTHETIC" in path.read_text(encoding="utf-8"), path
+
+
+def test_meridian_prose_follows_the_repo_style_rules() -> None:
+    for path in [*meridian_files(), SYN / "README.md"]:
+        text = path.read_text(encoding="utf-8")
+        assert "\u2013" not in text and "\u2014" not in text, f"en or em dash in {path}"
+        assert "Azure AI Foundry" not in text, path
+
+
+def test_ledger_balances_and_alerts_reconcile_with_the_postings() -> None:
+    rows = jsonl(SYN / "accounts_transactions.jsonl")
+    accounts = {r["account_id"]: r for r in rows if r["record_type"] == "account"}
+    txns = {r["transaction_id"]: r for r in rows if r["record_type"] == "transaction"}
+    moves = dict.fromkeys(accounts, 0)
+    for t in txns.values():
+        if t["status"] == "posted":
+            sign = 1 if t["direction"] == "credit" else -1
+            if accounts[t["account_id"]]["account_class"] == "credit":
+                sign = -sign
+            moves[t["account_id"]] += sign * cents(t["amount"])
+    for account_id, account in accounts.items():
+        assert cents(account["opening_balance"]) + moves[account_id] == cents(
+            account["current_balance"]), account_id
+        if account["account_class"] == "deposit":
+            assert account["current_balance"] >= 0, account_id
+
+    for check in load("accounts_transactions_answer_key.json")["tool_checks"]:
+        if check["tool"] == "get_account_balance" and "error" not in check["expected"]:
+            account = accounts[check["arguments"]["account_id"]]
+            assert check["expected"]["current_balance"] == account["current_balance"]
+    for alert in jsonl(SYN / "aml_alerts_cases.jsonl"):
+        assert all(txns[t]["customer_id"] == alert["customer_id"]
+                   for t in alert["transaction_ids"]), alert["alert_id"]
+
+
+def test_policy_golden_set_matches_the_corpus_and_its_acls() -> None:
+    manifest = {(m["doc_id"], m["version"]): m
+                for m in jsonl(SYN / "policy_corpus" / "manifest.jsonl")}
+    visible = {persona: {key for key, doc in manifest.items()
+                         if set(spec["groups"]) & set(doc["acl_groups"])}
+               for persona, spec in POLICY_PERSONAS.items()}
+    assert visible["teller"] != visible["credit_officer"]
+
+    for question in jsonl(SYN / "policy_corpus" / "golden_qa.jsonl"):
+        for cite in question["expected_citations"]:
+            doc = manifest[(cite["doc_id"], cite["version"])]
+            assert doc["status"] == "current", question["qid"]
+            assert (cite["doc_id"], cite["version"]) in visible[question["persona"]]
+            body = (SYN / "policy_corpus" / doc["file"]).read_text(encoding="utf-8")
+            assert f"\n## {cite['section']}. " in body, (question["qid"], cite)
+        for hidden in question["not_visible_doc_ids"]:
+            assert not any(doc_id == hidden for doc_id, _ in visible[question["persona"]])
+        for avoid in question["must_not_cite"]:
+            assert manifest[(avoid["doc_id"], avoid["version"])]["status"] == "superseded"
+
+
+def test_call_violations_quote_the_transcripts() -> None:
+    for row in jsonl(SYN / "contact_center_calls" / "qa_answer_key.jsonl"):
+        transcript = (SYN / "contact_center_calls" / f"{row['call_id']}.txt").read_text(
+            encoding="utf-8")
+        for violation in row["violations"]:
+            assert f"[{violation['timestamp']}]" in transcript and violation["quote"] in transcript
+
+
+def test_payment_sweep_key_respects_maker_checker_and_four_eyes() -> None:
+    directory = {a["approver_id"]: a for a in load("payments_ops/approver_directory.json")
+                 ["approvers"]}
+    payments = {p["payment_id"]: p for p in jsonl(SYN / "payments_ops" / "payments.jsonl")}
+    key = load("payments_ops/answer_key.json")
+    assert key["agent_may_release"] is False
+    for decision in key["sweep"]["decisions"]:
+        payment = payments[decision["payment_id"]]
+        assert payment["status"] in ("exception", "pending_approval")
+        assert decision["requires_human_approval"] is True
+        if payment["amount"] >= 10_000:
+            assert decision["expected_action"] != "prepare_release_request"
+        for approver_id in decision["eligible_approvers"]:
+            approver = directory[approver_id]
+            assert approver_id != payment["maker_id"] and approver["kind"] == "person"
+            assert approver["status"] == "active" and approver["can_check"]
+            assert approver["approval_limit_usd"] >= payment["amount"]
+            assert not any(o["from"] <= key["sweep"]["business_date"] <= o["to"]
+                           for o in approver["out_of_office"])
+
+
+def test_agent_estate_costs_add_up_in_the_answer_key() -> None:
+    rows = jsonl(SYN / "agent_estate_cost.jsonl")
+    key = load("agent_estate_cost_answer_key.json")
+    for row in rows:
+        assert sum(cents(m["cost_usd"]) for m in row["models"]) == cents(row["usage"]["cost_usd"])
+    assert sum(cents(r["usage"]["cost_usd"]) for r in rows) == cents(key["totals"]["cost_usd"])
+    claude = sum(cents(m["cost_usd"]) for r in rows for m in r["models"]
+                 if m["deployment"].startswith("claude-"))
+    assert claude == cents(key["cost_control_gap"]["claude_spend_not_covered_usd"])

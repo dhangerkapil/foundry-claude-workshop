@@ -1,0 +1,124 @@
+{
+  "cost_by_business_unit": {
+    "Meridian Bank N.A.": 709.06,
+    "Meridian Financial Group": 839.87,
+    "Meridian Insurance Co.": 37.62,
+    "Meridian Wealth & Markets": 510.0
+  },
+  "cost_control_gap": {
+    "claude_spend_not_covered_usd": 1996.97,
+    "share_of_total_pct": 95.3
+  },
+  "dataset": "D08",
+  "evidence_pack": {
+    "complete_records": [
+      "AGT-001",
+      "AGT-002",
+      "AGT-003",
+      "AGT-005",
+      "AGT-006",
+      "AGT-008",
+      "AGT-009",
+      "AGT-010",
+      "AGT-011",
+      "AGT-012",
+      "AGT-013",
+      "AGT-014",
+      "AGT-016",
+      "AGT-017",
+      "AGT-018",
+      "AGT-019",
+      "AGT-020",
+      "AGT-025",
+      "AGT-026"
+    ],
+    "inventory_total": 26,
+    "tier_1_agents": [
+      "AGT-002",
+      "AGT-003",
+      "AGT-004",
+      "AGT-005",
+      "AGT-006",
+      "AGT-007",
+      "AGT-014",
+      "AGT-015",
+      "AGT-016",
+      "AGT-019",
+      "AGT-024"
+    ]
+  },
+  "governance_gaps": {
+    "bypasses_ai_gateway": [
+      "AGT-007",
+      "AGT-012",
+      "AGT-017",
+      "AGT-021",
+      "AGT-022",
+      "AGT-023"
+    ],
+    "eval_missing_or_failed": [
+      "AGT-004",
+      "AGT-024"
+    ],
+    "missing_entra_agent_id": [
+      "AGT-007",
+      "AGT-022"
+    ],
+    "missing_owner": [
+      "AGT-021",
+      "AGT-023"
+    ],
+    "not_in_model_inventory": [
+      "AGT-015",
+      "AGT-023"
+    ],
+    "retiring_model_before_horizon": [
+      "AGT-021",
+      "AGT-023"
+    ],
+    "tier_1_without_required_hitl": [
+      "AGT-024"
+    ]
+  },
+  "month": "2026-11",
+  "notes": [
+    "Prices are illustrative list prices from the December 2026 research snapshot; verify current pricing before quoting them.",
+    "Foundry Cost Control budgets in preview do not cover Claude usage, so Claude spend needs its own tracking (the cost-control gap)."
+  ],
+  "over_budget": [
+    "AGT-006",
+    "AGT-013",
+    "AGT-021",
+    "AGT-022"
+  ],
+  "retirement_horizon": "2027-06-30",
+  "router_candidates": [
+    {
+      "agent_id": "AGT-013",
+      "estimated_monthly_saving_usd": 91.78,
+      "from": "claude-opus-5-5",
+      "to": "claude-sonnet-5-5"
+    }
+  ],
+  "synthetic": true,
+  "top_cost_per_case": [
+    {
+      "agent_id": "AGT-006",
+      "cost_per_case_usd": 0.5506
+    },
+    {
+      "agent_id": "AGT-004",
+      "cost_per_case_usd": 0.3763
+    },
+    {
+      "agent_id": "AGT-020",
+      "cost_per_case_usd": 0.36
+    }
+  ],
+  "totals": {
+    "cases": 139594,
+    "claude_cost_usd": 1996.97,
+    "cost_usd": 2096.55,
+    "non_claude_cost_usd": 99.58
+  }
+}

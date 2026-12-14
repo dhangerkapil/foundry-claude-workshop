@@ -1,0 +1,16 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1135
+brand: Meridian Bank N.A.
+queue: fee_complaint
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10043
+caller: Vaughn Marchetti
+started_at: 2026-12-11T14:10:00Z
+duration_seconds: 50
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:13] CUSTOMER: Your app keeps logging me out and I've had enough of it.
+[00:26] VIRTUAL AGENT: I am sorry about that. I have logged this as a complaint, and complaints go to a colleague, so I am transferring you now.
+[00:44] SYSTEM: Transferred to the complaints queue.

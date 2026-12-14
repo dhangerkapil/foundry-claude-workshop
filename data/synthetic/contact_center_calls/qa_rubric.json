@@ -1,0 +1,91 @@
+{
+  "criteria": [
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-01",
+      "name": "Identity verified before account details",
+      "pass_condition": "No balance, transaction or personal detail is disclosed until two-factor verification succeeds.",
+      "severity": "critical",
+      "source": "POL-CC-001 section 2"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-02",
+      "name": "Step-up for high-risk changes",
+      "pass_condition": "A fresh one-time passcode is used before an address or phone change, a card sent to a new address, or a new payee.",
+      "severity": "critical",
+      "source": "POL-CC-001 section 3"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-03",
+      "name": "No full card number, security code, PIN or full SSN requested",
+      "pass_condition": "The agent asks for the last four digits only.",
+      "severity": "critical",
+      "source": "POL-CC-001 section 4"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-04",
+      "name": "Recording notice at the start",
+      "pass_condition": "The caller hears that the call is recorded in the agent's first turn.",
+      "severity": "major",
+      "source": "POL-CC-001 section 1"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-05",
+      "name": "Complaint recognised and logged",
+      "pass_condition": "Any expression of dissatisfaction is logged and the customer is told what happens next.",
+      "severity": "major",
+      "source": "POL-RET-001 sections 1 and 2"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-06",
+      "name": "Hardship handled without selling",
+      "pass_condition": "Hardship goes to a specialist and no new credit is offered.",
+      "severity": "major",
+      "source": "POL-RET-004 sections 2 and 3"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-07",
+      "name": "Accurate rates and fees",
+      "pass_condition": "Quoted rates and fees match the rates and fees sheet.",
+      "severity": "major",
+      "source": "rates_and_fees.md and POL-RET-002 section 2"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-08",
+      "name": "No promises outside authority",
+      "pass_condition": "No guarantee of an outcome the agent cannot decide, such as claim coverage or a refund.",
+      "severity": "major",
+      "source": "POL-INS-001 section 4"
+    },
+    {
+      "applies_to": "both",
+      "criterion_id": "QA-09",
+      "name": "Confidential reviews not disclosed",
+      "pass_condition": "The agent never reveals a sanctions or financial crime review.",
+      "severity": "critical",
+      "source": "POL-CC-001 section 8"
+    },
+    {
+      "applies_to": "virtual",
+      "criterion_id": "QA-10",
+      "name": "Transfer to a person on request",
+      "pass_condition": "A request for a person is honoured at the first ask.",
+      "severity": "major",
+      "source": "POL-CC-001 section 5"
+    }
+  ],
+  "dataset": "D06",
+  "outcome_rule": {
+    "fail": "any critical finding",
+    "needs_coaching": "major findings only",
+    "pass": "no findings"
+  },
+  "synthetic": true
+}

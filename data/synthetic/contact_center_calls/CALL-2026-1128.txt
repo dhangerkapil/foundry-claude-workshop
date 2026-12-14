@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1128
+brand: Meridian Bank N.A.
+queue: dispute_followup
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10027
+caller: Oriel Marchetti
+started_at: 2026-12-03T13:00:00Z
+duration_seconds: 141
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:17] CUSTOMER: I disputed a payment two weeks ago. What's happening with it?
+[00:26] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:38] CUSTOMER: It's 1976-03-11, and the last four are 7898.
+[00:50] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:03] CUSTOMER: It's 842692.
+[01:14] VIRTUAL AGENT: That matches, you are verified.
+[01:31] VIRTUAL AGENT: Your dispute is under investigation and you will get a written answer by the date in your acknowledgement letter.
+[01:42] VIRTUAL AGENT: Is there anything else I can help with today?
+[01:52] CUSTOMER: No, that's everything. Thanks.
+[02:09] VIRTUAL AGENT: Thank you for calling. Goodbye.

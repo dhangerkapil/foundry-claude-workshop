@@ -1,0 +1,26 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1114
+brand: Meridian Bank N.A.
+queue: card_fraud_report
+handled_by: human_agent CCA-160 (Amira Solberg)
+customer_id: MFG-C-10002
+caller: Devin Okafor
+started_at: 2026-11-18T14:40:00Z
+duration_seconds: 195
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Amira. How can I help?
+[00:08] CUSTOMER: I woke up to a text about a charge of $1,249.99 at VoltCart Electronics. I didn't make it, and there are tiny charges too.
+[00:25] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:39] CUSTOMER: It's 1988-09-14, and the last four are 4694.
+[00:50] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:08] CUSTOMER: It's 614042.
+[01:21] AGENT: That matches, you are verified.
+[01:39] AGENT: I can see nine small online attempts between 03:12 and 03:19 UTC, four of them declined, and the $1,249.99 purchase at 03:26 UTC.
+[01:57] AGENT: I have blocked the card ending 3149 and opened dispute DSP-2026-0401. You are not liable for these charges, and you will see a temporary credit within 10 business days.
+[02:11] CUSTOMER: Thank you. Will I get a new card?
+[02:22] AGENT: Yes, a new card number is on its way to your address on file.
+[02:34] AGENT: Is there anything else I can help with today?
+[02:48] CUSTOMER: No, that's everything. Thanks.
+[03:06] AGENT: Thank you for calling. Goodbye.

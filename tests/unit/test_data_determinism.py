@@ -1,0 +1,62 @@
+"""Committed synthetic data must be byte-for-byte what the generator produces.
+
+Lab answer keys, evaluation fixtures and the notebook 40 MCP checks are pinned to
+these files, so a hand edit or a generator change without a regenerate would
+silently move the ground truth. Regenerating into a temporary directory and
+comparing bytes catches both, along with files the generator no longer writes.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from fsi_workshop.data import data_dir
+from fsi_workshop.generate_data import DATASET_IDS, generate_all, stale_files
+
+DATA = data_dir()
+FIX = "run `python -m fsi_workshop.generate_data` and commit the result"
+
+
+def _files(root: Path) -> list[str]:
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+
+@pytest.fixture(scope="module")
+def generated(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("data")
+    generate_all(out_root=root)
+    return root
+
+
+def test_generated_files_match_the_committed_bytes(generated: Path) -> None:
+    produced = _files(generated)
+    assert len(produced) > 100, "the generator wrote far fewer files than expected"
+    mismatched = [rel for rel in produced
+                  if not (DATA / rel).is_file()
+                  or (DATA / rel).read_bytes() != (generated / rel).read_bytes()]
+    assert not mismatched, f"generated files differ from the committed copies ({FIX}):\n  " + (
+        "\n  ".join(mismatched))
+
+
+def test_every_committed_data_file_comes_from_the_generator(generated: Path) -> None:
+    stale = stale_files(DATA, _files(generated))
+    assert not stale, f"committed files the generator does not write ({FIX}):\n  " + (
+        "\n  ".join(stale))
+
+
+def test_only_rewrites_the_selected_dataset_and_the_readme(tmp_path: Path) -> None:
+    generate_all(only=["D05"], out_root=tmp_path)
+    written = _files(tmp_path)
+    assert "synthetic/README.md" in written
+    assert "synthetic/policy_corpus/golden_qa.jsonl" in written
+    outside = [rel for rel in written if rel != "synthetic/README.md"
+               and not rel.startswith(("synthetic/policy_corpus/", "schemas/policy_"))]
+    assert not outside, f"--only D05 wrote files of other datasets: {outside}"
+
+
+def test_unknown_dataset_ids_are_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="D99"):
+        generate_all(only=["D99"], out_root=tmp_path)
+    assert "D08" in DATASET_IDS

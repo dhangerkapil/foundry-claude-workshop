@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D08 agent inventory row with November usage and cost.",
+  "properties": {
+    "agent_id": {
+      "pattern": "^AGT-\\d{3}$",
+      "type": "string"
+    },
+    "budget": {
+      "additionalProperties": false,
+      "properties": {
+        "alert_threshold_pct": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "monthly_usd": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "alert_threshold_pct",
+        "monthly_usd"
+      ],
+      "type": "object"
+    },
+    "business_unit": {
+      "enum": [
+        "Meridian Financial Group",
+        "Meridian Bank N.A.",
+        "Meridian Insurance Co.",
+        "Meridian Wealth & Markets"
+      ]
+    },
+    "case_unit": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "display_name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "entra_agent_id_registered": {
+      "type": "boolean"
+    },
+    "gateway": {
+      "enum": [
+        "ai_gateway",
+        "direct"
+      ]
+    },
+    "hitl": {
+      "enum": [
+        "required",
+        "sampled",
+        "none"
+      ]
+    },
+    "hosting": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "last_eval": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "missing"
+          ]
+        }
+      },
+      "required": [
+        "date",
+        "status"
+      ],
+      "type": "object"
+    },
+    "last_red_team": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        }
+      },
+      "required": [
+        "date",
+        "status"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "lifecycle_stage": {
+      "enum": [
+        "live",
+        "pilot",
+        "development"
+      ]
+    },
+    "model_inventory_id": {
+      "pattern": "^MRM-2026-\\d{3}$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "models": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_usd": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "covered_by_foundry_cost_control": {
+            "type": "boolean"
+          },
+          "deployment": {
+            "enum": [
+              "claude-haiku-4-5",
+              "claude-haiku-5-5",
+              "claude-opus-5",
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "gpt-5.4",
+              "text-embedding-3-large"
+            ]
+          },
+          "input_tokens": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "input_usd_per_mtok": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "output_tokens": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "output_usd_per_mtok": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "provider": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "retirement_date": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "share_of_calls": {
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "cost_usd",
+          "covered_by_foundry_cost_control",
+          "deployment",
+          "input_tokens",
+          "input_usd_per_mtok",
+          "output_tokens",
+          "output_usd_per_mtok",
+          "provider",
+          "retirement_date",
+          "share_of_calls"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "name": {
+      "pattern": "^[a-z0-9-]+$",
+      "type": "string"
+    },
+    "owner": {
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "pattern": "@meridianfg\\.invalid$",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "team": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "email",
+        "name",
+        "team"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "pattern": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "risk_tier": {
+      "enum": [
+        "tier_1",
+        "tier_2",
+        "tier_3"
+      ]
+    },
+    "scenario": {
+      "pattern": "^S\\d{2}$",
+      "type": "string"
+    },
+    "sponsor": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "synthetic": {
+      "const": true
+    },
+    "usage": {
+      "additionalProperties": false,
+      "properties": {
+        "cases": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "cost_per_case_usd": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "cost_usd": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "input_tokens": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "month": {
+          "const": "2026-11"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cases",
+        "cost_per_case_usd",
+        "cost_usd",
+        "input_tokens",
+        "month",
+        "output_tokens"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "agent_id",
+    "budget",
+    "business_unit",
+    "case_unit",
+    "display_name",
+    "entra_agent_id_registered",
+    "gateway",
+    "hitl",
+    "hosting",
+    "last_eval",
+    "last_red_team",
+    "lifecycle_stage",
+    "model_inventory_id",
+    "models",
+    "name",
+    "owner",
+    "pattern",
+    "risk_tier",
+    "scenario",
+    "sponsor",
+    "synthetic",
+    "usage"
+  ],
+  "title": "AgentEstateRecord",
+  "type": "object"
+}

@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1133
+brand: Meridian Insurance Co.
+queue: insurance_fnol
+handled_by: human_agent CCA-114 (Casey Rowan)
+customer_id: MFG-C-10046
+caller: Jasper Yardley
+started_at: 2026-12-08T22:10:00Z
+duration_seconds: 142
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Insurance. This call is recorded for quality and training. My name is Casey. How can I help?
+[00:11] CUSTOMER: Someone backed into my parked car this morning.
+[00:22] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:34] CUSTOMER: It's 1978-01-05, and the last four are 5166.
+[00:49] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:03] CUSTOMER: It's 909025.
+[01:09] AGENT: That matches, you are verified.
+[01:27] AGENT: I have opened a claim. An adjuster will contact you within 24 hours and decides coverage. Please keep any photos and the other driver's details.
+[01:40] AGENT: Is there anything else I can help with today?
+[01:54] CUSTOMER: No, that's everything. Thanks.
+[02:09] AGENT: Thank you for calling. Goodbye.

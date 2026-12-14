@@ -1,0 +1,59 @@
+{
+  "applicant": {
+    "address": {
+      "address_line": "61 Beacon Street",
+      "city": "Providence",
+      "country": "US",
+      "region": "RI"
+    },
+    "customer_id": "MFG-C-10008",
+    "entity_type": "llc",
+    "established": "2019-06-01",
+    "industry": "Full-service restaurant",
+    "legal_name": "Saltmarsh Bistro LLC",
+    "owners": [
+      {
+        "name": "Odette Quayle",
+        "ownership_pct": 100
+      }
+    ],
+    "tax_id": "00-2427307"
+  },
+  "application_id": "LP-2026-0003",
+  "brand": "Meridian Bank N.A.",
+  "channel": "relationship_manager",
+  "declarations": {
+    "bankruptcy_last_7_years": false,
+    "litigation_pending": false
+  },
+  "documents": [
+    "01_business_tax_return_2025.md",
+    "02_bank_statement_2026-10.md",
+    "04_personal_financial_statement_1.md",
+    "05_personal_guarantee_1.txt",
+    "06_insurance_certificate.txt",
+    "09_applicant_letter.txt",
+    "10_broker_cover_note.txt"
+  ],
+  "request": {
+    "amount": 120000,
+    "collateral_offered": [
+      {
+        "description": "Kitchen equipment to be purchased (vendor quote)",
+        "stated_value": 150000,
+        "type": "equipment"
+      }
+    ],
+    "indicative_rate_pct": 8.5,
+    "product": "equipment_loan",
+    "purpose": "Replace the kitchen line: combi ovens, hood and walk-in cooler",
+    "term_months": 60
+  },
+  "stated_financials": {
+    "annual_revenue": 1520000,
+    "existing_annual_debt_service": 48000,
+    "fiscal_year": 2025
+  },
+  "submitted_on": "2026-11-16",
+  "synthetic": true
+}

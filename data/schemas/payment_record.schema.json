@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D07 outbound payment from the payments hub.",
+  "properties": {
+    "amount": {
+      "exclusiveMinimum": 0,
+      "type": "number"
+    },
+    "approvals": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "approver_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+            "type": "string"
+          },
+          "decision": {
+            "const": "approved"
+          }
+        },
+        "required": [
+          "approver_id",
+          "at",
+          "decision"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "assigned_checker": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "beneficiary": {
+      "additionalProperties": false,
+      "properties": {
+        "account_ref": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bank": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "country": {
+          "pattern": "^[A-Z]{2}$",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "new_payee": {
+          "type": "boolean"
+        },
+        "routing_number": {
+          "pattern": "^59\\d{7}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "account_ref",
+        "address",
+        "bank",
+        "country",
+        "name",
+        "new_payee",
+        "routing_number"
+      ],
+      "type": "object"
+    },
+    "callback": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number_source": {
+          "enum": [
+            "on_file",
+            null
+          ]
+        },
+        "status": {
+          "enum": [
+            "not_required",
+            "pending",
+            "completed"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "number_source",
+        "status"
+      ],
+      "type": "object"
+    },
+    "created_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+      "type": "string"
+    },
+    "currency": {
+      "const": "USD"
+    },
+    "debtor": {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "pattern": "^MB-ACC-\\d{6}$",
+          "type": "string"
+        },
+        "customer_id": {
+          "pattern": "^MFG-C-\\d{5}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "customer_id"
+      ],
+      "type": "object"
+    },
+    "direction": {
+      "const": "outbound"
+    },
+    "exception": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "approver_limit_exceeded",
+            "approver_unavailable",
+            "callback_pending",
+            "cutoff_missed",
+            "duplicate_suspected",
+            "ineligible_approver",
+            "insufficient_funds",
+            "maker_checker_conflict",
+            "missing_beneficiary_information",
+            "sanctions_potential_match"
+          ]
+        },
+        "detail": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "raised_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "type": "string"
+        },
+        "resolution": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolved_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "detail",
+        "raised_at",
+        "resolution",
+        "resolved_at"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "maker_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "payment_id": {
+      "pattern": "^PAY-2026-\\d{6}$",
+      "type": "string"
+    },
+    "rail": {
+      "enum": [
+        "wire",
+        "ach",
+        "rtp",
+        "book"
+      ]
+    },
+    "released_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "screening": {
+      "additionalProperties": false,
+      "properties": {
+        "entry_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "similarity": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "clear",
+            "potential_match"
+          ]
+        }
+      },
+      "required": [
+        "entry_id",
+        "similarity",
+        "status"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "pending_approval",
+        "exception",
+        "cancelled",
+        "returned"
+      ]
+    },
+    "synthetic": {
+      "const": true
+    },
+    "value_date": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "amount",
+    "approvals",
+    "assigned_checker",
+    "beneficiary",
+    "callback",
+    "created_at",
+    "currency",
+    "debtor",
+    "direction",
+    "exception",
+    "maker_id",
+    "payment_id",
+    "rail",
+    "released_at",
+    "screening",
+    "status",
+    "synthetic",
+    "value_date"
+  ],
+  "title": "PaymentRecord",
+  "type": "object"
+}

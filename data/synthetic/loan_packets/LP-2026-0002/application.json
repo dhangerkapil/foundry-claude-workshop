@@ -1,0 +1,51 @@
+{
+  "applicant": {
+    "address": {
+      "address_line": "4341 Chestnut Lane",
+      "city": "Des Moines",
+      "country": "US",
+      "region": "NJ"
+    },
+    "customer_id": "MFG-C-10004",
+    "entity_type": "sole_proprietorship",
+    "established": "2025-07-01",
+    "industry": "Management consulting (trading as Lindqvist Advisory)",
+    "legal_name": "Mei Lindqvist",
+    "owners": [
+      {
+        "name": "Mei Lindqvist",
+        "ownership_pct": 100
+      }
+    ],
+    "tax_id": "***-**-7894"
+  },
+  "application_id": "LP-2026-0002",
+  "brand": "Meridian Bank N.A.",
+  "channel": "relationship_manager",
+  "declarations": {
+    "bankruptcy_last_7_years": false,
+    "litigation_pending": false
+  },
+  "documents": [
+    "01_business_tax_return_2025.md",
+    "02_bank_statement_2026-10.md",
+    "04_personal_financial_statement_1.md",
+    "07_proof_of_address.txt",
+    "09_applicant_letter.txt"
+  ],
+  "request": {
+    "amount": 45000,
+    "collateral_offered": [],
+    "indicative_rate_pct": 9.5,
+    "product": "revolving_line",
+    "purpose": "Working capital for a second consulting contract",
+    "term_months": 12
+  },
+  "stated_financials": {
+    "annual_revenue": 148000,
+    "existing_annual_debt_service": 18000,
+    "fiscal_year": 2025
+  },
+  "submitted_on": "2026-11-20",
+  "synthetic": true
+}

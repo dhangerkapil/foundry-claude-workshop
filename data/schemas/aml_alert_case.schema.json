@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D03 alert with an inline expected answer key.",
+  "properties": {
+    "account_ids": {
+      "items": {
+        "pattern": "^MB-ACC-\\d{6}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "alert_id": {
+      "pattern": "^AML-2026-\\d{4}$",
+      "type": "string"
+    },
+    "case": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "pattern": "^CASE-2026-\\d{4}$",
+          "type": "string"
+        },
+        "linked_alert_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "opened_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "type": "string"
+        },
+        "status": {
+          "const": "open"
+        }
+      },
+      "required": [
+        "case_id",
+        "linked_alert_ids",
+        "opened_at",
+        "status"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "customer_id": {
+      "pattern": "^MFG-C-\\d{5}$",
+      "type": "string"
+    },
+    "customer_name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "eval_split": {
+      "enum": [
+        "dev",
+        "heldout"
+      ]
+    },
+    "expected": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_level": {
+          "enum": [
+            "analyst",
+            "bsa_officer",
+            "senior_analyst"
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "close_false_positive",
+            "escalate_to_case",
+            "refer_to_fraud",
+            "sar_recommended"
+          ]
+        },
+        "key_facts": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "pattern_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "regulatory_hooks": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "sar_due_by": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "typology": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_level",
+        "disposition",
+        "key_facts",
+        "pattern_id",
+        "regulatory_hooks",
+        "sar_due_by",
+        "typology"
+      ],
+      "type": "object"
+    },
+    "generated_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+      "type": "string"
+    },
+    "lookback": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "to": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "rule_id": {
+      "enum": [
+        "SCR-RETRO-01",
+        "TM-CSH-02",
+        "TM-DOR-04",
+        "TM-ELD-06",
+        "TM-FAN-01",
+        "TM-GEO-03",
+        "TM-LRG-08",
+        "TM-RIO-03",
+        "TM-RND-02",
+        "TM-STR-01",
+        "TM-TBML-09",
+        "TM-TPC-05",
+        "TM-VEL-07"
+      ]
+    },
+    "scenario": {
+      "enum": [
+        "cash_structuring_pattern",
+        "dormant_account_activity",
+        "geographic_anomaly",
+        "large_cash_volume",
+        "large_inbound_credit",
+        "rapid_in_out",
+        "rapid_movement_fan_out",
+        "round_amount_wires",
+        "supplier_payment_anomaly",
+        "third_party_cash",
+        "volume_spike",
+        "vulnerable_customer_outflows",
+        "watchlist_name_match"
+      ]
+    },
+    "score": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "summary": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "transaction_ids": {
+      "items": {
+        "pattern": "^TXN-26-\\d{6}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "watchlist_hit": {
+      "additionalProperties": false,
+      "properties": {
+        "entry_id": {
+          "pattern": "^WL-\\d{4}$",
+          "type": "string"
+        },
+        "list_name": {
+          "const": "Meridian Look-Alike Test List (fictional)"
+        },
+        "matched_name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "screened_name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "similarity": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "entry_id",
+        "list_name",
+        "matched_name",
+        "screened_name",
+        "similarity"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "account_ids",
+    "alert_id",
+    "case",
+    "customer_id",
+    "customer_name",
+    "eval_split",
+    "expected",
+    "generated_at",
+    "lookback",
+    "rule_id",
+    "scenario",
+    "score",
+    "summary",
+    "synthetic",
+    "transaction_ids",
+    "watchlist_hit"
+  ],
+  "title": "AmlAlertCase",
+  "type": "object"
+}

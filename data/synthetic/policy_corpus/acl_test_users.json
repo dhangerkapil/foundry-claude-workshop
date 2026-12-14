@@ -1,0 +1,35 @@
+{
+  "dataset": "D05",
+  "notes": "Logical group names only. A lab maps each group to an Entra group object ID at run time; no tenant identifiers are stored in this repository.",
+  "personas": [
+    {
+      "groups": [
+        "all-staff",
+        "branch-operations"
+      ],
+      "label": "Test user A: branch teller",
+      "persona": "teller"
+    },
+    {
+      "groups": [
+        "all-staff",
+        "credit-risk"
+      ],
+      "label": "Test user B: credit officer",
+      "persona": "credit_officer"
+    },
+    {
+      "groups": [
+        "all-staff",
+        "internal-audit"
+      ],
+      "label": "Optional third user: internal auditor (sees everything)",
+      "persona": "auditor"
+    }
+  ],
+  "primary_test_users": [
+    "teller",
+    "credit_officer"
+  ],
+  "synthetic": true
+}

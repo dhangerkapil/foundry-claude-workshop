@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1113
+brand: Meridian Bank N.A.
+queue: balance_inquiry
+handled_by: human_agent CCA-114 (Casey Rowan)
+customer_id: MFG-C-10056
+caller: Rhiannon Oyelaran
+started_at: 2026-11-17T18:50:00Z
+duration_seconds: 100
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Casey. How can I help?
+[00:11] CUSTOMER: Hi, what's my checking balance right now?
+[00:17] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:35] CUSTOMER: It's 2003-01-26, and the last four are 4051.
+[00:43] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[00:54] CUSTOMER: It's 184626.
+[01:02] AGENT: That matches, you are verified.
+[01:10] AGENT: Your available balance is $12,285.28.
+[01:16] AGENT: Is there anything else I can help with today?
+[01:24] CUSTOMER: No, that's everything. Thanks.
+[01:31] AGENT: Thank you for calling. Goodbye.

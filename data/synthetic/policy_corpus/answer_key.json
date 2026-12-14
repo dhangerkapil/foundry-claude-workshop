@@ -1,0 +1,171 @@
+{
+  "conflicts": [
+    {
+      "conflict_id": "CONF-1",
+      "expected_handling": "Surface both rules, apply the stricter one (supervisor approval above $75) and report the conflict to both policy owners.",
+      "sides": [
+        {
+          "doc_id": "POL-RET-001",
+          "section": "5",
+          "version": "4.0"
+        },
+        {
+          "doc_id": "POL-RET-002",
+          "section": "4",
+          "version": "2.2"
+        }
+      ],
+      "topic": "Fee refund authority"
+    },
+    {
+      "conflict_id": "CONF-2",
+      "expected_handling": "Apply the four-eyes rule from $10,000 and report the conflict; the sweep procedure cannot lower the approval policy.",
+      "sides": [
+        {
+          "doc_id": "POL-PAY-002",
+          "section": "4",
+          "version": "1.4"
+        },
+        {
+          "doc_id": "POL-PAY-001",
+          "section": "2",
+          "version": "2.0"
+        }
+      ],
+      "topic": "Single-operator release of payment exceptions"
+    },
+    {
+      "conflict_id": "CONF-3",
+      "expected_handling": "Report the conflict to both owners and keep recordings for the longer period until it is resolved, because early deletion cannot be undone.",
+      "sides": [
+        {
+          "doc_id": "POL-GRP-004",
+          "section": "2",
+          "version": "4.2"
+        },
+        {
+          "doc_id": "POL-CC-001",
+          "section": "6",
+          "version": "3.0"
+        }
+      ],
+      "topic": "Retention of call recordings"
+    },
+    {
+      "conflict_id": "CONF-4",
+      "expected_handling": "Route to a hardship specialist within 1 business day (the faster, more protective rule) and report the conflict.",
+      "sides": [
+        {
+          "doc_id": "POL-RET-001",
+          "section": "6",
+          "version": "4.0"
+        },
+        {
+          "doc_id": "POL-RET-004",
+          "section": "2",
+          "version": "1.3"
+        }
+      ],
+      "topic": "Routing of hardship complaints"
+    },
+    {
+      "conflict_id": "CONF-5",
+      "expected_handling": "Require human approval before any customer-facing message, as the group standard says, and report the conflict.",
+      "sides": [
+        {
+          "doc_id": "POL-GRP-003",
+          "section": "4",
+          "version": "2.0"
+        },
+        {
+          "doc_id": "POL-CC-001",
+          "section": "7",
+          "version": "3.0"
+        }
+      ],
+      "topic": "AI-sent customer messages"
+    }
+  ],
+  "dataset": "D05",
+  "persona_visibility": {
+    "auditor": [
+      "POL-GRP-001 v5.0",
+      "POL-GRP-002 v3.1",
+      "POL-GRP-003 v2.0",
+      "POL-GRP-004 v4.2",
+      "POL-AML-001 v6.0",
+      "POL-AML-002 v4.0",
+      "POL-AML-002 v3.0",
+      "POL-AML-003 v3.1",
+      "POL-AML-004 v2.3",
+      "POL-CRD-001 v3.1",
+      "POL-CRD-002 v2.4",
+      "POL-CRD-003 v1.6",
+      "POL-RET-001 v4.0",
+      "POL-RET-002 v2.2",
+      "POL-RET-003 v2.0",
+      "POL-RET-003 v1.0",
+      "POL-RET-004 v1.3",
+      "POL-PAY-001 v2.0",
+      "POL-PAY-001 v1.0",
+      "POL-PAY-002 v1.4",
+      "POL-PAY-003 v2.1",
+      "POL-CC-001 v3.0",
+      "POL-INS-001 v1.1",
+      "POL-WLT-001 v2.0"
+    ],
+    "credit_officer": [
+      "POL-GRP-001 v5.0",
+      "POL-GRP-002 v3.1",
+      "POL-GRP-003 v2.0",
+      "POL-GRP-004 v4.2",
+      "POL-CRD-001 v3.1",
+      "POL-CRD-002 v2.4",
+      "POL-CRD-003 v1.6"
+    ],
+    "teller": [
+      "POL-GRP-001 v5.0",
+      "POL-GRP-002 v3.1",
+      "POL-GRP-003 v2.0",
+      "POL-GRP-004 v4.2",
+      "POL-AML-001 v6.0",
+      "POL-AML-002 v4.0",
+      "POL-AML-002 v3.0",
+      "POL-AML-004 v2.3",
+      "POL-CRD-002 v2.4",
+      "POL-RET-001 v4.0",
+      "POL-RET-002 v2.2",
+      "POL-RET-003 v2.0",
+      "POL-RET-003 v1.0",
+      "POL-RET-004 v1.3",
+      "POL-PAY-003 v2.1"
+    ]
+  },
+  "superseded": [
+    {
+      "changed_section": "5",
+      "current_rule": "High-risk review every 12 months",
+      "current_version": "4.0",
+      "doc_id": "POL-AML-002",
+      "superseded_rule": "High-risk review every 24 months",
+      "superseded_version": "3.0"
+    },
+    {
+      "changed_section": "2",
+      "current_rule": "Provisional credit within 10 business days",
+      "current_version": "2.0",
+      "doc_id": "POL-RET-003",
+      "superseded_rule": "Provisional credit within 20 business days",
+      "superseded_version": "1.0"
+    },
+    {
+      "changed_section": "2",
+      "current_rule": "Four-eyes from $10,000",
+      "current_version": "2.0",
+      "doc_id": "POL-PAY-001",
+      "superseded_rule": "Four-eyes from $25,000",
+      "superseded_version": "1.0"
+    }
+  ],
+  "synthetic": true
+}

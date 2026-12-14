@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1127
+brand: Meridian Insurance Co.
+queue: insurance_premium
+handled_by: human_agent CCA-114 (Casey Rowan)
+customer_id: MFG-C-10005
+caller: Nora Harborview
+started_at: 2026-11-30T17:45:00Z
+duration_seconds: 141
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Insurance. This call is recorded for quality and training. My name is Casey. How can I help?
+[00:17] CUSTOMER: My autopay amount for the home policy went up. Why?
+[00:25] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:41] CUSTOMER: It's 1980-06-26, and the last four are 2818.
+[00:52] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:04] CUSTOMER: It's 165480.
+[01:21] AGENT: That matches, you are verified.
+[01:30] AGENT: Your policy renewed this month. The new premium reflects the renewal rate and the updated rebuild cost on your home.
+[01:41] AGENT: Is there anything else I can help with today?
+[01:55] CUSTOMER: No, that's everything. Thanks.
+[02:08] AGENT: Thank you for calling. Goodbye.

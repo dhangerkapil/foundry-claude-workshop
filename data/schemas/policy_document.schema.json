@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D05 manifest row: metadata and ACL groups.",
+  "properties": {
+    "acl_groups": {
+      "items": {
+        "enum": [
+          "all-staff",
+          "branch-operations",
+          "contact-centre",
+          "credit-risk",
+          "financial-crime",
+          "insurance-operations",
+          "internal-audit",
+          "payments-operations",
+          "wealth-advisory"
+        ]
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "brand": {
+      "enum": [
+        "Meridian Financial Group",
+        "Meridian Bank N.A.",
+        "Meridian Insurance Co.",
+        "Meridian Wealth & Markets"
+      ]
+    },
+    "classification": {
+      "const": "Internal (synthetic)"
+    },
+    "doc_id": {
+      "pattern": "^POL-[A-Z]{2,3}-\\d{3}$",
+      "type": "string"
+    },
+    "effective_date": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+    },
+    "file": {
+      "pattern": "^POL-.+\\.md$",
+      "type": "string"
+    },
+    "owner": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "section_count": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "current",
+        "superseded"
+      ]
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "supersedes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "synthetic": {
+      "const": true
+    },
+    "title": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "acl_groups",
+    "brand",
+    "classification",
+    "doc_id",
+    "effective_date",
+    "file",
+    "owner",
+    "section_count",
+    "status",
+    "superseded_by",
+    "supersedes",
+    "synthetic",
+    "title",
+    "version"
+  ],
+  "title": "PolicyDocument",
+  "type": "object"
+}

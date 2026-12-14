@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D01 customer record.",
+  "properties": {
+    "anchor": {
+      "enum": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        null
+      ]
+    },
+    "brands": {
+      "items": {
+        "enum": [
+          "Meridian Bank N.A.",
+          "Meridian Insurance Co.",
+          "Meridian Wealth & Markets"
+        ]
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "contact": {
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "pattern": "@[A-Za-z0-9.-]+\\.invalid$",
+          "type": "string"
+        },
+        "phone": {
+          "pattern": "^(\\+1-\\d{3}-555-01\\d{2}|\\+49-40-66969-\\d{3})$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "email",
+        "phone"
+      ],
+      "type": "object"
+    },
+    "customer_id": {
+      "pattern": "^MFG-C-\\d{5}$",
+      "type": "string"
+    },
+    "date_of_birth": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "display_name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "group": {
+      "const": "Meridian Financial Group"
+    },
+    "home": {
+      "additionalProperties": false,
+      "properties": {
+        "address_line": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "city": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "country": {
+          "pattern": "^[A-Z]{2}$",
+          "type": "string"
+        },
+        "region": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "address_line",
+        "city",
+        "country",
+        "region"
+      ],
+      "type": "object"
+    },
+    "identifiers": {
+      "additionalProperties": false,
+      "properties": {
+        "external_iban": {
+          "pattern": "^DE\\d{2}0\\d{17}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lei": {
+          "pattern": "^SYNT00[0-9A-Z]{12}\\d{2}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tax_id": {
+          "pattern": "^00-\\d{7}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tax_id_masked": {
+          "pattern": "^\\*\\*\\*-\\*\\*-\\d{4}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "external_iban",
+        "lei",
+        "tax_id",
+        "tax_id_masked"
+      ],
+      "type": "object"
+    },
+    "industry": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kyc": {
+      "additionalProperties": false,
+      "properties": {
+        "edd_required": {
+          "type": "boolean"
+        },
+        "flags": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "last_review": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "next_review_due": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "risk_rating": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "pending_documents"
+          ]
+        }
+      },
+      "required": [
+        "edd_required",
+        "flags",
+        "last_review",
+        "next_review_due",
+        "risk_rating",
+        "status"
+      ],
+      "type": "object"
+    },
+    "legacy_ids": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "legal_form": {
+      "enum": [
+        "llc",
+        "pllc",
+        "gmbh",
+        "corporation",
+        "individual",
+        "sole_proprietorship",
+        "household"
+      ]
+    },
+    "party_type": {
+      "enum": [
+        "individual",
+        "business",
+        "household"
+      ]
+    },
+    "products": {
+      "items": {
+        "enum": [
+          "auto_loan",
+          "auto_policy",
+          "brokerage",
+          "business_checking",
+          "business_savings",
+          "cargo_policy",
+          "checking",
+          "commercial_card",
+          "commercial_property_policy",
+          "credit_card",
+          "education_savings",
+          "homeowners_policy",
+          "joint_checking",
+          "line_of_credit",
+          "merchant_services",
+          "mortgage",
+          "savings"
+        ]
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "related_parties": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "ownership_pct": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "role": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "ownership_pct",
+          "role"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "relationship_manager": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "relationship_since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+    },
+    "segment": {
+      "enum": [
+        "mass",
+        "affluent",
+        "private",
+        "small_business",
+        "commercial",
+        "corporate"
+      ]
+    },
+    "synthetic": {
+      "const": true
+    }
+  },
+  "required": [
+    "anchor",
+    "brands",
+    "contact",
+    "customer_id",
+    "date_of_birth",
+    "display_name",
+    "group",
+    "home",
+    "identifiers",
+    "industry",
+    "kyc",
+    "legacy_ids",
+    "legal_form",
+    "party_type",
+    "products",
+    "related_parties",
+    "relationship_manager",
+    "relationship_since",
+    "segment",
+    "synthetic"
+  ],
+  "title": "MeridianCustomer",
+  "type": "object"
+}

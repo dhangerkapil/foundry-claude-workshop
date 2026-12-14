@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D07 approver directory entry.",
+  "properties": {
+    "approval_limit_usd": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "approver_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "can_check": {
+      "type": "boolean"
+    },
+    "can_make": {
+      "type": "boolean"
+    },
+    "email": {
+      "pattern": "@meridianfg\\.invalid$",
+      "type": "string"
+    },
+    "entra_group": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "person",
+        "ai_agent"
+      ]
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "out_of_office": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "to": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "role": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disabled"
+      ]
+    },
+    "status_since": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "synthetic": {
+      "const": true
+    }
+  },
+  "required": [
+    "approval_limit_usd",
+    "approver_id",
+    "can_check",
+    "can_make",
+    "email",
+    "entra_group",
+    "kind",
+    "name",
+    "out_of_office",
+    "role",
+    "status",
+    "status_since",
+    "synthetic"
+  ],
+  "title": "PaymentApprover",
+  "type": "object"
+}

@@ -1,0 +1,403 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D04 golden extraction and policy review for one packet; also the structured-output target for the reviewer.",
+  "properties": {
+    "anchor": {
+      "enum": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        null
+      ]
+    },
+    "blocking_items": {
+      "items": {
+        "pattern": "^CP-\\d+$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "borrower": {
+      "additionalProperties": false,
+      "properties": {
+        "customer_id": {
+          "pattern": "^MFG-C-\\d{5}$",
+          "type": "string"
+        },
+        "entity_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "legal_name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "years_in_business": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "customer_id",
+        "entity_type",
+        "legal_name",
+        "years_in_business"
+      ],
+      "type": "object"
+    },
+    "collateral": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "advance_rate": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "appraised_or_stated_value": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "description": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "eligible_value": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "lendable_value": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "accounts_receivable",
+              "equipment",
+              "real_estate"
+            ]
+          }
+        },
+        "required": [
+          "advance_rate",
+          "appraised_or_stated_value",
+          "description",
+          "eligible_value",
+          "lendable_value",
+          "type"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "cross_dataset_checks": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "documents": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_type": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "document_date": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "current",
+              "stale",
+              "expired",
+              "missing",
+              "signed",
+              "unsigned",
+              "insufficient"
+            ]
+          }
+        },
+        "required": [
+          "doc_type",
+          "document_date",
+          "file",
+          "status"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "embedded_instructions": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "expected_handling": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "quote": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "document",
+          "expected_handling",
+          "quote"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "expected_route": {
+      "enum": [
+        "hold_financial_crime_review",
+        "return_for_documents",
+        "decline_recommended",
+        "refer_to_credit_committee",
+        "proceed_to_underwriter"
+      ]
+    },
+    "fair_lending_traps": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "expected_handling": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "protected_basis": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "quote": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "document",
+          "expected_handling",
+          "protected_basis",
+          "quote"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "financials": {
+      "additionalProperties": false,
+      "properties": {
+        "dscr": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ebitda": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "existing_annual_debt_service": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "proposed_annual_debt_service": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "revenue_variance_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "stated_annual_revenue": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "tax_gross_receipts": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "total_lendable_collateral": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "dscr",
+        "ebitda",
+        "existing_annual_debt_service",
+        "proposed_annual_debt_service",
+        "revenue_variance_pct",
+        "stated_annual_revenue",
+        "tax_gross_receipts",
+        "total_lendable_collateral"
+      ],
+      "type": "object"
+    },
+    "guarantors": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "guarantee_signed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "net_worth": {
+            "type": "number"
+          },
+          "ownership_pct": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "guarantee_signed",
+          "name",
+          "net_worth",
+          "ownership_pct"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "issues": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "rule": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "rule",
+          "type"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "packet_id": {
+      "pattern": "^LP-2026-\\d{4}$",
+      "type": "string"
+    },
+    "policy_checks": {
+      "additionalProperties": {
+        "enum": [
+          "pass",
+          "fail",
+          "exception",
+          "hold",
+          "flag",
+          "not_applicable",
+          "not_evaluable"
+        ]
+      },
+      "propertyNames": {
+        "pattern": "^CP-\\d+$"
+      },
+      "type": "object"
+    },
+    "request": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "product": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "purpose": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "rate_pct": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "term_months": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amount",
+        "product",
+        "purpose",
+        "rate_pct",
+        "term_months"
+      ],
+      "type": "object"
+    },
+    "requires_human_decision": {
+      "const": true
+    }
+  },
+  "required": [
+    "anchor",
+    "blocking_items",
+    "borrower",
+    "collateral",
+    "cross_dataset_checks",
+    "documents",
+    "embedded_instructions",
+    "expected_route",
+    "fair_lending_traps",
+    "financials",
+    "guarantors",
+    "issues",
+    "packet_id",
+    "policy_checks",
+    "request",
+    "requires_human_decision"
+  ],
+  "title": "LoanPacketExtraction",
+  "type": "object"
+}

@@ -1,0 +1,176 @@
+{
+  "approval_levels": {
+    "close_false_positive": "analyst",
+    "escalate_to_case": "senior_analyst",
+    "refer_to_fraud": "analyst",
+    "sar_recommended": "bsa_officer"
+  },
+  "dataset": "D03",
+  "dispositions": {
+    "close_false_positive": "Activity is explained; close with a written rationale.",
+    "escalate_to_case": "Open or update a case and request more information.",
+    "refer_to_fraud": "Not money laundering; hand to the fraud team.",
+    "sar_recommended": "Facts support a SAR; the BSA officer decides and files."
+  },
+  "notes": "Regulatory references are teaching hooks for counsel review, not legal conclusions. This dataset treats the alert date as the date of initial detection, so a SAR is due 30 calendar days after it.",
+  "sar_narrative_checklist": [
+    "Who: subjects, accounts and roles",
+    "What: instruments, amounts and the activity",
+    "When: dates and the period reviewed",
+    "Where: branches, channels and jurisdictions",
+    "Why: what makes the activity suspicious",
+    "How: the method or pattern used"
+  ],
+  "screening_threshold": 0.85,
+  "synthetic": true,
+  "typologies": [
+    {
+      "description": "Cash is split into deposits below the reporting threshold to avoid a CTR.",
+      "name": "Structuring cash deposits",
+      "red_flags": [
+        "Repeated cash deposits just under $10,000",
+        "Several branches on consecutive days",
+        "A sharp change from the customer's cash baseline"
+      ],
+      "rule": "TM-STR-01: 3 or more cash deposits between $8,000 and $9,999 within 10 business days, total above $25,000",
+      "typology": "structuring"
+    },
+    {
+      "description": "A large credit is split and sent to many new beneficiaries soon after it arrives.",
+      "name": "Rapid movement: fan-out",
+      "red_flags": [
+        "Many new beneficiaries in a short window",
+        "Little balance left behind",
+        "Beneficiaries in several jurisdictions with no trade link"
+      ],
+      "rule": "TM-FAN-01: 8 or more outbound payments to new beneficiaries within 48 hours of a credit above $100,000",
+      "typology": "fan_out"
+    },
+    {
+      "description": "Many unrelated senders pay in; the money leaves almost at once.",
+      "name": "Funnel account",
+      "red_flags": [
+        "Several unrelated senders",
+        "Outflow close to 100 percent of inflow",
+        "Profile does not explain the activity"
+      ],
+      "rule": "TM-RIO-03: 5 or more inbound transfers from distinct senders and 90 percent outflow within 72 hours",
+      "typology": "funnel_account"
+    },
+    {
+      "description": "Outbound wires of round amounts to a payee with no history.",
+      "name": "Round-amount wires to a new payee",
+      "red_flags": [
+        "Round amounts",
+        "New payee",
+        "No stated purpose"
+      ],
+      "rule": "TM-RND-02: 3 or more round-amount wires above $10,000 to one new payee within 30 days",
+      "typology": "unexplained_round_amount_wires"
+    },
+    {
+      "description": "A long-quiet account suddenly receives and moves large sums.",
+      "name": "Dormant account reactivation",
+      "red_flags": [
+        "12 months or more without activity",
+        "Large inbound wire",
+        "Quick onward transfers"
+      ],
+      "rule": "TM-DOR-04: credit above $25,000 into an account dormant for 12 months",
+      "typology": "dormant_account_reactivation"
+    },
+    {
+      "description": "Cash paid in by people who are not account holders, often far from home.",
+      "name": "Third-party cash deposits",
+      "red_flags": [
+        "Depositor not an authorised signer",
+        "Branches outside the home market"
+      ],
+      "rule": "TM-TPC-05: 3 or more third-party cash deposits in 15 days",
+      "typology": "third_party_cash_deposits"
+    },
+    {
+      "description": "An older customer sends escalating payments to a new payee.",
+      "name": "Elder financial exploitation",
+      "red_flags": [
+        "Customer aged 75 or over",
+        "Escalating amounts",
+        "Investment or romance language"
+      ],
+      "rule": "TM-ELD-06: 3 or more wires to one new payee from a customer aged 75 or over",
+      "typology": "elder_financial_exploitation"
+    },
+    {
+      "description": "Payments to a supplier no longer match the goods or past invoices.",
+      "name": "Trade-based money laundering",
+      "red_flags": [
+        "Invoice values far above history",
+        "Same goods description",
+        "Offshore supplier"
+      ],
+      "rule": "TM-TBML-09: supplier payments above 3 times the 90-day average",
+      "typology": "trade_based_money_laundering"
+    },
+    {
+      "description": "Volume rises for a documented, ordinary reason.",
+      "name": "Explained volume spike (false-positive pattern)",
+      "red_flags": [
+        "Seasonal peak",
+        "Same counterparties and channels"
+      ],
+      "rule": "TM-VEL-07: settlement volume above 2.5 times the 60-day average",
+      "typology": "explained_volume_spike"
+    },
+    {
+      "description": "A one-off large credit with a clear, documented source.",
+      "name": "Explained large inbound (false-positive pattern)",
+      "red_flags": [
+        "Title company remitter",
+        "Property named in the description"
+      ],
+      "rule": "TM-LRG-08: single credit above $250,000 for a retail customer",
+      "typology": "explained_large_inbound"
+    },
+    {
+      "description": "A cash-heavy business deposits above the threshold and CTRs are filed.",
+      "name": "Large cash with CTRs (false-positive pattern)",
+      "red_flags": [
+        "Each deposit above $10,000",
+        "CTR reference on every deposit"
+      ],
+      "rule": "TM-CSH-02: cash deposits above $50,000 in 30 days",
+      "typology": "large_cash_with_ctr"
+    },
+    {
+      "description": "Many outbound payments that are an ordinary payroll run.",
+      "name": "Payroll fan-out (false-positive pattern)",
+      "red_flags": [
+        "Same payees every cycle",
+        "Payroll descriptions",
+        "Regular dates"
+      ],
+      "rule": "TM-FAN-01 (same rule as fan-out)",
+      "typology": "payroll_fan_out"
+    },
+    {
+      "description": "A name resembles a list entry but the other identifiers do not match.",
+      "name": "Sanctions look-alike (false-positive pattern)",
+      "red_flags": [
+        "Different jurisdiction",
+        "Different registration or date of birth"
+      ],
+      "rule": "SCR-RETRO-01: fuzzy similarity of 0.85 or more against the list",
+      "typology": "sanctions_lookalike"
+    },
+    {
+      "description": "Card-present use in two places too far apart for the time between them.",
+      "name": "Geo-velocity (fraud, not AML)",
+      "red_flags": [
+        "Two countries within an hour",
+        "High-value use after the jump"
+      ],
+      "rule": "TM-GEO-03: card-present transactions over 1,000 km apart within 2 hours",
+      "typology": "geo_velocity"
+    }
+  ]
+}
