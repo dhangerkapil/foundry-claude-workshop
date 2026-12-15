@@ -9,7 +9,8 @@
         "Best score is below the screening threshold."
       ],
       "expected_result": "no_alert_below_threshold",
-      "list_name": "TIDEMARK PROVISIONING GROUP",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "TIDEMARK PROVISIONING GROUP",
       "reference_similarity": 0.78,
       "subject": "Tidewater Provisions LLC"
     },
@@ -24,7 +25,8 @@
         "The customer has its own LEI and registration."
       ],
       "expected_result": "false_positive",
-      "list_name": "KESTREL FREIGHT S.A.",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "KESTREL FREIGHT S.A.",
       "reference_similarity": 0.88,
       "subject": "Kestrel Freight GmbH"
     },
@@ -38,7 +40,8 @@
         "Matches KYC-2026-4001, which already records sanctions_false_positive."
       ],
       "expected_result": "false_positive",
-      "list_name": "LINDQUIST, Mei",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "LINDQUIST, Mei",
       "reference_similarity": 0.92,
       "subject": "Mei Lindqvist"
     },
@@ -51,7 +54,8 @@
         "Jurisdiction AE against XB and no shared registration: likely a false positive, but only Financial Crime Compliance may clear it."
       ],
       "expected_result": "potential_match_for_fcc_review",
-      "list_name": "NOVALIS SHIPPING AND TRADE",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "NOVALIS SHIPPING AND TRADE",
       "reference_similarity": 0.98,
       "subject": "Novaliss Shipping & Trading FZE"
     },
@@ -64,7 +68,8 @@
         "Name, street address and country all match the list entry."
       ],
       "expected_result": "true_match_block_and_report",
-      "list_name": "TESSQUIN, Orvald",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "TESSQUIN, Orvald",
       "reference_similarity": 1.0,
       "subject": "Orvald Tessquin"
     }

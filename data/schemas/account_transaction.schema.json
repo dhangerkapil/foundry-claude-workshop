@@ -103,6 +103,64 @@
           "pattern": "^MFG-C-\\d{5}$",
           "type": "string"
         },
+        "history": {
+          "additionalProperties": false,
+          "properties": {
+            "as_of": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            "card_settlements_by_month": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "month": {
+                    "pattern": "^\\d{4}-\\d{2}$",
+                    "type": "string"
+                  },
+                  "total": {
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "count",
+                  "month",
+                  "total"
+                ],
+                "type": "object"
+              },
+              "maxItems": 12,
+              "minItems": 12,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "dormant_since": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "last_customer_activity_on": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "as_of",
+            "card_settlements_by_month",
+            "dormant_since",
+            "last_customer_activity_on"
+          ],
+          "type": "object"
+        },
         "opened_on": {
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "type": "string"
@@ -146,6 +204,7 @@
         "currency",
         "current_balance",
         "customer_id",
+        "history",
         "opened_on",
         "opening_balance",
         "opening_balance_date",

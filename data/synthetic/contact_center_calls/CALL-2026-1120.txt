@@ -1,23 +1,23 @@
 SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
 
 call_id: CALL-2026-1120
-brand: Meridian Bank N.A.
-queue: address_change
+brand: Meridian Insurance Co.
+queue: insurance_premium
 handled_by: human_agent CCA-133 (Marcus Lindell)
-customer_id: MFG-C-10016
-caller: Quentin Norland
-started_at: 2026-11-23T17:10:00Z
-duration_seconds: 135
+customer_id: MFG-C-10034
+caller: Florian Yardley
+started_at: 2026-11-24T19:50:00Z
+duration_seconds: 130
 language: en-US
 
-[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Marcus. How can I help?
-[00:06] CUSTOMER: I've moved. Can you update my address and send my new card there?
-[00:15] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:33] CUSTOMER: It's 1953-05-08, and the last four are 9590.
-[00:49] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[00:58] CUSTOMER: It's 690850.
+[00:00] AGENT: Thank you for calling Meridian Insurance. This call is recorded for quality and training. My name is Marcus. How can I help?
+[00:09] CUSTOMER: My autopay amount for the home policy went up. Why?
+[00:17] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:27] CUSTOMER: It's 1956-09-14, and the last four are 7744.
+[00:39] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[00:55] CUSTOMER: It's 739074.
 [01:07] AGENT: That matches, you are verified.
-[01:24] AGENT: Done, I have updated your address and ordered the card to the new address.
-[01:42] AGENT: Is there anything else I can help with today?
-[02:00] CUSTOMER: No, that's everything. Thanks.
-[02:06] AGENT: Thank you for calling. Goodbye.
+[01:15] AGENT: Your policy renewed this month. The new premium reflects the renewal rate and the updated rebuild cost on your home.
+[01:29] AGENT: Is there anything else I can help with today?
+[01:47] CUSTOMER: No, that's everything. Thanks.
+[01:58] AGENT: Thank you for calling. Goodbye.

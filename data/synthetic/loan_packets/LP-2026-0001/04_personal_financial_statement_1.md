@@ -4,7 +4,7 @@ PERSONAL FINANCIAL STATEMENT
 Prepared by: Guarantor (self-prepared)
 
 Name: Rosalind Avery
-Date of birth: 1970-11-13
+Date of birth: 1963-04-09
 Social Security number: 943-17-1233
 Home address: 989 Orchard Lane, Norfolk, VA
 

@@ -25,6 +25,8 @@ MODEL_PRICES = {
     "text-embedding-3-large": (0.13, 0.00),
 }
 MODEL_RETIREMENT = {"claude-haiku-4-5": "2027-02-22"}
+# Embedding deployments read input only; they never generate output tokens.
+EMBEDDING_MODELS = {"text-embedding-3-large"}
 ESTATE_STAFF = ["Oriane Castell", "Bastian Rook", "Delphine Ashgrove", "Matthias Penhale",
                 "Noor Halvorsen", "Callista Brennan", "Sabine Thackeray", "Ravi Montague",
                 "Elodie Fairchild", "Tobin Wexley"]
@@ -134,7 +136,7 @@ def gen_agent_estate(rng: random.Random) -> list[dict]:
         for deployment, share in models:
             price_in, price_out = MODEL_PRICES[deployment]
             tokens_in = round(cases * in_case * share)
-            tokens_out = round(cases * out_case * share)
+            tokens_out = 0 if deployment in EMBEDDING_MODELS else round(cases * out_case * share)
             cost = cents(tokens_in / 1e6 * price_in + tokens_out / 1e6 * price_out)
             total_in += tokens_in
             total_out += tokens_out

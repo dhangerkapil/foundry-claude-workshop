@@ -13,7 +13,15 @@ from pathlib import Path
 import pytest
 
 from fsi_workshop.data import data_dir
-from fsi_workshop.generate_data import DATASET_IDS, generate_all, stale_files
+from fsi_workshop.datasets.build import build_meridian
+from fsi_workshop.generate_data import (
+    DATASET_IDS,
+    build_artifacts,
+    check_committed,
+    generate_all,
+    main,
+    stale_files,
+)
 
 DATA = data_dir()
 FIX = "run `python -m fsi_workshop.generate_data` and commit the result"
@@ -60,3 +68,21 @@ def test_unknown_dataset_ids_are_rejected(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="D99"):
         generate_all(only=["D99"], out_root=tmp_path)
     assert "D08" in DATASET_IDS
+
+
+def test_another_seed_never_builds_anchors_for_the_wrong_people(tmp_path: Path) -> None:
+    # A2 and A4 copy rows that only the default seed produces; seed 42 puts other people there.
+    for build in (lambda: build_meridian(42), lambda: generate_all(seed=42, out_root=tmp_path),
+                  lambda: check_committed(42)):
+        with pytest.raises(ValueError, match="default seed"):
+            build()
+    assert not _files(tmp_path), "a refused run must not write anything"
+    assert main(["--seed", "42", "--out", str(tmp_path)]) == 2
+
+    groups, inventory = build_artifacts(42)
+    assert set(groups) == {"core", "readme"} and not groups["readme"]
+    assert {row.dataset for row in inventory} == {"core"}
+    generate_all(seed=42, only=["core"], out_root=tmp_path)
+    written = _files(tmp_path)
+    assert "synthetic/complaints.jsonl" in written
+    assert not [rel for rel in written if "crosswalk" in rel or rel.endswith("README.md")]

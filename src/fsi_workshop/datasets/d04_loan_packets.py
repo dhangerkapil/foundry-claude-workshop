@@ -34,6 +34,15 @@ CREDIT_POLICY = {
 }
 ROUTE_ORDER = ["hold_financial_crime_review", "return_for_documents", "decline_recommended",
                "refer_to_credit_committee", "proceed_to_underwriter"]
+# Birth dates of the guarantors who appear only in D04. A guarantor who is also a D01
+# customer (Mei Lindqvist, A4) keeps that record's identity instead. Rosalind Avery's
+# letter of 2026-11-18 says she turns 64 next spring.
+GUARANTOR_BIRTH_DATES = {
+    "Rosalind Avery": "1963-04-09", "Gideon Marsh": "1979-02-17",
+    "Odette Quayle": "1981-10-05", "Imara Ellery": "1976-05-21", "Linus Carrow": "1972-12-02",
+    "Perrin Galloway": "1966-07-30", "Tamsin Galloway": "1968-03-14",
+    "Silas Whitlock": "1985-09-08",
+}
 
 # Hand-set facts per packet. Every check in the answer key is computed from these.
 LOAN_PACKETS = [
@@ -257,7 +266,8 @@ def _render_pnl(packet: dict, customer: dict) -> str:
               "packet.\n")
 
 
-def _pfs(rng: random.Random, name: str, signed_on: str, packet_id: str, customer: dict) -> dict:
+def _pfs(rng: random.Random, name: str, signed_on: str, packet_id: str, customer: dict,
+         people: dict[str, dict]) -> dict:
     address = (f"{rng.randint(10, 999)} {rng.choice(STREET_NAMES)} {rng.choice(STREET_TYPES)}, "
                f"{customer['home']['city']}, {customer['home']['region']}")
     home = rng.randrange(280_000, 760_000, 5_000)
@@ -270,11 +280,18 @@ def _pfs(rng: random.Random, name: str, signed_on: str, packet_id: str, customer
     if customer["legal_form"] == "sole_proprietorship":
         address = (f"{customer['home']['address_line']}, {customer['home']['city']}, "
                    f"{customer['home']['region']}")
+    person = people.get(name)
+    if person:
+        # A D01 customer keeps one identity everywhere. Her pinned KYC file already holds a
+        # full TIN, so the bank's copy shows the same masked number as her D01 record.
+        birth = person["date_of_birth"]
+        ssn = f"{person['identifiers']['tax_id_masked']} (masked copy)"
+    else:
+        birth, ssn = GUARANTOR_BIRTH_DATES[name], invalid_ssn(rng)
     return {"address": address, "cash": cash, "date_signed": signed_on, "home_value": home,
             "mortgage": mortgage, "name": name, "net_worth": cash + retirement + home - mortgage
             - other, "other_debts": other, "retirement": retirement,
-            "ssn": invalid_ssn(rng), "date_of_birth": f"{rng.randint(1958, 1990)}-"
-            f"{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}"}
+            "ssn": ssn, "date_of_birth": birth}
 
 
 def _render_pfs(pfs: dict, customer: dict, extra_income: str | None) -> str:
@@ -344,6 +361,7 @@ def gen_loan_packets(rng: random.Random, customers: list[dict], ledger: LedgerRe
                      alerts: list[dict]) -> tuple[dict[str, str], dict]:
     """D04: returns ``{relative path: text}`` for the packet folder plus the answer key."""
     by_id = {c["customer_id"]: c for c in customers}
+    people = {c["display_name"]: c for c in customers if c["date_of_birth"]}
     operating = {a["customer_id"]: a["account_id"] for a in ledger.accounts
                  if a["product"] == "business_checking"}
     sar_hold = {a["customer_id"]: a["alert_id"] for a in alerts
@@ -390,7 +408,7 @@ def gen_loan_packets(rng: random.Random, customers: list[dict], ledger: LedgerRe
                 _render_statement(packet, customer, operating[customer["customer_id"]], old))
         guarantor_rows = []
         for index, (name, pct, signed, signed_on) in enumerate(packet["guarantors"], start=1):
-            pfs = _pfs(rng, name, signed_on, packet["packet_id"], customer)
+            pfs = _pfs(rng, name, signed_on, packet["packet_id"], customer, people)
             extra = ("Spouse receives a monthly disability benefit of $1,850."
                      if packet["packet_id"] == "LP-2026-0006" else None)
             add(f"04_personal_financial_statement_{index}.md", "personal_financial_statement",

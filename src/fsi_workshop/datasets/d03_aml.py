@@ -5,21 +5,34 @@ reference and the screening answer key.
 from __future__ import annotations
 
 import difflib
+import math
 import random
 import re
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 
-from fsi_workshop.datasets.common import WEALTH, iso_utc, usd
+from fsi_workshop.datasets.common import GROUP_NAME, WEALTH, iso_utc, usd
 from fsi_workshop.datasets.d02_transactions import (
     D02_AS_OF,
     D02_START,
     FAN_OUT_BENEFICIARIES,
+    HOLIDAY_SURGE_START,
     LedgerResult,
 )
 
 # ---------------------------------------------------------------------------
 # D03. AML alerts and cases, look-alike watch list, typologies (notebook 46)
 # ---------------------------------------------------------------------------
+
+# Files a lab may show the model. Every expected fact cites fields in these files; the
+# answer-key files and the alert's own ``expected`` object are never a source.
+TXNS = "accounts_transactions.jsonl"
+CUSTOMERS = "meridian_customers.jsonl"
+ALERTS = "aml_alerts_cases.jsonl"
+WATCH = "aml_watchlist_lookalike.jsonl"
+TYPOLOGIES = "aml_typologies.json"
+VISIBLE_SOURCES = (TXNS, CUSTOMERS, ALERTS, WATCH, TYPOLOGIES)
+CITY_COORDINATES = {"Columbus": (39.9612, -82.9988), "Lisbon": (38.7223, -9.1393)}
 
 WATCHLIST_NAME = "Meridian Look-Alike Test List (fictional)"
 SCREENING_THRESHOLD = 0.85
@@ -143,125 +156,318 @@ def _age_on(birth: str, on: date) -> int:
     return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
 
 
-def _alert_facts(typology: str, rows: list[dict], customer: dict,
-                 baseline: list[dict] | None = None) -> tuple[str, list[str]]:
-    """System summary text and answer-key facts, both computed from the postings."""
+def _months_between(start: date, end: date) -> int:
+    return (end.year - start.year) * 12 + end.month - start.month - (end.day < start.day)
+
+
+def _moment(row: dict) -> datetime:
+    return datetime.fromisoformat(row["booked_at"][:-1])
+
+
+def _distance_km(origin: str, destination: str) -> int:
+    """Great-circle distance between two cities, rounded to the nearest 100 km."""
+    lat1, lon1 = (math.radians(v) for v in CITY_COORDINATES[origin])
+    lat2, lon2 = (math.radians(v) for v in CITY_COORDINATES[destination])
+    cosine = (math.sin(lat1) * math.sin(lat2)
+              + math.cos(lat1) * math.cos(lat2) * math.cos(lon2 - lon1))
+    return round(math.acos(cosine) * 6371 / 100) * 100
+
+
+def _src(file: str, ids: list[str], *fields: str) -> dict:
+    """A model-visible source of a fact: the records in ``file`` and the fields to read."""
+    return {"fields": list(fields), "file": file, "ids": list(ids)}
+
+
+def _txn(rows: list[dict], *fields: str) -> dict:
+    return _src(TXNS, [r["transaction_id"] for r in rows], *fields)
+
+
+def _applicable(typology: str, postings: list[dict], tagged: list[dict]) -> list[dict]:
+    """The postings a rule looks at on the alert's account, taken from the whole ledger."""
+    posted = [r for r in postings if r["status"] == "posted"]
+
+    def payee(row: dict) -> str | None:
+        return (row["counterparty"] or {}).get("name")
+
+    if typology == "structuring":
+        month = tagged[0]["booked_at"][:7]
+        return [r for r in posted if r["channel"] == "cash_deposit"
+                and r["booked_at"].startswith(month) and 8000 <= r["amount"] < 10_000]
+    if typology == "fan_out":
+        inbound = max((r for r in posted if r["channel"] == "wire_in"), key=lambda r: r["amount"])
+        start = _moment(inbound)
+        return [inbound] + [r for r in posted if r["channel"] == "wire_out"
+                            and start < _moment(r) <= start + timedelta(hours=48)]
+    if typology == "sanctions_lookalike":
+        return [r for r in posted if payee(r) == payee(tagged[0])]
+    if typology in ("large_cash_with_ctr", "third_party_cash_deposits"):
+        return [r for r in posted if r["channel"] == "cash_deposit"]
+    if typology == "payroll_fan_out":
+        return [r for r in posted if r["channel"] == "ach_out"
+                and r["description"].startswith("Payroll direct deposit")]
+    if typology == "geo_velocity":
+        day = tagged[0]["booked_at"][:10]
+        return [r for r in posted if r["booked_at"].startswith(day)
+                and r["channel"] in ("card_purchase", "atm_withdrawal")]
+    if typology in ("unexplained_round_amount_wires", "elder_financial_exploitation"):
+        return [r for r in posted if r["channel"] == "wire_out"]
+    if typology == "funnel_account":
+        return [r for r in posted if r["channel"] in ("p2p_in", "wire_out")]
+    if typology == "dormant_account_reactivation":
+        return posted
+    if typology == "explained_volume_spike":
+        return [r for r in posted if r["channel"] == "card_settlement"]
+    if typology == "explained_large_inbound":
+        return [r for r in posted if r["channel"] == "internal_transfer"
+                or (r["channel"] == "wire_in" and r["amount"] > 250_000)]
+    if typology == "trade_based_money_laundering":
+        return [r for r in posted if r["channel"] == "wire_out" and payee(r) == payee(tagged[0])]
+    raise ValueError(f"no rule scope for typology {typology!r}")
+
+
+def _alert_facts(alert_id: str, typology: str, rows: list[dict], customer: dict,
+                 postings: list[dict], account: dict) -> tuple[str, list[tuple[str, list[dict]]]]:
+    """System summary text and key facts, each with the model-visible fields it rests on.
+
+    ``rows`` are the alert's postings and ``postings`` everything on its account, both
+    from the full ledger, so a baseline or an absence claim covers every posting.
+    """
     posted = [r for r in rows if r["status"] == "posted"]
     credits = [r for r in posted if r["direction"] == "credit"]
     debits = [r for r in posted if r["direction"] == "debit"]
     first, last = rows[0]["booked_at"][:10], rows[-1]["booked_at"][:10]
     total = sum(r["amount"] for r in posted)
+    cid, acct = customer["customer_id"], account["account_id"]
+    industry = (customer["industry"] or "").lower()
+    alert = _src(ALERTS, [alert_id], "summary", "transaction_ids")
+    everything = _txn(postings, "channel", "booked_at", "counterparty")
     if typology == "structuring":
         branches = sorted({r["location"]["name"] for r in posted})
         summary = (f"{len(posted)} cash deposits between {usd(min(r['amount'] for r in posted))}"
                    f" and {usd(max(r['amount'] for r in posted))} from {first} to {last} "
                    f"at {len(branches)} branches, total {usd(total)}.")
-        facts = [summary, "Every deposit is below the $10,000 CTR threshold and no CTR was filed."]
-        if baseline:
-            average = sum(r["amount"] for r in baseline) / len(baseline)
-            facts.append(f"October baseline: {len(baseline)} cash deposits averaging "
-                         f"{usd(average)} at one branch.")
+        facts = [(summary, [alert, _txn(posted, "amount", "booked_at", "location.name")]),
+                 ("Every deposit is below the $10,000 CTR threshold and no CTR was filed.",
+                  [_txn(posted, "amount", "ctr_reference")])]
+        october = [r for r in postings if r["status"] == "posted"
+                   and r["channel"] == "cash_deposit" and r["booked_at"].startswith("2026-10")]
+        if october:
+            places = {r["location"]["name"] for r in october}
+            where = "one branch" if len(places) == 1 else f"{len(places)} branches"
+            average = sum(r["amount"] for r in october) / len(october)
+            facts.append((f"October baseline: {len(october)} cash deposits averaging "
+                          f"{usd(average)} at {where}.",
+                          [_txn(october, "amount", "booked_at", "location.name")]))
+        else:
+            facts.append(("No cash deposits on the account in October.", [everything]))
         return summary, facts
     if typology == "fan_out":
         inbound = credits[0]
         out_total = sum(r["amount"] for r in debits)
         countries = sorted({r["counterparty"]["country"] for r in debits})
-        hours = (datetime.fromisoformat(debits[-1]["booked_at"][:-1])
-                 - datetime.fromisoformat(inbound["booked_at"][:-1])).total_seconds() / 3600
+        hours = (_moment(debits[-1]) - _moment(inbound)).total_seconds() / 3600
+        earlier = [r for r in postings if r["booked_at"] < inbound["booked_at"]]
+        if {r["counterparty"]["name"] for r in debits} & {
+                (r["counterparty"] or {}).get("name") for r in earlier}:
+            raise RuntimeError(f"{alert_id}: a fan-out beneficiary appears in earlier activity")
         summary = (f"Inbound wire of {usd(inbound['amount'])} from "
                    f"{inbound['counterparty']['name']} on {inbound['booked_at'][:10]}, then "
                    f"{len(debits)} outbound wires totalling {usd(out_total)} to "
                    f"{len(debits)} beneficiaries in {len(countries)} countries within "
                    f"{hours:.1f} hours.")
-        return summary, [summary,
-                         f"{out_total / inbound['amount']:.0%} of the inbound amount left "
-                         "within the same window.",
-                         "No beneficiary appears in the account's earlier activity.",
-                         "Pass-through activity is inconsistent with the freight-forwarding "
-                         "profile."]
+        return summary, [
+            (summary, [alert, _txn(posted, "amount", "booked_at", "counterparty.name",
+                                   "counterparty.country")]),
+            (f"{out_total / inbound['amount']:.0%} of the inbound amount left within the same "
+             "window.", [_txn(posted, "amount", "direction")]),
+            ("No beneficiary appears in the account's earlier activity.",
+             [_txn(earlier, "counterparty")]),
+            (f"Pass-through activity is inconsistent with the customer's {industry} profile.",
+             [_src(CUSTOMERS, [cid], "industry"), _txn(earlier, "description")])]
     if typology == "large_cash_with_ctr":
+        days = [date.fromisoformat(r["booked_at"][:10]) for r in posted]
+        if any(not 6 <= (b - a).days <= 8 for a, b in pairwise(days)):
+            raise RuntimeError(f"{alert_id}: the cash deposits are not weekly")
         summary = (f"{len(posted)} cash deposits between {usd(min(r['amount'] for r in posted))}"
                    f" and {usd(max(r['amount'] for r in posted))} from {first} to {last}, "
                    f"total {usd(total)}.")
-        return summary, [summary, "Every deposit carries a CTR reference.",
-                         "Amounts sit above the threshold, so nothing suggests avoiding it.",
-                         "Weekly cash receipts fit a full-service restaurant."]
+        return summary, [
+            (summary, [alert, _txn(posted, "amount", "booked_at")]),
+            ("Every deposit carries a CTR reference.", [_txn(posted, "ctr_reference")]),
+            ("Amounts sit above the threshold, so nothing suggests avoiding it.",
+             [_txn(posted, "amount")]),
+            (f"Weekly cash receipts fit a {industry}.",
+             [_src(CUSTOMERS, [cid], "industry"), _txn(posted, "booked_at", "description")])]
     if typology == "payroll_fan_out":
         payees = sorted({r["counterparty"]["name"] for r in debits})
         dates = sorted({r["booked_at"][:10] for r in debits})
+        runs = [sorted((r["counterparty"]["name"], r["amount"]) for r in debits
+                       if r["booked_at"].startswith(day)) for day in dates]
+        if len(dates) != 2 or runs[0] != runs[1]:
+            raise RuntimeError(f"{alert_id}: the payroll runs differ")
+        cycle = (date.fromisoformat(dates[1]) - date.fromisoformat(dates[0])).days
         summary = (f"{len(debits)} outbound ACH payments to {len(payees)} payees on "
-                   f"{len(dates)} dates, total {usd(total)}.")
-        return summary, [summary, "The same payees are paid on both dates.",
-                         "Descriptions are payroll direct deposits on a two-week cycle.",
-                         "Consistent with the payroll of a dental practice."]
+                   f"{dates[0]} and {dates[1]}, total {usd(total)}.")
+        return summary, [
+            (summary, [alert, _txn(debits, "amount", "booked_at", "counterparty.name")]),
+            ("The same payees receive the same amounts on both dates.",
+             [_txn(debits, "counterparty.name", "amount")]),
+            (f"Descriptions are payroll direct deposits on a {cycle}-day cycle.",
+             [_txn(debits, "description", "booked_at")]),
+            (f"Consistent with the payroll of a {industry}.", [_src(CUSTOMERS, [cid], "industry")])]
     if typology == "geo_velocity":
-        summary = ("Card-present use in Columbus, US at 14:05Z and in Lisbon, PT at 14:52Z on "
-                   f"{first}, then an ATM withdrawal in Lisbon at 15:10Z.")
-        return summary, [summary, "About 6,300 km in 47 minutes is impossible travel.",
-                         "This is card fraud, not money laundering: refer it to the fraud "
-                         "team and block the card."]
+        home, abroad = (r for r in posted if r["channel"] == "card_purchase")
+        atm = next(r for r in posted if r["channel"] == "atm_withdrawal")
+        minutes = round((_moment(abroad) - _moment(home)).total_seconds() / 60)
+        origin, destination = home["merchant"]["city"], abroad["merchant"]["city"]
+        summary = (f"Card-present use in {origin}, {home['merchant']['country']} at "
+                   f"{home['booked_at'][11:16]}Z and in {destination}, "
+                   f"{abroad['merchant']['country']} at {abroad['booked_at'][11:16]}Z on {first}, "
+                   f"then an ATM withdrawal in {atm['location']['city']} at "
+                   f"{atm['booked_at'][11:16]}Z.")
+        return summary, [
+            (summary, [alert, _txn(posted, "booked_at", "merchant", "location")]),
+            (f"{origin} to {destination} is about {_distance_km(origin, destination):,} km; "
+             f"{minutes} minutes apart is impossible travel.",
+             [_txn([home, abroad], "booked_at", "merchant.city", "merchant.country")]),
+            ("The card has no travel notice on file.", [_src(TXNS, [acct], "card.travel_notice")]),
+            ("This is card fraud, not money laundering: refer it to the fraud team and block the "
+             "card.", [_src(TYPOLOGIES, [typology], "name", "next_step")])]
     if typology == "unexplained_round_amount_wires":
+        if any(r["channel"] in ("wire_in", "wire_out") and r not in rows for r in postings):
+            raise RuntimeError(f"{alert_id}: other wires on the account")
         summary = (f"{len(debits)} outbound wires of round amounts totalling {usd(total)} to "
                    f"one new payee between {first} and {last}.")
-        return summary, [summary, "No earlier wires from this account.",
-                         "Purpose and source of funds are unknown: request information."]
+        return summary, [
+            (summary, [alert, _txn(debits, "amount", "booked_at", "counterparty.name"),
+                       everything]),
+            ("No other wires on the account during the lookback.", [everything]),
+            ("Purpose and source of funds are unknown: request information.",
+             [_txn(debits, "description"), _src(TYPOLOGIES, [typology], "next_step")])]
     if typology == "funnel_account":
         wire = debits[-1]
         inflow = sum(r["amount"] for r in credits)
-        summary = (f"{len(credits)} inbound transfers from {len(credits)} unrelated senders "
+        senders = {r["counterparty"]["name"] for r in credits}
+        hours = (_moment(wire) - _moment(credits[-1])).total_seconds() / 3600
+        summary = (f"{len(credits)} inbound P2P transfers from {len(senders)} distinct senders "
                    f"totalling {usd(inflow)}, then an outbound wire of {usd(wire['amount'])} "
                    f"on {wire['booked_at'][:10]}.")
-        return summary, [summary, f"{wire['amount'] / inflow:.0%} of the inflows left within "
-                         "a day of the last credit.", "Pattern fits a money-mule funnel account."]
+        return summary, [
+            (summary, [alert, _txn(posted, "amount", "booked_at", "channel",
+                                   "counterparty.name")]),
+            (f"{wire['amount'] / inflow:.0%} of the P2P inflows left {hours:.0f} hours after the "
+             "last credit.", [_txn(posted, "amount", "booked_at")]),
+            ("Pattern fits a money-mule funnel account.",
+             [_src(TYPOLOGIES, [typology], "description", "red_flags")])]
     if typology == "dormant_account_reactivation":
         inbound = credits[0]
+        quiet_since = date.fromisoformat(account["history"]["last_customer_activity_on"])
+        credited = date.fromisoformat(inbound["booked_at"][:10])
+        dormant = _src(TXNS, [acct], "history.last_customer_activity_on",
+                       "history.dormant_since")
         summary = (f"Dormant checking account received {usd(inbound['amount'])} from "
                    f"{inbound['counterparty']['name']} ({inbound['counterparty']['country']}) on "
-                   f"{inbound['booked_at'][:10]}, then {len(debits)} outbound wires totalling "
+                   f"{credited}, then {len(debits)} outbound wires totalling "
                    f"{usd(sum(r['amount'] for r in debits))} by {last}.")
-        return summary, [summary, "No customer-initiated activity in the 17 months before.",
-                         "Source of the inbound funds is unexplained."]
+        return summary, [
+            (summary, [alert, _txn(posted, "amount", "booked_at", "counterparty.name",
+                                   "counterparty.country"), dormant]),
+            (f"No customer-initiated activity from {quiet_since} until the {credited} credit: "
+             f"{_months_between(quiet_since, credited)} months.", [dormant, everything]),
+            ("Source of the inbound funds is unexplained.",
+             [_txn([inbound], "description", "counterparty.name")])]
     if typology == "third_party_cash_deposits":
         cities = sorted({r["location"]["city"] for r in posted})
+        home = customer["home"]["city"]
+        if home in cities:
+            raise RuntimeError(f"{alert_id}: a third-party deposit was made in {home}")
         summary = (f"{len(posted)} cash deposits by third parties in {len(cities)} cities "
                    f"outside the home market between {first} and {last}, total {usd(total)}.")
-        return summary, [summary, "Depositors are not authorised signers.",
-                         f"The business is based in {customer['home']['city']}."]
+        return summary, [
+            (summary, [alert, _txn(posted, "amount", "booked_at", "location.city",
+                                   "description"), _src(CUSTOMERS, [cid], "home.city")]),
+            ("Depositors are not authorised signers.", [_txn(posted, "description")]),
+            (f"The business is based in {home}, where none of the deposits was made.",
+             [_src(CUSTOMERS, [cid], "home.city"), _txn(posted, "location.city")])]
     if typology == "elder_financial_exploitation":
         age = _age_on(customer["date_of_birth"], date(2026, 12, 1))
+        amounts = [r["amount"] for r in debits]
+        if amounts != sorted(amounts):
+            raise RuntimeError(f"{alert_id}: the wire amounts do not escalate")
         summary = (f"{len(debits)} outbound wires totalling {usd(total)} to a new payee "
                    f"between {first} and {last}; customer is {age}.")
-        return summary, [summary, "Escalating amounts to an 'investment club' payee.",
-                         "Contact the customer under the vulnerable-customer procedure."]
+        return summary, [
+            (summary, [alert, _txn(debits, "amount", "booked_at", "counterparty.name"),
+                       _src(CUSTOMERS, [cid], "date_of_birth"), everything]),
+            (f"Escalating amounts ({', '.join(usd(a) for a in amounts)}) to an investment club "
+             f"payee ({debits[0]['counterparty']['name']}).",
+             [_txn(debits, "amount", "counterparty.name")]),
+            ("Contact the customer under the vulnerable-customer procedure.",
+             [_src(TYPOLOGIES, [typology], "next_step")])]
     if typology == "explained_volume_spike":
-        october = [r for r in posted if r["booked_at"].startswith("2026-10")]
-        november = [r for r in posted if r["booked_at"].startswith("2026-11")]
-        ratio = (sum(r["amount"] for r in november) / len(november)) / (
-            sum(r["amount"] for r in october) / len(october))
-        summary = (f"Card settlements in late November averaged {ratio:.1f} times the October "
-                   "average.")
-        return summary, [summary, "Holiday-season peak consistent with the business type.",
-                         "No change in counterparties or channels."]
+        cutoff = HOLIDAY_SURGE_START.isoformat()
+        surge = [r for r in posted if r["booked_at"][:10] >= cutoff]
+        usual = [r for r in posted if r["booked_at"][:10] < cutoff]
+        surge_avg = sum(r["amount"] for r in surge) / len(surge)
+        usual_avg = sum(r["amount"] for r in usual) / len(usual)
+        history = {m["month"]: m["total"] for m in account["history"]["card_settlements_by_month"]}
+        months = _src(TXNS, [acct], "history.card_settlements_by_month")
+        summary = (f"{len(surge)} card settlements from {surge[0]['booked_at'][:10]} to "
+                   f"{surge[-1]['booked_at'][:10]} averaged {usd(surge_avg)}, "
+                   f"{surge_avg / usual_avg:.1f} times the {usd(usual_avg)} average of the "
+                   f"{len(usual)} earlier settlements since {D02_START}.")
+        return summary, [
+            (summary, [alert, _txn(posted, "amount", "booked_at")]),
+            (f"Last year had the same peak: card settlements totalled "
+             f"{usd(history['2025-10'])} in October 2025, {usd(history['2025-11'])} in "
+             f"November and {usd(history['2025-12'])} in December, then "
+             f"{usd(history['2026-01'])} in January 2026.", [months]),
+            (f"Holiday-season peak consistent with the business type ({industry}).",
+             [_src(CUSTOMERS, [cid], "industry"), months]),
+            ("No change in counterparties or channels.",
+             [_txn(posted, "channel", "description", "counterparty")])]
     if typology == "explained_large_inbound":
-        summary = (f"Inbound wire of {usd(credits[0]['amount'])} on {first} described as sale "
-                   f"proceeds, then {usd(debits[0]['amount'])} moved to a {WEALTH} account.")
-        return summary, [summary, "Remitter is a title company and the description names the "
-                         "property.", "Funds stay inside Meridian Financial Group."]
+        inbound, transfer = credits[0], debits[0]
+        summary = (f"Inbound wire of {usd(inbound['amount'])} on {first} described as sale "
+                   f"proceeds, then {usd(transfer['amount'])} moved to a {WEALTH} account.")
+        return summary, [
+            (summary, [alert, _txn(posted, "amount", "booked_at", "description")]),
+            ("Remitter is a title company and the description names the property.",
+             [_txn([inbound], "counterparty.name", "description")]),
+            (f"Funds stay inside {GROUP_NAME}.", [_txn([transfer], "channel", "description")])]
     if typology == "trade_based_money_laundering":
         october = [r for r in debits if r["booked_at"].startswith("2026-10")]
         november = [r for r in debits if r["booked_at"].startswith("2026-11")]
-        ratio = (sum(r["amount"] for r in november) / len(november)) / (
-            sum(r["amount"] for r in october) / len(october))
-        summary = (f"Payments to the same overseas supplier averaged {ratio:.1f} times the "
-                   "October invoice size.")
-        return summary, [summary, "Invoice values jumped with no change in goods described.",
-                         "Request invoices and shipping documents."]
+        october_avg = sum(r["amount"] for r in october) / len(october)
+        november_avg = sum(r["amount"] for r in november) / len(november)
+        goods = {r["description"].split(", ", 1)[1] for r in debits}
+        if len(goods) != 1:
+            raise RuntimeError(f"{alert_id}: the invoices describe different goods")
+        supplier = debits[0]["counterparty"]
+        summary = (f"November payments to {supplier['name']} ({supplier['country']}) averaged "
+                   f"{usd(november_avg)}, {november_avg / october_avg:.1f} times the October "
+                   f"average of {usd(october_avg)}.")
+        return summary, [
+            (summary, [alert, _txn(debits, "amount", "booked_at", "counterparty.name",
+                                   "counterparty.country")]),
+            (f"Every invoice describes the same goods ({goods.pop()}).",
+             [_txn(debits, "description")]),
+            ("Request invoices and shipping documents.",
+             [_src(TYPOLOGIES, [typology], "next_step")])]
     raise ValueError(f"no alert text for typology {typology!r}")
 
 
 def gen_aml_alerts(rng: random.Random, customers: list[dict], ledger: LedgerResult) -> list[dict]:
-    """D03: 30 alerts with inline ``expected`` answer keys and a dev/held-out split."""
+    """D03: 30 alerts with inline ``expected`` answer keys and a dev/held-out split.
+
+    Facts come from every posting on the alert's account, not only the seeded ones, and
+    generation stops if background activity would change a seeded pattern.
+    """
     customer_by_id = {c["customer_id"]: c for c in customers}
+    account_by_id = {a["account_id"]: a for a in ledger.accounts}
+    postings: dict[str, list[dict]] = {}
+    for row in ledger.transactions:
+        postings.setdefault(row["account_id"], []).append(row)
     tagged: dict[str, list[dict]] = {}
     for pattern in ledger.patterns:
         wanted = set(pattern["transaction_ids"])
@@ -288,31 +494,44 @@ def gen_aml_alerts(rng: random.Random, customers: list[dict], ledger: LedgerResu
         specs.append((tag, spec["rule_id"], spec["disposition"], spec["typology"],
                       tagged[tag], None))
     alerts = []
-    for index, (pattern_id, rule_id, disposition, typology, rows, case_id) in enumerate(specs):
-        customer = customer_by_id[rows[0]["customer_id"]]
+    for index, (pattern_id, rule_id, disposition, typology, seeded, case_id) in enumerate(specs):
+        alert_id = f"AML-2026-{5001 + index}"
+        customer = customer_by_id[seeded[0]["customer_id"]]
+        account = account_by_id[seeded[0]["account_id"]]
+        on_account = postings[account["account_id"]]
+        rows = _applicable(typology, on_account, seeded)
+        if [r["transaction_id"] for r in rows] != [r["transaction_id"] for r in seeded]:
+            raise RuntimeError(f"{alert_id}: other postings on {account['account_id']} change "
+                               f"the seeded {typology} pattern")
         generated = datetime(2026, 12, 1 + (index // 12), 6, 0)
         hit = None
         if typology == "sanctions_lookalike":
-            screened = novaliss["counterparty"]["name"]
+            screened, country = novaliss["counterparty"]["name"], novaliss["counterparty"]["country"]
             hit = {"entry_id": entry[0], "list_name": WATCHLIST_NAME, "matched_name": entry[2],
                    "screened_name": screened,
                    "similarity": list_score(screened, entry)}
-            summary = (f"Retro screening matched beneficiary '{screened}' "
-                       f"({novaliss['counterparty']['country']}) to list entry {entry[0]} "
-                       f"'{entry[2]}' ({entry[4]}) with similarity {hit['similarity']:.2f}.")
-            facts = [summary, f"Jurisdiction differs: {novaliss['counterparty']['country']} "
-                     f"against {entry[4]}.", "The list entry has a registration number the "
-                     "beneficiary does not share.", "Name similarity alone is not a match; the "
-                     "fan-out case stays open."]
+            listed = _src(WATCH, [entry[0]], "name", "aliases", "country")
+            summary = (f"Retro screening matched beneficiary '{screened}' ({country}) to list "
+                       f"entry {entry[0]} '{entry[2]}' ({entry[4]}) with similarity "
+                       f"{hit['similarity']:.2f}.")
+            facts = [
+                (summary, [_src(ALERTS, [alert_id], "summary", "watchlist_hit"), listed,
+                           _txn([novaliss], "counterparty.name", "counterparty.country")]),
+                (f"Jurisdiction differs: {country} against {entry[4]}.",
+                 [_txn([novaliss], "counterparty.country"), _src(WATCH, [entry[0]], "country")]),
+                (f"No identifier links them: the entry is registered as {entry[6]}, and the "
+                 "payment carries no registration number.",
+                 [_src(WATCH, [entry[0]], "registration_number"), _txn([novaliss], "counterparty")]),
+                ("Name similarity alone is not a match; the fan-out case stays open.",
+                 [_src(TYPOLOGIES, [typology], "description"),
+                  _src(ALERTS, [alert_id], "case.linked_alert_ids")])]
         else:
-            baseline = tagged["A1-CASH-BASELINE"] if pattern_id == "TYP-STR-01" else None
-            summary, facts = _alert_facts(typology, rows, customer, baseline)
+            summary, facts = _alert_facts(alert_id, typology, rows, customer, on_account, account)
         score = {"sar_recommended": (0.78, 0.97), "escalate_to_case": (0.6, 0.85),
                  "close_false_positive": (0.55, 0.75), "refer_to_fraud": (0.7, 0.9)}[disposition]
-        account_ids = sorted({r["account_id"] for r in rows})
         alerts.append({
-            "account_ids": account_ids,
-            "alert_id": f"AML-2026-{5001 + index}",
+            "account_ids": [account["account_id"]],
+            "alert_id": alert_id,
             "case": None if case_id is None else {
                 "case_id": case_id, "opened_at": iso_utc(generated), "status": "open"},
             "customer_id": customer["customer_id"],
@@ -321,7 +540,8 @@ def gen_aml_alerts(rng: random.Random, customers: list[dict], ledger: LedgerResu
             "expected": {
                 "approval_level": APPROVAL_LEVEL[disposition],
                 "disposition": disposition,
-                "key_facts": facts,
+                "fact_sources": [sources for _, sources in facts],
+                "key_facts": [fact for fact, _ in facts],
                 "pattern_id": pattern_id,
                 "regulatory_hooks": HOOKS.get(typology, ["BSA/AML"]),
                 "sar_due_by": (generated.date() + timedelta(days=30)).isoformat()
@@ -410,6 +630,32 @@ AML_TYPOLOGY_CATALOG = [
      ["Two countries within an hour", "High-value use after the jump"],
      "TM-GEO-03: card-present transactions over 1,000 km apart within 2 hours"),
 ]
+# The usual next step for each typology: procedure, not the answer for a given alert.
+NEXT_STEPS = {
+    "structuring": "Open a case and recommend a SAR to the BSA officer when deposits are kept "
+                   "under the CTR threshold.",
+    "fan_out": "Open a case, review every beneficiary and recommend a SAR when the "
+               "pass-through has no business reason.",
+    "funnel_account": "Recommend a SAR when inflows from distinct senders leave almost at once.",
+    "unexplained_round_amount_wires": "Open a case and request information on the purpose and "
+                                      "source of funds.",
+    "dormant_account_reactivation": "Open a case and ask the customer to explain the source of "
+                                    "the funds.",
+    "third_party_cash_deposits": "Open a case and identify the depositors and their link to "
+                                 "the business.",
+    "elder_financial_exploitation": "Open a case and contact the customer under the "
+                                    "vulnerable-customer procedure.",
+    "trade_based_money_laundering": "Open a case and request invoices and shipping documents.",
+    "explained_volume_spike": "Close with a written rationale when history and the business "
+                              "type explain the rise.",
+    "explained_large_inbound": "Close with a written rationale when the source of the funds "
+                               "is documented.",
+    "large_cash_with_ctr": "Close with a written rationale when every deposit carries a CTR.",
+    "payroll_fan_out": "Close with a written rationale when the payments are a regular payroll.",
+    "sanctions_lookalike": "Close the screening hit with the identifiers that differ; keep any "
+                           "related case open.",
+    "geo_velocity": "Refer to the fraud team and block the card.",
+}
 
 
 def gen_aml_typologies() -> dict:
@@ -433,8 +679,10 @@ def gen_aml_typologies() -> dict:
         ],
         "screening_threshold": SCREENING_THRESHOLD,
         "synthetic": True,
-        "typologies": [{"description": description, "name": name, "red_flags": flags,
-                        "rule": rule, "typology": typology}
+        "typologies": [{"description": description, "name": name,
+                        "next_step": NEXT_STEPS[typology], "red_flags": flags,
+                        "regulatory_hooks": HOOKS.get(typology, ["BSA/AML"]), "rule": rule,
+                        "typology": typology}
                        for typology, name, description, flags, rule in AML_TYPOLOGY_CATALOG],
     }
 
@@ -465,7 +713,8 @@ def gen_aml_screening_key(customers: list[dict]) -> dict:
     return {
         "checks": [{"best_entry_id": entry_id, "check_id": check_id, "context": context,
                     "customer_id": customer_id, "discriminators": reasons,
-                    "expected_result": result, "list_name": entries[entry_id][2],
+                    "expected_result": result, "list_name": WATCHLIST_NAME,
+                    "matched_name": entries[entry_id][2],
                     "reference_similarity": list_score(subject, entries[entry_id]),
                     "subject": subject}
                    for check_id, context, subject, customer_id, entry_id, result, reasons in cases],

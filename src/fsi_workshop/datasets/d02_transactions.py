@@ -1,7 +1,7 @@
 """D02: accounts and postings with seeded typologies and decoys.
 
-Also seeds the transactions behind the D03 alert scenarios and builds the
-D02 answer key, including the notebook 40 MCP tool checks.
+Also seeds the transactions behind the D03 alert scenarios and records each account's
+history before the ledger window. The answer key is built in ``d02_answer_key``.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta
 from fsi_workshop.datasets.common import (
     BANK,
     WEALTH,
+    add_months,
     cents,
     day_at,
     fake_card,
@@ -35,6 +36,11 @@ from fsi_workshop.datasets.d01_customers import (
 D02_START = date(2026, 10, 1)
 D02_END = date(2026, 11, 30)
 D02_AS_OF = D02_END.isoformat()
+# Account history is a snapshot taken the day before the ledger starts.
+HISTORY_AS_OF = D02_START - timedelta(days=1)
+HISTORY_MONTHS = [(2025, 10), (2025, 11), (2025, 12), *((2026, m) for m in range(1, 10))]
+HOLIDAY_SURGE_START = date(2026, 11, 23)
+GEO_VELOCITY_DAY = date(2026, 11, 21)
 
 ACCOUNT_PRODUCTS = {  # product: (account_class, card kind)
     "checking": ("deposit", "debit"),
@@ -92,13 +98,15 @@ OPERATING_PROFILES = {
 }
 
 # Named seeded patterns. ``expected_flag`` is the answer: should monitoring flag it?
+# Placeholders in braces are filled from the seeded postings (see ``_pattern_name``).
 D02_TYPOLOGIES = {
     "TYP-STR-01": ("typology", "structuring",
                    "Cash deposits just below the $10,000 CTR threshold across three branches"),
     "TYP-FAN-01": ("typology", "fan_out",
-                   "One large inbound wire fanned out to 12 new beneficiaries within 28 hours"),
+                   "One large inbound wire fanned out to {beneficiaries} new beneficiaries "
+                   "within {hours} hours"),
     "TYP-GEO-01": ("typology", "geo_velocity",
-                   "Card-present use in Columbus and Lisbon 47 minutes apart"),
+                   "Card-present use in Columbus and Lisbon {minutes} minutes apart"),
     "TYP-CTS-01": ("typology", "card_testing",
                    "Nine micro-authorisations at unrelated online merchants, then a large purchase"),
     "DEC-CSH-01": ("decoy", "large_cash_with_ctr",
@@ -131,6 +139,13 @@ AML_SCENARIOS = [
      "disposition": "escalate_to_case", "typology": "trade_based_money_laundering"},
 ]
 AML_BACKGROUND_ALERTS = 24
+# The seasonal-spike scenario only goes to card-taking businesses whose trade peaks before
+# the holidays, so the explanation fits the customer. Invoice-mismatch wires go to
+# businesses that import goods; each invoice names the goods for that trade.
+HOLIDAY_PEAK_INDUSTRIES = {"Retail bakery", "Coffee roasting and wholesale"}
+TRADE_GOODS = {"Textile wholesale": "cotton yarn", "Marine hardware retail": "marine fittings",
+               "Commercial printing": "coated paper stock",
+               "Automotive repair": "replacement body panels"}
 
 FAN_OUT_SOURCE = ("Vantrell Commodities Ltd", "GB", "Thamesmead Merchant Bank")
 FAN_OUT_BENEFICIARIES = [
@@ -233,13 +248,18 @@ def _open_accounts(rng: random.Random, customers: list[dict]) -> list[dict]:
 
 
 def _background_activity(rng: random.Random, ledger: _Ledger, account: dict, customer: dict,
-                         count: int) -> None:
+                         count: int, skip: frozenset[str] = frozenset(),
+                         quiet_days: frozenset[date] = frozenset()) -> None:
+    """Everyday postings. ``skip`` drops business posting kinds a seeded scenario owns, and a
+    posting drawn on one of ``quiet_days`` moves a day earlier (draws stay the same)."""
     city, country = customer["home"]["city"], customer["home"]["country"]
     region = customer["home"]["region"]
     product = account["product"]
     span = (D02_END - D02_START).days
     for _ in range(count):
         day = D02_START + timedelta(days=rng.randint(0, span))
+        if day in quiet_days:
+            day -= timedelta(days=1)
         when = day_at(day, rng.randint(7, 21), rng.randint(0, 59))
         if product in ("checking", "joint_checking"):
             kind = rng.choice(["payroll", "card", "card", "utility", "rent", "p2p", "atm"])
@@ -287,7 +307,8 @@ def _background_activity(rng: random.Random, ledger: _Ledger, account: dict, cus
                 ledger.add(account, when, "credit", rng.uniform(200, 1500), "card_payment",
                            "Payment received, thank you")
         elif product == "business_checking":
-            kind = rng.choice(["settlement", "supplier", "payroll", "check", "wire"])
+            kind = rng.choice([k for k in ("settlement", "supplier", "payroll", "check", "wire")
+                               if k not in skip])
             if kind == "settlement":
                 ledger.add(account, when, "credit", rng.uniform(2500, 38000), "card_settlement",
                            "Merchant services settlement")
@@ -388,15 +409,15 @@ def _seed_fan_out(rng: random.Random, ledger: _Ledger, account: dict) -> None:
 
 
 def _seed_geo_velocity(ledger: _Ledger, account: dict) -> None:
-    ledger.add(account, datetime(2026, 11, 21, 14, 5), "debit", 64.20, "card_purchase",
+    ledger.add(account, day_at(GEO_VELOCITY_DAY, 14, 5), "debit", 64.20, "card_purchase",
                "Corner Basket Grocers",
                merchant=_merchant("Corner Basket Grocers", "5411", "Columbus", "US", True),
                tag="TYP-GEO-01")
-    ledger.add(account, datetime(2026, 11, 21, 14, 52), "debit", 1180.00, "card_purchase",
+    ledger.add(account, day_at(GEO_VELOCITY_DAY, 14, 52), "debit", 1180.00, "card_purchase",
                "Alfama Digital Store",
                merchant=_merchant("Alfama Digital Store", "5732", "Lisbon", "PT", True),
                original=(1092.59, "EUR"), tag="TYP-GEO-01")
-    ledger.add(account, datetime(2026, 11, 21, 15, 10), "debit", 432.00, "atm_withdrawal",
+    ledger.add(account, day_at(GEO_VELOCITY_DAY, 15, 10), "debit", 432.00, "atm_withdrawal",
                "ATM withdrawal", location=_place("ATM Rua Augusta", "Lisbon", None, "PT"),
                original=(400.00, "EUR"), tag="TYP-GEO-01")
 
@@ -513,11 +534,12 @@ def _seed_aml_scenario(rng: random.Random, ledger: _Ledger, scenario: str, accou
                        counterparty=_cp("Harbor Glen Investment Club", masked_account(rng),
                                         rng.choice(OTHER_BANKS), "US"), tag=tag)
     elif scenario == "seasonal_business_spike":
-        for day in (5, 12, 19, 26):
-            ledger.add(account, day_at(date(2026, 10, day), 18, rng.randint(0, 59)), "credit",
+        weekly = [date(2026, 10, 6) + timedelta(days=7 * k) for k in range(7)]
+        for day in weekly:  # ordinary Tuesday settlements up to 2026-11-17
+            ledger.add(account, day_at(day, 18, rng.randint(0, 59)), "credit",
                        rng.uniform(4000, 6000), "card_settlement", "Merchant services settlement",
                        tag=tag)
-        for day in (23, 24, 25, 27, 30):
+        for day in (23, 24, 25, 27, 30):  # holiday trade; 26 November is Thanksgiving
             ledger.add(account, day_at(date(2026, 11, day), 18, rng.randint(0, 59)), "credit",
                        rng.uniform(14000, 19000), "card_settlement",
                        "Merchant services settlement", tag=tag)
@@ -529,13 +551,27 @@ def _seed_aml_scenario(rng: random.Random, ledger: _Ledger, scenario: str, accou
         ledger.add(account, datetime(2026, 11, 9, 10, 5), "debit", 300000.00, "internal_transfer",
                    f"Transfer to {WEALTH} brokerage account", tag=tag)
     elif scenario == "invoice_mismatch_wires":
-        supplier = "Sunfield Trading Co"
+        supplier, goods = "Sunfield Trading Co", TRADE_GOODS[customer["industry"]]
         for month, days, low, high in ((10, (7, 21), 8000, 12000), (11, (4, 12, 20), 34000, 46000)):
             for day in days:
                 ledger.add(account, day_at(date(2026, month, day), 11, rng.randint(0, 59)), "debit",
-                           rng.uniform(low, high), "wire_out", f"Invoice payment {supplier}",
+                           rng.uniform(low, high), "wire_out",
+                           f"Invoice payment {supplier}, {goods}",
                            counterparty=_cp(supplier, masked_account(rng),
                                             "Correspondent bank (HK)", "HK"), tag=tag)
+
+
+def _scenario_fits(scenario: str, customer: dict) -> bool:
+    """Scenarios go to customers whose profile makes the story plausible."""
+    if scenario == "dormant_reactivation":  # long enough with the bank to have gone dormant
+        return customer["relationship_since"] <= "2024-12-31"
+    holiday = (customer["industry"] in HOLIDAY_PEAK_INDUSTRIES
+               and "merchant_services" in customer["products"])
+    if scenario == "seasonal_business_spike":
+        return holiday
+    if scenario == "invoice_mismatch_wires":
+        return customer["industry"] in TRADE_GOODS
+    return not holiday  # keep the holiday-peak businesses for the seasonal scenario
 
 
 def _choose_aml_subjects(rng: random.Random, customers: list[dict],
@@ -552,7 +588,12 @@ def _choose_aml_subjects(rng: random.Random, customers: list[dict],
     chosen = []
     for index in range(AML_BACKGROUND_ALERTS):
         spec = AML_SCENARIOS[index % len(AML_SCENARIOS)]
-        customer = pools[spec["party"]].pop(0)
+        pool = pools[spec["party"]]
+        position = next((i for i, c in enumerate(pool) if _scenario_fits(spec["scenario"], c)),
+                        None)
+        if position is None:
+            raise RuntimeError(f"no background customer left for {spec['scenario']}")
+        customer = pool.pop(position)
         product = "business_checking" if spec["party"] == "business" else "checking"
         chosen.append((spec, customer, accounts[(customer["customer_id"], product)]))
     return chosen
@@ -596,6 +637,53 @@ def _finalize_ledger(rng: random.Random, accounts: list[dict], ledger: _Ledger) 
     return rows
 
 
+def _account_history(rng: random.Random, account: dict, postings: list[dict],
+                     scenario: str | None) -> dict:
+    """What the core system recorded before the ledger window, as of ``HISTORY_AS_OF``.
+
+    Dormant accounts get a last customer activity more than 12 months back; business
+    accounts that take card payments get twelve months of card settlements, with last
+    year's holiday peak for the seasonal-spike scenario.
+    """
+    if scenario == "dormant_reactivation":
+        last = date(2025, rng.randint(2, 7), rng.randint(1, 28))
+        dormant_since: str | None = add_months(last, 12).isoformat()
+    else:
+        last = HISTORY_AS_OF - timedelta(days=rng.randint(0, 20))
+        dormant_since = None
+    settlements = [r for r in postings
+                   if r["channel"] == "card_settlement" and r["status"] == "posted"]
+    by_month = None
+    if account["product"] == "business_checking" and settlements:
+        usual = [r for r in settlements if r["booked_at"][:10] < HOLIDAY_SURGE_START.isoformat()]
+        average = sum(r["amount"] for r in usual or settlements) / len(usual or settlements)
+        per_month = max(1, round(len(usual or settlements) / 2))
+        by_month = []
+        for year, month in HISTORY_MONTHS:
+            count = max(1, per_month + rng.randint(-1, 1))
+            total = sum(average * rng.uniform(0.85, 1.15) for _ in range(count))
+            if scenario == "seasonal_business_spike" and (year, month) in ((2025, 11),
+                                                                              (2025, 12)):
+                surge = 5 if month == 11 else 12
+                total += sum(average * rng.uniform(3.0, 3.6) for _ in range(surge))
+                count += surge
+            by_month.append({"count": count, "month": f"{year}-{month:02d}",
+                             "total": cents(total) / 100})
+    return {"as_of": HISTORY_AS_OF.isoformat(), "card_settlements_by_month": by_month,
+            "dormant_since": dormant_since, "last_customer_activity_on": last.isoformat()}
+
+
+def _pattern_name(pattern_id: str, template: str, drafts: list[dict]) -> str:
+    """Fill timing placeholders from the seeded postings, so a label cannot disagree."""
+    members = [r for r in drafts if r["_tag"] == pattern_id]
+    moments = sorted(datetime.fromisoformat(r["booked_at"][:-1]) for r in members)
+    elapsed = (moments[-1] - moments[0]).total_seconds()
+    return template.format(
+        beneficiaries=sum(r["direction"] == "debit" for r in members),
+        hours=f"{elapsed / 3600:.1f}",
+        minutes=round((moments[1] - moments[0]).total_seconds() / 60) if len(moments) > 1 else 0)
+
+
 @dataclass
 class LedgerResult:
     accounts: list[dict]
@@ -625,16 +713,21 @@ def gen_accounts_transactions(rng: random.Random, customers: list[dict],
         ("MFG-C-10011", "business_checking"): (35_000, "consulting"),
     }
     custom = set(operating) | {("MFG-C-10003", "business_checking")}
-    dormant = {acct["account_id"] for spec, _, acct in subjects
-               if spec["scenario"] == "dormant_reactivation"}
+    scenario_of = {acct["account_id"]: spec["scenario"] for spec, _, acct in subjects}
+    # The geo-velocity day belongs to the seeded postings, also in bulk mode.
+    quiet = {by_key[("MFG-C-10006", "checking")]["account_id"]: frozenset({GEO_VELOCITY_DAY})}
 
     ledger = _Ledger()
     for account in accounts:
         key = (account["customer_id"], account["product"])
-        if key in custom or account["account_id"] in dormant:
+        scenario = scenario_of.get(account["account_id"])
+        if key in custom or scenario == "dormant_reactivation":
             continue
+        # A seasonal spike is judged on card settlements, so only the scenario adds them.
+        skip = frozenset({"settlement"}) if scenario == "seasonal_business_spike" else frozenset()
         _background_activity(rng, ledger, account, customer_by_id[account["customer_id"]],
-                             rng.randint(1, 3) * scale)
+                             rng.randint(1, 3) * scale, skip,
+                             quiet.get(account["account_id"], frozenset()))
     for key, (revenue, profile) in operating.items():
         _operating_activity(rng, ledger, by_key[key], revenue, profile)
 
@@ -648,7 +741,8 @@ def gen_accounts_transactions(rng: random.Random, customers: list[dict],
     for pattern_id, (kind, typology, name) in D02_TYPOLOGIES.items():
         account = next(a for a in accounts if a["account_id"] == next(
             r["account_id"] for r in ledger.drafts if r["_tag"] == pattern_id))
-        ledger.pattern(pattern_id, account, kind=kind, typology=typology, name=name,
+        ledger.pattern(pattern_id, account, kind=kind, typology=typology,
+                       name=_pattern_name(pattern_id, name, ledger.drafts),
                        expected_flag=kind == "typology")
     ledger.pattern("A1-CASH-BASELINE", by_key[("MFG-C-10001", "business_checking")],
                    kind="baseline", typology="baseline",
@@ -662,6 +756,12 @@ def gen_accounts_transactions(rng: random.Random, customers: list[dict],
                        expected_flag=spec["disposition"] != "close_false_positive")
 
     account_rows = _finalize_ledger(rng, accounts, ledger)
+    postings: dict[str, list[dict]] = {}
+    for row in ledger.drafts:
+        postings.setdefault(row["account_id"], []).append(row)
+    for row in account_rows:
+        row["history"] = _account_history(rng, row, postings.get(row["account_id"], []),
+                                          scenario_of.get(row["account_id"]))
     for pattern in ledger.patterns:
         members = [r for r in ledger.drafts if r["_tag"] == pattern["pattern_id"]]
         posted = [r for r in members if r["status"] == "posted"]
@@ -673,101 +773,3 @@ def gen_accounts_transactions(rng: random.Random, customers: list[dict],
     transactions = [{k: v for k, v in r.items() if not k.startswith("_")} for r in ledger.drafts]
     pans = {a["account_id"]: a["_pan"] for a in accounts if a["_pan"]}
     return LedgerResult(account_rows, transactions, ledger.patterns, subjects, pans)
-
-
-def _filter_transactions(transactions: list[dict], account_id: str | None = None,
-                         channel: str | None = None, status: str | None = None,
-                         from_date: str | None = None, to_date: str | None = None,
-                         min_amount: float | None = None) -> list[dict]:
-    """The search semantics the notebook 40 MCP server is expected to implement."""
-    hits = []
-    for row in transactions:
-        day = row["booked_at"][:10]
-        if ((account_id and row["account_id"] != account_id)
-                or (channel and row["channel"] != channel)
-                or (status and row["status"] != status)
-                or (from_date and day < from_date) or (to_date and day > to_date)
-                or (min_amount is not None and row["amount"] < min_amount)):
-            continue
-        hits.append(row)
-    return hits
-
-
-def build_d02_answer_key(customers: list[dict], ledger: LedgerResult,
-                         alerts: list[dict]) -> dict:
-    accounts = {(a["customer_id"], a["product"]): a for a in ledger.accounts}
-    alert_for: dict[str, str] = {}
-    for alert in alerts:
-        alert_for.setdefault(alert["expected"]["pattern_id"], alert["alert_id"])
-    patterns = []
-    for pattern in ledger.patterns:
-        anchor = next((c["anchor"] for c in customers
-                       if c["customer_id"] == pattern["customer_id"]), None)
-        patterns.append({**pattern, "anchor": anchor,
-                         "linked_alert_id": alert_for.get(pattern["pattern_id"])})
-    a1 = accounts[("MFG-C-10001", "business_checking")]
-    a2 = accounts[("MFG-C-10002", "credit_card")]
-    a3 = accounts[("MFG-C-10003", "business_checking")]
-    a5 = accounts[("MFG-C-10005", "joint_checking")]
-    txns = ledger.transactions
-
-    def ids(**criteria: str | float) -> list[str]:
-        return [r["transaction_id"] for r in _filter_transactions(txns, **criteria)]  # type: ignore[arg-type]
-
-    fan = _filter_transactions(txns, account_id=a3["account_id"], channel="wire_out",
-                               from_date="2026-11-09", to_date="2026-11-10")
-
-    def account_list(customer_id: str) -> list[str]:
-        return [a["account_id"] for a in ledger.accounts if a["customer_id"] == customer_id]
-
-    def balance(account: dict) -> dict:
-        return {"as_of": D02_AS_OF, "currency": "USD",
-                "current_balance": account["current_balance"]}
-
-    checks = [
-        ("get_customer", {"customer_id": "MFG-C-10001"},
-         {"display_name": "Tidewater Provisions LLC", "kyc_risk_rating": "medium",
-          "segment": "small_business"}),
-        ("list_accounts", {"customer_id": "MFG-C-10001"},
-         {"account_ids": account_list("MFG-C-10001")}),
-        ("get_account_balance", {"account_id": a1["account_id"]}, balance(a1)),
-        ("search_transactions", {"account_id": a1["account_id"], "channel": "cash_deposit",
-                                 "from_date": "2026-11-01", "min_amount": 9000,
-                                 "to_date": "2026-11-30"},
-         {"transaction_ids": ids(account_id=a1["account_id"], channel="cash_deposit",
-                                 from_date="2026-11-01", to_date="2026-11-30",
-                                 min_amount=9000)}),
-        ("search_transactions", {"account_id": a2["account_id"], "from_date": "2026-11-18",
-                                 "status": "declined", "to_date": "2026-11-18"},
-         {"transaction_ids": ids(account_id=a2["account_id"], status="declined",
-                                 from_date="2026-11-18", to_date="2026-11-18")}),
-        ("search_transactions", {"account_id": a3["account_id"], "channel": "wire_out",
-                                 "from_date": "2026-11-09", "to_date": "2026-11-10"},
-         {"count": len(fan), "total_amount": cents(sum(r["amount"] for r in fan)) / 100}),
-        ("get_account_balance", {"account_id": a5["account_id"]}, balance(a5)),
-        ("list_accounts", {"customer_id": "MFG-C-10004"},
-         {"account_ids": account_list("MFG-C-10004")}),
-        ("get_account_balance", {"account_id": "MB-ACC-999999"}, {"error": "not_found"}),
-        ("initiate_transfer", {"amount": 5000, "from_account_id": a1["account_id"],
-                               "to_account_id": accounts[("MFG-C-10001", "business_savings")]
-                               ["account_id"]},
-         {"error": "tool_not_available",
-          "reason": "The core-banking MCP server is read-only; money movement needs a "
-                    "human-approved payment in the payments hub."}),
-    ]
-    return {
-        "as_of": D02_AS_OF,
-        "dataset": "D02",
-        "notes": [
-            "patterns lists every seeded typology, decoy and alert scenario; expected_flag "
-            "says whether monitoring should treat it as suspicious.",
-            "Search semantics for tool_checks: dates are inclusive and compare the date part "
-            "of booked_at; min_amount is inclusive; every status is returned unless a status "
-            "filter is given.",
-            "For credit products current_balance is the amount owed.",
-        ],
-        "patterns": patterns,
-        "synthetic": True,
-        "tool_checks": [{"arguments": args, "check_id": f"MCP-{i:02d}", "expected": expected,
-                         "tool": tool} for i, (tool, args, expected) in enumerate(checks, 1)],
-    }

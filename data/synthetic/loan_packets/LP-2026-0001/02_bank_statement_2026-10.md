@@ -9,9 +9,9 @@ Statement period: 2026-10-01 to 2026-10-31
 
 | Item | Amount |
 | --- | ---: |
-| Opening balance | $71,737.02 |
+| Opening balance | $29,243.13 |
 | Deposits and credits (9) | $399,872.25 |
 | Withdrawals and debits (4) | $361,731.05 |
-| Closing balance | $109,878.22 |
-| Average daily balance | $107,572.92 |
+| Closing balance | $67,384.33 |
+| Average daily balance | $65,079.03 |
 | Returned items (NSF) | 0 |

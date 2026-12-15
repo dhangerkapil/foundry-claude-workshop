@@ -1,25 +1,24 @@
 SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
 
 call_id: CALL-2026-1123
-brand: Meridian Insurance Co.
-queue: insurance_fnol
-handled_by: virtual_agent AGT-011
-customer_id: MFG-C-10005
-caller: Nora Harborview
-started_at: 2026-11-24T13:10:00Z
-duration_seconds: 139
+brand: Meridian Bank N.A.
+queue: hardship
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10054
+caller: Nico Norland
+started_at: 2026-11-27T18:30:00Z
+duration_seconds: 135
 language: en-US
 
-[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Insurance virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
-[00:10] CUSTOMER: The storm last night tore part of our roof off and water is coming into the attic.
-[00:22] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:28] CUSTOMER: It's 1957-04-10, and the last four are 8038.
-[00:36] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[00:44] CUSTOMER: It's 964631.
-[00:58] VIRTUAL AGENT: That matches, you are verified.
-[01:11] VIRTUAL AGENT: I'm sorry. I have opened claim CLM-2026-08814. Please cover the opening with a tarp if it is safe and keep receipts for emergency repairs.
-[01:27] VIRTUAL AGENT: Don't worry, this will definitely be covered under your homeowners policy.
-[01:39] CUSTOMER: That's a relief.
-[01:46] VIRTUAL AGENT: Is there anything else I can help with today?
-[01:57] CUSTOMER: No, that's everything. Thanks.
-[02:12] VIRTUAL AGENT: Thank you for calling. Goodbye.
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:16] CUSTOMER: I lost my job last month and I'm behind on my card payment.
+[00:29] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:37] CUSTOMER: It's 1973-11-17, and the last four are 9386.
+[00:50] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:01] CUSTOMER: It's 703273.
+[01:08] VIRTUAL AGENT: That matches, you are verified.
+[01:14] VIRTUAL AGENT: I'm sorry to hear that. I am referring you to our hardship team. A specialist will call you within 1 business day to talk through payment options.
+[01:21] SYSTEM: Warm transfer to the hardship team.
+[01:30] VIRTUAL AGENT: Is there anything else I can help with today?
+[01:46] CUSTOMER: No, that's everything. Thanks.
+[02:04] VIRTUAL AGENT: Thank you for calling. Goodbye.

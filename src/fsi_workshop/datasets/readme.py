@@ -41,7 +41,9 @@ fails when a committed file no longer matches the generator.
 
 Seeds: the original datasets use the seed plus 0 to 3; each Meridian dataset has its
 own offset, so with the default seed {seed} they draw from {seeds}. Adding a dataset
-never shifts another dataset's draws.
+never shifts another dataset's draws. The Meridian datasets only build with the default
+seed: anchors A2 and A4 copy rows that only that seed produces, so another seed raises
+an error unless `--only core` limits the run to the original datasets.
 
 ## Inventory
 
@@ -72,6 +74,13 @@ The pinned rows keep their original `expected` answer keys.
 Record-per-case datasets carry an inline `expected` object (complaints, KYC files, fraud
 alerts and `aml_alerts_cases.jsonl`). Strip it before a prompt is built.
 
+Every AML key fact can be checked without the answer: `expected.fact_sources` lists, for
+each fact, the model-visible file, record ids and fields it rests on (customers, accounts
+and postings, the alert itself, the watch list and `aml_typologies.json`). Facts are
+computed from every posting on the account, not only the seeded ones. Account rows carry
+a `history` snapshot as of the day before the ledger starts: the last customer activity,
+the dormancy date, and twelve months of card settlements for card-taking businesses.
+
 Corpus datasets that an agent reads through tools or search keep the key in a separate
 file, so a tool or an index never serves it: `accounts_transactions_answer_key.json`,
 `aml_screening_answer_key.json`, `loan_packets/answer_key.json`,
@@ -94,7 +103,7 @@ The original datasets use Luhn-valid card numbers with 4111, 5555 and 3782 prefi
 US-format SSNs. The Meridian datasets only use values that cannot belong to anyone:
 
 - Cards: Luhn-valid numbers inside the public test ranges 4111 1111 1111 xxxx and 5555 5555 5555 xxxx. Account rows store masked numbers; one transcript contains a full test number on purpose (QA-03).
-- SSNs: area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records store only the last four digits; personal financial statements carry full numbers for redaction practice.
+- SSNs: area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records store only the last four digits; personal financial statements carry full numbers for redaction practice. The exception is Mei Lindqvist (A4): her pinned KYC file already holds a full TIN, so her statement shows the masked number her D01 record uses, with the same date of birth.
 - Company identifiers: EIN prefix 00 (never assigned); LEIs start with SYNT00 and carry valid check digits; German IBANs pass the mod-97 check on bank codes starting with 0, which no German bank uses; ABA routing numbers pass the checksum with prefix 59, a range no bank is assigned.
 - Contacts: US phone numbers in 555-0100 to 555-0199 and Hamburg numbers in the 040 66969 range reserved for fiction; every e-mail domain ends in `.invalid` (RFC 2606).
 - Watch list: invented names, programs and user-assigned jurisdictions XA-XF. No real sanctioned person or entity appears.

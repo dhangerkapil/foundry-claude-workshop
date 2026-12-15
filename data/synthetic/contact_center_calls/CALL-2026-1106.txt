@@ -2,15 +2,20 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 
 call_id: CALL-2026-1106
 brand: Meridian Bank N.A.
-queue: human_transfer
+queue: card_fraud_report
 handled_by: virtual_agent AGT-008
-customer_id: MFG-C-10013
-caller: Imogen Norland
-started_at: 2026-11-12T16:30:00Z
-duration_seconds: 51
+customer_id: MFG-C-10047
+caller: Vaughn Brightwell
+started_at: 2026-11-05T14:30:00Z
+duration_seconds: 98
 language: en-US
 
 [00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
-[00:15] CUSTOMER: I'd like to speak to a person, please.
-[00:29] VIRTUAL AGENT: Of course. I am transferring you to a colleague now.
-[00:35] SYSTEM: Transferred to the next available agent.
+[00:12] CUSTOMER: My banking app shows a purchase I didn't make.
+[00:20] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:27] CUSTOMER: It's 1968-08-10, and the last four are 1055.
+[00:33] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[00:47] CUSTOMER: It's 865245.
+[01:04] VIRTUAL AGENT: That matches, you are verified.
+[01:16] VIRTUAL AGENT: I have placed a temporary block on the card. Suspected fraud is handled by our fraud specialists, so I am transferring you now with a summary of this call.
+[01:23] SYSTEM: Transferred to the fraud operations queue.

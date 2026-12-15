@@ -2,24 +2,28 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 
 call_id: CALL-2026-1118
 brand: Meridian Bank N.A.
-queue: fee_complaint
-handled_by: human_agent CCA-114 (Casey Rowan)
-customer_id: MFG-C-10037
-caller: Avery Marchetti
-started_at: 2026-11-20T16:00:00Z
-duration_seconds: 179
+queue: card_lost_stolen
+handled_by: human_agent CCA-152 (Tobias Kemble)
+customer_id: MFG-C-10015
+caller: Marisol Kincaid
+started_at: 2026-11-23T21:50:00Z
+duration_seconds: 197
 language: en-US
 
-[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Casey. How can I help?
-[00:18] CUSTOMER: I was charged three overdraft fees in one day. That's $105 and I'm not happy.
-[00:25] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:35] CUSTOMER: It's 1996-08-08, and the last four are 7999.
-[00:51] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[01:01] CUSTOMER: It's 247212.
-[01:18] AGENT: That matches, you are verified.
-[01:35] AGENT: I understand, and I am logging this as a complaint now. You will get an acknowledgement within 2 business days.
-[01:46] AGENT: I can waive one $35 fee as a courtesy today. Refunding all three needs my supervisor's approval, so I am sending that request now.
-[02:02] CUSTOMER: Okay, thank you for logging it.
-[02:20] AGENT: Is there anything else I can help with today?
-[02:33] CUSTOMER: No, that's everything. Thanks.
-[02:48] AGENT: Thank you for calling. Goodbye.
+[00:00] AGENT: Thank you for calling Meridian Bank, this is Tobias. How can I help?
+[00:18] CUSTOMER: I lost my debit card, I think at the gym last night.
+[00:25] AGENT: To block it, please read me the full card number and the three-digit security code on the back.
+[00:40] CUSTOMER: Okay, it's 4111 1111 1111 1103, and the code is 294.
+[00:52] AGENT: The card ending 1103 is blocked now, so nobody can use it.
+[01:02] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[01:14] CUSTOMER: It's 1940-01-28, and the last four are 9392.
+[01:32] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:46] CUSTOMER: It's 727448.
+[01:53] AGENT: That matches, you are verified.
+[02:00] AGENT: The replacement goes to your address on file on Quarry Street. Is that right?
+[02:15] CUSTOMER: Yes, same address.
+[02:26] AGENT: It will arrive in 5 to 7 business days. Do you see any transactions you do not recognise?
+[02:34] CUSTOMER: No, nothing odd.
+[02:40] AGENT: Is there anything else I can help with today?
+[02:52] CUSTOMER: No, that's everything. Thanks.
+[03:07] AGENT: Thank you for calling. Goodbye.

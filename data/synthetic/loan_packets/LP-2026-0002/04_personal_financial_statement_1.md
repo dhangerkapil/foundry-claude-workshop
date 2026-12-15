@@ -4,8 +4,8 @@ PERSONAL FINANCIAL STATEMENT
 Prepared by: Guarantor (self-prepared)
 
 Name: Mei Lindqvist
-Date of birth: 1958-03-13
-Social Security number: 977-17-0058
+Date of birth: 1993-06-26
+Social Security number: ***-**-7894 (masked copy)
 Home address: 4341 Chestnut Lane, Des Moines, NJ
 
 | Assets | Amount |

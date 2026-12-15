@@ -113,6 +113,46 @@ def _tail(text: str, lines: int = 12) -> str:
     return "\n".join(rows[-lines:]) if rows else "(no output)"
 
 
+def _committed_size(path: Path) -> str:
+    """What is on disk for one inventory entry: rows, files or bytes."""
+    if path.is_dir():
+        return f"{sum(1 for p in path.rglob('*') if p.is_file())} files"
+    if not path.is_file():
+        return "**missing**"
+    if path.suffix == ".jsonl":
+        text = path.read_text(encoding="utf-8")
+        return f"{sum(1 for line in text.splitlines() if line.strip())} rows"
+    return f"{path.stat().st_size / 1024:.1f} KB"
+
+
+def _dataset_inventory() -> list[str]:
+    """Markdown table of every synthetic dataset, measured when the report runs.
+
+    Files, descriptions and labs come from the generator's own inventory; the committed
+    column is counted from data/ on disk; the check compares every committed byte with a
+    fresh generation. No count here is typed by hand.
+    """
+    sys.path.insert(0, str(ROOT / "src"))
+    try:
+        from fsi_workshop.generate_data import build_artifacts, check_committed
+    except ImportError as exc:
+        return [f"Inventory unavailable: {exc}. Install the package with `pip install -e .`."]
+    _groups, inventory = build_artifacts()
+    problems = check_committed()
+    lines = ["| Dataset | Path | Committed | Generator inventory | Labs |",
+             "| --- | --- | --- | --- | --- |"]
+    lines += [f"| {row.dataset} | `data/{row.path}` | {_committed_size(ROOT / 'data' / row.path)}"
+              f" | {row.size} | {row.labs} |" for row in inventory]
+    lines.append("")
+    if problems:
+        lines.append(f"**{len(problems)} committed file(s) differ from the generator** "
+                     f"(first: `{problems[0]}`). Run `python -m fsi_workshop.generate_data`.")
+    else:
+        lines.append("Every committed data and schema file matches the generator "
+                     "(`python -m fsi_workshop.generate_data --check`).")
+    return lines
+
+
 # A gate that exits 0 because it had nothing to check is not a gate that passed.
 # check_executed.py prints this marker when `.artifacts/executed` is absent,
 # which is the normal state of a fresh clone since that directory is gitignored.
@@ -198,6 +238,16 @@ def main() -> int:
             add("</details>")
             add("")
 
+    add("## Synthetic datasets")
+    add("")
+    add("Measured from the committed files when this report ran, next to the inventory "
+        "the generator declares. The dated row under Live validation is a separate, "
+        "historical observation of the original datasets.")
+    add("")
+    for line in _dataset_inventory():
+        add(line)
+    add("")
+
     add("## Live validation")
     add("")
     add("Live results are recorded by hand because they cost money and depend "
@@ -223,7 +273,8 @@ def main() -> int:
     add("| Foundry Agent Service path, notebooks 34-36 | 2026-09-01 | Prompt agents, Toolbox MCP, and both hosted-agent containers executed live |")
     add("| `07-cache-ordering` probe | 2026-08-30 | Cache hit proven; "
         "volatile-first proven to never hit |")
-    add("| Synthetic data generation | 2026-08-30 | 44 complaints, 24 KYC, 30 fraud alerts |")
+    add("| Synthetic data generation (original datasets) | 2026-08-30 | 44 complaints, 24 KYC, "
+        "30 fraud alerts |")
     add("")
     add("The class-size-12 failure is not a defect. The reference deployment has "
         "20,000 TPM on Sonnet and a synchronised class of 12 needs roughly "

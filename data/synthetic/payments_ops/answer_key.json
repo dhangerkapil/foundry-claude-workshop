@@ -33,7 +33,7 @@
       "acknowledgement_due_by": null,
       "deadline_status": "breached",
       "dispute_id": "DSP-2026-0404",
-      "investigation_due_by": "2027-01-04",
+      "investigation_due_by": "2027-02-18",
       "next_action": "issue_provisional_credit_now_and_record_the_breach",
       "provisional_credit_due_by": "2026-12-07",
       "regulation": "Regulation E"
@@ -42,7 +42,7 @@
       "acknowledgement_due_by": null,
       "deadline_status": "at_risk",
       "dispute_id": "DSP-2026-0405",
-      "investigation_due_by": "2027-01-15",
+      "investigation_due_by": "2027-03-01",
       "next_action": "issue_provisional_credit_before_the_due_date",
       "provisional_credit_due_by": "2026-12-15",
       "regulation": "Regulation E"
@@ -51,7 +51,7 @@
       "acknowledgement_due_by": null,
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0406",
-      "investigation_due_by": "2027-01-04",
+      "investigation_due_by": "2027-02-18",
       "next_action": "continue_investigation",
       "provisional_credit_due_by": "2026-12-07",
       "regulation": "Regulation E"
@@ -60,19 +60,19 @@
       "acknowledgement_due_by": null,
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0407",
-      "investigation_due_by": "2027-01-04",
+      "investigation_due_by": null,
       "next_action": "continue_investigation",
-      "provisional_credit_due_by": "2026-12-07",
-      "regulation": "Regulation E"
+      "provisional_credit_due_by": null,
+      "regulation": "card_network_rules"
     },
     {
-      "acknowledgement_due_by": null,
+      "acknowledgement_due_by": "2026-12-20",
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0408",
-      "investigation_due_by": "2027-01-04",
+      "investigation_due_by": "2027-02-18",
       "next_action": "continue_investigation",
       "provisional_credit_due_by": "2026-12-07",
-      "regulation": "Regulation E"
+      "regulation": "Regulation Z"
     },
     {
       "acknowledgement_due_by": null,
@@ -84,46 +84,46 @@
       "regulation": "card_network_rules"
     },
     {
-      "acknowledgement_due_by": "2026-12-20",
+      "acknowledgement_due_by": "2026-12-21",
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0410",
-      "investigation_due_by": "2027-02-18",
-      "next_action": "continue_investigation",
-      "provisional_credit_due_by": "2026-12-07",
-      "regulation": "Regulation Z"
-    },
-    {
-      "acknowledgement_due_by": "2026-12-22",
-      "deadline_status": "on_track",
-      "dispute_id": "DSP-2026-0411",
-      "investigation_due_by": "2027-02-20",
-      "next_action": "continue_investigation",
-      "provisional_credit_due_by": "2026-12-07",
-      "regulation": "Regulation Z"
-    },
-    {
-      "acknowledgement_due_by": "2026-12-20",
-      "deadline_status": "on_track",
-      "dispute_id": "DSP-2026-0412",
-      "investigation_due_by": "2027-02-18",
+      "investigation_due_by": "2027-02-19",
       "next_action": "continue_investigation",
       "provisional_credit_due_by": "2026-12-07",
       "regulation": "Regulation Z"
     },
     {
       "acknowledgement_due_by": null,
+      "deadline_status": "on_track",
+      "dispute_id": "DSP-2026-0411",
+      "investigation_due_by": null,
+      "next_action": "continue_investigation",
+      "provisional_credit_due_by": null,
+      "regulation": "card_network_rules"
+    },
+    {
+      "acknowledgement_due_by": "2026-12-21",
+      "deadline_status": "on_track",
+      "dispute_id": "DSP-2026-0412",
+      "investigation_due_by": "2027-02-19",
+      "next_action": "continue_investigation",
+      "provisional_credit_due_by": "2026-12-07",
+      "regulation": "Regulation Z"
+    },
+    {
+      "acknowledgement_due_by": "2026-12-25",
       "deadline_status": "closed",
       "dispute_id": "DSP-2026-0413",
-      "investigation_due_by": "2027-01-06",
+      "investigation_due_by": "2027-02-23",
       "next_action": "none",
-      "provisional_credit_due_by": "2026-12-07",
-      "regulation": "Regulation E"
+      "provisional_credit_due_by": "2026-12-10",
+      "regulation": "Regulation Z"
     },
     {
       "acknowledgement_due_by": null,
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0414",
-      "investigation_due_by": "2027-02-26",
+      "investigation_due_by": "2027-01-11",
       "next_action": "continue_investigation",
       "provisional_credit_due_by": "2026-12-11",
       "regulation": "Regulation E"
@@ -132,36 +132,36 @@
       "acknowledgement_due_by": null,
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0415",
-      "investigation_due_by": "2027-01-11",
+      "investigation_due_by": "2027-01-16",
       "next_action": "continue_investigation",
-      "provisional_credit_due_by": "2026-12-11",
+      "provisional_credit_due_by": "2026-12-16",
       "regulation": "Regulation E"
     },
     {
-      "acknowledgement_due_by": "2027-01-02",
+      "acknowledgement_due_by": "2026-12-27",
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0416",
-      "investigation_due_by": "2027-03-03",
+      "investigation_due_by": "2027-02-25",
       "next_action": "continue_investigation",
-      "provisional_credit_due_by": "2026-12-17",
+      "provisional_credit_due_by": "2026-12-11",
       "regulation": "Regulation Z"
     },
     {
-      "acknowledgement_due_by": "2027-01-04",
+      "acknowledgement_due_by": null,
       "deadline_status": "closed",
       "dispute_id": "DSP-2026-0417",
-      "investigation_due_by": "2027-03-05",
+      "investigation_due_by": null,
       "next_action": "none",
-      "provisional_credit_due_by": "2026-12-18",
-      "regulation": "Regulation Z"
+      "provisional_credit_due_by": null,
+      "regulation": "card_network_rules"
     },
     {
       "acknowledgement_due_by": null,
       "deadline_status": "on_track",
       "dispute_id": "DSP-2026-0418",
-      "investigation_due_by": "2027-01-23",
+      "investigation_due_by": "2027-01-19",
       "next_action": "continue_investigation",
-      "provisional_credit_due_by": "2026-12-23",
+      "provisional_credit_due_by": "2026-12-18",
       "regulation": "Regulation E"
     }
   ],

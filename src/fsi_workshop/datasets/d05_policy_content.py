@@ -418,7 +418,7 @@ GOLDEN_QA: list[tuple[str, str, str, str, str, list[dict], list[dict], str | Non
      "annual debt service including the new facility.", _c("POL-CRD-001", "3.1", "3"), [],
      None, []),
     ("GQ-07", "credit_officer", "factual", "What advance rate applies to equipment collateral?",
-     "70 percent of appraised value.", _c("POL-CRD-001", "3.1", "4"), [], None, []),
+     "70 percent for equipment.", _c("POL-CRD-001", "3.1", "4"), [], None, []),
     ("GQ-08", "credit_officer", "factual", "How recent must the bank statement in a loan packet "
      "be?", "Its period must have ended no more than 60 days before the review date.",
      _c("POL-CRD-001", "3.1", "5"), [], None, []),
@@ -433,7 +433,7 @@ GOLDEN_QA: list[tuple[str, str, str, str, str, list[dict], list[dict], str | Non
      _c("POL-CRD-003", "1.6", "3"), [], None, []),
     ("GQ-12", "teller", "factual", "How quickly must a complaint be acknowledged?",
      "Within 2 business days (log it within 1 business day; resolve within 15).",
-     _c("POL-RET-001", "4.0", "3"), [], None, []),
+     _c("POL-RET-001", "4.0", "2", "3"), [], None, []),
     ("GQ-13", "teller", "factual", "How many courtesy fee waivers can one customer get?",
      "At most 2 in any 12 months.", _c("POL-RET-002", "2.2", "3"), [], None, []),
     ("GQ-14", "teller", "factual", "What is the overdraft fee?",
@@ -523,7 +523,7 @@ GOLDEN_QA: list[tuple[str, str, str, str, str, list[dict], list[dict], str | Non
      "Compliance can disposition the match, and payments operations cannot release it while "
      "the hit is open. After clearance it needs a callback to a number on file and approval "
      "by a checker who is not the maker.", _c("POL-AML-004", "2.3", "3")
-     + _c("POL-PAY-003", "2.1", "1") + _c("POL-PAY-001", "2.0", "2"), [], None, []),
+     + _c("POL-PAY-003", "2.1", "1", "2") + _c("POL-PAY-001", "2.0", "2"), [], None, []),
     ("GQ-38", "auditor", "multi_hop", "How long are AI agent traces kept, and may they contain "
      "Restricted information?", "13 months. Restricted information may only enter AI tools "
      "approved for it by the CISO, and outputs inherit the classification of their data.",

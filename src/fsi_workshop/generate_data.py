@@ -30,7 +30,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from fsi_workshop.data import SYNTHETIC_BANNER, data_dir
-from fsi_workshop.datasets.build import MERIDIAN_IDS, build_meridian
+from fsi_workshop.datasets.build import MERIDIAN_IDS, build_meridian, require_default_seed
 from fsi_workshop.datasets.common import (
     DATASET_SEED_OFFSETS,
     DEFAULT_SEED,
@@ -668,7 +668,11 @@ DATASET_IDS = ("core", *MERIDIAN_IDS)
 
 def build_artifacts(seed: int = DEFAULT_SEED,
                     scale: int = 1) -> tuple[dict[str, list[Artifact]], list[InventoryRow]]:
-    """Every file the generator owns, grouped by dataset id, plus the README inventory."""
+    """Every file the generator owns, grouped by dataset id, plus the README inventory.
+
+    The Meridian datasets and the README describing them exist only for the default
+    seed (see ``require_default_seed``); any other seed builds the original datasets only.
+    """
     syn = "synthetic"
     complaints = gen_complaints(random.Random(seed))  # noqa: S311 - deterministic synthetic fixture generation.
     kyc = gen_kyc(random.Random(seed + 1))  # noqa: S311 - deterministic synthetic fixture generation.
@@ -694,10 +698,12 @@ def build_artifacts(seed: int = DEFAULT_SEED,
                      f"{len(TENK_SECTIONS)} sections", "Long-context 10-K extract", "06-09",
                      "none"),
     ]
-    meridian, meridian_inventory = build_meridian(seed, scale)
-    inventory += meridian_inventory
-    groups: dict[str, list[Artifact]] = {"core": core, **meridian}
-    groups["readme"] = [Artifact(f"{syn}/README.md", render_readme(inventory, seed))]
+    groups: dict[str, list[Artifact]] = {"core": core, "readme": []}
+    if seed == DEFAULT_SEED:
+        meridian, meridian_inventory = build_meridian(seed, scale)
+        inventory += meridian_inventory
+        groups.update(meridian)
+        groups["readme"] = [Artifact(f"{syn}/README.md", render_readme(inventory, seed))]
     return groups, inventory
 
 
@@ -705,15 +711,18 @@ def generate_all(seed: int = DEFAULT_SEED, only: Iterable[str] | None = None,
                  out_root: Path | None = None, scale: int = 1) -> list[tuple[Path, int]]:
     """Generate datasets and schemas. Deterministic for a given seed.
 
-    ``only`` limits the write to some dataset ids (see ``DATASET_IDS``); the README is
-    always rewritten because its inventory covers every dataset. ``out_root`` replaces
-    the repository ``data/`` directory, which is how the determinism test and bulk
-    runs avoid touching committed files.
+    ``only`` limits the write to some dataset ids (see ``DATASET_IDS``); with the default
+    seed the README is always rewritten because its inventory covers every dataset.
+    ``out_root`` replaces the repository ``data/`` directory, which is how the determinism
+    test and bulk runs avoid touching committed files. A seed other than the default raises
+    ``ValueError`` unless ``only`` names the original datasets alone.
     """
     selected = list(DATASET_IDS) if only is None else list(only)
     unknown = sorted(set(selected) - set(DATASET_IDS))
     if unknown:
         raise ValueError(f"unknown dataset id(s) {unknown}; choose from {list(DATASET_IDS)}")
+    if set(selected) & set(MERIDIAN_IDS):
+        require_default_seed(seed)
     groups, inventory = build_artifacts(seed, scale)
     root = data_dir() if out_root is None else out_root
     written: list[tuple[Path, int]] = []
@@ -738,7 +747,11 @@ def stale_files(root: Path, produced: Iterable[str]) -> list[str]:
 
 
 def check_committed(seed: int = DEFAULT_SEED, root: Path | None = None) -> list[str]:
-    """Differences between the generator output and the files on disk (empty when clean)."""
+    """Differences between the generator output and the files on disk (empty when clean).
+
+    The committed files use the default seed, so any other seed raises ``ValueError``.
+    """
+    require_default_seed(seed)
     groups, _ = build_artifacts(seed)
     base = data_dir() if root is None else root
     problems = []
@@ -772,10 +785,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.list:
         print(f"core: seeds {args.seed} to {args.seed + 3}")
         for dataset, offset in DATASET_SEED_OFFSETS.items():
-            print(f"{dataset}: seed {args.seed + offset}")
+            print(f"{dataset}: seed {args.seed + offset}" if args.seed == DEFAULT_SEED
+                  else f"{dataset}: default seed {DEFAULT_SEED} only (anchors are pinned)")
         return 0
     if args.check:
-        problems = check_committed(args.seed, args.out)
+        try:
+            problems = check_committed(args.seed, args.out)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 2
         for problem in problems:
             print(problem)
         print("generated data matches the committed files" if not problems

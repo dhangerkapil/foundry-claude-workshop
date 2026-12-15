@@ -9,10 +9,18 @@ from __future__ import annotations
 
 import json
 
-from fsi_workshop.datasets.common import Artifact, InventoryRow, dataset_rng, to_json, to_jsonl
+from fsi_workshop.datasets.common import (
+    DEFAULT_SEED,
+    Artifact,
+    InventoryRow,
+    dataset_rng,
+    to_json,
+    to_jsonl,
+)
 from fsi_workshop.datasets.d01_crosswalk import build_crosswalk
 from fsi_workshop.datasets.d01_customers import gen_meridian_customers
-from fsi_workshop.datasets.d02_transactions import build_d02_answer_key, gen_accounts_transactions
+from fsi_workshop.datasets.d02_answer_key import build_d02_answer_key
+from fsi_workshop.datasets.d02_transactions import gen_accounts_transactions
 from fsi_workshop.datasets.d03_aml import (
     WATCHLIST,
     gen_aml_alerts,
@@ -31,9 +39,25 @@ from fsi_workshop.datasets.schemas import DATASET_SCHEMAS, MERIDIAN_SCHEMAS, sch
 MERIDIAN_IDS = ("D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08")
 
 
+def require_default_seed(seed: int) -> None:
+    """Refuse a seed the anchors were not pinned to.
+
+    Anchors A2 and A4 copy rows that only the default seed produces (complaint
+    CMP-2026-9000 and KYC file KYC-2026-4001). Another seed would rebuild those rows for
+    different people while the crosswalk still pointed at them.
+    """
+    if seed != DEFAULT_SEED:
+        raise ValueError(
+            f"seed {seed}: the Meridian datasets D01-D08 pin anchors A2 and A4 to rows of the "
+            f"default seed {DEFAULT_SEED} (CMP-2026-9000 and KYC-2026-4001), so another seed "
+            "would link the wrong people. Use the default seed, or --only core with another "
+            "seed.")
+
+
 def build_meridian(seed: int,
                    scale: int = 1) -> tuple[dict[str, list[Artifact]], list[InventoryRow]]:
     """Artifacts grouped by dataset id, and one inventory row per dataset file or folder."""
+    require_default_seed(seed)
     groups: dict[str, list[Artifact]] = {dataset: [] for dataset in MERIDIAN_IDS}
     syn = "synthetic"
 
@@ -115,7 +139,7 @@ def build_meridian(seed: int,
                      f"{len(WATCHLIST)} rows", "Fictional look-alike watch list (no real "
                      "sanctioned names)", "46, 48 (planned)", "aml_watchlist_entry"),
         InventoryRow("D04", f"{syn}/loan_packets/", packets,
-                     f"{packets} packets, {loan_docs} files", "Application JSON and text "
+                     f"{packets} packets, {loan_docs} packet files", "Application JSON and text "
                      "documents with stale, expired, missing and inconsistent items, "
                      f"{traps} fair-lending traps and one prompt injection; `credit_policy.md`;"
                      " golden key `answer_key.json`", "43 (planned)", schemas("D04")),

@@ -4,24 +4,24 @@ PERSONAL FINANCIAL STATEMENT
 Prepared by: Guarantor (self-prepared)
 
 Name: Imara Ellery
-Date of birth: 1989-01-19
-Social Security number: 998-44-6702
-Home address: 245 Granary Lane, Charlotte, NC
+Date of birth: 1976-05-21
+Social Security number: 913-15-3310
+Home address: 420 Sexton Road, Charlotte, NC
 
 | Assets | Amount |
 | --- | ---: |
-| Cash and deposits | $58,000 |
-| Retirement accounts | $330,000 |
-| Residence (estimated value) | $515,000 |
-| Total assets | $903,000 |
+| Cash and deposits | $155,000 |
+| Retirement accounts | $53,000 |
+| Residence (estimated value) | $600,000 |
+| Total assets | $808,000 |
 
 | Liabilities | Amount |
 | --- | ---: |
-| Mortgage | $237,000 |
-| Other debts | $19,500 |
-| Total liabilities | $256,500 |
+| Mortgage | $416,000 |
+| Other debts | $27,000 |
+| Total liabilities | $443,000 |
 
-Net worth: $646,500
+Net worth: $365,000
 
 Income sources: owner draws from the business.
 

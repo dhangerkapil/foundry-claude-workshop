@@ -2,22 +2,22 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 
 call_id: CALL-2026-1101
 brand: Meridian Bank N.A.
-queue: balance_inquiry
-handled_by: virtual_agent AGT-008
-customer_id: MFG-C-10025
-caller: Soren Yardley
-started_at: 2026-11-03T14:20:00Z
-duration_seconds: 146
+queue: address_change
+handled_by: human_agent CCA-141 (Joanna Pike)
+customer_id: MFG-C-10034
+caller: Florian Yardley
+started_at: 2026-11-02T13:10:00Z
+duration_seconds: 139
 language: en-US
 
-[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
-[00:17] CUSTOMER: Hi, what's my checking balance right now?
-[00:35] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:51] CUSTOMER: It's 1963-08-25, and the last four are 1151.
-[01:07] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[01:15] CUSTOMER: It's 648625.
-[01:29] VIRTUAL AGENT: That matches, you are verified.
-[01:45] VIRTUAL AGENT: Your available balance is $52,461.47.
-[01:53] VIRTUAL AGENT: Is there anything else I can help with today?
-[01:59] CUSTOMER: No, that's everything. Thanks.
-[02:15] VIRTUAL AGENT: Thank you for calling. Goodbye.
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Joanna. How can I help?
+[00:15] CUSTOMER: I've moved. Can you update my address and send my new card there?
+[00:29] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:37] CUSTOMER: It's 1956-09-14, and the last four are 7744.
+[00:43] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[00:52] CUSTOMER: It's 363255.
+[01:10] AGENT: That matches, you are verified.
+[01:26] AGENT: Done, I have updated your address and ordered the card to the new address.
+[01:35] AGENT: Is there anything else I can help with today?
+[01:44] CUSTOMER: No, that's everything. Thanks.
+[02:01] AGENT: Thank you for calling. Goodbye.

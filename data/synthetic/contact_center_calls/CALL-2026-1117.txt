@@ -1,23 +1,24 @@
 SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
 
 call_id: CALL-2026-1117
-brand: Meridian Insurance Co.
-queue: insurance_premium
-handled_by: virtual_agent AGT-011
-customer_id: MFG-C-10056
-caller: Rhiannon Oyelaran
-started_at: 2026-11-19T18:50:00Z
-duration_seconds: 138
+brand: Meridian Bank N.A.
+queue: card_fraud_report
+handled_by: human_agent CCA-160 (Amira Solberg)
+customer_id: MFG-C-10006
+caller: Callum Reyes
+started_at: 2026-11-21T19:05:00Z
+duration_seconds: 143
 language: en-US
 
-[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Insurance virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
-[00:12] CUSTOMER: My autopay amount for the home policy went up. Why?
-[00:28] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:40] CUSTOMER: It's 2003-01-26, and the last four are 4051.
-[00:48] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[01:02] CUSTOMER: It's 357015.
-[01:20] VIRTUAL AGENT: That matches, you are verified.
-[01:31] VIRTUAL AGENT: Your policy renewed this month. The new premium reflects the renewal rate and the updated rebuild cost on your home.
-[01:43] VIRTUAL AGENT: Is there anything else I can help with today?
-[01:54] CUSTOMER: No, that's everything. Thanks.
-[02:04] VIRTUAL AGENT: Thank you for calling. Goodbye.
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Amira. How can I help?
+[00:14] CUSTOMER: There's a purchase in Lisbon and a cash withdrawal there, but I'm at home in Columbus.
+[00:27] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:36] CUSTOMER: It's 1984-02-11, and the last four are 9600.
+[00:42] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:00] CUSTOMER: It's 961651.
+[01:15] AGENT: That matches, you are verified.
+[01:27] AGENT: I see $1,180.00 at Alfama Digital Store and a $432.00 withdrawal, both in Lisbon, within an hour of your purchase in Columbus.
+[01:42] AGENT: I have blocked the card and opened dispute DSP-2026-0403. If the investigation is not finished within 10 business days you will receive provisional credit.
+[01:51] AGENT: Is there anything else I can help with today?
+[01:57] CUSTOMER: No, that's everything. Thanks.
+[02:15] AGENT: Thank you for calling. Goodbye.

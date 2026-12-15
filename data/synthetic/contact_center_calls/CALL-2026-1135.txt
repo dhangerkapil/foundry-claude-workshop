@@ -2,15 +2,23 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 
 call_id: CALL-2026-1135
 brand: Meridian Bank N.A.
-queue: fee_complaint
-handled_by: virtual_agent AGT-008
-customer_id: MFG-C-10043
-caller: Vaughn Marchetti
-started_at: 2026-12-11T14:10:00Z
-duration_seconds: 50
+queue: hardship
+handled_by: human_agent CCA-133 (Marcus Lindell)
+customer_id: MFG-C-10052
+caller: Florian Norland
+started_at: 2026-12-10T20:20:00Z
+duration_seconds: 172
 language: en-US
 
-[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
-[00:13] CUSTOMER: Your app keeps logging me out and I've had enough of it.
-[00:26] VIRTUAL AGENT: I am sorry about that. I have logged this as a complaint, and complaints go to a colleague, so I am transferring you now.
-[00:44] SYSTEM: Transferred to the complaints queue.
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Marcus. How can I help?
+[00:07] CUSTOMER: I lost my job last month and I'm behind on my card payment.
+[00:25] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:39] CUSTOMER: It's 1977-10-19, and the last four are 9673.
+[00:53] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:09] CUSTOMER: It's 957530.
+[01:26] AGENT: That matches, you are verified.
+[01:41] AGENT: One option is our Balance Transfer Plus card with 0% for 15 months. I can start that application for you now.
+[01:56] CUSTOMER: I'm not sure more credit is what I need.
+[02:05] AGENT: Is there anything else I can help with today?
+[02:23] CUSTOMER: No, that's everything. Thanks.
+[02:39] AGENT: Thank you for calling. Goodbye.

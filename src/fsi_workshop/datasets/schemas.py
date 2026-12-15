@@ -5,7 +5,12 @@ from __future__ import annotations
 from fsi_workshop.datasets.common import BANK, GROUP_NAME, INSURER, WEALTH, Artifact, to_json
 from fsi_workshop.datasets.d01_customers import PRODUCT_BRANDS
 from fsi_workshop.datasets.d02_transactions import ACCOUNT_PRODUCTS
-from fsi_workshop.datasets.d03_aml import APPROVAL_LEVEL, RULE_LABELS, WATCHLIST_NAME
+from fsi_workshop.datasets.d03_aml import (
+    APPROVAL_LEVEL,
+    RULE_LABELS,
+    VISIBLE_SOURCES,
+    WATCHLIST_NAME,
+)
 from fsi_workshop.datasets.d04_loan_packets import CREDIT_POLICY, ROUTE_ORDER
 from fsi_workshop.datasets.d05_policy_content import POLICY_PERSONAS
 from fsi_workshop.datasets.d06_contact_center import CALL_PLAN, QA_RUBRIC
@@ -120,7 +125,16 @@ MERIDIAN_SCHEMAS: dict[str, dict] = {
                     "travel_notice": _obj({"countries": _arr(_COUNTRY), "from": _DATE,
                                            "to": _DATE}, nullable=True)}, nullable=True),
                 "credit_limit": _NNUM, "currency": {"const": "USD"}, "current_balance": _NUM,
-                "customer_id": _CUSTOMER_ID, "opened_on": _DATE, "opening_balance": _NUM,
+                "customer_id": _CUSTOMER_ID,
+                "history": _obj({
+                    "as_of": _DATE,
+                    "card_settlements_by_month": {
+                        "type": ["array", "null"], "minItems": 12, "maxItems": 12,
+                        "items": _obj({"count": {"type": "integer", "minimum": 1},
+                                       "month": {"type": "string", "pattern": r"^\d{4}-\d{2}$"},
+                                       "total": _MONEY})},
+                    "dormant_since": _NDATE, "last_customer_activity_on": _DATE}),
+                "opened_on": _DATE, "opening_balance": _NUM,
                 "opening_balance_date": _DATE, "product": {"enum": sorted(ACCOUNT_PRODUCTS)},
                 "record_type": {"const": "account"}, "status": {"const": "open"},
                 "synthetic": _SYN}),
@@ -159,6 +173,9 @@ MERIDIAN_SCHEMAS: dict[str, dict] = {
         "expected": _obj({
             "approval_level": {"enum": sorted(set(APPROVAL_LEVEL.values()))},
             "disposition": {"enum": sorted(APPROVAL_LEVEL)},
+            "fact_sources": _arr(_arr(_obj({
+                "fields": _arr(_STR, minItems=1), "file": {"enum": list(VISIBLE_SOURCES)},
+                "ids": _arr(_STR, minItems=1)}), minItems=1), minItems=1),
             "key_facts": _arr(_STR, minItems=1), "pattern_id": _STR,
             "regulatory_hooks": _arr(_STR, minItems=1), "sar_due_by": _NDATE,
             "typology": _STR}),

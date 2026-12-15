@@ -249,6 +249,42 @@ def test_call_violations_quote_the_transcripts() -> None:
             assert f"[{violation['timestamp']}]" in transcript and violation["quote"] in transcript
 
 
+def test_lost_cards_are_blocked_before_verification_or_any_detail() -> None:
+    # POL-RET-003 section 5: block a lost or stolen card at once, before any other step.
+    calls = [row for row in jsonl(SYN / "contact_center_calls" / "qa_answer_key.jsonl")
+             if row["queue"] == "card_lost_stolen"]
+    assert len(calls) == 3
+    for row in calls:
+        turns = [line for line in (SYN / "contact_center_calls" / f"{row['call_id']}.txt")
+                 .read_text(encoding="utf-8").splitlines() if line.startswith("[")]
+
+        def first(pattern: str, turns: list[str] = turns) -> int:
+            return next(i for i, line in enumerate(turns) if re.search(pattern, line))
+
+        reported, blocked = first(r"CUSTOMER: I lost my"), first(r"AGENT: .* is blocked now")
+        assert reported < blocked < first(r"need to verify you") < first(r"replacement goes")
+        assert not [v for v in row["violations"] if v["criterion_id"] == "QA-01"], row["call_id"]
+
+
+def test_golden_answers_cite_the_sections_their_figures_come_from() -> None:
+    manifest = {(m["doc_id"], m["version"]): m
+                for m in jsonl(SYN / "policy_corpus" / "manifest.jsonl")}
+    derived = {"GQ-36": {"$80,000"}}  # two times the $40,000 line in the question
+    for question in jsonl(SYN / "policy_corpus" / "golden_qa.jsonl"):
+        cited = ""
+        for cite in question["expected_citations"]:
+            body = (SYN / "policy_corpus" / manifest[(cite["doc_id"], cite["version"])]["file"]
+                    ).read_text(encoding="utf-8")
+            cited += body.split(f"\n## {cite['section']}. ", 1)[1].split("\n## ", 1)[0] + "\n"
+        for figure in re.findall(r"\$?\d[\d,]*(?:\.\d+)?x?", question["expected_answer"]):
+            figure = figure.rstrip(",")
+            if figure in derived.get(question["qid"], set()):
+                continue
+            pattern = rf"(?<![\d.,]){re.escape(figure)}(?!\d|[.,]\d)"
+            assert re.search(pattern, cited) or re.search(pattern, question["question"]), (
+                question["qid"], figure)
+
+
 def test_payment_sweep_key_respects_maker_checker_and_four_eyes() -> None:
     directory = {a["approver_id"]: a for a in load("payments_ops/approver_directory.json")
                  ["approvers"]}
@@ -275,6 +311,11 @@ def test_agent_estate_costs_add_up_in_the_answer_key() -> None:
     key = load("agent_estate_cost_answer_key.json")
     for row in rows:
         assert sum(cents(m["cost_usd"]) for m in row["models"]) == cents(row["usage"]["cost_usd"])
+        for kind in ("input_tokens", "output_tokens"):
+            assert sum(m[kind] for m in row["models"]) == row["usage"][kind], row["agent_id"]
+        for line in row["models"]:
+            if line["deployment"].startswith("text-embedding"):
+                assert line["output_tokens"] == 0, f"{row['agent_id']}: embeddings emit no output"
     assert sum(cents(r["usage"]["cost_usd"]) for r in rows) == cents(key["totals"]["cost_usd"])
     claude = sum(cents(m["cost_usd"]) for r in rows for m in r["models"]
                  if m["deployment"].startswith("claude-"))

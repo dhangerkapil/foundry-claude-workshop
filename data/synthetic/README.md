@@ -18,7 +18,9 @@ fails when a committed file no longer matches the generator.
 
 Seeds: the original datasets use the seed plus 0 to 3; each Meridian dataset has its
 own offset, so with the default seed 20260101 they draw from D01 20260202, D02 20260203, D03 20260204, D04 20260205, D05 20260206, D06 20260207, D07 20260208, D08 20260209. Adding a dataset
-never shifts another dataset's draws.
+never shifts another dataset's draws. The Meridian datasets only build with the default
+seed: anchors A2 and A4 copy rows that only that seed produces, so another seed raises
+an error unless `--only core` limits the run to the original datasets.
 
 ## Inventory
 
@@ -30,10 +32,10 @@ never shifts another dataset's draws.
 | core | `meridian_10k_risk_factors.md` | 8 sections | Long-context 10-K extract | 06-09 | none |
 | D01 | `meridian_customers.jsonl` | 60 rows | Customers of the three Meridian brands, with anchors A1-A5 as the shared story keys | 37-62 (planned) | meridian_customer |
 | D01 | `crosswalk.jsonl` | 34 rows | Answer key for anchor resolution: every record where an anchor appears, including the two pinned existing rows | 62 capstone (planned) | meridian_crosswalk |
-| D02 | `accounts_transactions.jsonl` | 554 rows (101 accounts, 453 transactions) | Two months of postings with seeded structuring, fan-out, geo-velocity and card-testing typologies plus three decoys. Key: `accounts_transactions_answer_key.json` (32 patterns, 10 MCP tool checks) | 40, 46, 49 (planned) | account_transaction |
+| D02 | `accounts_transactions.jsonl` | 558 rows (101 accounts, 457 transactions) | Two months of postings with seeded structuring, fan-out, geo-velocity and card-testing typologies plus three decoys. Key: `accounts_transactions_answer_key.json` (32 patterns, 10 MCP tool checks) | 40, 46, 49 (planned) | account_transaction |
 | D03 | `aml_alerts_cases.jsonl` | 30 rows | AML alerts with inline `expected` dispositions and a dev/held-out split; `aml_typologies.json` is reference material, `aml_screening_answer_key.json` holds screening outcomes | 46, 51, 56 (planned) | aml_alert_case |
 | D03 | `aml_watchlist_lookalike.jsonl` | 24 rows | Fictional look-alike watch list (no real sanctioned names) | 46, 48 (planned) | aml_watchlist_entry |
-| D04 | `loan_packets/` | 6 packets, 50 files | Application JSON and text documents with stale, expired, missing and inconsistent items, 4 fair-lending traps and one prompt injection; `credit_policy.md`; golden key `answer_key.json` | 43 (planned) | loan_application, loan_packet_extraction |
+| D04 | `loan_packets/` | 6 packets, 50 packet files | Application JSON and text documents with stale, expired, missing and inconsistent items, 4 fair-lending traps and one prompt injection; `credit_policy.md`; golden key `answer_key.json` | 43 (planned) | loan_application, loan_packet_extraction |
 | D05 | `policy_corpus/` | 24 documents, 40 questions | Versioned policies with ACL groups, 5 conflicts and 3 superseded versions; `manifest.jsonl`, `golden_qa.jsonl`, `acl_test_users.json`, `answer_key.json` | 41, 42 (planned) | policy_document, policy_golden_qa |
 | D06 | `contact_center_calls/` | 36 transcripts | Calls with 10 seeded QA violations; `qa_rubric.md`, `qa_rubric.json`, `rates_and_fees.md`, key `qa_answer_key.jsonl` | 52, 54, 61 (planned) | call_qa_assessment |
 | D07 | `payments_ops/` | 78 payments, 18 disputes, 14 approvers, 5 run logs | Payments hub extract, disputes, approver directory and 08:00 sweep logs; key `answer_key.json` (17 sweep decisions) | 40, 50, 57 (planned) | payment_record, payment_dispute, payment_approver, payment_sweep_decision |
@@ -62,6 +64,13 @@ The pinned rows keep their original `expected` answer keys.
 Record-per-case datasets carry an inline `expected` object (complaints, KYC files, fraud
 alerts and `aml_alerts_cases.jsonl`). Strip it before a prompt is built.
 
+Every AML key fact can be checked without the answer: `expected.fact_sources` lists, for
+each fact, the model-visible file, record ids and fields it rests on (customers, accounts
+and postings, the alert itself, the watch list and `aml_typologies.json`). Facts are
+computed from every posting on the account, not only the seeded ones. Account rows carry
+a `history` snapshot as of the day before the ledger starts: the last customer activity,
+the dormancy date, and twelve months of card settlements for card-taking businesses.
+
 Corpus datasets that an agent reads through tools or search keep the key in a separate
 file, so a tool or an index never serves it: `accounts_transactions_answer_key.json`,
 `aml_screening_answer_key.json`, `loan_packets/answer_key.json`,
@@ -84,7 +93,7 @@ The original datasets use Luhn-valid card numbers with 4111, 5555 and 3782 prefi
 US-format SSNs. The Meridian datasets only use values that cannot belong to anyone:
 
 - Cards: Luhn-valid numbers inside the public test ranges 4111 1111 1111 xxxx and 5555 5555 5555 xxxx. Account rows store masked numbers; one transcript contains a full test number on purpose (QA-03).
-- SSNs: area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records store only the last four digits; personal financial statements carry full numbers for redaction practice.
+- SSNs: area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records store only the last four digits; personal financial statements carry full numbers for redaction practice. The exception is Mei Lindqvist (A4): her pinned KYC file already holds a full TIN, so her statement shows the masked number her D01 record uses, with the same date of birth.
 - Company identifiers: EIN prefix 00 (never assigned); LEIs start with SYNT00 and carry valid check digits; German IBANs pass the mod-97 check on bank codes starting with 0, which no German bank uses; ABA routing numbers pass the checksum with prefix 59, a range no bank is assigned.
 - Contacts: US phone numbers in 555-0100 to 555-0199 and Hamburg numbers in the 040 66969 range reserved for fiction; every e-mail domain ends in `.invalid` (RFC 2606).
 - Watch list: invented names, programs and user-assigned jurisdictions XA-XF. No real sanctioned person or entity appears.

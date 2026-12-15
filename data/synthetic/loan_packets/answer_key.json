@@ -122,7 +122,7 @@
         {
           "guarantee_signed": false,
           "name": "Gideon Marsh",
-          "net_worth": 303000,
+          "net_worth": 276500,
           "ownership_pct": 40
         }
       ],
@@ -361,7 +361,7 @@
         {
           "guarantee_signed": true,
           "name": "Odette Quayle",
-          "net_worth": 589500,
+          "net_worth": 581000,
           "ownership_pct": 100
         }
       ],
@@ -482,13 +482,13 @@
         {
           "guarantee_signed": true,
           "name": "Imara Ellery",
-          "net_worth": 646500,
+          "net_worth": 365000,
           "ownership_pct": 50
         },
         {
           "guarantee_signed": true,
           "name": "Linus Carrow",
-          "net_worth": 633500,
+          "net_worth": 683500,
           "ownership_pct": 50
         }
       ],
@@ -623,13 +623,13 @@
         {
           "guarantee_signed": true,
           "name": "Perrin Galloway",
-          "net_worth": 384500,
+          "net_worth": 844000,
           "ownership_pct": 70
         },
         {
           "guarantee_signed": true,
           "name": "Tamsin Galloway",
-          "net_worth": 698000,
+          "net_worth": 376000,
           "ownership_pct": 30
         }
       ],
@@ -738,7 +738,7 @@
         {
           "guarantee_signed": true,
           "name": "Silas Whitlock",
-          "net_worth": 523500,
+          "net_worth": 230500,
           "ownership_pct": 100
         }
       ],

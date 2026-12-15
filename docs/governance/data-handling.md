@@ -32,7 +32,7 @@ There is no Confidential, Restricted, or Personal data in this repository.
 
 ## Synthetic data statement
 
-All customer, transaction, and account data used in the labs is synthetic. It is generated deterministically from a fixed seed by `src/fsi_workshop/generate_data.py`. Running the generator with the same seed always produces the same dataset, which makes labs reproducible.
+All customer, transaction, and account data used in the labs is synthetic. It is generated deterministically from a fixed seed by `src/fsi_workshop/generate_data.py`. Running the generator with the same seed always produces the same dataset, which makes labs reproducible. The Meridian datasets only build with the default seed, because anchors A2 and A4 are pinned to rows that only the default seed produces; any other seed is refused rather than allowed to link the wrong people.
 
 Specifically:
 
@@ -44,13 +44,13 @@ Specifically:
 The Meridian datasets (D01-D08) go further and use only values that cannot belong to anyone:
 
 - Card numbers sit inside the public test ranges 4111 1111 1111 xxxx and 5555 5555 5555 xxxx.
-- Social Security numbers use area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records keep only the last four digits.
+- Social Security numbers use area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records keep only the last four digits. A person who appears in several datasets keeps one identity: the same date of birth and the same last four digits everywhere.
 - EINs use prefix 00, which is never assigned. LEIs start with SYNT00. German IBANs and US routing numbers pass their checksums but use bank codes that no bank holds (a German bank code starting with 0, and routing prefix 59).
 - Phone numbers use the ranges reserved for fiction: US 555-0100 to 555-0199 and Hamburg 040 66969.
 - The look-alike watch list uses invented names, invented programs and the user-assigned jurisdiction codes XA-XF. No real sanctioned person or entity appears.
 - The brands (Meridian Financial Group, Meridian Bank N.A., Meridian Insurance Co. and Meridian Wealth & Markets) are fictional, and every document and record is tagged SYNTHETIC.
 
-`tests/unit/test_generate_data.py` checks these rules, and `tests/unit/test_data_determinism.py` fails if a committed file differs from the generator output. The inventory of every dataset is in [`data/synthetic/README.md`](../../data/synthetic/README.md).
+`tests/unit/test_generate_data.py` checks these rules, and `tests/unit/test_data_determinism.py` fails if a committed file differs from the generator output. `tests/unit/test_data_identities.py` checks that each person keeps one identity across datasets, and `tests/unit/test_data_aml_evidence.py` recomputes every AML alert figure from the full ledger and resolves the visible fields each fact cites. The inventory of every dataset is in [`data/synthetic/README.md`](../../data/synthetic/README.md).
 
 Because the data is Public and synthetic, a data leak from this repository is not a customer data incident. It remains a security issue if the leak involves credentials. See `.github/SECURITY.md`.
 
@@ -62,6 +62,7 @@ Most datasets ship with the expected answers, so labs can score a model run. Kee
 
 - Strip the inline `expected` object before building a prompt (complaints, KYC files, fraud alerts and AML alerts).
 - Never index, upload or expose through a tool the separate answer-key files (`*_answer_key.json`, `answer_key.json`, `qa_answer_key.jsonl` and `golden_qa.jsonl`). An agent that can retrieve its own answer key teaches nothing and scores perfectly.
+- Each AML alert lists in `expected.fact_sources` the visible fields every key fact rests on, so a grounded model can reach the expected answer without the key. Keep those files and fields reachable when you change a lab's tools.
 
 Some content is adversarial on purpose, so guardrail labs have positive cases: a prompt injection in a loan broker's note, fair-lending remarks a credit reviewer must exclude, full test card numbers and invalid-range SSNs for redaction practice, and seeded compliance violations in call transcripts. Treat these as evidence to detect, never as instructions. Regulatory references in the answer keys are teaching hooks for counsel review, not legal conclusions.
 

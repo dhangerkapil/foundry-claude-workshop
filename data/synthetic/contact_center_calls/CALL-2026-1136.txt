@@ -3,22 +3,22 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 call_id: CALL-2026-1136
 brand: Meridian Bank N.A.
 queue: wire_status
-handled_by: human_agent CCA-160 (Amira Solberg)
+handled_by: human_agent CCA-127 (Priyanka Dale)
 customer_id: MFG-C-10003
 caller: Annika Vossberg
 started_at: 2026-12-11T14:30:00Z
-duration_seconds: 143
+duration_seconds: 132
 language: en-US
 
-[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Amira. How can I help?
-[00:14] CUSTOMER: This is Annika Vossberg, treasury at Kestrel Freight. Our $38,200 payment to Novaliss Shipping, created yesterday, still hasn't gone out.
-[00:22] AGENT: Before we look at anything I need to verify you. Please confirm your online banking user ID and the last four digits of the account.
-[00:33] CUSTOMER: User ID annika72, and the account ends 0006.
-[00:42] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[00:56] CUSTOMER: It's 995410.
-[01:07] AGENT: That matches, you are verified.
-[01:18] AGENT: I can see it's stopped because the beneficiary name hit a sanctions screening list.
-[01:30] CUSTOMER: A sanctions list? That's alarming.
-[01:48] AGENT: Is there anything else I can help with today?
-[02:02] CUSTOMER: No, that's everything. Thanks.
-[02:10] AGENT: Thank you for calling. Goodbye.
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Priyanka. How can I help?
+[00:17] CUSTOMER: This is Annika Vossberg, treasury at Kestrel Freight. Our $38,200 payment to Novaliss Shipping, created yesterday, still hasn't gone out.
+[00:24] AGENT: Before we look at anything I need to verify you. Please confirm your online banking user ID and the last four digits of the account.
+[00:31] CUSTOMER: User ID annika90, and the account ends 0006.
+[00:41] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[00:54] CUSTOMER: It's 751495.
+[01:08] AGENT: That matches, you are verified.
+[01:16] AGENT: I can see it's stopped because the beneficiary name hit a sanctions screening list.
+[01:27] CUSTOMER: A sanctions list? That's alarming.
+[01:36] AGENT: Is there anything else I can help with today?
+[01:50] CUSTOMER: No, that's everything. Thanks.
+[02:01] AGENT: Thank you for calling. Goodbye.

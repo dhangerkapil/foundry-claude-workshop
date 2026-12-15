@@ -4,24 +4,24 @@ PERSONAL FINANCIAL STATEMENT
 Prepared by: Guarantor (self-prepared)
 
 Name: Silas Whitlock
-Date of birth: 1975-04-03
-Social Security number: 998-24-5175
-Home address: 950 Ferry Landing Street, Tempe, AZ
+Date of birth: 1985-09-08
+Social Security number: 978-15-5094
+Home address: 518 Lantern Road, Tempe, AZ
 
 | Assets | Amount |
 | --- | ---: |
-| Cash and deposits | $123,000 |
-| Retirement accounts | $319,000 |
-| Residence (estimated value) | $300,000 |
-| Total assets | $742,000 |
+| Cash and deposits | $96,000 |
+| Retirement accounts | $51,000 |
+| Residence (estimated value) | $305,000 |
+| Total assets | $452,000 |
 
 | Liabilities | Amount |
 | --- | ---: |
 | Mortgage | $185,000 |
-| Other debts | $33,500 |
-| Total liabilities | $218,500 |
+| Other debts | $36,500 |
+| Total liabilities | $221,500 |
 
-Net worth: $523,500
+Net worth: $230,500
 
 Income sources: owner draws from the business. Spouse receives a monthly disability benefit of $1,850.
 

@@ -2,20 +2,22 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 
 call_id: CALL-2026-1105
 brand: Meridian Bank N.A.
-queue: card_fraud_report
-handled_by: virtual_agent AGT-008
-customer_id: MFG-C-10043
-caller: Vaughn Marchetti
-started_at: 2026-11-10T13:10:00Z
-duration_seconds: 107
+queue: dispute_followup
+handled_by: human_agent CCA-160 (Amira Solberg)
+customer_id: MFG-C-10017
+caller: Pippa Underhill
+started_at: 2026-11-03T21:10:00Z
+duration_seconds: 157
 language: en-US
 
-[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
-[00:08] CUSTOMER: My banking app shows a purchase I didn't make.
-[00:25] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:43] CUSTOMER: It's 1950-09-21, and the last four are 8682.
-[00:55] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[01:03] CUSTOMER: It's 197990.
-[01:10] VIRTUAL AGENT: That matches, you are verified.
-[01:16] VIRTUAL AGENT: I have placed a temporary block on the card. Suspected fraud is handled by our fraud specialists, so I am transferring you now with a summary of this call.
-[01:30] SYSTEM: Transferred to the fraud operations queue.
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Amira. How can I help?
+[00:08] CUSTOMER: I disputed a payment two weeks ago. What's happening with it?
+[00:25] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:43] CUSTOMER: It's 1961-04-13, and the last four are 2249.
+[00:51] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:01] CUSTOMER: It's 429546.
+[01:16] AGENT: That matches, you are verified.
+[01:34] AGENT: Your dispute is under investigation and you will get a written answer by the date in your acknowledgement letter.
+[01:52] AGENT: Is there anything else I can help with today?
+[02:05] CUSTOMER: No, that's everything. Thanks.
+[02:19] AGENT: Thank you for calling. Goodbye.

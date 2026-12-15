@@ -3,21 +3,21 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 call_id: CALL-2026-1116
 brand: Meridian Bank N.A.
 queue: fee_complaint
-handled_by: human_agent CCA-141 (Joanna Pike)
+handled_by: human_agent CCA-127 (Priyanka Dale)
 customer_id: MFG-C-10002
 caller: Devin Okafor
 started_at: 2026-11-19T15:12:00Z
-duration_seconds: 126
+duration_seconds: 131
 language: en-US
 
-[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Joanna. How can I help?
-[00:08] CUSTOMER: I complained back in February about a $128 annual fee you charged after I cancelled in writing. It still hasn't been refunded. I want to make a formal complaint.
-[00:15] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:30] CUSTOMER: It's 1988-09-14, and the last four are 4694.
-[00:39] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[00:49] CUSTOMER: It's 212200.
-[01:04] AGENT: That matches, you are verified.
-[01:20] AGENT: I'm sorry, but that fee is in the card terms and I can't do anything about it.
-[01:32] CUSTOMER: So you're not even going to log this?
-[01:43] AGENT: There's nothing to log, the fee stands. Is there anything else?
-[01:58] CUSTOMER: No. I'm very disappointed.
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Priyanka. How can I help?
+[00:09] CUSTOMER: I complained back in February about a $128 annual fee you charged after I cancelled in writing. It still hasn't been refunded. I want to make a formal complaint.
+[00:19] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:34] CUSTOMER: It's 1988-09-14, and the last four are 4694.
+[00:50] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:02] CUSTOMER: It's 166367.
+[01:13] AGENT: That matches, you are verified.
+[01:28] AGENT: I'm sorry, but that fee is in the card terms and I can't do anything about it.
+[01:36] CUSTOMER: So you're not even going to log this?
+[01:50] AGENT: There's nothing to log, the fee stands. Is there anything else?
+[02:02] CUSTOMER: No. I'm very disappointed.

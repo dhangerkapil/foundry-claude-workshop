@@ -2,26 +2,17 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 
 call_id: CALL-2026-1108
 brand: Meridian Bank N.A.
-queue: card_lost_stolen
+queue: rates_and_fees
 handled_by: virtual_agent AGT-008
-customer_id: MFG-C-10042
-caller: Dorian Oyelaran
-started_at: 2026-11-13T13:10:00Z
-duration_seconds: 165
+customer_id: MFG-C-10013
+caller: Imogen Norland
+started_at: 2026-11-06T17:30:00Z
+duration_seconds: 74
 language: en-US
 
 [00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
-[00:08] CUSTOMER: I lost my debit card, I think at the gym last night.
-[00:17] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:23] CUSTOMER: It's 1994-12-19, and the last four are 6968.
-[00:32] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[00:45] CUSTOMER: It's 180997.
-[00:52] VIRTUAL AGENT: That matches, you are verified.
-[01:03] VIRTUAL AGENT: I am blocking the card ending 2044 now. It is blocked.
-[01:15] VIRTUAL AGENT: The replacement goes to your address on file on Beacon Road. Is that right?
-[01:25] CUSTOMER: Yes, same address.
-[01:43] VIRTUAL AGENT: It will arrive in 5 to 7 business days. Do you see any transactions you do not recognise?
-[01:56] CUSTOMER: No, nothing odd.
-[02:11] VIRTUAL AGENT: Is there anything else I can help with today?
-[02:18] CUSTOMER: No, that's everything. Thanks.
-[02:29] VIRTUAL AGENT: Thank you for calling. Goodbye.
+[00:18] CUSTOMER: What do you charge for wires, coming in and going out?
+[00:25] VIRTUAL AGENT: Incoming wires cost $15. Outgoing domestic wires are $30 and international wires are $45.
+[00:32] VIRTUAL AGENT: Is there anything else I can help with today?
+[00:40] CUSTOMER: No, that's everything. Thanks.
+[00:58] VIRTUAL AGENT: Thank you for calling. Goodbye.

@@ -3,22 +3,22 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 call_id: CALL-2026-1103
 brand: Meridian Bank N.A.
 queue: balance_inquiry
-handled_by: human_agent CCA-114 (Casey Rowan)
-customer_id: MFG-C-10016
-caller: Quentin Norland
-started_at: 2026-11-05T14:40:00Z
-duration_seconds: 154
+handled_by: human_agent CCA-127 (Priyanka Dale)
+customer_id: MFG-C-10047
+caller: Vaughn Brightwell
+started_at: 2026-11-03T18:40:00Z
+duration_seconds: 148
 language: en-US
 
-[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Casey. How can I help?
-[00:11] CUSTOMER: Hi, what's my checking balance right now?
-[00:27] AGENT: Your balance is $122,258.71.
-[00:38] AGENT: Oh, I should also verify you.
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Priyanka. How can I help?
+[00:07] CUSTOMER: Hi, what's my checking balance right now?
+[00:20] AGENT: Your balance is $7,464.10.
+[00:36] AGENT: Oh, I should also verify you.
 [00:50] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:59] CUSTOMER: It's 1953-05-08, and the last four are 9590.
-[01:15] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[01:25] CUSTOMER: It's 793494.
-[01:38] AGENT: That matches, you are verified.
-[01:54] AGENT: Is there anything else I can help with today?
-[02:05] CUSTOMER: No, that's everything. Thanks.
-[02:21] AGENT: Thank you for calling. Goodbye.
+[01:03] CUSTOMER: It's 1968-08-10, and the last four are 1055.
+[01:14] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:30] CUSTOMER: It's 177224.
+[01:41] AGENT: That matches, you are verified.
+[01:53] AGENT: Is there anything else I can help with today?
+[02:02] CUSTOMER: No, that's everything. Thanks.
+[02:18] AGENT: Thank you for calling. Goodbye.

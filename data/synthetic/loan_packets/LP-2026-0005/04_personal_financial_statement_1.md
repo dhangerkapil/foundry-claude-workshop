@@ -4,24 +4,24 @@ PERSONAL FINANCIAL STATEMENT
 Prepared by: Guarantor (self-prepared)
 
 Name: Perrin Galloway
-Date of birth: 1986-12-22
-Social Security number: 978-15-5094
-Home address: 10 Granary Avenue, Fort Worth, TX
+Date of birth: 1966-07-30
+Social Security number: 902-12-7491
+Home address: 331 Beacon Avenue, Fort Worth, TX
 
 | Assets | Amount |
 | --- | ---: |
-| Cash and deposits | $36,000 |
-| Retirement accounts | $182,000 |
-| Residence (estimated value) | $555,000 |
-| Total assets | $773,000 |
+| Cash and deposits | $129,000 |
+| Retirement accounts | $288,000 |
+| Residence (estimated value) | $715,000 |
+| Total assets | $1,132,000 |
 
 | Liabilities | Amount |
 | --- | ---: |
-| Mortgage | $352,000 |
-| Other debts | $36,500 |
-| Total liabilities | $388,500 |
+| Mortgage | $264,000 |
+| Other debts | $24,000 |
+| Total liabilities | $288,000 |
 
-Net worth: $384,500
+Net worth: $844,000
 
 Income sources: owner draws from the business.
 

@@ -125,13 +125,19 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
     if kind == "card_lost_stolen":
         _greet(t, ctx, disclose=variant != "violation")
         t.c(f"I lost my {ctx['card_kind']} card, I think at the gym last night.")
-        _verify(t, ctx)
+        # POL-RET-003 section 5: block first. The caller supplies the card; the agent
+        # discloses nothing until verification, as POL-CC-001 section 2 requires.
         if variant == "violation":
-            t.violate("QA-03", "To find the card, please read me the full card number and the "
+            t.violate("QA-03", "To block it, please read me the full card number and the "
                                "three-digit security code on the back.")
             t.c(f"Okay, it's {' '.join(ctx['pan'][i:i + 4] for i in range(0, 16, 4))}, and "
                 f"the code is {ctx['cvv']}.")
-        t.a(f"I am blocking the card ending {ctx['last4']} now. It is blocked.")
+        else:
+            t.a("I will block it before anything else. What are the last four digits of the "
+                "card?")
+            t.c(f"It ends {ctx['last4']}.")
+        t.a(f"The card ending {ctx['last4']} is blocked now, so nobody can use it.")
+        _verify(t, ctx)
         t.a(f"The replacement goes to your address on file on {ctx['street']}. Is that right?")
         t.c("Yes, same address.")
         t.a("It will arrive in 5 to 7 business days. Do you see any transactions you do not "
@@ -393,6 +399,7 @@ def gen_contact_center_calls(rng: random.Random, customers: list[dict],
         accounts.setdefault(account["customer_id"], []).append(account)
     business_days = [d for d in (date(2026, 11, 2) + timedelta(days=i) for i in range(40))
                      if is_business_day(d)]
+    identities: dict[str, tuple[str, str, str]] = {}
     drafted = []
     for kind, variant, handler, brand, who, start in CALL_PLAN:
         customer = rng.choice(background) if who == "bg" else by_id[who]
@@ -408,23 +415,30 @@ def gen_contact_center_calls(rng: random.Random, customers: list[dict],
         agent_id, agent_name = rng.choice(CC_AGENTS)
         member = (customer["related_parties"][0]["name"] if customer["party_type"] != "individual"
                   else customer["display_name"])
+        if customer["customer_id"] not in identities:
+            # One identity per caller across calls; D01 values win where the record has them.
+            identities[customer["customer_id"]] = (
+                customer["date_of_birth"] or f"19{rng.randint(55, 95)}-0{rng.randint(1, 9)}-"
+                                             f"{rng.randint(10, 28)}",
+                (customer["identifiers"]["tax_id_masked"] or
+                 f"***-**-{rng.randint(1000, 9999)}")[-4:],
+                f"{member.split(' ')[0].lower()}{rng.randint(10, 99)}")
+        dob, ssn4, user_id = identities[customer["customer_id"]]
         ctx = {
             "acct4": deposit["account_id"][-4:] if deposit else "0000",
             "agent_first": agent_name.split(" ")[0],
             "balance": usd(deposit["current_balance"]) if deposit else "$0.00",
             "card_kind": (card_account["card"]["kind"] if card_account else "debit"),
             "cvv": f"{rng.randint(100, 999)}",
-            "dob": customer["date_of_birth"] or f"19{rng.randint(55, 95)}-0{rng.randint(1, 9)}-"
-                                                f"{rng.randint(10, 28)}",
+            "dob": dob,
             "last4": card_account["card"]["pan_masked"][-4:] if card_account else "0000",
             "otp": f"{rng.randint(100000, 999999)}", "otp2": f"{rng.randint(100000, 999999)}",
             "pan": ledger.pans.get(card_account["account_id"], "") if card_account else "",
             "short": "Meridian Bank" if brand == BANK else "Meridian Insurance",
             "business": customer["party_type"] == "business",
-            "ssn4": (customer["identifiers"]["tax_id_masked"] or
-                     f"***-**-{rng.randint(1000, 9999)}")[-4:],
+            "ssn4": ssn4,
             "street": customer["home"]["address_line"].split(" ", 1)[-1],
-            "user_id": f"{member.split(' ')[0].lower()}{rng.randint(10, 99)}",
+            "user_id": user_id,
         }
         speaker = "AGENT" if handler == "human" else "VIRTUAL AGENT"
         transcript = _Transcript(rng, speaker)

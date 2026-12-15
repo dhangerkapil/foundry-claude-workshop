@@ -81,6 +81,50 @@
             "sar_recommended"
           ]
         },
+        "fact_sources": {
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "fields": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "file": {
+                  "enum": [
+                    "accounts_transactions.jsonl",
+                    "meridian_customers.jsonl",
+                    "aml_alerts_cases.jsonl",
+                    "aml_watchlist_lookalike.jsonl",
+                    "aml_typologies.json"
+                  ]
+                },
+                "ids": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "fields",
+                "file",
+                "ids"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
         "key_facts": {
           "items": {
             "minLength": 1,
@@ -116,6 +160,7 @@
       "required": [
         "approval_level",
         "disposition",
+        "fact_sources",
         "key_facts",
         "pattern_id",
         "regulatory_hooks",

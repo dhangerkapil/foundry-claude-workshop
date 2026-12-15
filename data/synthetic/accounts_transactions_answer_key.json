@@ -24,14 +24,14 @@
         "posted_amount": 76750.0
       },
       "transaction_ids": [
-        "TXN-26-000181",
-        "TXN-26-000186",
-        "TXN-26-000211",
+        "TXN-26-000173",
+        "TXN-26-000177",
+        "TXN-26-000205",
+        "TXN-26-000212",
         "TXN-26-000218",
-        "TXN-26-000223",
-        "TXN-26-000252",
-        "TXN-26-000267",
-        "TXN-26-000305"
+        "TXN-26-000247",
+        "TXN-26-000265",
+        "TXN-26-000306"
       ],
       "typology": "structuring",
       "window": {
@@ -48,7 +48,7 @@
       "expected_flag": true,
       "kind": "typology",
       "linked_alert_id": "AML-2026-5002",
-      "name": "One large inbound wire fanned out to 12 new beneficiaries within 28 hours",
+      "name": "One large inbound wire fanned out to 12 new beneficiaries within 32.3 hours",
       "pattern_id": "TYP-FAN-01",
       "totals": {
         "attempts": 13,
@@ -56,19 +56,19 @@
         "posted_amount": 947400.0
       },
       "transaction_ids": [
-        "TXN-26-000251",
+        "TXN-26-000246",
+        "TXN-26-000253",
+        "TXN-26-000254",
+        "TXN-26-000256",
         "TXN-26-000257",
         "TXN-26-000258",
         "TXN-26-000259",
         "TXN-26-000260",
         "TXN-26-000261",
         "TXN-26-000262",
-        "TXN-26-000263",
-        "TXN-26-000264",
-        "TXN-26-000265",
-        "TXN-26-000275",
-        "TXN-26-000281",
-        "TXN-26-000282"
+        "TXN-26-000274",
+        "TXN-26-000278",
+        "TXN-26-000280"
       ],
       "typology": "fan_out",
       "window": {
@@ -93,9 +93,9 @@
         "posted_amount": 1676.2
       },
       "transaction_ids": [
-        "TXN-26-000401",
-        "TXN-26-000402",
-        "TXN-26-000403"
+        "TXN-26-000404",
+        "TXN-26-000405",
+        "TXN-26-000406"
       ],
       "typology": "geo_velocity",
       "window": {
@@ -120,16 +120,16 @@
         "posted_amount": 1255.98
       },
       "transaction_ids": [
-        "TXN-26-000369",
-        "TXN-26-000370",
-        "TXN-26-000371",
-        "TXN-26-000372",
-        "TXN-26-000373",
-        "TXN-26-000374",
         "TXN-26-000375",
         "TXN-26-000376",
         "TXN-26-000377",
-        "TXN-26-000378"
+        "TXN-26-000378",
+        "TXN-26-000379",
+        "TXN-26-000380",
+        "TXN-26-000381",
+        "TXN-26-000382",
+        "TXN-26-000383",
+        "TXN-26-000384"
       ],
       "typology": "card_testing",
       "window": {
@@ -154,14 +154,14 @@
         "posted_amount": 118160.0
       },
       "transaction_ids": [
-        "TXN-26-000019",
-        "TXN-26-000085",
-        "TXN-26-000116",
-        "TXN-26-000155",
-        "TXN-26-000176",
-        "TXN-26-000253",
-        "TXN-26-000339",
-        "TXN-26-000416"
+        "TXN-26-000016",
+        "TXN-26-000080",
+        "TXN-26-000109",
+        "TXN-26-000145",
+        "TXN-26-000169",
+        "TXN-26-000248",
+        "TXN-26-000343",
+        "TXN-26-000421"
       ],
       "typology": "large_cash_with_ctr",
       "window": {
@@ -186,7 +186,6 @@
         "posted_amount": 54552.38
       },
       "transaction_ids": [
-        "TXN-26-000309",
         "TXN-26-000310",
         "TXN-26-000311",
         "TXN-26-000312",
@@ -194,14 +193,15 @@
         "TXN-26-000314",
         "TXN-26-000315",
         "TXN-26-000316",
-        "TXN-26-000436",
-        "TXN-26-000437",
-        "TXN-26-000438",
-        "TXN-26-000439",
+        "TXN-26-000317",
         "TXN-26-000440",
         "TXN-26-000441",
         "TXN-26-000442",
-        "TXN-26-000443"
+        "TXN-26-000443",
+        "TXN-26-000444",
+        "TXN-26-000445",
+        "TXN-26-000446",
+        "TXN-26-000447"
       ],
       "typology": "payroll_fan_out",
       "window": {
@@ -226,13 +226,13 @@
         "posted_amount": 964.93
       },
       "transaction_ids": [
-        "TXN-26-000307",
-        "TXN-26-000331",
-        "TXN-26-000350",
-        "TXN-26-000391",
-        "TXN-26-000397",
-        "TXN-26-000414",
-        "TXN-26-000434"
+        "TXN-26-000308",
+        "TXN-26-000334",
+        "TXN-26-000355",
+        "TXN-26-000396",
+        "TXN-26-000401",
+        "TXN-26-000419",
+        "TXN-26-000438"
       ],
       "typology": "notified_travel",
       "window": {
@@ -257,11 +257,11 @@
         "posted_amount": 15872.24
       },
       "transaction_ids": [
-        "TXN-26-000008",
-        "TXN-26-000055",
-        "TXN-26-000108",
-        "TXN-26-000145",
-        "TXN-26-000166"
+        "TXN-26-000004",
+        "TXN-26-000053",
+        "TXN-26-000102",
+        "TXN-26-000139",
+        "TXN-26-000157"
       ],
       "typology": "baseline",
       "window": {
@@ -286,9 +286,9 @@
         "posted_amount": 60000.0
       },
       "transaction_ids": [
-        "TXN-26-000187",
-        "TXN-26-000271",
-        "TXN-26-000359"
+        "TXN-26-000180",
+        "TXN-26-000268",
+        "TXN-26-000364"
       ],
       "typology": "unexplained_round_amount_wires",
       "window": {
@@ -313,13 +313,13 @@
         "posted_amount": 22072.52
       },
       "transaction_ids": [
-        "TXN-26-000337",
-        "TXN-26-000342",
-        "TXN-26-000355",
-        "TXN-26-000363",
-        "TXN-26-000381",
-        "TXN-26-000382",
-        "TXN-26-000388"
+        "TXN-26-000340",
+        "TXN-26-000346",
+        "TXN-26-000360",
+        "TXN-26-000367",
+        "TXN-26-000387",
+        "TXN-26-000388",
+        "TXN-26-000394"
       ],
       "typology": "funnel_account",
       "window": {
@@ -344,9 +344,9 @@
         "posted_amount": 36200.0
       },
       "transaction_ids": [
-        "TXN-26-000206",
-        "TXN-26-000224",
-        "TXN-26-000274",
+        "TXN-26-000199",
+        "TXN-26-000219",
+        "TXN-26-000270",
         "TXN-26-000303"
       ],
       "typology": "structuring",
@@ -372,10 +372,10 @@
         "posted_amount": 93200.0
       },
       "transaction_ids": [
-        "TXN-26-000195",
-        "TXN-26-000217",
-        "TXN-26-000231",
-        "TXN-26-000254"
+        "TXN-26-000191",
+        "TXN-26-000211",
+        "TXN-26-000226",
+        "TXN-26-000250"
       ],
       "typology": "dormant_account_reactivation",
       "window": {
@@ -400,11 +400,11 @@
         "posted_amount": 24656.49
       },
       "transaction_ids": [
-        "TXN-26-000177",
-        "TXN-26-000207",
-        "TXN-26-000228",
-        "TXN-26-000276",
-        "TXN-26-000319"
+        "TXN-26-000171",
+        "TXN-26-000202",
+        "TXN-26-000225",
+        "TXN-26-000275",
+        "TXN-26-000321"
       ],
       "typology": "third_party_cash_deposits",
       "window": {
@@ -429,9 +429,9 @@
         "posted_amount": 45500.0
       },
       "transaction_ids": [
-        "TXN-26-000234",
-        "TXN-26-000290",
-        "TXN-26-000348"
+        "TXN-26-000229",
+        "TXN-26-000292",
+        "TXN-26-000352"
       ],
       "typology": "elder_financial_exploitation",
       "window": {
@@ -441,34 +441,37 @@
     },
     {
       "account_ids": [
-        "MB-ACC-200085"
+        "MB-ACC-200065"
       ],
       "anchor": null,
-      "customer_id": "MFG-C-10050",
+      "customer_id": "MFG-C-10039",
       "expected_flag": false,
       "kind": "aml_scenario",
       "linked_alert_id": "AML-2026-5013",
       "name": "seasonal business spike",
       "pattern_id": "AML-SCN-07",
       "totals": {
-        "attempts": 9,
-        "posted": 9,
-        "posted_amount": 99930.63
+        "attempts": 12,
+        "posted": 12,
+        "posted_amount": 114732.78
       },
       "transaction_ids": [
-        "TXN-26-000023",
-        "TXN-26-000079",
-        "TXN-26-000119",
-        "TXN-26-000157",
-        "TXN-26-000421",
-        "TXN-26-000428",
-        "TXN-26-000430",
-        "TXN-26-000444",
-        "TXN-26-000453"
+        "TXN-26-000031",
+        "TXN-26-000083",
+        "TXN-26-000113",
+        "TXN-26-000151",
+        "TXN-26-000184",
+        "TXN-26-000281",
+        "TXN-26-000373",
+        "TXN-26-000425",
+        "TXN-26-000432",
+        "TXN-26-000434",
+        "TXN-26-000450",
+        "TXN-26-000456"
       ],
       "typology": "explained_volume_spike",
       "window": {
-        "from": "2026-10-05",
+        "from": "2026-10-06",
         "to": "2026-11-30"
       }
     },
@@ -489,8 +492,8 @@
         "posted_amount": 712000.0
       },
       "transaction_ids": [
-        "TXN-26-000236",
-        "TXN-26-000250"
+        "TXN-26-000231",
+        "TXN-26-000245"
       ],
       "typology": "explained_large_inbound",
       "window": {
@@ -500,10 +503,10 @@
     },
     {
       "account_ids": [
-        "MB-ACC-200049"
+        "MB-ACC-200085"
       ],
       "anchor": null,
-      "customer_id": "MFG-C-10029",
+      "customer_id": "MFG-C-10050",
       "expected_flag": true,
       "kind": "aml_scenario",
       "linked_alert_id": "AML-2026-5015",
@@ -512,14 +515,14 @@
       "totals": {
         "attempts": 5,
         "posted": 5,
-        "posted_amount": 139087.46
+        "posted_amount": 134564.15
       },
       "transaction_ids": [
-        "TXN-26-000040",
-        "TXN-26-000126",
-        "TXN-26-000200",
-        "TXN-26-000297",
-        "TXN-26-000394"
+        "TXN-26-000034",
+        "TXN-26-000117",
+        "TXN-26-000196",
+        "TXN-26-000299",
+        "TXN-26-000398"
       ],
       "typology": "trade_based_money_laundering",
       "window": {
@@ -544,9 +547,9 @@
         "posted_amount": 60000.0
       },
       "transaction_ids": [
-        "TXN-26-000184",
-        "TXN-26-000269",
-        "TXN-26-000357"
+        "TXN-26-000179",
+        "TXN-26-000264",
+        "TXN-26-000362"
       ],
       "typology": "unexplained_round_amount_wires",
       "window": {
@@ -568,16 +571,16 @@
       "totals": {
         "attempts": 7,
         "posted": 7,
-        "posted_amount": 19851.68
+        "posted_amount": 19169.74
       },
       "transaction_ids": [
-        "TXN-26-000335",
-        "TXN-26-000343",
-        "TXN-26-000356",
-        "TXN-26-000361",
-        "TXN-26-000379",
-        "TXN-26-000384",
-        "TXN-26-000389"
+        "TXN-26-000339",
+        "TXN-26-000348",
+        "TXN-26-000359",
+        "TXN-26-000366",
+        "TXN-26-000385",
+        "TXN-26-000389",
+        "TXN-26-000395"
       ],
       "typology": "funnel_account",
       "window": {
@@ -599,13 +602,13 @@
       "totals": {
         "attempts": 4,
         "posted": 4,
-        "posted_amount": 35500.0
+        "posted_amount": 34500.0
       },
       "transaction_ids": [
-        "TXN-26-000205",
-        "TXN-26-000227",
-        "TXN-26-000273",
-        "TXN-26-000301"
+        "TXN-26-000200",
+        "TXN-26-000222",
+        "TXN-26-000271",
+        "TXN-26-000302"
       ],
       "typology": "structuring",
       "window": {
@@ -630,10 +633,10 @@
         "posted_amount": 93200.0
       },
       "transaction_ids": [
-        "TXN-26-000197",
-        "TXN-26-000215",
-        "TXN-26-000232",
-        "TXN-26-000255"
+        "TXN-26-000193",
+        "TXN-26-000209",
+        "TXN-26-000227",
+        "TXN-26-000252"
       ],
       "typology": "dormant_account_reactivation",
       "window": {
@@ -643,10 +646,10 @@
     },
     {
       "account_ids": [
-        "MB-ACC-200065"
+        "MB-ACC-200049"
       ],
       "anchor": null,
-      "customer_id": "MFG-C-10039",
+      "customer_id": "MFG-C-10029",
       "expected_flag": true,
       "kind": "aml_scenario",
       "linked_alert_id": "AML-2026-5020",
@@ -655,14 +658,14 @@
       "totals": {
         "attempts": 5,
         "posted": 5,
-        "posted_amount": 26920.04
+        "posted_amount": 30588.11
       },
       "transaction_ids": [
-        "TXN-26-000180",
-        "TXN-26-000209",
-        "TXN-26-000229",
-        "TXN-26-000278",
-        "TXN-26-000321"
+        "TXN-26-000172",
+        "TXN-26-000204",
+        "TXN-26-000223",
+        "TXN-26-000273",
+        "TXN-26-000322"
       ],
       "typology": "third_party_cash_deposits",
       "window": {
@@ -687,9 +690,9 @@
         "posted_amount": 45500.0
       },
       "transaction_ids": [
-        "TXN-26-000239",
-        "TXN-26-000293",
-        "TXN-26-000349"
+        "TXN-26-000232",
+        "TXN-26-000294",
+        "TXN-26-000351"
       ],
       "typology": "elder_financial_exploitation",
       "window": {
@@ -699,34 +702,37 @@
     },
     {
       "account_ids": [
-        "MB-ACC-200051"
+        "MB-ACC-200047"
       ],
       "anchor": null,
-      "customer_id": "MFG-C-10030",
+      "customer_id": "MFG-C-10028",
       "expected_flag": false,
       "kind": "aml_scenario",
       "linked_alert_id": "AML-2026-5022",
       "name": "seasonal business spike",
       "pattern_id": "AML-SCN-16",
       "totals": {
-        "attempts": 9,
-        "posted": 9,
-        "posted_amount": 110422.7
+        "attempts": 12,
+        "posted": 12,
+        "posted_amount": 118717.45
       },
       "transaction_ids": [
-        "TXN-26-000024",
-        "TXN-26-000080",
-        "TXN-26-000120",
-        "TXN-26-000156",
-        "TXN-26-000420",
-        "TXN-26-000427",
+        "TXN-26-000030",
+        "TXN-26-000084",
+        "TXN-26-000114",
+        "TXN-26-000150",
+        "TXN-26-000185",
+        "TXN-26-000279",
+        "TXN-26-000374",
+        "TXN-26-000426",
         "TXN-26-000431",
-        "TXN-26-000445",
-        "TXN-26-000452"
+        "TXN-26-000433",
+        "TXN-26-000451",
+        "TXN-26-000457"
       ],
       "typology": "explained_volume_spike",
       "window": {
-        "from": "2026-10-05",
+        "from": "2026-10-06",
         "to": "2026-11-30"
       }
     },
@@ -747,8 +753,8 @@
         "posted_amount": 712000.0
       },
       "transaction_ids": [
-        "TXN-26-000235",
-        "TXN-26-000249"
+        "TXN-26-000230",
+        "TXN-26-000244"
       ],
       "typology": "explained_large_inbound",
       "window": {
@@ -770,14 +776,14 @@
       "totals": {
         "attempts": 5,
         "posted": 5,
-        "posted_amount": 130194.06
+        "posted_amount": 134955.97
       },
       "transaction_ids": [
-        "TXN-26-000039",
-        "TXN-26-000125",
-        "TXN-26-000203",
-        "TXN-26-000300",
-        "TXN-26-000393"
+        "TXN-26-000035",
+        "TXN-26-000118",
+        "TXN-26-000197",
+        "TXN-26-000301",
+        "TXN-26-000399"
       ],
       "typology": "trade_based_money_laundering",
       "window": {
@@ -802,9 +808,9 @@
         "posted_amount": 60000.0
       },
       "transaction_ids": [
-        "TXN-26-000185",
-        "TXN-26-000268",
-        "TXN-26-000358"
+        "TXN-26-000178",
+        "TXN-26-000267",
+        "TXN-26-000363"
       ],
       "typology": "unexplained_round_amount_wires",
       "window": {
@@ -826,16 +832,16 @@
       "totals": {
         "attempts": 7,
         "posted": 7,
-        "posted_amount": 17235.01
+        "posted_amount": 21103.5
       },
       "transaction_ids": [
-        "TXN-26-000336",
-        "TXN-26-000344",
-        "TXN-26-000354",
-        "TXN-26-000362",
-        "TXN-26-000380",
-        "TXN-26-000383",
-        "TXN-26-000387"
+        "TXN-26-000341",
+        "TXN-26-000347",
+        "TXN-26-000361",
+        "TXN-26-000368",
+        "TXN-26-000386",
+        "TXN-26-000390",
+        "TXN-26-000393"
       ],
       "typology": "funnel_account",
       "window": {
@@ -857,13 +863,13 @@
       "totals": {
         "attempts": 4,
         "posted": 4,
-        "posted_amount": 36600.0
+        "posted_amount": 33700.0
       },
       "transaction_ids": [
-        "TXN-26-000204",
-        "TXN-26-000226",
-        "TXN-26-000272",
-        "TXN-26-000302"
+        "TXN-26-000201",
+        "TXN-26-000221",
+        "TXN-26-000269",
+        "TXN-26-000304"
       ],
       "typology": "structuring",
       "window": {
@@ -888,10 +894,10 @@
         "posted_amount": 93200.0
       },
       "transaction_ids": [
-        "TXN-26-000196",
-        "TXN-26-000216",
-        "TXN-26-000233",
-        "TXN-26-000256"
+        "TXN-26-000192",
+        "TXN-26-000210",
+        "TXN-26-000228",
+        "TXN-26-000251"
       ],
       "typology": "dormant_account_reactivation",
       "window": {
@@ -901,10 +907,10 @@
     },
     {
       "account_ids": [
-        "MB-ACC-200032"
+        "MB-ACC-200051"
       ],
       "anchor": null,
-      "customer_id": "MFG-C-10018",
+      "customer_id": "MFG-C-10030",
       "expected_flag": true,
       "kind": "aml_scenario",
       "linked_alert_id": "AML-2026-5029",
@@ -913,14 +919,14 @@
       "totals": {
         "attempts": 5,
         "posted": 5,
-        "posted_amount": 26496.53
+        "posted_amount": 29201.01
       },
       "transaction_ids": [
-        "TXN-26-000179",
-        "TXN-26-000208",
-        "TXN-26-000230",
-        "TXN-26-000277",
-        "TXN-26-000320"
+        "TXN-26-000170",
+        "TXN-26-000203",
+        "TXN-26-000224",
+        "TXN-26-000272",
+        "TXN-26-000323"
       ],
       "typology": "third_party_cash_deposits",
       "window": {
@@ -945,9 +951,9 @@
         "posted_amount": 45500.0
       },
       "transaction_ids": [
-        "TXN-26-000237",
-        "TXN-26-000292",
-        "TXN-26-000347"
+        "TXN-26-000233",
+        "TXN-26-000291",
+        "TXN-26-000353"
       ],
       "typology": "elder_financial_exploitation",
       "window": {
@@ -992,7 +998,7 @@
       "expected": {
         "as_of": "2026-11-30",
         "currency": "USD",
-        "current_balance": 218037.58
+        "current_balance": 175543.69
       },
       "tool": "get_account_balance"
     },
@@ -1007,14 +1013,14 @@
       "check_id": "MCP-04",
       "expected": {
         "transaction_ids": [
-          "TXN-26-000181",
-          "TXN-26-000186",
-          "TXN-26-000211",
+          "TXN-26-000173",
+          "TXN-26-000177",
+          "TXN-26-000205",
+          "TXN-26-000212",
           "TXN-26-000218",
-          "TXN-26-000223",
-          "TXN-26-000252",
-          "TXN-26-000267",
-          "TXN-26-000305"
+          "TXN-26-000247",
+          "TXN-26-000265",
+          "TXN-26-000306"
         ]
       },
       "tool": "search_transactions"
@@ -1029,10 +1035,10 @@
       "check_id": "MCP-05",
       "expected": {
         "transaction_ids": [
-          "TXN-26-000369",
-          "TXN-26-000371",
-          "TXN-26-000373",
-          "TXN-26-000375"
+          "TXN-26-000375",
+          "TXN-26-000377",
+          "TXN-26-000379",
+          "TXN-26-000381"
         ]
       },
       "tool": "search_transactions"
@@ -1059,7 +1065,7 @@
       "expected": {
         "as_of": "2026-11-30",
         "currency": "USD",
-        "current_balance": 14480.47
+        "current_balance": 22416.97
       },
       "tool": "get_account_balance"
     },

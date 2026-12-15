@@ -4,24 +4,24 @@ PERSONAL FINANCIAL STATEMENT
 Prepared by: Guarantor (self-prepared)
 
 Name: Gideon Marsh
-Date of birth: 1974-11-20
-Social Security number: 938-22-3380
-Home address: 163 Wharf Street, Norfolk, VA
+Date of birth: 1979-02-17
+Social Security number: 923-38-3862
+Home address: 814 Lantern Road, Norfolk, VA
 
 | Assets | Amount |
 | --- | ---: |
-| Cash and deposits | $50,000 |
-| Retirement accounts | $151,000 |
-| Residence (estimated value) | $360,000 |
-| Total assets | $561,000 |
+| Cash and deposits | $54,000 |
+| Retirement accounts | $107,000 |
+| Residence (estimated value) | $375,000 |
+| Total assets | $536,000 |
 
 | Liabilities | Amount |
 | --- | ---: |
-| Mortgage | $239,000 |
-| Other debts | $19,000 |
-| Total liabilities | $258,000 |
+| Mortgage | $242,000 |
+| Other debts | $17,500 |
+| Total liabilities | $259,500 |
 
-Net worth: $303,000
+Net worth: $276,500
 
 Income sources: owner draws from the business.
 

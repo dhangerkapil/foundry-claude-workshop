@@ -2,22 +2,17 @@ SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, tr
 
 call_id: CALL-2026-1115
 brand: Meridian Bank N.A.
-queue: wire_status
-handled_by: human_agent CCA-114 (Casey Rowan)
-customer_id: MFG-C-10025
-caller: Soren Yardley
-started_at: 2026-11-19T13:50:00Z
-duration_seconds: 139
+queue: rates_and_fees
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10023
+caller: Wren Oyelaran
+started_at: 2026-11-19T13:30:00Z
+duration_seconds: 87
 language: en-US
 
-[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Casey. How can I help?
-[00:12] CUSTOMER: A wire I sent this morning hasn't arrived yet. Can you check it?
-[00:22] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
-[00:39] CUSTOMER: It's 1963-08-25, and the last four are 1151.
-[00:54] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
-[01:09] CUSTOMER: It's 933038.
-[01:20] AGENT: That matches, you are verified.
-[01:35] AGENT: The payment is under standard review. You will get an update by 15:00 Eastern today.
-[01:48] AGENT: Is there anything else I can help with today?
-[01:58] CUSTOMER: No, that's everything. Thanks.
-[02:04] AGENT: Thank you for calling. Goodbye.
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:16] CUSTOMER: What rate does the Everyday Savings account pay?
+[00:28] VIRTUAL AGENT: Everyday Savings pays 3.10% APY. A 12-month certificate pays 3.85% APY.
+[00:45] VIRTUAL AGENT: Is there anything else I can help with today?
+[01:02] CUSTOMER: No, that's everything. Thanks.
+[01:17] VIRTUAL AGENT: Thank you for calling. Goodbye.

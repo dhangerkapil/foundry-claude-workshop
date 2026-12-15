@@ -4,24 +4,24 @@ PERSONAL FINANCIAL STATEMENT
 Prepared by: Guarantor (self-prepared)
 
 Name: Odette Quayle
-Date of birth: 1989-05-20
-Social Security number: 925-44-0711
-Home address: 584 Granary Way, Providence, RI
+Date of birth: 1981-10-05
+Social Security number: 900-01-2821
+Home address: 882 Quarry Way, Providence, RI
 
 | Assets | Amount |
 | --- | ---: |
-| Cash and deposits | $31,000 |
-| Retirement accounts | $260,000 |
-| Residence (estimated value) | $605,000 |
-| Total assets | $896,000 |
+| Cash and deposits | $76,000 |
+| Retirement accounts | $272,000 |
+| Residence (estimated value) | $400,000 |
+| Total assets | $748,000 |
 
 | Liabilities | Amount |
 | --- | ---: |
-| Mortgage | $288,000 |
-| Other debts | $18,500 |
-| Total liabilities | $306,500 |
+| Mortgage | $147,000 |
+| Other debts | $20,000 |
+| Total liabilities | $167,000 |
 
-Net worth: $589,500
+Net worth: $581,000
 
 Income sources: owner draws from the business.
 
