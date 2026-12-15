@@ -1,10 +1,16 @@
 ---
 // Wraps every content table in a keyboard-focusable, labelled scroll region so
-// wide tables stay reachable on small screens (axe: scrollable-region-focusable).
-// No extra dependency: the rendered slot HTML is rewritten at build time.
+// wide tables stay reachable on small screens (axe: scrollable-region-focusable),
+// and expands each `<div data-diagram="NAME"></div>` into the workshop diagram's
+// figure (src/lib/diagrams.mjs). No extra dependency: the rendered slot HTML is
+// rewritten at build time.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import { expandDiagrams } from '../lib/diagrams.mjs';
+// Written by scripts/generate.mjs from docs/diagrams/README.md (gitignored).
+import diagrams from '../data/diagrams.json';
 
-const html = await Astro.slots.render('default');
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const html = expandDiagrams(await Astro.slots.render('default'), diagrams, base);
 const wrapped = html
   .replace(/<table(?=[\s>])/g, '<div class="ws-table" role="region" tabindex="0" aria-label="Scrollable table"><table')
   .replace(/<\/table>/g, '</table></div>');

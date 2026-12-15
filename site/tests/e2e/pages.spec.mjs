@@ -20,11 +20,18 @@ const PAGES = [
   ['assess', 'assess/'],
   ['report', 'report/'],
   ['lab-folder', 'labs/folders/03-structured-outputs/'],
+  ['diagrams', 'diagrams/'],
+  ['pillars', 'pillars/'],
 ];
 
 for (const [name, path] of PAGES) {
   test(`${name} has no WCAG 2.2 AA violations`, async ({ page }) => {
     await page.goto(path);
+    // Expressive Code makes wide code blocks focusable from a debounced idle callback;
+    // wait for it, or axe can race it on a busy machine (scrollable-region-focusable).
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.expressive-code pre')].every((p) => p.scrollWidth <= p.clientWidth || p.hasAttribute('tabindex')),
+    );
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -97,9 +104,67 @@ for (const [w, h] of [[667, 375], [568, 320]]) {
   });
 }
 
+// Diagrams are lazy-loaded: scroll each into view and wait until it has decoded.
+async function loadDiagrams(page) {
+  const imgs = page.locator('figure.ws-diagram img');
+  for (let i = 0; i < (await imgs.count()); i++) {
+    await imgs.nth(i).scrollIntoViewIfNeeded();
+    await expect.poll(() => imgs.nth(i).evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+  }
+  return imgs;
+}
+
+// T30: each page embeds its diagram, scaled to the content column, with alt text,
+// a caption, and a link that opens the SVG full size (to zoom on a phone).
+for (const [name, path, diagram] of [
+  ['hub', '', 'reference-architecture'],
+  ['guide', 'guide/', 'engagement-model'],
+  ['delivery-guide', 'guide/delivery-guide/', 'engagement-model'],
+  ['pillars', 'pillars/', 'pillar-map'],
+  ['capstone pillar', 'pillars/operate-cost/', 'story-spine'],
+]) {
+  test(`${name} shows the ${diagram} diagram responsively`, async ({ page }) => {
+    await page.goto(path);
+    const fig = page.locator(`#figure-${diagram}`);
+    await expect(fig).toHaveCount(1);
+    await loadDiagrams(page);
+    const img = fig.locator('img');
+    expect((await img.getAttribute('alt')).length).toBeGreaterThan(80);
+    await expect(fig.locator('figcaption')).toContainText(/\S/);
+    const { w, vw, sw } = await img.evaluate((el) => ({
+      w: el.getBoundingClientRect().width,
+      vw: document.documentElement.clientWidth,
+      sw: document.documentElement.scrollWidth,
+    }));
+    expect(w).toBeLessThanOrEqual(vw);
+    expect(sw).toBeLessThanOrEqual(vw);
+    for (const label of [/^Open full size/, /^Text version/, /^Editable draw\.io source/]) {
+      await expect(fig.getByRole('link', { name: label })).toBeVisible();
+    }
+    const res = await page.request.get(await fig.locator('a.ws-diagram-img').getAttribute('href'));
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('image/svg+xml');
+    await fig.locator('a.ws-diagram-img').click();
+    await expect(page).toHaveURL(new RegExp(`/diagrams/${diagram}\\.svg$`));
+  });
+}
+
+test('the text version link lands on the prose equivalent', async ({ page }) => {
+  await page.goto('guide/');
+  await page.locator('#figure-engagement-model').getByRole('link', { name: /^Text version/ }).click();
+  await expect(page).toHaveURL(/\/diagrams\/#2-engagement-model$/);
+  await expect(page.getByRole('heading', { name: '2. Engagement model' })).toBeInViewport();
+});
+
 for (const [name, path] of [['hub', ''], ['guide', 'guide/']]) {
   test(`screenshot ${name}`, async ({ page }, info) => {
     await page.goto(path);
+    const imgs = await loadDiagrams(page);
+    // Back to the top, or the sticky header is painted over the page where the scroll stopped.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `screenshots/${name}-${info.project.name}.png`, fullPage: true });
+    // The figure on its own, with the header hidden so it can't cover the diagram.
+    await page.addStyleTag({ content: 'header.header { visibility: hidden !important; }' });
+    await imgs.first().locator('xpath=ancestor::figure').screenshot({ path: `screenshots/${name}-diagram-${info.project.name}.png` });
   });
 }

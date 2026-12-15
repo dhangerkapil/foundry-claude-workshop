@@ -14,6 +14,7 @@ const sidebar = [
     items: [
       { label: 'Workshop guide', slug: 'guide' },
       { label: 'Delivery guide', slug: 'guide/delivery-guide' },
+      { label: 'Workshop diagrams', slug: 'diagrams' },
     ],
   },
   {

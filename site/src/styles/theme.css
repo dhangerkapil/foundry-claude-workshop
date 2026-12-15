@@ -196,3 +196,51 @@ site-search button[data-open-modal] > kbd {
 }
 /* Starlight spaces consecutive content blocks; the board's flex rows must not inherit that. */
 .sl-markdown-content .ws-board-toolbar > *, .sl-markdown-content .ws-tabs > *, .sl-markdown-content .ws-import > *, .sl-markdown-content .ws-chips > *, .sl-markdown-content .ws-cards > *, .sl-markdown-content .ws-editor-actions > * { margin-top: 0; }
+
+/* ---- Workshop diagrams (T30): docs/diagrams/ exports, expanded by MarkdownContent ---- */
+.sl-markdown-content .ws-diagram {
+  margin-inline: 0;
+}
+.ws-diagram-img {
+  display: block;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background: #ffffff; /* the exports are drawn on white, also in dark mode */
+  padding: 0.5rem;
+  cursor: zoom-in;
+}
+.ws-diagram-img:focus-visible {
+  outline: 3px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.ws-diagram-img img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+.ws-diagram figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+.ws-diagram-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.35rem;
+}
+.sl-markdown-content .ws-diagram-links > * {
+  margin-top: 0;
+}
+/* On a phone the diagram fills the width; the links open it full size to zoom, with targets of at least 24 px. */
+@media (max-width: 50rem) {
+  .ws-diagram-img {
+    padding: 0.25rem;
+  }
+  .ws-diagram-links a {
+    display: inline-block;
+    min-height: 2.75rem;
+    line-height: 2.75rem;
+  }
+}

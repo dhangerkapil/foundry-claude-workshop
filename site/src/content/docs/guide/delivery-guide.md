@@ -49,6 +49,8 @@ Agentic AI raises questions that a single demo cannot answer: which model hostin
 
 ## 6. Engagement model
 
+<div data-diagram="engagement-model"></div>
+
 | Phase | Activities | Output | Time box |
 |---|---|---|---|
 | 0 Scoping call | Pitch, pillar selection, tenancy choice, data classification (synthetic only), quota and licensing | Agreed scope and attendee list | 30 minutes |

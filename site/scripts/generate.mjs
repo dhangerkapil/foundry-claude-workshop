@@ -3,10 +3,11 @@
 // ../catalog/tasks/*.yaml and the lab folders. Output folders are gitignored and
 // rebuilt on every `npm run build`, so the catalog and the notebook specs stay
 // the single source of truth.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
+import { parseDiagramsReadme, svgSize } from '../src/lib/diagrams.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, '..');
@@ -80,6 +81,7 @@ export function loadLabs(root = repo) {
 const esc = (s) => String(s).replace(/[<>{}]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '{': '&#123;', '}': '&#125;' })[c]);
 const yamlStr = (s) => JSON.stringify(String(s));
 const pad = (n) => String(n).padStart(2, '0');
+const figure = (name) => `<div data-diagram="${name}"></div>`;
 
 /** A lab bullet. Built labs with a spec link to their generated page (`toLabs` is the relative path to /labs/), others to GitHub. */
 function labLine(lab, toLabs = '../../labs/') {
@@ -230,6 +232,16 @@ function pillarPage(p, labs) {
   ];
   const labNums = pillarLabs(p, labs);
   lines.push('## Labs for this pillar', '', ...labNums.map((n) => labLine(labs.get(n))).filter(Boolean), '');
+  if ((p.lab_folders ?? []).includes('18-capstone')) {
+    lines.push(
+      '## The capstone story',
+      '',
+      'The capstone (lab folder 18) replays the Meridian story from the front door to the examiner. The story spine shows the acts, the anchor customers, the datasets and the pillars each act draws on.',
+      '',
+      figure('story-spine'),
+      '',
+    );
+  }
   for (const area of p.areas) {
     lines.push(`## ${esc(area.name)}`, '');
     for (const lane of area.swimlanes) {
@@ -271,6 +283,12 @@ function pillarsIndex(catalog) {
     '| # | Pillar | Tasks | Lab folders |',
     '|---|---|---|---|',
     ...catalog.map((p) => `| ${p.order} | [${esc(p.title)}](./${p.pillar}/) | ${p.tasks.length} | ${(p.lab_folders ?? []).map((f) => `\`${f}\``).join(', ')} |`),
+    '',
+    '## Pillar map',
+    '',
+    'Every pillar with its proposed session, its task prefix, its existing lab folders and the new lab folder from the Ignite 2026 upgrade.',
+    '',
+    figure('pillar-map'),
     '',
   ];
   return lines.join('\n');
@@ -319,6 +337,14 @@ function labsIndex(catalog, labs) {
     '',
   ];
   const folders = [...new Set([...labs.values()].filter((l) => l.built && l.folder).map((l) => l.folder))].sort();
+  lines.push(
+    '## The Meridian story',
+    '',
+    'The labs follow one synthetic bank, Meridian Financial Group, from the front door to the examiner. The story spine maps each act to its anchor customers, datasets, pillars and lab folders.',
+    '',
+    figure('story-spine'),
+    '',
+  );
   lines.push('## Lab folders', '', 'Each folder README explains what its labs cover and what you need before you start:', '', ...folders.map((f) => `- [${f}](./folders/${f}/)`), '');
   for (const p of catalog) {
     const nums = pillarLabs(p, labs);
@@ -398,10 +424,75 @@ export function runSheetPage(name, text) {
   ].join('\n');
 }
 
+/** README links that point at site sources become site routes (relative to /diagrams/); the rest go to GitHub. */
+const DIAGRAM_LINKS = {
+  '../../catalog/tasks/': '../tasks/',
+  '../../site/src/content/docs/whats-new.md': '../whats-new/',
+  '../../site/src/content/docs/guide/index.mdx': '../guide/',
+  '../../site/src/content/docs/guide/delivery-guide.md': '../guide/delivery-guide/',
+  '../../site/src/data/planned-labs.json': '../labs/',
+};
+
+/** The /diagrams/ page from docs/diagrams/README.md: every diagram as a figure, with its prose equivalent. */
+export function diagramsPage(text) {
+  const body = text.replace(/\r\n/g, '\n');
+  const h1 = /^#\s+(.+)$/m.exec(body);
+  const rest = (h1 ? body.replace(h1[0], '') : body)
+    .trim()
+    .replace(/^!\[[^\]]*\]\(([a-z0-9-]+)\.svg\)\s*$/gm, (_, name) => figure(name))
+    .replace(/(\]\()([^)\s]+)(\))/g, (all, open, target, close) => {
+      // Diagram files sit next to this page in the build (public/diagrams/); site sources map to their routes.
+      if (/^[a-z0-9-]+\.(svg|png|drawio)$/.test(target)) return all;
+      if (DIAGRAM_LINKS[target]) return `${open}${DIAGRAM_LINKS[target]}${close}`;
+      return rewriteLinks(all, 'docs/diagrams');
+    });
+  return [
+    '---',
+    'title: Workshop diagrams',
+    'description: The reference architecture, engagement model, story spine and pillar map of the Agentic AI Immersion Workshop, each with a text version.',
+    'audience: customer',
+    '---',
+    '',
+    ':::note[Source]',
+    // No GitHub link here: the diagrams reach main only when the upgrade branch merges.
+    'Generated from `docs/diagrams/README.md` in the repository. Select a diagram to open it full size.',
+    ':::',
+    '',
+    rest,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Copies the diagram exports (SVG, PNG, draw.io) into public/diagrams/ and writes
+ * src/data/diagrams.json (alt text, captions and sizes) from the diagrams README.
+ */
+export function copyDiagrams(root = repo, out = site) {
+  const src = join(root, 'docs', 'diagrams');
+  const dest = join(out, 'public', 'diagrams');
+  rmSync(dest, { recursive: true, force: true });
+  mkdirSync(dest, { recursive: true });
+  const files = readdirSync(src).filter((f) => /\.(svg|png|drawio)$/.test(f));
+  for (const f of files) copyFileSync(join(src, f), join(dest, f));
+  const readme = readFileSync(join(src, 'README.md'), 'utf8');
+  const diagrams = parseDiagramsReadme(readme).map((d) => {
+    for (const ext of ['svg', 'drawio']) {
+      if (!files.includes(`${d.name}.${ext}`)) throw new Error(`docs/diagrams/${d.name}.${ext} is missing`);
+    }
+    return { ...d, ...svgSize(readFileSync(join(src, `${d.name}.svg`), 'utf8')) };
+  });
+  writeFileSync(join(out, 'src', 'data', 'diagrams.json'), JSON.stringify(diagrams, null, 2));
+  return { diagrams, files: files.length, readme };
+}
+
 export function generate() {
   const catalog = loadCatalog();
   const labs = loadLabs();
-  for (const d of ['pillars', 'tasks', 'labs', join('facilitator', 'run-sheets')]) rmSync(join(docs, d), { recursive: true, force: true });
+  for (const d of ['pillars', 'tasks', 'labs', 'diagrams', join('facilitator', 'run-sheets')]) rmSync(join(docs, d), { recursive: true, force: true });
+  mkdirSync(join(site, 'src', 'data'), { recursive: true });
+  const diagrams = copyDiagrams();
+  mkdirSync(join(docs, 'diagrams'), { recursive: true });
+  writeFileSync(join(docs, 'diagrams', 'index.md'), diagramsPage(diagrams.readme));
   mkdirSync(join(docs, 'pillars'), { recursive: true });
   mkdirSync(join(docs, 'tasks'), { recursive: true });
   mkdirSync(join(docs, 'labs'), { recursive: true });
@@ -439,7 +530,7 @@ export function generate() {
   writeFileSync(join(site, 'src', 'data', 'board-catalog.json'), JSON.stringify(boardData(catalog)));
   const n = catalog.reduce((a, p) => a + p.tasks.length, 0);
   console.log(
-    `generated ${catalog.length} pillar pages, ${n} task pages, the labs index, ${labPages} lab pages, ${folderPages} lab folder pages, ${runSheets} run sheets and the board data`,
+    `generated ${catalog.length} pillar pages, ${n} task pages, the labs index, ${labPages} lab pages, ${folderPages} lab folder pages, ${runSheets} run sheets, the board data and the diagrams page (${diagrams.diagrams.length} diagrams, ${diagrams.files} files copied)`,
   );
 }
 
