@@ -3,7 +3,7 @@
 
 **Duration** 40 minutes | **Tier** Core | **Path** Secure and govern
 
-[![capability: entra-agent-id](https://img.shields.io/badge/entra--agent--id-partial-goldenrod)](../docs/compatibility.md) Last verified end to end: 2026-12-15 (claude-haiku-5-5, Hosted on Azure; built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2, Audit effect).
+[![capability: entra-agent-id](https://img.shields.io/badge/entra--agent--id-partial-goldenrod)](../docs/compatibility.md) **Last verified:** 2026-12-15, partial: built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2 read and the Audit assignment created; steps 1 and 2 run offline. **Live run pending (T24)** for step 3, step 5 (Claude) and the complete notebook.
 
 ## What you will learn
 
@@ -94,7 +94,7 @@ assert not [f for f in identity if f["severity"] == "violation"], "fix identity 
 
 Every deployed agent needs its own Entra Agent ID, a named owner and an accountable sponsor, a model-inventory record, and models from the approved inventory. D08 lists 26 agents across Meridian's business lines.
 
-Expected output: `missing_entra_agent_id` AGT-007 and AGT-022; `missing_owner_or_sponsor` AGT-021 and AGT-023; `not_in_model_inventory` AGT-015 and AGT-023; and six agents using a model outside the inventory.
+Expected output: `missing_entra_agent_id` AGT-007 and AGT-022; `missing_owner_or_sponsor` AGT-021 and AGT-023; `not_in_model_inventory` AGT-015 and AGT-023; and `unapproved_model` AGT-021 and AGT-023.
 
 #%% code
 estate = ag.estate_identity_gaps()

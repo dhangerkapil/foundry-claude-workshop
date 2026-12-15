@@ -258,6 +258,10 @@ Probed against claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, a
 
 *Observed 2026-12-15.* T9 probe 5 (2026-12-15): a Claude Haiku 5.5 target prompt agent with incoming A2A enabled (agents.update_details, responses plus A2A protocols, agent card) served its v1.0 card over Entra (200). A RemoteA2A project connection with UserEntraToken auth and a Claude Haiku 5.5 caller with the GA a2a tool (a2a_version 1.0) completed one delegation and returned the target's synthetic marker; the output items are still named a2a_preview_call. See docs/probes/2026-12-15-prompt-agent-tools.md.
 
+### `acs-agent-hooks`
+
+*Observed 2026-12-15.* T20 notebook 57 (2026-12-15), local engine run, not a cloud probe: the payment-control manifest ran in Agent Control Specification 0.3.1b1 in WSL Ubuntu 22.04 x86_64 (the wheel is Linux x86_64 only; Windows learners use WSL or the devcontainer). Its verdicts matched the Python reference evaluator on all 18 reference cases, 3 positive cases and 25 malformed inputs. The rerun of the Claude cell after the F89 fix is still pending on this host. Live run pending (T24): the full notebook on the workshop project.
+
 ### `adaptive-thinking`
 
 *Observed 2026-12-15.* T9 probe 3 (2026-12-15, Hosted on Azure, anthropic-version 2026-10-21): adaptive returned 200 on Haiku 5.5, Sonnet 5.5 and Opus 5.5; omitting thinking returned 200 on Haiku and Sonnet (not sent to Opus; Anthropic documents adaptive as its default). disabled returned 200 on Haiku and 400 on Sonnet ("send between_tools instead") and Opus ("not supported"); between_tools returned 200 on Sonnet and 400 on Haiku and Opus ("not supported"; the single Opus call was added after review). Matches Anthropic's per-model table; see docs/probes/2026-12-15-thinking-modes.md. Historical 2026-08-30 note on claude-sonnet-5 and claude-opus-5: `thinking: {type: "adaptive"}` returns HTTP 200 and is NON-DETERMINISTIC. Identical input on consecutive runs produced a response whose first content block was a `thinking` block on one run and a `text` block on the next. Any code that does `response.content[0].text` will crash intermittently in a way that looks like a flaky network. Always iterate content blocks and switch on `block.type`.
@@ -284,7 +288,11 @@ Probed against claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, a
 
 ### `azure-ai-gateway-claude`
 
-*Observed 2026-12-15.* Not probed (T9 probe 12, 2026-12-15): a read-only inventory found no API Management instance (APIM v2 or AI Gateway) in the validation subscription and no gateway connection on the Foundry account; none was created. llm-token-limit and llm-content-safety over Claude stay documentation-only. See docs/probes/2026-12-15-apim-ai-gateway.md.
+*Observed 2026-12-15.* Not probed (T9 probe 12, 2026-12-15): a read-only inventory found no API Management instance (APIM v2 or AI Gateway) in the validation subscription and no gateway connection on the Foundry account; none was created. llm-token-limit and llm-content-safety over Claude stay documentation-only. See docs/probes/2026-12-15-apim-ai-gateway.md. T20 notebook 59 is therefore a facilitator demo: it builds the llm-token-limit, llm-emit-token-metric, managed-identity and MCP allow-list policy XML and checks it locally (well-formed, fail-closed guards, D08 answer-key parity), but the policies have not been imported into a live gateway. Live run pending (T24): the notebook's one Claude call on the workshop project.
+
+### `azure-policy-approved-agents`
+
+*Observed 2026-12-15.* T20 notebook 58 (2026-12-15): the built-in definition aafe3651-cb78-4f68-9f81-e7e41509110f version 1.0.2 was read (mode Microsoft.CognitiveServices.Data; effect Audit, Deny or Disabled; allowedPublishers and allowedAssetIds). An assignment fsiws-approved-models-audit with the Audit effect and publishers Anthropic and OpenAI was created at a dedicated resource group fsiws-gov-rg, never Deny and never at a shared or subscription scope. The management-plane deployment list lacks the policy's publisher alias, so the notebook mirrors the rule using model.format and labels it; compliance results from the policy engine itself were not observed (no Foundry resource in that group). Live run pending (T24): the full notebook, including the deployment-list step and the Claude step, on the workshop project.
 
 ### `copilot-sdk-byok-foundry`
 

@@ -245,8 +245,7 @@ folders:
     concept_doc: docs/14-secure-and-govern.md
     overview:
       group: agents
-      description: 'S16/S20: Payment maker-checker and governed agent estate. Designed; no notebooks published
-        yet.'
+      description: 'S16/S20: Payment maker-checker and governed agent estate. Live run pending (T24).'
   17-operate-and-cost/:
     blurb: operate and cost
     sdk: anthropic, azure-ai-projects
@@ -335,7 +334,7 @@ phases:
   - '43'
   - '44'
 - title: Phase 12 - Secure and govern
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls. Live run pending (T24).
   modules:
   - '45'
   - '46'
@@ -1168,10 +1167,10 @@ labs:
     notebooks:
     - 57-runtime-policy-acs-hooks.ipynb
     tier: core
-    duration_min: 60
+    duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S16: Payment maker-checker controls'
     deliverable: A policy manifest and hook enforcement receipt for synthetic payment operations.
     teaches:
@@ -1186,10 +1185,10 @@ labs:
     notebooks:
     - 58-agent-identity-approved-models.ipynb
     tier: core
-    duration_min: 60
+    duration_min: 40
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S20: Identity and approved-model controls for the agent estate'
     deliverable: An agent-identity evidence pack and an Audit-only approved-model policy result.
     teaches:
@@ -1204,10 +1203,10 @@ labs:
     notebooks:
     - 59-ai-gateway-claude.ipynb
     tier: advanced
-    duration_min: 60
+    duration_min: 45
     duration_estimate: true
     live_priority: extension
-    state: designed
+    state: built
     fsi_scenario: 'S20: Governed model and MCP access'
     deliverable: An APIM policy comparison for Claude token limits, metrics and MCP governance.
     teaches:

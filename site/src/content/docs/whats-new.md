@@ -77,11 +77,11 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
-| Entra Agent ID, blueprints and sponsors | GA / preview | Core | 58 *(planned)* |
-| Azure Policy for approved models (Anthropic allow-list), tools and agent kinds | GA for models; preview for the rest | Core | 58 *(planned)* |
-| Guardrails: deployment-level filters do not cover Claude; hosted-agent configuration can fail open | Preview | Core | 49 *(planned)*, 58 *(planned)* |
-| Agent Control Specification and agent hooks | Open source | Core | 57 *(planned)* |
-| Azure AI Gateway and token limits for the Anthropic Messages API | GA / preview | Extension | 59 *(planned)* |
+| Entra Agent ID, blueprints and sponsors | GA / preview | Core | 58 |
+| Azure Policy for approved models (Anthropic allow-list), tools and agent kinds | GA for models; preview for the rest | Core | 58 |
+| Guardrails: deployment-level filters do not cover Claude; hosted-agent configuration can fail open | Preview | Core | 49 *(planned)*, 58 |
+| Agent Control Specification and agent hooks | Open source | Core | 57 |
+| Azure AI Gateway and token limits for the Anthropic Messages API | GA / preview | Extension | 59 |
 | Purview for agents; Defender for AI services | Beta / GA | Demo / Talk | |
 
 ## Operate and cost (pillar 9)

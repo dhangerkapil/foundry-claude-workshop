@@ -3,7 +3,7 @@
 **Scenario:** S20, Meridian governed agent estate (with S16 payment maker-checker identities). **Time:** 40 minutes.
 **Mode:** live-all for steps 1 to 3 and 5; step 4 is facilitator-led unless learners hold policy rights on their own `fsiws-gov-rg`.
 **Needs:** the `small` role on a Claude Haiku 5.5 deployment; Reader on the Foundry resource; for step 4, Resource Policy Contributor on a dedicated `fsiws-gov-rg`. Creates at most one resource group and one Audit policy assignment, neither with a running cost.
-**ZT AI cross-references by ID only** (from the research mapping, section 8.6): identity for agents AI_003, AI_017; registry and inventory AI_001, AI_118; model and platform governance AI_069, AI_105. **Last verified:** 2026-12-15, claude-haiku-5-5 (Hosted on Azure); built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2.
+**ZT AI cross-references by ID only** (from the research mapping, section 8.6): identity for agents AI_003, AI_017; registry and inventory AI_001, AI_118; model and platform governance AI_069, AI_105. **Last verified:** 2026-12-15, partial: built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2 read and the Audit assignment created; steps 1 and 2 run offline. **Live run pending (T24)** for step 3 (the deployment list timed out on the saturated validation host), step 5 (Claude) and the complete notebook.
 
 ## Before (T-1 day)
 
@@ -19,11 +19,11 @@ Avoid: "Azure Policy approves Claude." The built-in policy allows publishers or 
 
 ## Run sheet
 
-| # | Where / exact cell | Behind the scenes | Point at and say | Expected output (2026-12-15, claude-haiku-5-5) | If it fails |
+| # | Where / exact cell | Behind the scenes | Point at and say | Expected output | If it fails |
 | --- | --- | --- | --- | --- | --- |
 | 0 | Setup cell | Removes API key variables; loads `.env` | Entra only, no keys; `APPLY_POLICY = False` by default | The approved model inventory list | Fix preflight |
 | 1 | Step 1 | Reads the D07 approver directory | The agent has its own identity and no checker rights; PAYOPS-03 is safe only because notebook 57 denies a maker checking their own payment | `AGT-016: can_make=False can_check=False limit=$0`; one `control` row for PAYOPS-03; no violations | Regenerate data: `python -m fsi_workshop.cli generate-data` |
-| 2 | Step 2 | Reads D08 | Every gap is an agent id a human must own | AGT-007 and AGT-022 without Entra Agent ID; AGT-021 and AGT-023 without owner or sponsor; AGT-015 and AGT-023 not in inventory; six agents on models outside the inventory | As step 1 |
+| 2 | Step 2 | Reads D08 | Every gap is an agent id a human must own | AGT-007 and AGT-022 without Entra Agent ID; AGT-021 and AGT-023 without owner or sponsor; AGT-015 and AGT-023 not in inventory; AGT-021 and AGT-023 on unapproved models | As step 1 |
 | 3 | Step 3 | `az cognitiveservices account deployment list` (read only); mirrors the policy rule and the inventory | Publisher allowed is not the same as model approved: older Claude versions pass the policy and fail the inventory | Model, publisher, verdict and count; Claude 5.5 `Compliant` and `approved` | 403: the learner lacks Reader; pair them with someone who has it. Slow `az`: raise the timeout, do not retry in a loop |
 | 4 | Step 4 | Reads the assignment back (or creates it with `APPLY_POLICY = True`) | Audit gives evidence without blocking anyone; the helper refuses Deny and shared scopes | `effect=Audit, publishers=['Anthropic', 'OpenAI'], enforcement=Default` | Not found: show the printed command and the facilitator's assignment |
 | 5 | Step 5 | One Messages API request under a USD 0.02 `BudgetGuard` | Claude drafts; the committee decides; check every id in the note against the tables | A note under 150 words; `agent ids in the note that are not in the findings: none` | 429: wait and re-run once. Otherwise show the retained output |
@@ -43,4 +43,5 @@ Avoid: "Azure Policy approves Claude." The built-in policy allows publishers or 
 ## Evidence
 
 - Validation 2026-12-15: the built-in definition was read (mode `Microsoft.CognitiveServices.Data`, parameters `effect`, `allowedPublishers`, `allowedAssetIds`; Audit, Deny and Disabled allowed). The Audit assignment was created at a dedicated `fsiws-gov-rg` (enforcement Default). The rule mirror over the validation resource's deployments found the non-Anthropic, non-OpenAI publishers non-compliant, and older Claude versions compliant with the policy but outside the inventory. 22 unit tests cover the fail-closed checks and the Audit-only guard.
+- Live run pending (T24): step 3 against the workshop Foundry resource (on 2026-12-15 `az cognitiveservices account deployment list` timed out after 600 s on the saturated validation host), step 5 on Claude Haiku 5.5 with date, tokens and cost, and the complete notebook.
 - The management-plane deployment list does not include the `publisher` or `assetId` aliases the policy reads; the mirror uses `model.format` and labels it.

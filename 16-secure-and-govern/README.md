@@ -1,6 +1,6 @@
 # Secure and govern
 
-This pillar is **designed**. Notebook specs for 57, 58 and 59 are in [`notebooks_src/16-secure-and-govern/`](../notebooks_src/16-secure-and-govern/), with facilitator run sheets in [docs/facilitator/run-sheets](../docs/facilitator/run-sheets/). They are published here as `.ipynb` once each has a recorded live run against the workshop project; until then this folder has no runnable notebooks. Notebook 59 is a facilitator demo: no APIM v2 or AI Gateway was provisioned, so its gateway policies are checked locally only.
+This pillar provides three notebooks, generated from the specs in [`notebooks_src/16-secure-and-govern/`](../notebooks_src/16-secure-and-govern/), with facilitator run sheets in [docs/facilitator/run-sheets](../docs/facilitator/run-sheets/). **Live run pending (T24).** Catalog `built` status records generated notebooks and offline acceptance; it does not establish a successful run of every cell against the workshop project. Evidence recorded so far (2026-12-15): ACS 0.3.1b1 verdicts in WSL matched the reference evaluator on all reference and malformed cases (notebook 57), one live Claude tool-loop call on claude-haiku-5-5 (notebook 57, before the F89 fix), and the Audit-only approved-models assignment at the dedicated `fsiws-gov-rg` (notebook 58). Notebook 59 is a facilitator demo: no APIM v2 or AI Gateway was provisioned, so its gateway policies are checked locally only. Release v0.2.0 remains gated on T24's sequential live validation.
 
 | | |
 | --- | --- |
@@ -23,17 +23,17 @@ uv sync --locked --python 3.13 --all-extras
 python -S scripts/check_pth.py --venv .venv
 ```
 
-The catalog's `requires_extras` names the declared dependency groups for each planned module. Resource prerequisites and service-specific packages will be verified by its implementation task; the skeleton does not claim they have been provisioned or tested.
+The catalog's `requires_extras` names each module's dependencies. Notebook 57 needs the separate governance environment for the ACS cells; without Linux x86_64 it falls back to the Python reference evaluator and says so. Notebook 58 needs Reader on the Foundry resource and, for its optional apply step, Resource Policy Contributor on `fsiws-gov-rg` (Audit effect only; the helper refuses Deny and shared scopes). Notebook 59 creates no Azure resources.
 
 ASSERT and ACS are installed through the separate [governance project](../governance/README.md), not these root extras. ACS execution requires Linux x86_64; use its Python 3.13 environment for the runtime-policy or release-gate exercises.
 
 Review the [compatibility matrix](../docs/compatibility.md) for model, hosting and maturity constraints and the [cleanup inventory](../docs/delivery/cleanup.md) before any later provisioning. New resource names, ownership and cleanup steps must be recorded there; notebooks must not contain deletion code.
 
-## Planned exercises
+## Exercises
 
-These filenames are reservations, not download links. Catalog durations are estimates until the notebook has been run live.
+Use the generated notebook links below. Catalog durations remain estimates until live validation is recorded.
 
-| Reserved notebook | Planned outcome | Delivery |
+| Notebook | Intended outcome | Delivery |
 | --- | --- | --- |
 | `57-runtime-policy-acs-hooks.ipynb` | A policy manifest and hook enforcement receipt for synthetic payment operations. | Core |
 | `58-agent-identity-approved-models.ipynb` | An agent-identity evidence pack and an Audit-only approved-model policy result. | Core |
@@ -45,7 +45,25 @@ These filenames are reservations, not download links. Catalog durations are esti
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**0 notebooks, about 0 minutes.**
+**Runtime policy with ACS and Claude hooks** - 1 notebook, 45 min. Example scenario: S16: Payment maker-checker controls - concept: [14-secure-and-govern.md](../docs/14-secure-and-govern.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`57-runtime-policy-acs-hooks.ipynb`](57-runtime-policy-acs-hooks.ipynb) | Runtime policy as code around Claude: Agent Control Specification and hooks |
+
+**Agent identity and approved-model governance** - 1 notebook, 40 min. Example scenario: S20: Identity and approved-model controls for the agent estate - concept: [14-secure-and-govern.md](../docs/14-secure-and-govern.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`58-agent-identity-approved-models.ipynb`](58-agent-identity-approved-models.ipynb) | Agent identity and approved-model governance for Claude |
+
+**AI Gateway in front of Claude** - 1 notebook, 45 min. Example scenario: S20: Governed model and MCP access - concept: [14-secure-and-govern.md](../docs/14-secure-and-govern.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`59-ai-gateway-claude.ipynb`](59-ai-gateway-claude.ipynb) | AI Gateway in front of Claude: token limits, metrics and MCP governance |
+
+**3 notebooks, about 2.2 hours.**
 
 <!-- END GENERATED: track-index -->
 

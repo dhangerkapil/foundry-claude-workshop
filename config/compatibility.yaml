@@ -4230,6 +4230,17 @@ capabilities:
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Policy samples
       govern approved model, tool and agent-kind inventory. Applying those policies to Claude is inferred; policy
       assignment is separate from runtime approval. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T20 notebook 58 (2026-12-15): the built-in definition aafe3651-cb78-4f68-9f81-e7e41509110f
+      version 1.0.2 was read (mode Microsoft.CognitiveServices.Data; effect Audit, Deny or Disabled;
+      allowedPublishers and allowedAssetIds). An assignment fsiws-approved-models-audit with the Audit
+      effect and publishers Anthropic and OpenAI was created at a dedicated resource group fsiws-gov-rg,
+      never Deny and never at a shared or subscription scope. The management-plane deployment list
+      lacks the policy's publisher alias, so the notebook mirrors the rule using model.format and labels
+      it; compliance results from the policy engine itself were not observed (no Foundry resource in
+      that group). Live run pending (T24): the full notebook, including the deployment-list step and
+      the Claude step, on the workshop project.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4294,6 +4305,14 @@ capabilities:
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Host-side policy
       and hook examples can wrap a Claude callable, but that composition remains inferred until the runtime-policy
       lab proves each deny/approval case. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T20 notebook 57 (2026-12-15), local engine run, not a cloud probe: the payment-control manifest ran
+      in Agent Control Specification 0.3.1b1 in WSL Ubuntu 22.04 x86_64 (the wheel is Linux x86_64 only;
+      Windows learners use WSL or the devcontainer). Its verdicts matched the Python reference evaluator
+      on all 18 reference cases, 3 positive cases and 25 malformed inputs. The rerun of the Claude
+      cell after the F89 fix is still pending on this host. Live run pending (T24): the full notebook on
+      the workshop project.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4327,7 +4346,11 @@ capabilities:
       Not probed (T9 probe 12, 2026-12-15): a read-only inventory found no API Management instance
       (APIM v2 or AI Gateway) in the validation subscription and no gateway connection on the Foundry
       account; none was created. llm-token-limit and llm-content-safety over Claude stay
-      documentation-only. See docs/probes/2026-12-15-apim-ai-gateway.md.
+      documentation-only. See docs/probes/2026-12-15-apim-ai-gateway.md. T20 notebook 59 is therefore a
+      facilitator demo: it builds the llm-token-limit, llm-emit-token-metric, managed-identity and MCP
+      allow-list policy XML and checks it locally (well-formed, fail-closed guards, D08 answer-key
+      parity), but the policies have not been imported into a live gateway. Live run pending (T24): the
+      notebook's one Claude call on the workshop project.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14

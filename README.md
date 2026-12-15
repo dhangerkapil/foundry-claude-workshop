@@ -80,9 +80,9 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 162 of 162 |
-| Capabilities exercised in a runnable notebook | 74 of 162 |
-| Modules built, with notebooks you can run | 17 of 39 |
-| Modules specified but not yet built | 22 |
+| Capabilities exercised in a runnable notebook | 76 of 162 |
+| Modules built, with notebooks you can run | 20 of 39 |
+| Modules specified but not yet built | 19 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
 | Matrix rows verified by a live probe rather than by reading docs | 16 |
 <!-- END GENERATED: completeness -->
@@ -118,6 +118,7 @@ near a customer system.
 |-- 08-claude-agent-sdk/         4 notebooks - the Claude Code harness as a library
 |-- 09-foundry-agent-service/    3 notebooks - agents registered inside Foundry
 |-- 15-evaluate-observe-improve/ 4 notebooks - evaluate, observe and improve
+|-- 16-secure-and-govern/        3 notebooks - secure and govern
 |-- docs/
 |   |-- README.md                Concept index - read before you run
 |   |-- 01..15-*.md              15 capability deep dives
@@ -133,7 +134,7 @@ near a customer system.
 `-- tests/                       Contract tests that keep docs and source aligned
 ```
 
-One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `56` across the whole repository, so the number alone tells you the running order.
+One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `59` across the whole repository, so the number alone tells you the running order.
 
 **Which SDK does each folder use?**
 
@@ -149,6 +150,7 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `08-claude-agent-sdk/` | `claude-agent-sdk` | Your machine, but through the Claude Code harness |
 | `09-foundry-agent-service/` | `azure-ai-projects` | **Inside Foundry** - persistent resources; usage-based charges |
 | `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
+| `16-secure-and-govern/` | `anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment` | Your machine, a dedicated Audit-policy scope and optional AI Gateway |
 
 The Claude Agent SDK and Foundry Agent Service are separated because they are genuinely different surfaces, not different topics. `08-claude-agent-sdk/` still points `ANTHROPIC_BASE_URL` at the same inference endpoint the first seven folders use - it is a harness on your laptop. `09-foundry-agent-service/` calls the Foundry *project* endpoint instead, and leaves persistent agent resources behind. Hosted compute is charged only during active sessions, including its warm timeout, and then deprovisions; Code Interpreter has separate session billing. It is the only folder with a cleanup ownership obligation: see [docs/delivery/cleanup.md](docs/delivery/cleanup.md).
 
@@ -336,7 +338,17 @@ Trace and evaluate Claude, test adversarial behavior, and prepare a held-out rel
 | [`55-red-team-claude.ipynb`](15-evaluate-observe-improve/55-red-team-claude.ipynb) | Red-team a Claude complaint agent | S20: Adversarial assurance of the agent estate |
 | [`56-release-gate.ipynb`](15-evaluate-observe-improve/56-release-gate.ipynb) | Release gate: optimizer candidates and a held-out set | S06/S20: AML release approval and model-risk evidence |
 
-**Total: 40 notebooks, about 18.6 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+### Phase 12 - Secure and govern
+
+Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls. Live run pending (T24). 3 notebooks, about 2.2 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`57-runtime-policy-acs-hooks.ipynb`](16-secure-and-govern/57-runtime-policy-acs-hooks.ipynb) | Runtime policy as code around Claude: Agent Control Specification and hooks | S16: Payment maker-checker controls |
+| [`58-agent-identity-approved-models.ipynb`](16-secure-and-govern/58-agent-identity-approved-models.ipynb) | Agent identity and approved-model governance for Claude | S20: Identity and approved-model controls for the agent estate |
+| [`59-ai-gateway-claude.ipynb`](16-secure-and-govern/59-ai-gateway-claude.ipynb) | AI Gateway in front of Claude: token limits, metrics and MCP governance | S20: Governed model and MCP access |
+
+**Total: 43 notebooks, about 20.8 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 

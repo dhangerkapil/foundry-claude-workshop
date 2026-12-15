@@ -3,7 +3,7 @@
 **Scenario:** S16, Meridian payment maker-checker controls. **Time:** 45 minutes.
 **Mode:** live-all if the room has the Linux x86_64 governance environment; otherwise demo-then-hands-on (the facilitator shows ACS, learners run the Python reference path).
 **Needs:** the `small` role on a Claude Haiku 5.5 deployment; for ACS, the [governance environment](../../../governance/README.md) with `opa` on `PATH`. No new Azure resources.
-**Tasks:** SEC-005 (runtime policy as code), SEC-009, HST-011; ZT AI cross-references by ID only: AI_025, AI_072, AI_103. **Last verified:** 2026-12-15, claude-haiku-5-5 (Hosted on Azure), ACS 0.3.1b1 and OPA 1.4.2 in WSL Ubuntu 22.04 x86_64.
+**Tasks:** SEC-005 (runtime policy as code), SEC-009, HST-011; ZT AI cross-references by ID only: AI_025, AI_072, AI_103. **Last verified:** 2026-12-15, partial: ACS 0.3.1b1 and OPA 1.4.2 verdicts in WSL Ubuntu 22.04 x86_64, and one live Claude tool-loop call on claude-haiku-5-5 (Hosted on Azure) recorded before the F89 fix. **Live run pending (T24)** for the complete notebook, with date, model, tokens and cost.
 
 ## Before (T-1 day)
 
@@ -49,4 +49,6 @@ Avoid: "ACS makes Claude safe." ACS makes one class of tool call enforceable at 
 
 - Validation run 2026-12-15: 18 of 18 cases matched between ACS 0.3.1b1 (OPA 1.4.2) and the reference evaluator, and 25 of 25 malformed-snapshot variants (including impossible dates such as 2026-02-30, reversed absence windows and oversized numbers) denied with `invalid_control_input` in both, while 3 valid edge cases (a 2028-02-29 business date, a limit at the USD 1 trillion bound) agreed; forced `approve_payment` denied with `tool ran: False`.
 - Engine probe: with `ACS_OPA_PATH` pointing at a missing file the runner exits 3; pointing at `/bin/false` every case returns `runtime_error:policy_invocation_failed`. Both report `skipped`, never a verdict.
+- Live Claude call 2026-12-15 (claude-haiku-5-5, Hosted on Azure, before the F89 fix): `prepare_release_request` allowed and ran, no approval or release attempted; 1,979 input and 506 output tokens, `end_turn`, 179 s on the saturated validation host. Cost was not recorded.
+- Live run pending (T24): the complete notebook, including the Claude cell after the F89 fix, with date, model, tokens and cost.
 - Known issues: `temperature-removed-in-sdk-1x`.

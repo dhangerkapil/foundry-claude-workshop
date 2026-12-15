@@ -1,15 +1,16 @@
 # 14 - Secure and govern
 
-**Status:** designed. Notebook specs 57, 58 and 59 exist in
-`notebooks_src/16-secure-and-govern/`; they stay `designed` in the catalog until
-each has a recorded live run against the workshop project. Notebook 59 is a
-facilitator demo: no APIM v2 or AI Gateway was provisioned.
+**Labs:** notebooks 57-59 in [lab folder 16](../16-secure-and-govern/README.md).
+**Status:** built; live run pending (T24). Notebooks 57, 58 and 59 are generated
+from `notebooks_src/16-secure-and-govern/` and pass their offline checks; the
+complete live run of each against the workshop project is recorded by T24.
+Notebook 59 is a facilitator demo: no APIM v2 or AI Gateway was provisioned.
 **Read first:** [Safety and evaluation](08-safety-and-evaluation.md) and
 [Microsoft Agent Framework](11-agent-framework.md).
 
 Meridian's payment assistant may prepare a transfer, but a transfer over $10,000
 needs a separate approver. A hardship case goes to a person, and sensitive fields
-are withheld from tools that do not need them. The planned labs make those
+are withheld from tools that do not need them. The labs make those
 boundaries inspectable through host-side policy, agent identity and gateway
 evidence.
 
@@ -84,12 +85,31 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**No notebooks yet.** Modules 45 and 46 and 47 cover this area but are still `designed`, not `built` - see [the lab catalog](../config/lab-catalog.yaml). This document is the material that exists today; do not plan a delivery around a notebook that is not here.
+**Runtime policy with ACS and Claude hooks** - 45 min, 1 notebook(s). Example scenario: S16: Payment maker-checker controls.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`57-runtime-policy-acs-hooks.ipynb`](../16-secure-and-govern/57-runtime-policy-acs-hooks.ipynb) | Runtime policy as code around Claude: Agent Control Specification and hooks |
+
+**Agent identity and approved-model governance** - 40 min, 1 notebook(s). Example scenario: S20: Identity and approved-model controls for the agent estate.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`58-agent-identity-approved-models.ipynb`](../16-secure-and-govern/58-agent-identity-approved-models.ipynb) | Agent identity and approved-model governance for Claude |
+
+**AI Gateway in front of Claude** - 45 min, 1 notebook(s). Example scenario: S20: Governed model and MCP access.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`59-ai-gateway-claude.ipynb`](../16-secure-and-govern/59-ai-gateway-claude.ipynb) | AI Gateway in front of Claude: token limits, metrics and MCP governance |
+
+**Total: 3 notebook(s), about 130 minutes.** Run them in order; each assumes the previous one's setup.
 
 <!-- END GENERATED: notebooks -->
 
-See the planned sequence in [Secure and govern](../16-secure-and-govern/README.md).
-Reserved notebook names do not mean these controls have been tested here.
+See the sequence in [Secure and govern](../16-secure-and-govern/README.md).
+Generated notebooks do not mean every control has been tested live here; the folder
+README lists the evidence recorded so far.
 
 ## Running this in practice
 

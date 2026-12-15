@@ -3,7 +3,7 @@
 
 **Duration** 45 minutes | **Tier** Core | **Path** Secure and govern
 
-[![capability: acs-agent-hooks](https://img.shields.io/badge/acs--agent--hooks-custom%20work-steelblue)](../docs/compatibility.md) Last verified end to end: 2026-12-15 (claude-haiku-5-5, Hosted on Azure; ACS 0.3.1b1 in WSL Ubuntu 22.04 x86_64).
+[![capability: acs-agent-hooks](https://img.shields.io/badge/acs--agent--hooks-custom%20work-steelblue)](../docs/compatibility.md) **Last verified:** 2026-12-15, partial: ACS 0.3.1b1 and OPA 1.4.2 verdicts in WSL Ubuntu 22.04 x86_64, and one earlier live Claude tool-loop call (claude-haiku-5-5, Hosted on Azure). **Live run pending (T24)** for the complete notebook.
 
 ## What you will learn
 

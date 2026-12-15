@@ -87,7 +87,7 @@ assert sorted(o["agent_id"] for o in outcomes if o["over_budget"]) == sorted(key
 
 Foundry's cost controls (preview) do not cover Claude, so the gateway's token metric is where Claude spend becomes visible per business unit.
 
-Expected output: USD 1,996.97 of Claude spend (95.3% of the total) outside Foundry cost control, and a chargeback table whose totals match the answer key.
+Expected output: USD 1,809.91 of Claude spend (94.8% of the total) outside Foundry cost control, and a chargeback table whose totals match the answer key.
 
 #%% code
 gap = gw.claude_spend_outside_cost_control(estate)
