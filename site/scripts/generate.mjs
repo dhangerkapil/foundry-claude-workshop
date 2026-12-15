@@ -116,11 +116,28 @@ export function parseSpec(text) {
 
 /** Rewrite relative Markdown links in a notebook cell to the file on GitHub, resolved from the notebook's folder. */
 export function rewriteLinks(md, folder) {
-  return md.replace(/(\]\()([^)\s]+)(\))/g, (all, open, target, close) => {
+  const linked = md.replace(/(\]\()([^)\s]+)(\))/g, (all, open, target, close) => {
     if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) return all;
     const resolved = posix.normalize(posix.join(folder, target));
     if (resolved.startsWith('..')) return all;
     return `${open}${REPO_URL}/${resolved}${close}`;
+  });
+  return inlineLocalSvgImages(linked, folder);
+}
+
+/** Embed repository SVG images so generated pages work under every SITE_BASE.
+ * Notebook-relative img paths otherwise resolve under /labs/<slug>/, where the
+ * source asset does not exist. Keep alt/size attributes and the source SVG intact.
+ */
+export function inlineLocalSvgImages(md, folder, root = repo) {
+  return md.replace(/(<img\b[^>]*\bsrc=["'])([^"']+)(["'])/gi, (all, open, src, close) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(src) || !src.endsWith('.svg')) return all;
+    const relative = posix.normalize(posix.join(folder, src));
+    if (relative.startsWith('..') || relative.includes('\\')) return all;
+    const path = join(root, relative);
+    if (!existsSync(path)) throw new Error(`Local SVG image not found: ${relative}`);
+    const encoded = readFileSync(path).toString('base64');
+    return `${open}data:image/svg+xml;base64,${encoded}${close}`;
   });
 }
 
