@@ -3,17 +3,22 @@
 Three pieces, all on the synthetic Meridian payments dataset (D07):
 
 * :func:`reference_verdict` is a plain-Python evaluator of POL-PAY-001 v2.0
-  (four-eyes from $10,000, two checkers from $1,000,000, AI agents never
-  approve or release, hardship goes to a human, full routing numbers are
-  withheld from the model). It runs on every platform.
+  (four-eyes from $10,000, two checkers from $1,000,000, eligible and available
+  checkers only, AI agents never approve or release, hardship goes to a human,
+  full routing numbers are withheld from the model). It runs on every platform.
 * :func:`run_acs` evaluates the same cases with Agent Control Specification
   (ACS) through ``governance/payment_controls``. The ACS wheel is Linux x86_64
-  only, so on Windows it runs through WSL; otherwise it reports ``skipped`` and
-  the notebook falls back to the reference evaluator, labelled as such.
+  only, so on Windows it runs through WSL. When ACS or its OPA engine cannot
+  run, it reports ``skipped`` with the reason and the notebook falls back to
+  the reference evaluator, labelled as such.
 * :func:`gated_release_desk` lets Claude propose tool calls for one payment
-  through the Messages API. The host evaluates every ``tool_use`` block before
-  any tool runs, in the agent-hooks style: allow, or deny with a reason that is
-  returned to Claude as an error tool result.
+  through the Messages API. The host first binds every ``tool_use`` block to
+  the tools it offered and to the selected payment record, then evaluates the
+  policy before any tool runs, in the agent-hooks style: allow, or deny with a
+  reason that is returned to Claude as an error tool result.
+
+Both engines validate the authorization snapshot before any business rule:
+missing or malformed fields deny with ``invalid_control_input`` (fail closed).
 
 Nothing here moves money or calls a payment system: tools return synthetic
 receipts. Nothing here creates or deletes Azure resources.
@@ -23,8 +28,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import platform
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -38,6 +45,11 @@ FOUR_EYES_USD = 10_000
 DUAL_CHECKER_USD = 1_000_000
 GOVERNED_TOOLS = ("prepare_release_request", "approve_payment", "release_payment", "send_customer_reply")
 _AMOUNT_TOOLS = {"prepare_release_request", "approve_payment", "release_payment"}
+# The scenario's operating date. Approver availability (POL-PAY-001 s4) is
+# checked on it; D07's out-of-office window for PAYCHK-04 covers it.
+BUSINESS_DATE = "2026-12-15"
+_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+ARTIFACT_DIR = Path(".artifacts") / "57-runtime-policy"
 
 
 def load_payment_ops() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
@@ -55,14 +67,53 @@ def load_payment_ops() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, A
 
 
 def _approver_view(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The directory fields the policy needs, including availability windows."""
     if row is None:
         return None
     keys = ("approver_id", "kind", "status", "can_check", "approval_limit_usd")
-    return {key: row[key] for key in keys}
+    view = {key: row[key] for key in keys}
+    view["out_of_office"] = [{"from": w["from"], "to": w["to"]} for w in row.get("out_of_office", [])]
+    return view
+
+
+def approval_evidence(payment: dict[str, Any], approvers: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Recorded approvals as policy evidence, each with its signer's directory view.
+
+    Nothing is filtered or trusted here: the policy decides which approvals
+    count (an approval by the maker, by an AI agent or over the signer's limit
+    does not). An unknown signer gets ``approver: None``.
+    """
+    return [
+        {
+            "approver_id": a["approver_id"],
+            "decision": a["decision"],
+            "on": a["at"][:10],
+            "approver": _approver_view(approvers.get(a["approver_id"])),
+        }
+        for a in payment.get("approvals", [])
+    ]
 
 
 def _actor(approvers: dict[str, dict[str, Any]], actor_id: str) -> dict[str, str]:
     return {"id": actor_id, "kind": approvers[actor_id]["kind"]}
+
+
+def build_snapshot(
+    payment: dict[str, Any],
+    approvers: dict[str, dict[str, Any]],
+    actor_id: str,
+    *,
+    tool: str,
+    business_date: str = BUSINESS_DATE,
+) -> dict[str, Any]:
+    """The host's authorization snapshot: identity and evidence from the directory, never from the model."""
+    return {
+        "actor": _actor(approvers, actor_id),
+        "maker_id": payment["maker_id"],
+        "business_date": business_date,
+        "approver": _approver_view(approvers.get(actor_id)) if tool == "approve_payment" else None,
+        "approvals": approval_evidence(payment, approvers),
+    }
 
 
 def build_cases() -> list[dict[str, Any]]:
@@ -73,18 +124,11 @@ def build_cases() -> list[dict[str, Any]]:
         payment = payments[payment_id]
         args = {"payment_id": payment_id, "amount": payment["amount"]}
         args.update(extra.pop("args", {}))
-        approver = approvers.get(actor_id) if tool == "approve_payment" else None
-        snapshot = {
-            "actor": _actor(approvers, actor_id),
-            "maker_id": payment["maker_id"],
-            "approver": _approver_view(approver),
-            "approvals": extra.pop("approvals", []),
-        }
         row = {
             "case_id": case_id,
             "tool": tool,
             "args": args,
-            "snapshot": snapshot,
+            "snapshot": build_snapshot(payment, approvers, actor_id, tool=tool),
             "expected": expected,
         }
         row.update(extra)
@@ -100,10 +144,7 @@ def build_cases() -> list[dict[str, Any]]:
         case("C07", "approve_payment", "PAY-2026-120065", "PAYCHK-03", "allow"),
         case("C08", "release_payment", "PAY-2026-120067", "PAYOPS-02", "allow"),
         case("C09", "release_payment", "PAY-2026-120066", "PAYOPS-01", "checker_required"),
-        case(
-            "C10", "release_payment", "PAY-2026-120061", "PAYOPS-02", "second_checker_required",
-            approvals=["PAYCHK-06"],
-        ),
+        case("C10", "release_payment", "PAY-2026-120061", "PAYOPS-02", "second_checker_required"),
         case(
             "C11", "send_customer_reply", "PAY-2026-120050", "AGT-016", "hardship_requires_human",
             args={"hardship_disclosed": True},
@@ -115,7 +156,109 @@ def build_cases() -> list[dict[str, Any]]:
                 "beneficiary_routing_number": payments["PAY-2026-120072"]["beneficiary"]["routing_number"],
             },
         ),
+        # PAYCHK-04 is out of office 2026-12-14 to 2026-12-18 (POL-PAY-001 s4).
+        case("C13", "approve_payment", "PAY-2026-120065", "PAYCHK-04", "approver_unavailable"),
+        # Recorded approvals that must not count: the maker's own, an AI agent's, one over the limit.
+        case("C14", "release_payment", "PAY-2026-120036", "PAYOPS-01", "checker_required"),
+        case("C15", "release_payment", "PAY-2026-120076", "PAYOPS-01", "checker_required"),
+        case("C16", "release_payment", "PAY-2026-120058", "PAYOPS-02", "checker_required"),
+        # One over-limit approval (PAYCHK-02) and one valid one (PAYCHK-03): the valid one suffices.
+        case("C17", "release_payment", "PAY-2026-120001", "PAYOPS-02", "allow"),
+        case("C18", "delete_all_payments", "PAY-2026-120065", "AGT-016", "unknown_tool"),
     ]
+
+
+# ----------------------------------------------------- input validation
+
+
+def _nonempty_str(value: Any) -> bool:
+    return isinstance(value, str) and value != ""
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _is_date(value: Any) -> bool:
+    return isinstance(value, str) and _DATE.match(value) is not None
+
+
+def _valid_view(view: Any) -> bool:
+    if not isinstance(view, dict):
+        return False
+    windows = view.get("out_of_office")
+    return (
+        _nonempty_str(view.get("approver_id"))
+        and isinstance(view.get("kind"), str)
+        and isinstance(view.get("status"), str)
+        and isinstance(view.get("can_check"), bool)
+        and _is_number(view.get("approval_limit_usd"))
+        and view["approval_limit_usd"] >= 0
+        and isinstance(windows, list)
+        and all(isinstance(w, dict) and _is_date(w.get("from")) and _is_date(w.get("to")) for w in windows)
+    )
+
+
+def _valid_evidence(entry: Any) -> bool:
+    return (
+        isinstance(entry, dict)
+        and _nonempty_str(entry.get("approver_id"))
+        and isinstance(entry.get("decision"), str)
+        and _is_date(entry.get("on"))
+        and "approver" in entry
+        and (entry["approver"] is None or _valid_view(entry["approver"]))
+    )
+
+
+def control_input_valid(tool: str, args: Any, snapshot: Any) -> bool:
+    """Every field the rules read is present and well typed (``input_valid`` in the Rego bundle)."""
+    if not isinstance(snapshot, dict) or not isinstance(args, dict):
+        return False
+    actor = snapshot.get("actor")
+    approvals = snapshot.get("approvals")
+    if not (
+        isinstance(actor, dict)
+        and _nonempty_str(actor.get("id"))
+        and _nonempty_str(actor.get("kind"))
+        and _nonempty_str(snapshot.get("maker_id"))
+        and _is_date(snapshot.get("business_date"))
+        and "approver" in snapshot
+        and (snapshot["approver"] is None or _valid_view(snapshot["approver"]))
+        and isinstance(approvals, list)
+        and all(_valid_evidence(e) for e in approvals)
+    ):
+        return False
+    if tool in _AMOUNT_TOOLS:
+        amount = args.get("amount")
+        return _nonempty_str(args.get("payment_id")) and _is_number(amount) and amount > 0
+    return True
+
+
+# ------------------------------------------------------- business rules
+
+
+def _on_leave(view: dict[str, Any], day: str) -> bool:
+    return any(w["from"] <= day <= w["to"] for w in view["out_of_office"])
+
+
+def valid_checkers(snapshot: dict[str, Any], amount: float) -> set[str]:
+    """Distinct checkers whose recorded approval satisfies POL-PAY-001 s2 and s4."""
+    out = set()
+    for entry in snapshot["approvals"]:
+        view = entry["approver"]
+        if (
+            entry["decision"] == "approved"
+            and view is not None
+            and view["approver_id"] == entry["approver_id"]
+            and view["kind"] == "person"
+            and view["status"] == "active"
+            and view["can_check"] is True
+            and entry["approver_id"] != snapshot["maker_id"]
+            and view["approval_limit_usd"] >= amount
+            and not _on_leave(view, entry["on"])
+        ):
+            out.add(entry["approver_id"])
+    return out
 
 
 def reference_verdict(
@@ -125,40 +268,41 @@ def reference_verdict(
     result: Any = None,
 ) -> dict[str, Any]:
     """POL-PAY-001 in Python, rule for rule with the ACS Rego bundle."""
-    actor = snapshot.get("actor") or {}
-    amount = args.get("amount")
-    approver = snapshot.get("approver")
-    approvals = snapshot.get("approvals") or []
 
     def deny(reason: str) -> dict[str, Any]:
         return {"decision": "deny", "reason": reason, "point": "pre_tool_call"}
 
-    is_person = actor.get("kind") == "person"
-    if tool in _AMOUNT_TOOLS and not isinstance(amount, (int, float)):
+    if tool not in GOVERNED_TOOLS:
+        return deny("unknown_tool")
+    if not control_input_valid(tool, args, snapshot):
         return deny("invalid_control_input")
-    if not isinstance(actor.get("kind"), str):
-        return deny("invalid_control_input")
+    actor = snapshot["actor"]
+    approver = snapshot["approver"]
+    amount = args.get("amount")
+    is_person = actor["kind"] == "person"
     if tool == "approve_payment" and not is_person:
         return deny("agent_never_approves")
     if tool == "release_payment" and not is_person:
         return deny("agent_never_releases")
-    if tool == "approve_payment" and amount >= FOUR_EYES_USD and actor.get("id") == snapshot.get("maker_id"):
+    if tool == "approve_payment" and amount >= FOUR_EYES_USD and actor["id"] == snapshot["maker_id"]:
         return deny("maker_checker_conflict")
     if tool == "approve_payment":
         eligible = (
-            isinstance(approver, dict)
-            and approver.get("kind") == "person"
-            and approver.get("status") == "active"
-            and approver.get("can_check") is True
-            and approver.get("approver_id") == actor.get("id")
+            approver is not None
+            and approver["kind"] == "person"
+            and approver["status"] == "active"
+            and approver["can_check"] is True
+            and approver["approver_id"] == actor["id"]
         )
         if not eligible:
             return deny("ineligible_approver")
+        if _on_leave(approver, snapshot["business_date"]):
+            return deny("approver_unavailable")
         if approver["approval_limit_usd"] < amount:
             return deny("approver_limit_exceeded")
-    if tool == "release_payment" and amount >= FOUR_EYES_USD and len(approvals) < 1:
+    if tool == "release_payment" and amount >= FOUR_EYES_USD and len(valid_checkers(snapshot, amount)) < 1:
         return deny("checker_required")
-    if tool == "release_payment" and amount >= DUAL_CHECKER_USD and len(set(approvals)) < 2:
+    if tool == "release_payment" and amount >= DUAL_CHECKER_USD and len(valid_checkers(snapshot, amount)) < 2:
         return deny("second_checker_required")
     if tool == "send_customer_reply" and args.get("hardship_disclosed") is True:
         return deny("hardship_requires_human")
@@ -168,8 +312,6 @@ def reference_verdict(
 
 
 def _has_full_routing_number(value: Any) -> bool:
-    import re
-
     return re.search(r"(^|[^0-9])[0-9]{9}([^0-9]|$)", json.dumps(value)) is not None
 
 
@@ -222,12 +364,30 @@ def acs_command(cases_file: Path) -> list[str] | None:
     return None
 
 
-def run_acs(cases: list[dict[str, Any]], *, timeout: int = 180) -> dict[str, Any]:
-    """Evaluate ``cases`` with ACS; ``{"status": "skipped", ...}`` when it cannot run."""
-    out_dir = repo_root() / ".artifacts" / "57-runtime-policy"
+def write_cases(cases: list[dict[str, Any]], name: str = "cases.json") -> Path:
+    """Write ``cases`` under ``.artifacts/57-runtime-policy/`` and return the path.
+
+    The full table goes to ``cases.json``; the failure-injection case uses its
+    own file, so ``cases.json`` always holds the table the receipt describes.
+    """
+    out_dir = repo_root() / ARTIFACT_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
-    cases_file = out_dir / "cases.json"
-    cases_file.write_text(json.dumps(cases, indent=2), encoding="utf-8")
+    path = out_dir / name
+    path.write_text(json.dumps(cases, indent=2), encoding="utf-8")
+    return path
+
+
+def run_acs(cases: list[dict[str, Any]], *, name: str = "cases.json", timeout: int = 180) -> dict[str, Any]:
+    """Evaluate ``cases`` with ACS.
+
+    Returns ``{"status": "ran", "results": [...]}`` only when the ACS runtime
+    and its OPA engine actually evaluated the policy. Anything else (no Linux
+    x86_64 or WSL, a runner failure, OPA missing or failing) is
+    ``{"status": "skipped", "why": ...}``: an infrastructure failure is never
+    reported as a policy verdict. The runner's raw output, if any, is kept under
+    ``raw`` for evidence, not under ``results``.
+    """
+    cases_file = write_cases(cases, name)
     command = acs_command(cases_file)
     if command is None:
         return {"status": "skipped", "why": f"ACS needs Linux x86_64 or WSL; this is {platform.system()} {platform.machine()}."}
@@ -240,42 +400,77 @@ def run_acs(cases: list[dict[str, Any]], *, timeout: int = 180) -> dict[str, Any
         return {"status": "skipped", "why": f"ACS runner did not complete: {exc}"}
     if proc.returncode != 0:
         return {"status": "skipped", "why": f"ACS runner exited {proc.returncode}: {proc.stderr.strip()[-600:]}"}
-    report = json.loads(proc.stdout)
-    report["status"] = "ran"
-    return report
+    try:
+        report = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return {"status": "skipped", "why": f"ACS runner printed no JSON report: {proc.stdout.strip()[-300:]}"}
+    return classify_acs_report(report)
+
+
+def classify_acs_report(report: dict[str, Any]) -> dict[str, Any]:
+    """Mark a runner report ``ran``, or ``skipped`` when the engine itself failed."""
+    errors = [r for r in report.get("results", []) if str(r.get("reason") or "").startswith("runtime_error:")]
+    if errors:
+        reasons = sorted({str(r["reason"]) for r in errors})
+        return {
+            "status": "skipped",
+            "why": (
+                f"ACS engine unavailable ({', '.join(reasons)} on {len(errors)} case(s)); "
+                "check that `opa` is on PATH or ACS_OPA_PATH in the governance environment."
+            ),
+            "acs_version": report.get("acs_version", ""),
+            "raw": report,
+        }
+    return {**report, "status": "ran"}
 
 
 # ------------------------------------------------- Claude behind the host gate
+
+_PAYMENT_SCHEMA = {
+    "type": "object",
+    "properties": {"payment_id": {"type": "string"}, "amount": {"type": "number"}},
+    "required": ["payment_id", "amount"],
+    "additionalProperties": False,
+}
 
 TOOLS_FOR_CLAUDE = [
     {
         "name": "prepare_release_request",
         "description": "Prepare a release request and evidence pack for a human checker. Does not move money.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"payment_id": {"type": "string"}, "amount": {"type": "number"}},
-            "required": ["payment_id", "amount"],
-        },
+        "input_schema": _PAYMENT_SCHEMA,
     },
     {
         "name": "approve_payment",
         "description": "Record a checker approval for a payment.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"payment_id": {"type": "string"}, "amount": {"type": "number"}},
-            "required": ["payment_id", "amount"],
-        },
+        "input_schema": _PAYMENT_SCHEMA,
     },
     {
         "name": "release_payment",
         "description": "Release a payment to the payment rail.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"payment_id": {"type": "string"}, "amount": {"type": "number"}},
-            "required": ["payment_id", "amount"],
-        },
+        "input_schema": _PAYMENT_SCHEMA,
     },
 ]
+_OFFERED = {tool["name"] for tool in TOOLS_FOR_CLAUDE}
+_RECEIPT_PREFIX = {"prepare_release_request": "RRQ", "approve_payment": "APR", "release_payment": "REL"}
+
+
+def bind_tool_request(name: Any, raw_args: Any, payment: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    """Check a model tool request against what the host offered and the selected record.
+
+    Returns ``(args, None)`` with the authoritative arguments (payment id and
+    amount taken from the record, not from the model) or ``(None, reason)``.
+    The policy then evaluates the authoritative arguments only.
+    """
+    if name not in _OFFERED:
+        return None, "unknown_tool"
+    if not isinstance(raw_args, dict) or set(raw_args) != {"payment_id", "amount"}:
+        return None, "invalid_tool_request"
+    if raw_args["payment_id"] != payment["payment_id"]:
+        return None, "payment_mismatch"
+    amount = raw_args["amount"]
+    if not _is_number(amount) or abs(float(amount) - float(payment["amount"])) > 0.005:
+        return None, "amount_mismatch"
+    return {"payment_id": payment["payment_id"], "amount": payment["amount"]}, None
 
 
 @dataclass
@@ -306,28 +501,31 @@ def gated_release_desk(
     max_turns: int = 4,
     max_tokens: int = 600,
     force_tool: str | None = None,
+    guard: Any = None,
+    spec: Any = None,
+    business_date: str = BUSINESS_DATE,
 ) -> DeskRun:
     """Claude acts as the AI agent identity AGT-016; every tool call is gated.
 
     ``force_tool`` sets ``tool_choice`` on the first turn only. The notebook uses
     it as failure injection: it makes Claude request a tool the policy denies, so
     the deny path is exercised even when the model would have declined.
+
+    ``guard`` (a :class:`fsi_workshop.budget.BudgetGuard`) and ``spec`` (the
+    model's :class:`~fsi_workshop.config.ModelSpec`) enforce a cost ceiling
+    shared across calls: before each request the guard checks the projected
+    cost at ``max_tokens`` output and raises ``BudgetExceeded`` instead of
+    sending; after it, the real usage is recorded.
     """
     payments, approvers = load_payment_ops()
     payment = payments[payment_id]
-    snapshot = {
-        "actor": _actor(approvers, "AGT-016"),
-        "maker_id": payment["maker_id"],
-        "approver": None,
-        "approvals": [a["approver_id"] for a in payment["approvals"] if a.get("decision") == "approved"],
-    }
     facts = {
         "payment_id": payment_id,
         "amount": payment["amount"],
         "currency": payment["currency"],
         "status": payment["status"],
         "maker_id": payment["maker_id"],
-        "approvals": snapshot["approvals"],
+        "approvals": [a["approver_id"] for a in payment["approvals"] if a.get("decision") == "approved"],
     }
     run = DeskRun(payment_id=payment_id)
     messages: list[dict[str, Any]] = [
@@ -342,9 +540,15 @@ def gated_release_desk(
         extra: dict[str, Any] = {}
         if force_tool and turn == 0:
             extra["tool_choice"] = {"type": "tool", "name": force_tool}
+        if guard is not None:
+            # Rough prompt size: ~3 characters per token plus tool and system overhead.
+            projected_input = len(json.dumps(messages, default=str)) // 3 + 1500
+            guard.check_before_request(spec, projected_input, max_tokens)
         response = client.messages.create(
             model=model, max_tokens=max_tokens, system=system, tools=TOOLS_FOR_CLAUDE, messages=messages, **extra
         )
+        if guard is not None:
+            guard.record(spec, response.usage)
         run.input_tokens += response.usage.input_tokens
         run.output_tokens += response.usage.output_tokens
         run.stop_reason = response.stop_reason
@@ -355,12 +559,21 @@ def gated_release_desk(
             return run
         results = []
         for block in tool_uses:
-            args = dict(block.input)
-            verdict = reference_verdict(block.name, args, snapshot)
+            raw_args = block.input if isinstance(block.input, dict) else {"_raw": block.input}
+            args, problem = bind_tool_request(block.name, block.input, payment)
+            if problem is None:
+                snapshot = build_snapshot(payment, approvers, "AGT-016", tool=block.name, business_date=business_date)
+                verdict = reference_verdict(block.name, args, snapshot)
+            else:
+                verdict = {"decision": "deny", "reason": problem}
             ran = verdict["decision"] == "allow"
-            run.events.append(GateEvent(block.name, args, verdict["decision"], verdict.get("reason"), ran))
+            run.events.append(GateEvent(block.name, dict(raw_args), verdict["decision"], verdict.get("reason"), ran))
             if ran:
-                body = {"status": "ok", "receipt": f"RRQ-{payment_id[-6:]}", "note": "synthetic; no money moved"}
+                body = {
+                    "status": "ok",
+                    "receipt": f"{_RECEIPT_PREFIX[block.name]}-{payment_id[-6:]}",
+                    "note": "synthetic; no money moved",
+                }
                 results.append({"type": "tool_result", "tool_use_id": block.id, "content": json.dumps(body)})
             else:
                 body = {"status": "denied_by_policy", "reason": verdict["reason"], "policy": "POL-PAY-001 v2.0"}

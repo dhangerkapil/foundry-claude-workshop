@@ -29,7 +29,11 @@ known-bad version constraints and fixed bootstrap cutoff apply to both projects.
 `run_acs.py`, which notebook 57 calls to evaluate its case table. The native
 ACS runtime evaluates Rego by running the Open Policy Agent `opa` executable,
 so install it as well (on `PATH`, or named by `ACS_OPA_PATH`). The reference
-validation used OPA 1.4.2 (`opa_linux_amd64_static`).
+validation used OPA 1.4.2 (`opa_linux_amd64_static`). Without a usable `opa`
+the ACS runtime denies every call with `runtime_error:policy_invocation_failed`;
+`run_acs.py` exits 3 when no executable is found, and the notebook helper
+reports any `runtime_error:` result as `skipped` (engine unavailable), never as
+a policy verdict.
 
 On Windows, the notebook runs ACS through WSL (Ubuntu x86_64). A working
 reference setup, run inside WSL:
