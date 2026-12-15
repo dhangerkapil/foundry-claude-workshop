@@ -45,6 +45,81 @@ diagnosis, and notebook 34 reproduces both sides deliberately. Recorded as known
 
 **Use the v1 `/agents` surface. The legacy `/assistants` surface is incompatible with Claude runs.**
 
+### SDK 2.12 code examples
+
+```python
+from fsi_workshop.foundry_agents import create_prompt_agent, project_client, run_agent
+
+# GA operations use the default client; no blanket preview opt-in.
+with project_client() as project:
+    version = create_prompt_agent(
+        "triage-example",  # registered as fsiws-triage-example
+        model_role="sonnet",
+        instructions="Triage synthetic fraud evidence. Draft advice for a human reviewer.",
+        client=project,
+    )
+    # The helper reuses unchanged content; otherwise it calls agents.create_version.
+    # It pins the agent endpoint to that version with agents.update_details.
+    result = run_agent("triage-example", "Explain card testing in one sentence.", client=project)
+    print(result.summary(), result.text)
+```
+
+```python
+# The underlying invocation is the same for prompt and hosted agents:
+# create_version -> update_details(agent_endpoint=...) -> agent-bound Responses.
+# activate_agent builds the endpoint selector with this version at 100% traffic.
+from fsi_workshop.foundry_agents import activate_agent
+
+with project_client() as project:
+    activate_agent("triage-example", str(version.version), client=project)
+    with project.get_openai_client(agent_name=version.name) as responses:
+        response = responses.responses.create(input="Explain card testing in one sentence.")
+    # No extra_body={"agent_reference": ...} on the project-wide client.
+```
+
+```python
+from azure.ai.projects.models import ToolboxSkillReference
+from fsi_workshop.foundry_agents import create_skill, create_toolbox
+
+# .skills is GA in SDK 2.12. Learn still labels the service preview and some
+# examples still use the removed .beta.skills group: do not copy that path.
+# Creation is synchronous; SkillVersion has no provisioning-state field.
+with project_client() as project:
+    skill = create_skill(
+        "fsiws-triage-example",
+        description="Review synthetic fraud evidence in a fixed order.",
+        instructions="Record facts, identify missing evidence, then draft a recommendation.",
+        client=project,
+    )
+    toolbox = create_toolbox(
+        "fsiws-triage-example",
+        tools=[],
+        skills=[ToolboxSkillReference(name=skill.name, version=str(skill.version))],
+        client=project,
+    )
+    # create_toolbox creates/reuses a version, then explicitly calls
+    # project.toolboxes.update(name, default_version=str(toolbox.version)).
+    # Set make_default=False to stage a version without changing the default.
+```
+
+```python
+from fsi_workshop.foundry_agents import toolbox_mcp_tool
+
+# Persist only an already configured Entra-authenticated project connection.
+# Provisioning supports FSI_TOOLBOX_MCP_CONNECTION for that connection reference.
+connection_tool = toolbox_mcp_tool(
+    "fsiws-triage-example", project_connection_id="<toolbox-connection-name>"
+)
+
+# Without a connection, the helper obtains a short-lived Entra token. Supply
+# that tool at invocation time; create_prompt_agent rejects stored bearer tokens.
+with project_client() as project:
+    result = run_agent(
+        "triage-example", "Read the triage procedure before advising.",
+        tools=[toolbox_mcp_tool("fsiws-triage-example")], client=project,
+    )
+```
+
 ---
 
 ## Toolbox over MCP
@@ -127,17 +202,44 @@ character of this area, and it is why notebook 36 is gated.
 - cpu/memory are **Kubernetes-style pairs** (`"0.5"`/`"1Gi"`, `"1"`/`"2Gi"`, `"2"`/`"4Gi"`), not
   the `ContainerMemoryLimit` enum used by Code Interpreter.
 - The uploaded stream **must expose a `.name` ending in `.zip`** or the service rejects it with
-  "Code part filename must end with .zip". `io.BytesIO` has no `__dict__`, so you cannot set the
-  attribute - subclass it.
+  "Code part filename must end with .zip". The helper uses a named `BytesIO` subclass.
 - The build-state field is **`status`, not `provisioning_state`**, and it is an enum. `str()`
   yields `"AgentVersionStatus.ACTIVE"`, so read `.value`. Either mistake produces an identical
   false hang on a build that has already finished.
 - Unlike toolboxes, a new hosted agent gets a default traffic rule of `@latest` at 100%, so no
   promotion step is needed. Version selection is **not consistent across resource types** in this
   API.
-- Requires `allow_preview` on the project client so the `Foundry-Features` header is sent.
+- SDK 2.12 base hosted deployment uses the GA client. Optional RAI attachment and egress credential rules require `allow_preview=True`.
 - Logs come from `agents.get_session_log_stream(agent_name, version, session_id)`, which is a
   **live blocking stream** - run it in a separate process from the invoke.
+
+```python
+from pathlib import Path
+from azure.ai.projects.models import EgressPolicy, RaiConfig
+from fsi_workshop.foundry_agents import deploy_hosted_agent, wait_for_hosted_agent
+
+# Optional preview configuration. This attaches an EXISTING policy; it does not
+# create one or prove Claude filtering. EgressPolicy accepts credential_rules
+# using the SDK's EntraCredentialRule/CredentialDestination/CredentialMatch models.
+# An empty credential_rules list retains existing behavior, not deny-all egress.
+rai = RaiConfig(rai_policy_name="<existing-policy-name>")
+egress = EgressPolicy(credential_rules=[])  # replace with reviewed credential rules
+
+with project_client(allow_preview=True) as project:
+    hosted = deploy_hosted_agent(
+        "hosted-analyst",
+        Path("src/hosted_agents/fsi-claude-hosted"),
+        runtime="python_3_13",  # CodeConfiguration dependency_resolution=remote_build
+        rai_config=rai, egress_policy=egress, client=project,
+    )
+    # HostedAgentDefinition advertises ProtocolVersionRecord("responses", "2.0.0")
+    # using keyword arguments. An unchanged source/config reuses its version.
+    wait_for_hosted_agent("hosted-analyst", str(hosted.version), client=project)
+    activate_agent("hosted-analyst", str(hosted.version), client=project)
+
+# Omit both optional policy arguments and use project_client() for the GA path.
+# RAI/egress wiring has offline payload tests; enforcement is not live-verified by T7.
+```
 
 ---
 
