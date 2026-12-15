@@ -1889,13 +1889,12 @@ capabilities:
     scope: foundry-platform
     verification_method: fetched
     source_urls:
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-quotas-limits
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 4.1; footnotes l-claude
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.1): The current model
-      table gives the 5.x default quota as 40 requests, 40,000 input tokens and 8,000 output tokens per minute.
-      Count all three budgets, and verify the actual subscription allocation. This update imports that audit;
-      it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: >-
+        T21 source audit 2026-12-15 (docs/probes/operate-cost-source-audit.md) fetched the Claude quotas page. RPM, ITPM and OTPM are separate; input plus cache creation counts ITPM, cache reads do not. Global Standard same-model/version pools span resources and regions in a subscription; Data Zone pools remain zonal. Notebook 61 tests bounded retry and same-boundary fallback with injected 429s, not service load. Its earlier live receipt is dated 2026-12-15; the stop-reason reporting update is live run pending (T24).
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2797,10 +2796,9 @@ capabilities:
     - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis
     - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-agents
     source_pin: Upgrade research 2026-12-14, section 4.2 / 5.9; footnotes l-claude, c-pricing, l-router
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.9): The refreshed
-      feature table records US Data Zone for Azure hosting only. Data Zone model routers do not route to Claude.
-      This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: >-
+      T21 source audit 2026-12-15 confirms Azure Data Zone and Global router boundaries. Notebook 61 tests fictional same-zone metadata and rejects a Global Auto fallback before network. This is an offline boundary-policy test, not a live Data Zone deployment probe.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4380,10 +4378,11 @@ capabilities:
     - https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-models
     source_pin: Upgrade research 2026-12-14, section 5.2 / 5.9; footnotes l-router
     last_verified: 2026-12-15
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.2 / 5.9): Learn documents
-      the preview Messages route for Claude. It selects only Anthropic-hosted Global Standard Claude deployments
-      within the resource; a Data Zone router cannot route to Claude. This update imports that audit; it is not
-      a new live probe.'
+    evidence: 'Learn documents the preview Messages route for Anthropic-hosted Global Standard Claude deployments
+      in the same resource; a Data Zone router cannot route to Claude. T9 records ineligible-pool errors.
+      T21 quota preflight on 2026-12-15 at 21:41 UTC found 3000/3000 normal router units used in all four
+      regions checked and stopped before provisioning or inference. No positive routing result is claimed.
+      See docs/probes/operate-and-cost.md; current notebook source live run pending (T24).'
     live_verified: 2026-12-15
     live_evidence: >-
       T9 probe 1 (2026-12-15): on a resource whose Claude 5.5 deployments are all Hosted on Azure
@@ -4394,6 +4393,11 @@ capabilities:
       deployment: a version-1 Claude deployment returned 400 InvalidModelProviderData (industry,
       organizationName and countryCode are required), and the region's Model Router Global Standard
       quota was 3000 of 3000 used. See docs/probes/2026-12-15-api-versions-router.md.
+      T21's bounded follow-up at 21:41 UTC returned HTTP 200 from four regional
+      usage endpoints; each reported 3000 of 3000 normal Model Router GlobalStandard
+      quota units used (API labels thousands of TPM). It stopped before provisioning,
+      provider attestation or inference. No positive route or model-availability
+      result is claimed. See docs/probes/operate-and-cost.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4419,10 +4423,9 @@ capabilities:
     - https://techcommunity.microsoft.com/blog/IntegrationsonAzureBlog/azure-ai-gateway-is-now-generally-available-ship-faster-stay-in-control/4572644
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
     source_pin: Upgrade research 2026-12-14, section 4.3 / 5.9; footnotes l-cost, l-apim, l-billing
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.3 / 5.9): Learn states
-      that models from other providers, such as Claude and DeepSeek, are not supported by the preview cost-control
-      service. This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: >-
+      T21 source audit 2026-12-15 (docs/probes/operate-cost-source-audit.md) fetched Learn Cost Control: Claude and DeepSeek are excluded; GPT pricing delays, incomplete router coverage, propagation delays and fail-open timeouts remain limitations. Notebook 60 compares synthetic D08 coverage and application reservations; it does not claim live GPT budget enforcement. Its model-ID grouping correction is live run pending (T24); the earlier direct-call receipt remains dated evidence.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4444,10 +4447,9 @@ capabilities:
     - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
     - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
     source_pin: Upgrade research 2026-12-14, section 5.9; footnotes l-billing, w-foundry-whatsnew
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.9): Claude Foundry
-      usage is billed in CCU and can be tracked in Azure Cost Management. Workshop cost-per-case measurements
-      still need application token and trace data. This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: >-
+      T21 source audit 2026-12-15 fetched Claude billing: USD0.01 per CCU is an accounting unit. Notebook 60 recomputes synthetic D08 token costs and separately records real request usage at configured prices. Estimates are not settled invoice charges. Current notebook source live run pending (T24); see docs/probes/operate-and-cost.md for earlier-source receipts.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28

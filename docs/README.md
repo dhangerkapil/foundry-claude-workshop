@@ -270,6 +270,7 @@ Both folders build agents, but on different runtimes. Do either, or both.
 | [`14-hosted-and-voice-agents/`](../14-hosted-and-voice-agents/README.md) | 49 to 52 (4 notebooks, 225 min) | S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation. Source published; live run pending (T24). |
 | [`15-evaluate-observe-improve/`](../15-evaluate-observe-improve/README.md) | 53 to 56 (4 notebooks, 225 min) | S20/S01/S19: Model-risk evidence, complaints and suitability review. Live run pending (T24). |
 | [`16-secure-and-govern/`](../16-secure-and-govern/README.md) | 57 to 59 (3 notebooks, 130 min) | S16/S20: Payment maker-checker and governed agent estate. Live run pending (T24). |
+| [`17-operate-and-cost/`](../17-operate-and-cost/README.md) | 60 to 61 (2 notebooks, 90 min) | S20/S08: Cost per case and resilient contact-centre operations. Current notebook sources live run pending (T24). |
 <!-- END GENERATED: folder-times-agents -->
 
 Notebook 36 is gated: it invokes hosted-agent containers that a facilitator must

@@ -1,32 +1,103 @@
 # 15 - Operate and cost
 
-**Status:** designed. The pillar README and catalog reserve the learning path;
-the new notebooks have not been built or live-validated.
 **Read first:** [Models and hosting](01-models-and-hosting.md) and
-[Model behaviour](06-model-behaviour.md).
+[Model behaviour](06-model-behaviour.md). **Labs:**
+[Operate and cost](../17-operate-and-cost/README.md).
 
-Meridian wants a defensible cost per resolved case and a contact-centre service
-that survives a busy period. The planned path compares routing choices, accounts
-for input and output limits, and preserves an explicit policy when a model is
-throttled or unavailable.
+**Status:** both notebooks retain earlier live evidence from 2026-12-15.
+Notebook 60's model-coverage grouping correction and notebook 61's updated
+stop-reason reporting are **live run pending (T24)**; the probe evidence preserves
+the earlier runs with that limitation.
+A successful Messages Auto route is not
+claimed. The generated sections below reflect the catalog's publication state.
+The separate 2026-12-15 21:41 UTC router preflight found no free quota in four
+checked regions and stopped before creating resources or sending model requests;
+see the [dated evidence](probes/operate-and-cost.md).
+Meridian's FinOps analyst needs a defensible cost per reviewed case, while its
+contact-centre service owner needs a bounded response to capacity pressure.
+Notebook 60 separates token estimates, observed usage and case outcomes.
+Notebook 61 separates request, input-token and output-token limits, rehearses
+429 handling locally, and calls one approved fallback. Each lab is 45 minutes.
 
-## Measure the routes and limits that actually apply to Claude
+## Measure routes that are actually eligible
 
-The model router's Messages route is preview and uses `model="auto"`. Claude
-routing requires Anthropic-hosted version 1 Global Standard deployments in the
-same resource; a Data Zone router does not route to Claude. A deployment's
-hosting version and residency choice therefore constrain the routing experiment.
+Messages `model="auto"` is a preview resource-level route. Auto needs no
+named router deployment, but Claude must be deployed in the same resource with
+a supported model/version and Global Standard SKU. For the workshop's Haiku,
+Sonnet and Opus 5.5 roles that means Anthropic-hosted version `1`, not the
+Azure-hosted version `2`. The helper's three-model list is a workshop allowlist,
+not the entire supported router pool. Auto always uses Global Standard; a Data
+Zone router does not route to Claude.
 
-Foundry Cost Control is preview and explicitly excludes Claude. An enabled
-budget there does not cap Claude spend. The planned exercise pairs measured
-token usage and Cost Management's CCU accounting with application budgets; the
-gateway extension adds token limits where the Anthropic Messages route is
-supported. A cost report is not an enforcement control.
+The [dated router probe](probes/2026-12-15-api-versions-router.md) records an
+Auto HTTP 400 for instant-inference quota and a separate named-router HTTP 400
+for missing eligible Anthropic models. Neither is a 429 to retry. Positive
+routing remains unavailable in the reference environment, so the cost exercise
+uses real token usage from a direct Claude deployment. Notebook 60 sends no new Auto request: it asserts
+a local missing-pool rejection and labels the earlier T9 response as recorded
+evidence. No deployment or organization attestation is created by these notebooks.
 
-Capacity planning needs RPM, input TPM and output TPM separately. Retries must
-back off on 429, and client-side fallback must preserve the approved model and
-data boundary. Fast deployments, region availability and retirement dates are
-independent inputs to the plan, not permanent capacity guarantees.
+For a positive route in another approved environment, establish the complete
+eligible pool from fresh trusted inventory before sending, and ensure every
+possible model has a price covered by the reservation. The helper requires
+that explicit complete-pool assertion and matching price coverage; the notebook
+does not supply it. Looking up the response model afterward reveals what happened; it
+does not prevent an unpriced model from being selected. Record actual selected
+model and usage, and keep unknown costs unknown. Changing API versions cannot
+create eligibility, quota or a permitted residency boundary.
+
+## Cost per case is a denominator and a set of assumptions
+
+D08 contains Public synthetic estate, token counts, case counts and model-price
+assumptions. Divide total token cost by the same case count across models.
+State fixed infrastructure costs separately, preserve unknown costs, and do not
+claim that a generation is a resolved customer case. D08 history is synthetic;
+it is not today's invoice or an evaluation score.
+
+Claude's `input_tokens`, cache-write tokens and cache-read tokens are disjoint.
+Apply their separate configured rates, along with output pricing. A cache write
+can cost more than ordinary input; a cache hit is not free. Long-context tiers
+and a Data Zone premium may change applicable prices. The shared cost helper
+handles configured modifiers; price assumptions need review before delivery.
+
+| Mechanism | Claude behavior | Boundary |
+| --- | --- | --- |
+| Foundry Cost Control preview | Claude and DeepSeek are excluded. | GPT/o-series coverage does not transfer to Claude. Router coverage is incomplete; tool and hosted-compute charges are excluded. |
+| GPT spending versus token budgets | New GPT pricing may take about a week to appear; tokens can be counted immediately. | A configured control is not proof of observed enforcement. Changes can take up to 15 minutes, and a control-check timeout fails open. |
+| Azure Cost Management | Reports Claude CCU charges; USD 0.01 per CCU is an accounting unit. | Reporting/budget alerts do not themselves block inference or set token prices. |
+| Application attempt reservation | The labs reserve estimated spend before each transmission, including ambiguous failures. | In-process state resets with the kernel; a service needs durable concurrent admission control. |
+| AI Gateway `llm-token-limit` | Anthropic Messages is supported in eligible API Management v2 tiers. | Token rate limits return 429, period quotas 403; prompt/completion tokens are not a dollar invoice cap. |
+
+Gateway counting can use estimates. With prompt estimation disabled, a request
+can reach the backend before its response reveals the exceeded limit; later
+requests are blocked. Streaming uses estimates. Project-level Chat Completions
+cost accounting can count without blocking; the appropriate resource control
+is needed to block those requests. Notebook 60 teaches these distinctions, not
+a live GPT cost-control or gateway enforcement claim. See the
+[gateway extension](../16-secure-and-govern/README.md) and the
+[source audit](probes/operate-cost-source-audit.md).
+
+## Capacity and fallback preserve separate boundaries
+
+Plan RPM, uncached input TPM and output TPM separately. ITPM includes input plus
+cache-creation tokens; cache reads and output do not count toward ITPM. A
+throughput hypothesis is the minimum permitted by the three dimensions with
+headroom for other consumers. An unknown limit stays unknown, not approved.
+Monthly averages do not establish burst capacity or remaining quota.
+
+Global Standard Claude deployments of the same model and version share one
+subscription-wide quota pool across resources and regions. Data Zone deployments
+share that model/version pool within a zone. A region-only change does not
+create a fresh Global Standard pool. Defaults vary by subscription type; verify
+the configured values instead of presenting a PAYG default as universal.
+
+Notebook 61 injects 429s locally and examines bounded attempt/wait decisions.
+Respect the full server retry hint; stop if it exceeds the allowed wait instead
+of clipping it and retrying early. Authentication, policy and invalid-parameter
+errors are terminal. Only an approved same-boundary model can become a fallback
+when transient attempts are exhausted. A fictional US-zone test proves that a
+Global Auto route is rejected; it does not claim a zonal deployment exists.
+The subsequent fallback inference is real and labelled separately.
 
 ## Capabilities in this area
 
@@ -57,60 +128,103 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**No notebooks yet.** Modules 20 and 21 and 48 and 49 and 50 cover this area but are still `designed`, not `built` - see [the lab catalog](../config/lab-catalog.yaml). This document is the material that exists today; do not plan a delivery around a notebook that is not here.
+**Claude model router and cost per case** - 45 min, 1 notebook(s). Example scenario: S20: Agent-estate FinOps and model selection.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`60-claude-router-cost-per-case.ipynb`](../17-operate-and-cost/60-claude-router-cost-per-case.ipynb) | Claude model router and cost per case |
+
+**Quota, resilience and client-side fallback** - 45 min, 1 notebook(s). Example scenario: S08: Peak-load contact-centre resilience.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`61-quota-resilience-fallback.ipynb`](../17-operate-and-cost/61-quota-resilience-fallback.ipynb) | Quota, resilience and fallback for Claude |
+
+Also mapped to this area but not built: module 20, 21, 50.
+
+**Total: 2 notebook(s), about 90 minutes.** Run them in order; each assumes the previous one's setup.
 
 <!-- END GENERATED: notebooks -->
 
-See the planned sequence in [Operate and cost](../17-operate-and-cost/README.md)
-and the [capstone](../18-capstone/README.md). These reservations do not add new
-runnable notebooks yet.
+The [folder guide](../17-operate-and-cost/README.md) describes the two specs and
+their stop points. The [capstone](../18-capstone/README.md) later combines this
+evidence with the rest of Meridian's workflow.
 
 ## Running this in practice
 
-This is preparation guidance. Built labs will add observed usage, per-run cost
-estimates and a facilitator run sheet with a tested stop point.
-
 ### Prerequisites and cost ceiling
 
-Use Entra access to the intended Foundry resource and its quota and cost views.
-The router exercise requires an eligible Anthropic-hosted version 1 Global
-Standard Claude deployment. Set request and token caps before the first call;
-do not use a load test to discover quota. No live cost ceiling is claimed for
-the designed labs.
+Use the locked workshop notebook environment, Entra ID and current model-price
+configuration. Notebook 60 uses the approved `small` deployment for direct
+inference. Notebook 61 requires distinct approved `sonnet` and `small`
+Global Standard roles and verified hosting/SKU metadata. No extra gateway,
+Data Zone deployment or resource provisioning is required.
+
+Each notebook sets **USD 0.10 per learner per run, at most four attempted
+requests**, 4,000 prompt bytes and 128 output tokens per request. SDK retries
+are disabled. Actual token cost is reported separately from conservative
+reservations. The 2026-12-15 successful requests totalled USD 0.0001539 at
+configured prices; two expected HTTP 400 probes returned no usage. These are
+teaching limits based on configured prices, not a settled bill or fleet limit.
 
 ### Data classification
 
-Use synthetic cases and aggregate token and cost records. Keep real subscription
-IDs, billing identifiers and endpoint names out of committed reports.
+All data is synthetic and Public, generated by the shared Meridian data helper.
+Only aggregate token and case figures enter prompts; owner contact details stay
+local. The model drafts an explanation for an accountable analyst or service
+owner. It neither approves capacity nor resolves a customer case. Follow the
+[responsible-AI guidance](governance/responsible-ai.md), preserve authorization
+when switching models, and keep real environment identifiers out of reports.
 
 ### Minimum live path and safe stop point
 
-No new live path is published yet. The first checkpoint will compare a bounded
-request's chosen deployment, usage and cost estimate. Stop after a throttle
-response and inspect the retry policy before issuing more work.
+Notebook 60's minimum path is steps 1-3: a D08 estimate, coverage comparison and
+one direct Claude answer. Stop after step 3 with a coherent result. The later
+Auto check stops locally before transmission. Its reused T9 failure evidence is
+labelled separately and does not erase the new direct-call evidence.
+
+Notebook 61's minimum path is steps 1-4: demand arithmetic, injected retry trace,
+approved-boundary selection and one real fallback answer. Stop after step 4.
+Inspect its stop reason: `end_turn` is labelled complete, while `max_tokens`
+means the retained answer is truncated. Keep that distinction in the receipt.
+Without inference access, stop after step 3 and label it offline rehearsal.
+Both labs add a real unsupported-temperature HTTP 400 probe; no retry or
+fallback is appropriate for that invalid request.
+
+### Evidence and cleanup
+
+Use the per-notebook [60 run sheet](facilitator/run-sheets/60-claude-router-cost-per-case.md)
+and [61 run sheet](facilitator/run-sheets/61-quota-resilience-fallback.md).
+Notebook 60 writes `.artifacts/60-cost-per-case/receipt.json`; notebook 61 writes
+`.artifacts/61-resilience/receipt.json`. Receipts remain gitignored. The
+[cleanup inventory](delivery/cleanup.md) records local evidence; neither lab
+creates Azure resources or includes deletion code.
 
 ### Knowledge check
 
-Which control caps Claude usage, and which service only reports the cost?
-Explain why spare input-token quota does not guarantee spare output-token quota.
+Why does a GPT budget fail to cap Claude? Which input fields count toward ITPM?
+Why can spare input capacity coexist with an output bottleneck? Why must a
+US-zone workload stop when only Global Auto is available?
 
 ### Stretch challenge
 
-Specify a fallback table that keeps a Data Zone workload inside its approved
-boundary even when the preferred deployment is unavailable.
+Add an explicit fixed infrastructure assumption to D08 without changing case
+denominators. Then raise planned output length and recompute the bottleneck.
+Use fictional fallback metadata to test another zone without cloud calls.
 
 ### Accessibility notes
 
-Show usage, quota and cost as labelled numeric tables alongside charts. Include
-the unit, time window and model for every figure so the result can be read
-without relying on colour or a portal tooltip.
+Label every numeric result with model, tokens, time window or USD units. The
+notebooks provide text-equivalent architecture descriptions and textual JSON
+traces, so no result relies on colour, chart tooltips or animation.
 
 ## Sources
 
-The [compatibility matrix](compatibility.md) records the planned capabilities,
-per-capability evidence and verification dates.
-Primary sources include [model router APIs](https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis),
-[cost controls](https://learn.microsoft.com/azure/foundry/concepts/cost-controls)
-and [Claude in Foundry](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models).
+The [source audit](probes/operate-cost-source-audit.md) records access dates,
+quoted claims and sample provenance. Primary sources include
+[model router APIs](https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis),
+[cost controls](https://learn.microsoft.com/azure/foundry/concepts/cost-controls),
+[Claude quotas](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-quotas-limits)
+and [gateway token limits](https://learn.microsoft.com/azure/api-management/llm-token-limit-policy).
 
 **Back to:** [Workshop overview](README.md) | [Compatibility matrix](compatibility.md)

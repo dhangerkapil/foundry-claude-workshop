@@ -324,6 +324,12 @@ issues:
       organizationName and countryCode required) and the region's Model Router
       Global Standard quota was fully used. Evidence:
       docs/probes/2026-12-15-api-versions-router.md (T9).
+      The bounded T21 follow-up on 2026-12-15 at 21:41 UTC received four
+      successful regional quota responses, each showing 3000/3000 normal Model
+      Router Global Standard units used. It stopped before provisioning,
+      provider attestation or inference; no resources were created and no
+      cleanup was needed. See docs/probes/operate-and-cost.md. This quota stop
+      does not establish regional model availability or a successful route.
     workaround: >-
       Run notebook 60's router cells against a dedicated resource where the
       owner has supplied the Anthropic provider data for a version-1 Claude

@@ -341,3 +341,19 @@ outside this inventory.
 
 Notebook 50 reuses the new notebook 49 hosted target. Retiring its routine must
 not remove that target or any account-level role assignment used by another lab.
+
+### T21 operate and cost
+
+Notebooks 60 and 61 create no Azure resources, deployments, gateways or budgets. Existing deployments remain owned by the environment owner. The router experiment does not submit provider attestation.
+
+The separate 2026-12-15 21:41 UTC validation preflight stopped at exhausted
+router quota in four checked regions. It created no account or deployment,
+submitted no attestation and made no model request; resource cleanup was not needed.
+
+| Artifact | Created by | Owner / disposition |
+|---|---|---|
+| `.artifacts/60-cost-per-case/receipt.json` | Notebook 60 | Learner; retain local cost and constraint evidence, manually remove after review if no longer needed |
+| `.artifacts/61-resilience/receipt.json` | Notebook 61 | Learner; retain labelled injected-policy and live-usage evidence |
+| `.artifacts/t21/router-attempt-20261215/` | Bounded validation probe | Facilitator; retain private quota responses and credential-route receipts locally; no cloud resource remains from this attempt |
+| `.artifacts/executed/17-operate-and-cost/60-claude-router-cost-per-case.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
+| `.artifacts/executed/17-operate-and-cost/61-quota-resilience-fallback.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |

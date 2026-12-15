@@ -93,3 +93,12 @@ gate. Attribution records source reuse, not verified service support.
 | `src/hosted_agents/fsi-hardened-agent/azure.yaml`, notebook 49 | `microsoft-foundry/foundry-samples`, `samples/python/hosted-agents/agent-framework/responses/25-claude-foundry-toolbox/azure.yaml`, SHA `ccdca55ace2625801e60eb3ecc9f699895aa6f19` | MIT (Microsoft Corporation) | Python hosted Responses manifest and immutable toolbox endpoint pattern |
 | `src/fsi_workshop/hosted_lab.py`, `src/hosted_agents/fsi-hardened-agent/azure.yaml`, notebook 49 | `microsoft/ignite26-BRK240`, `src/deal-economics/azure.yaml` and `infra/guardrail.json`, SHA `6e62b97599969a24d566557f6ffac467250e6076` | MIT (code only) | Existing-project manifest, scoped RAI attachment and FQDN egress payload; no CC BY-SA prose copied |
 | `scripts/provision_hosted_lab.py`, notebook 49 | `Azure/azure-sdk-for-python`, `sdk/ai/azure-ai-projects/samples/hosted_agents/rbac_util.py`, SHA `e5345c9da5382ac718401360bd48bda350e3e3c3` | MIT (Microsoft Corporation) | Account-scope Foundry User readback for the new hosted identity |
+
+## T21 operate and cost
+
+The notebook 60 cost comparison and routing discussion adapt design patterns, with independently written Python, from these MIT-licensed sources:
+
+- Microsoft ignite26-LAB663, `src/lab.py`, commit `f5b60e97fe37af255c82d6bb057747f48a6a76b3`: compare model usage/cost alongside quality. Its separately licensed CC BY-SA documentation is not copied.
+- julianamarialop/Agent-Cost-Math, `agent_cost.py`, commit `272838defc8f45d8264e2c564b1d1fd127dbe7db`: explicit token pricing and architecture/case denominators.
+
+See [source audit](docs/probes/operate-cost-source-audit.md). Claude input/cache fields are accounted separately; OpenAI cached-input subtraction is not reused. Notebook 61 retry and boundary helpers are original workshop code.

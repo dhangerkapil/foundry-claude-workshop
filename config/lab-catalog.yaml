@@ -254,8 +254,7 @@ folders:
     concept_doc: docs/15-operate-and-cost.md
     overview:
       group: agents
-      description: 'S20/S08: Cost per case and resilient contact-centre operations. Designed; no notebooks published
-        yet.'
+      description: 'S20/S08: Cost per case and resilient contact-centre operations. Current notebook sources live run pending (T24).'
   18-capstone/:
     blurb: 'capstone: front door to examiner'
     sdk: anthropic, azure-ai-projects, agent-framework-core
@@ -340,7 +339,7 @@ phases:
   - '46'
   - '47'
 - title: Phase 13 - Operate and cost
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Built notebooks; current sources live run pending (T24).
   modules:
   - '48'
   - '49'
@@ -1224,7 +1223,7 @@ labs:
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S20: Agent-estate FinOps and model selection'
     deliverable: A measured D08 cost-per-case comparison with the Claude platform cost-control gap documented.
     teaches:
@@ -1242,7 +1241,7 @@ labs:
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S08: Peak-load contact-centre resilience'
     deliverable: A bounded retry and fallback policy with token-limit and data-zone evidence.
     teaches:

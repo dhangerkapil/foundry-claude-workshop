@@ -15,7 +15,7 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
 | Claude 5.5 family (Opus, Opus fast, Sonnet, Haiku) Hosted on Azure | GA | Core | 00, 01 |
-| Messages API with the model router | Preview | Core | 60 *(planned)* |
+| Messages API with the model router | Preview | Core | 60 |
 | Claude beta features: compaction, task budgets, threads, per-message effort | Beta and GA mix | Core | 37 *(planned)* |
 | Claude Code on Microsoft Foundry with native Entra auth | Documented | Core | 30 to 33 |
 | Claude Fable 5.2 and Mythos 5.2 | Anthropic-hosted preview, gated | Talk | |
@@ -88,10 +88,10 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
-| Model router for Messages | Preview | Core | 60 *(planned)* |
-| Foundry Cost Control (does not cover Claude today) | Preview | Core, teaching the gap | 60 *(planned)* |
-| Cost Management by resource; Foundry Monitor tab | GA | Core | 60 *(planned)* |
-| Quotas (RPM, ITPM, OTPM), Data Zone, fast deployments | GA | Core | 61 *(planned)* |
+| Model router for Messages | Preview | Core | 60 |
+| Foundry Cost Control (does not cover Claude today) | Preview | Core, teaching the gap | 60 |
+| Cost Management by resource; Foundry Monitor tab | GA | Core | 60 |
+| Quotas (RPM, ITPM, OTPM), Data Zone, fast deployments | GA | Core | 61 |
 | Azure SRE Agent | Preview | Talk | |
 
 ## Status conflicts between sources
