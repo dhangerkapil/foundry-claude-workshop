@@ -9,10 +9,11 @@ installed API below.
 
 ## Install route used on the validation machine
 
-`uv sync` needs uv 0.13.13 (pinned in `pyproject.toml`). Where only an older uv and a package mirror are
-available, the extra's exact pins install with
-`uv --native-tls --no-config pip install --python .venv/Scripts/python.exe --index-url <your-mirror> <pins>`.
-`--no-config` is needed because the project's `required-version` refuses older uv even for `uv pip`.
+Install the extra with the workshop's canonical command, `uv sync --locked --python 3.13 --all-extras`, which needs
+uv 0.13.13 (the `required-version` in `pyproject.toml`). On the validation machine only an older uv and a corporate
+package mirror were available, so the extra's exact pins were installed into the existing `.venv` with that older uv's
+pip interface, pointed at the mirror and with project configuration disabled (the project's `required-version` refuses
+an older uv even for its pip interface). That route is a one-off for the probe, not a supported install path.
 Never install the `agent-framework` meta-package.
 
 ## Findings
