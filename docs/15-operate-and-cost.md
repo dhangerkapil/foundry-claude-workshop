@@ -13,6 +13,7 @@ claimed. The generated sections below reflect the catalog's publication state.
 The separate 2026-12-15 21:41 UTC router preflight found no free quota in four
 checked regions and stopped before creating resources or sending model requests;
 see the [dated evidence](probes/operate-and-cost.md).
+
 Meridian's FinOps analyst needs a defensible cost per reviewed case, while its
 contact-centre service owner needs a bounded response to capacity pressure.
 Notebook 60 separates token estimates, observed usage and case outcomes.
