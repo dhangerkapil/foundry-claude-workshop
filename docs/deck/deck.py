@@ -56,8 +56,9 @@ MARGIN = Inches(0.6)
 ALT = {
     "hub-hero.png": (
         "Workshop hub home page: the title, a one-line mission and buttons to "
-        "launch the workshop board, run the readiness assessment, learn how "
-        "to deliver and start the labs."
+        "launch the workshop board, open the readiness assessment page (the "
+        "assessment itself is coming next), learn how to deliver and start "
+        "the labs."
     ),
     "hub-steps.png": ("How it works on the hub: 1 Learn, 2 Assess, 3 Plan, 4 Build."),
     "board-pillar.png": (
