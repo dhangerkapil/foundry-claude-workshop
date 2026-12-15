@@ -92,7 +92,8 @@ tracks:
     title: Secure and govern
     summary: 'S16/S20: Payment maker-checker and governed agent estate. Prepare the separate Linux x86_64 governance
       environment for ACS, distinct maker and checker identities and rights for Audit policy in a dedicated workshop
-      scope. The gateway extension needs APIM v2 or AI Gateway.'
+      scope. Notebook 59 runs locally; only its optional policy-import exercise needs an existing
+      APIM v2 tier or AI Gateway.'
   - id: operate-and-cost
     title: Operate and cost
     summary: 'S20/S08: Cost per case and resilient contact-centre operations. Complete token accounting and prepare

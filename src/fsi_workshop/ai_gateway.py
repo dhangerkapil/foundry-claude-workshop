@@ -20,7 +20,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
-from xml.sax.saxutils import quoteattr
+from xml.sax.saxutils import escape, quoteattr
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ESTATE_PATH = REPO_ROOT / "data" / "synthetic" / "agent_estate_cost.jsonl"
@@ -67,8 +67,11 @@ def agent_quota(row: dict[str, Any]) -> dict[str, Any]:
 def token_limit_outcomes(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """What a per-agent monthly `llm-token-limit` would have done in the month.
 
-    `throttled` means the gateway returns 429 once the quota is used; an agent
-    that bypasses the gateway is `unenforced` even when it is over budget.
+    Each agent has its own quota, counted against its own identity (see
+    `messages_route_policy`). `throttled` means the gateway refuses that agent's
+    requests with HTTP 403 once its monthly quota is used; per-minute bursts
+    above `tokens-per-minute` get HTTP 429, a separate control. An agent that
+    bypasses the gateway is `unenforced_bypass` even when it is over budget.
     """
     out = []
     for row in rows:
@@ -101,37 +104,70 @@ def chargeback(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     return {bu: {k: (round(v, 2) if k != "tokens" else int(v)) for k, v in d.items()} for bu, d in sorted(out.items())}
 
 
-def messages_route_policy(*, quota_tokens: int, tokens_per_minute: int, quota_period: str = "Monthly",
-                          counter_key: str = "@(context.Subscription.Id)", metric_namespace: str = "fsiws-claude",
+_AGENT_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+
+def messages_route_policy(*, agent_quotas: dict[str, int], tokens_per_minute: int, quota_period: str = "Monthly",
+                          identity_claim: str = "azp", metric_namespace: str = "fsiws-claude",
                           dimensions: dict[str, str] | None = None, backend_id: str = "foundry-claude") -> str:
     """Inbound policy XML for an Anthropic Messages API route on an APIM v2 tier or AI Gateway.
 
-    Refuses settings that would silently remove a control: no token-per-minute
-    limit, a zero or negative quota, an unknown quota period, too many metric
-    dimensions or names that are not plain identifiers.
+    Each agent calls the gateway with its own Entra token. The gateway validates
+    it, reads the agent's client ID from `identity_claim` (a value the agent
+    cannot choose) and applies that agent's own `llm-token-limit`, counted per
+    agent. A caller that is not in `agent_quotas` is refused with 403, so no
+    agent shares another agent's allowance. Exhausting `tokens-per-minute`
+    returns 429; exhausting the period quota returns 403.
+
+    Refuses settings that would silently remove a control: no agents, a missing
+    token-per-minute limit, a zero or negative quota, an unknown quota period, too
+    many metric dimensions or names that are not plain identifiers.
     """
-    if tokens_per_minute <= 0 or quota_tokens <= 0:
+    if not agent_quotas:
+        raise ValueError("no agent quotas: a gateway route without per-agent limits is not a control")
+    if tokens_per_minute <= 0 or any(int(q) <= 0 for q in agent_quotas.values()):
         raise ValueError("token limits must be positive: a gateway without a limit is not a control")
     if quota_period not in QUOTA_PERIODS:
         raise ValueError(f"quota_period must be one of {QUOTA_PERIODS}")
-    dims = {"Subscription": "@(context.Subscription.Id)", "API": "@(context.Api.Id)", "Model": "@((string)context.Request.Body?.As<JObject>(preserveContent: true)?[\"model\"] ?? \"unknown\")"}
+    for agent in agent_quotas:
+        if not _AGENT_KEY.match(agent):
+            raise ValueError(f"not a plain agent identity: {agent!r}")
+    dims = {"Agent": '@((string)context.Variables["agent"])', "API": "@(context.Api.Id)",
+            "Model": "@((string)context.Request.Body?.As<JObject>(preserveContent: true)?[\"model\"] ?? \"unknown\")"}
     dims.update(dimensions or {})
     if len(dims) > MAX_METRIC_DIMENSIONS:
         raise ValueError(f"llm-emit-token-metric accepts at most {MAX_METRIC_DIMENSIONS} dimensions")
-    for name in (metric_namespace, backend_id, *dims):
+    for name in (metric_namespace, backend_id, identity_claim, *dims):
         if not _NAME.match(name):
             raise ValueError(f"not a plain identifier: {name!r}")
     dim_xml = "\n".join(f"      <dimension name={quoteattr(k)} value={quoteattr(v)} />" for k, v in dims.items())
+    counter = quoteattr('@((string)context.Variables["agent"])')
+    whens = "\n".join(
+        f"""      <when condition={quoteattr(f'@((string)context.Variables["agent"] == "{agent}")')}>
+        <llm-token-limit counter-key={counter}
+          tokens-per-minute="{tokens_per_minute}"
+          token-quota="{int(quota)}" token-quota-period="{quota_period}"
+          estimate-prompt-tokens="false"
+          remaining-quota-tokens-header-name="x-quota-remaining-tokens" />
+      </when>""" for agent, quota in agent_quotas.items())
+    claim = quoteattr(f'@(((Jwt)context.Variables["agent-jwt"]).Claims.GetValueOrDefault("{identity_claim}", ""))')
     return f"""<policies>
   <inbound>
     <base />
+    <validate-azure-ad-token tenant-id="{{{{entra-tenant-id}}}}" output-token-variable-name="agent-jwt">
+      <audiences><audience>{{{{gateway-audience}}}}</audience></audiences>
+    </validate-azure-ad-token>
+    <set-variable name="agent" value={claim} />
+    <choose>
+{whens}
+      <otherwise>
+        <return-response>
+          <set-status code="403" reason="Agent has no quota on this route" />
+        </return-response>
+      </otherwise>
+    </choose>
     <set-backend-service backend-id={quoteattr(backend_id)} />
     <authentication-managed-identity resource="{COGNITIVE_SERVICES_AUDIENCE}" />
-    <llm-token-limit counter-key={quoteattr(counter_key)}
-      tokens-per-minute="{tokens_per_minute}"
-      token-quota="{quota_tokens}" token-quota-period="{quota_period}"
-      estimate-prompt-tokens="false"
-      remaining-quota-tokens-header-name="x-quota-remaining-tokens" />
     <llm-emit-token-metric namespace={quoteattr(metric_namespace)}>
 {dim_xml}
     </llm-emit-token-metric>
@@ -142,11 +178,37 @@ def messages_route_policy(*, quota_tokens: int, tokens_per_minute: int, quota_pe
 </policies>"""
 
 
+def policy_agent_quotas(policy_xml_root: Any) -> dict[str, int]:
+    """Read back {agent: token-quota} from a parsed `messages_route_policy` document (a minidom Document)."""
+    out = {}
+    for when in policy_xml_root.getElementsByTagName("when"):
+        agent = re.fullmatch(r'@\(\(string\)context\.Variables\["agent"\] == "([^"]+)"\)', when.getAttribute("condition"))
+        limit = when.getElementsByTagName("llm-token-limit")
+        if agent and limit:
+            out[agent.group(1)] = int(limit[0].getAttribute("token-quota"))
+    return out
+
+
+# Shared by the generated MCP policy and its Python mirror: reason -> (HTTP status, JSON-RPC code, message).
+MCP_DENIALS = {
+    "malformed_json": (400, -32700, "request body is not a JSON object"),
+    "malformed_jsonrpc": (400, -32600, "invalid JSON-RPC 2.0 request"),
+    "missing_tool_name": (400, -32602, "tools/call needs a string params.name"),
+    "tool_not_allowed": (403, -32001, "tool not allowed by gateway policy"),
+}
+
+
 def mcp_allowlist_policy(allowed_tools: list[str]) -> str:
     """Inbound policy XML for an MCP endpoint: `tools/call` only for allow-listed tool names.
 
-    `tools/list`, `initialize` and notifications pass; any other tool call gets a
-    JSON-RPC error with HTTP 403 before it reaches the MCP server.
+    The `mcp-verdict` expression applies the same ordered checks as `mcp_decision`:
+    a JSON-RPC 2.0 envelope with a string method first, then `tools/call` with a
+    string tool name on the allow-list. Other well-formed requests (`tools/list`,
+    `initialize`, notifications) pass. A body that is not a JSON object fails the
+    parse and is answered in `on-error` with a JSON-RPC parse error. Every denial
+    echoes the request's string or integer `id`, or null when there is none. The
+    C# expressions are not executed by this workshop; `mcp_decision` and
+    `mcp_denial` mirror them.
     """
     if not allowed_tools:
         raise ValueError("an empty allow-list would deny every tool; say which tools are allowed")
@@ -154,34 +216,70 @@ def mcp_allowlist_policy(allowed_tools: list[str]) -> str:
         if not _NAME.match(t):
             raise ValueError(f"not a plain tool name: {t!r}")
     names = ", ".join(f'"{t}"' for t in allowed_tools)
+    verdict = f"""@{{
+        var rpc = (JObject)context.Variables["rpc"];
+        if (rpc == null) {{ return "malformed_json"; }}
+        var v = rpc["jsonrpc"];
+        if (v == null || v.Type != JTokenType.String || (string)v != "2.0") {{ return "malformed_jsonrpc"; }}
+        var m = rpc["method"];
+        if (m == null || m.Type != JTokenType.String) {{ return "malformed_jsonrpc"; }}
+        if ((string)m != "tools/call") {{ return "allow"; }}
+        var p = rpc["params"] as JObject;
+        var n = p == null ? null : p["name"];
+        if (n == null || n.Type != JTokenType.String || ((string)n).Length == 0) {{ return "missing_tool_name"; }}
+        var allowed = new [] {{ {names} }};
+        return allowed.Contains((string)n) ? "allow" : "tool_not_allowed";
+      }}"""
+    verdict_var = '(string)context.Variables["mcp-verdict"]'
+    codes = " : ".join(f'{verdict_var} == "{r}" ? {c}' for r, (_, c, _) in MCP_DENIALS.items()) + " : -32603"
+    msgs = " : ".join(f'{verdict_var} == "{r}" ? "{m}"' for r, (_, _, m) in MCP_DENIALS.items()) + ' : "denied"'
+    statuses = " : ".join(f'{verdict_var} == "{r}" ? {s}' for r, (s, _, _) in MCP_DENIALS.items()) + " : 403"
+    deny_body = f"""@{{
+            var rpc = context.Variables.ContainsKey("rpc") ? context.Variables["rpc"] as JObject : null;
+            var id = rpc == null ? null : rpc["id"];
+            JToken rid = (id != null && (id.Type == JTokenType.String || id.Type == JTokenType.Integer)) ? id : JValue.CreateNull();
+            return new JObject(new JProperty("jsonrpc", "2.0"), new JProperty("id", rid),
+              new JProperty("error", new JObject(new JProperty("code", {codes}),
+                new JProperty("message", {msgs})))).ToString(Newtonsoft.Json.Formatting.None);
+          }}"""
+    _, parse_code, parse_msg = MCP_DENIALS["malformed_json"]
     return f"""<policies>
   <inbound>
     <base />
-    <set-variable name="rpc" value="@(context.Request.Body.As&lt;JObject&gt;(preserveContent: true))" />
+    <set-variable name="rpc" value={quoteattr("@(context.Request.Body.As<JObject>(preserveContent: true))")} />
+    <set-variable name="mcp-verdict" value={quoteattr(verdict)} />
     <choose>
-      <when condition="@{{
-        var rpc = (JObject)context.Variables[&quot;rpc&quot;];
-        if ((string)rpc[&quot;method&quot;] != &quot;tools/call&quot;) {{ return false; }}
-        var allowed = new [] {{ {names.replace('"', '&quot;')} }};
-        return !allowed.Contains((string)rpc[&quot;params&quot;]?[&quot;name&quot;]);
-      }}">
+      <when condition={quoteattr(f'@({verdict_var} != "allow")')}>
         <return-response>
-          <set-status code="403" reason="Tool not allowed" />
+          <set-status code={quoteattr(f"@({statuses})")} reason="Refused by gateway MCP policy" />
           <set-header name="Content-Type" exists-action="override"><value>application/json</value></set-header>
-          <set-body>{{"jsonrpc":"2.0","error":{{"code":-32001,"message":"tool not allowed by gateway policy"}}}}</set-body>
+          <set-body>{escape(deny_body)}</set-body>
         </return-response>
       </when>
     </choose>
   </inbound>
   <backend><base /></backend>
   <outbound><base /></outbound>
-  <on-error><base /></on-error>
+  <on-error>
+    <base />
+    <choose>
+      <when condition={quoteattr('@(!context.Variables.ContainsKey("rpc"))')}>
+        <return-response>
+          <set-status code="400" reason="Not a JSON object" />
+          <set-header name="Content-Type" exists-action="override"><value>application/json</value></set-header>
+          <set-body>{{"jsonrpc":"2.0","id":null,"error":{{"code":{parse_code},"message":"{parse_msg}"}}}}</set-body>
+        </return-response>
+      </when>
+    </choose>
+  </on-error>
 </policies>"""
 
 
 def mcp_decision(body: Any, allowed_tools: list[str]) -> tuple[str, str]:
-    """Local mirror of `mcp_allowlist_policy`: ('allow'|'deny', reason). Fails closed on malformed calls."""
-    if not isinstance(body, dict) or body.get("jsonrpc") != "2.0" or not isinstance(body.get("method"), str):
+    """Local mirror of the policy's `mcp-verdict`: ('allow'|'deny', reason), same checks in the same order."""
+    if not isinstance(body, dict):
+        return "deny", "malformed_json"
+    if body.get("jsonrpc") != "2.0" or not isinstance(body.get("method"), str):
         return "deny", "malformed_jsonrpc"
     if body["method"] != "tools/call":
         return "allow", "not_a_tool_call"
@@ -190,6 +288,15 @@ def mcp_decision(body: Any, allowed_tools: list[str]) -> tuple[str, str]:
     if not isinstance(name, str) or not name:
         return "deny", "missing_tool_name"
     return ("allow", "allow_listed") if name in allowed_tools else ("deny", "tool_not_allowed")
+
+
+def mcp_denial(body: Any, reason: str) -> tuple[int, dict[str, Any]]:
+    """Local mirror of the policy's denial: (HTTP status, JSON-RPC error response echoing the request id)."""
+    status, code, message = MCP_DENIALS[reason]
+    rid = body.get("id") if isinstance(body, dict) else None
+    if isinstance(rid, bool) or not isinstance(rid, (str, int)):
+        rid = None
+    return status, {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": message}}
 
 
 def metric_record(usage: Any, *, model: str, business_unit: str, api: str = "anthropic-messages") -> dict[str, Any]:

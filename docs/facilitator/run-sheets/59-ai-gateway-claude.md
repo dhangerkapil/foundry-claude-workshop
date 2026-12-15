@@ -8,7 +8,7 @@
 ## Before (T-1 day)
 
 - Run the notebook once; note the token counts in step 5.
-- Optional, only if your organisation already runs an APIM v2 tier or AI Gateway with an Anthropic Messages backend: import the step 3 policy on a test API and the step 4 policy on a test MCP API, and record the 429 and 403 responses. Do not provision a gateway for the workshop; it is billable.
+- Optional, only if your organisation already runs an APIM v2 tier or AI Gateway with an Anthropic Messages backend: import the step 3 policy on a test API and the step 4 policy on a test MCP API, and record the responses: 403 once an agent's monthly quota is used, 429 for a burst above tokens per minute, 403 for a disallowed tool and 400 for a malformed JSON-RPC request. Replace the D08 agent IDs with the agents' Entra client IDs and set the `entra-tenant-id` and `gateway-audience` named values first. Do not provision a gateway for the workshop; it is billable.
 
 ## Talk track (2 minutes or less)
 
@@ -22,8 +22,8 @@ Avoid: "The gateway stops all overspend." It only sees traffic routed through it
 | 0 | Setup cell | Removes API key variables; loads D08 | Synthetic estate, 26 agents | `26 agents; 20 behind the gateway` | Regenerate data: `python -m fsi_workshop.cli generate-data` |
 | 1 | Step 1 | Converts USD budgets to token quotas | Quotas count tokens; the gateway can only stop what it sees | `throttled` AGT-006, AGT-013; `unenforced_bypass` AGT-021, AGT-022 | Assertion error: D08 changed; regenerate |
 | 2 | Step 2 | Sums Claude spend not covered by Foundry cost control | 95% of spend is invisible to the preview cost controls | USD 1,996.97 (95.3%); chargeback for four business units | As step 1 |
-| 3 | Step 3 | Builds policy XML; parses it | Managed identity, no keys; limit and metric per business unit | Well-formed XML with `llm-token-limit` and `llm-emit-token-metric` | `ValueError`: show the guard working, then fix the argument |
-| 4 | Step 4 | Builds the MCP allow-list policy; mirrors its decisions | Write tools never reach the server | `release_payment deny tool_not_allowed`; malformed call denied | As step 3 |
+| 3 | Step 3 | Builds policy XML; parses it; reads the quotas back | Each agent's quota is keyed to its validated Entra identity, not a shared bucket; managed identity to Foundry, no keys | One `llm-token-limit` per bank agent; AGT-006 over its own quota | `ValueError`: show the guard working, then fix the argument |
+| 4 | Step 4 | Builds the MCP allow-list policy; mirrors its decisions | Write tools never reach the server | `release_payment deny tool_not_allowed -> HTTP 403` with `"id": 4`; missing name and bad version denied with HTTP 400 | As step 3 |
 | 5 | Step 5 | One Messages request under a USD 0.01 `BudgetGuard` | This is the metric the gateway would emit | A short note; a metric record with token counts | 429: wait and re-run once. Otherwise show the retained output |
 | 6 | Failure injection | Asks for a policy without a limit and an injected tool name | Unsafe policies are refused before they exist | Two `refused:` lines | If either is accepted, stop: the guard is broken |
 

@@ -70,7 +70,7 @@ print(f"{len(estate)} agents; {sum(r['gateway'] == 'ai_gateway' for r in estate)
 #%% md
 ## Step 1: a token quota per agent, and what it would have done
 
-APIM's `llm-token-limit` counts tokens, not dollars. The helper sets each agent's monthly quota to the token count at which its own price mix reaches its USD budget. An agent over that quota gets HTTP 429 from the gateway; an agent that calls Foundry directly gets nothing.
+APIM's `llm-token-limit` counts tokens, not dollars. The helper sets each agent's monthly quota to the token count at which its own price mix reaches its USD budget, and the gateway counts it against that agent's own identity (step 3). Once an agent uses its monthly quota, the gateway refuses its requests with HTTP 403 until the period resets; HTTP 429 is a different control, for bursts above the tokens-per-minute limit. An agent that calls Foundry directly gets neither.
 
 Expected output: `throttled` AGT-006 and AGT-013; `unenforced_bypass` AGT-021 and AGT-022. The over-budget list matches the D08 answer key.
 
@@ -100,26 +100,31 @@ assert gap == key["cost_control_gap"]
 #%% md
 ## Step 3: the Messages route policy
 
-Build the inbound policy for one business unit's Claude route. It authenticates to Foundry with the gateway's managed identity, applies a per-subscription token limit and emits a token metric with the business unit and model as dimensions. The helper refuses a missing limit, an unknown quota period or more than five metric dimensions.
+Build the inbound policy for the bank's Claude route. Each agent calls the gateway with its own Entra token (its Entra Agent ID, notebook 58). The gateway validates the token, reads the agent's client ID from the `azp` claim, which the agent cannot set itself, and applies that agent's own monthly quota from step 1, counted per agent. A caller with no quota on the route is refused. The gateway then authenticates to Foundry with its managed identity and emits a token metric with the agent, business unit and model as dimensions. The helper refuses a missing limit, an unknown quota period or more than five metric dimensions.
 
-Expected output: well-formed policy XML containing `authentication-managed-identity`, `llm-token-limit` with `token-quota-period="Monthly"` and `llm-emit-token-metric`.
+In this notebook the D08 agent IDs stand in for the agents' Entra client IDs; in a real gateway, key the quotas by each agent's client ID.
+
+Expected output: well-formed policy XML with `validate-azure-ad-token`, one `llm-token-limit` per bank gateway agent with `token-quota-period="Monthly"`, `authentication-managed-identity` and `llm-emit-token-metric`. Reading the quotas back from the XML reproduces step 1: AGT-006 is over its own quota and the other bank agents are within theirs.
 
 #%% code
 bank = [o for o in outcomes if o["business_unit"] == "Meridian Bank N.A." and o["gateway"] == "ai_gateway"]
-bank_quota = sum(o["quota_tokens"] for o in bank)
-policy_xml = gw.messages_route_policy(quota_tokens=bank_quota, tokens_per_minute=50_000,
+bank_quotas = {o["agent_id"]: o["quota_tokens"] for o in bank}
+policy_xml = gw.messages_route_policy(agent_quotas=bank_quotas, tokens_per_minute=50_000,
                                       dimensions={"BusinessUnit": "meridian-bank"})
 print(policy_xml)
 import xml.dom.minidom
-xml.dom.minidom.parseString(policy_xml)
-print("well-formed; monthly quota for the bank's gateway agents:", f"{bank_quota:,} tokens")
+in_policy = gw.policy_agent_quotas(xml.dom.minidom.parseString(policy_xml))
+assert in_policy == bank_quotas
+for o in bank:
+    state = "over its own quota" if o["tokens"] > in_policy[o["agent_id"]] else "within its own quota"
+    print(f"{o['agent_id']}  used {o['tokens']:>11,} / quota {in_policy[o['agent_id']]:>11,}  {state}")
 
 #%% md
 ## Step 4: govern MCP tool calls
 
-The payments MCP server exposes read and write tools. The gateway allows only the read-only ones; a `tools/call` for anything else is refused with HTTP 403 before it reaches the server. The Python mirror shows each decision, and it fails closed on malformed JSON-RPC.
+The payments MCP server exposes read and write tools. The gateway allows only the read-only ones. The policy first checks the JSON-RPC envelope (version `2.0` and a string method), then refuses a `tools/call` without a tool name with HTTP 400 and a call to any tool outside the allow-list with HTTP 403, before it reaches the server. A body that is not JSON gets a JSON-RPC parse error. Every refusal is a JSON-RPC error that carries the request's `id`, so an MCP client can match it to its call. The Python mirror applies the same checks in the same order; the policy's C# expressions are not executed in this workshop.
 
-Expected output: `get_payment` and `list_exceptions` allowed, `release_payment` denied with `tool_not_allowed`, `tools/list` allowed, and the malformed call denied.
+Expected output: `tools/list`, `get_payment` and `list_exceptions` allowed; `release_payment` denied with HTTP 403 `tool_not_allowed` and `"id": 4`; the call without a tool name denied with HTTP 400; the wrong JSON-RPC version and the empty body denied with HTTP 400 `malformed_jsonrpc`.
 
 #%% code
 ALLOWED = ["get_payment", "list_exceptions"]
@@ -131,10 +136,16 @@ calls = [
     {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "list_exceptions", "arguments": {}}},
     {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "release_payment", "arguments": {"payment_id": "PAY-0001"}}},
     {"jsonrpc": "2.0", "id": 5, "method": "tools/call"},
+    {"jsonrpc": "1.0", "id": 6, "method": "tools/call", "params": {"name": "get_payment"}},
+    {},
 ]
 for c in calls:
     decision, why = gw.mcp_decision(c, ALLOWED)
-    print(f"{c['method']:<11} {str((c.get('params') or {}).get('name', '-')):<16} {decision:<6} {why}")
+    line = f"{str(c.get('method', '-')):<11} {str((c.get('params') or {}).get('name', '-')):<16} {decision:<6} {why}"
+    if decision == "deny":
+        status, err = gw.mcp_denial(c, why)
+        line += f"  -> HTTP {status} {json.dumps(err)}"
+    print(line)
 
 #%% md
 ## Step 5: one Claude request and its token metric
@@ -171,7 +182,7 @@ Try to build the policy with `tokens_per_minute=0`, and an MCP allow-list with a
 Expected error: two `ValueError` messages.
 
 #%% code
-for build in (lambda: gw.messages_route_policy(quota_tokens=bank_quota, tokens_per_minute=0),
+for build in (lambda: gw.messages_route_policy(agent_quotas=bank_quotas, tokens_per_minute=0),
               lambda: gw.mcp_allowlist_policy(['get_payment"); return true; //'])):
     try:
         build()
@@ -182,12 +193,12 @@ for build in (lambda: gw.messages_route_policy(quota_tokens=bank_quota, tokens_p
 #%% md
 ## Why this works
 
-The gateway is the only place where every Claude request passes one point that the business owns: identity (managed identity to Foundry, no keys in agents), quantity (token quota per subscription) and visibility (token metric per business unit and model). Change one design choice and see what breaks: an agent that calls Foundry directly keeps working and spends without limit, so the routing rule (every production agent behind the gateway) matters as much as the policy itself.
+The gateway is the only place where every Claude request passes one point that the business owns: identity (each agent's validated Entra token in, managed identity to Foundry, no keys in agents), quantity (a token quota per agent) and visibility (token metric per business unit and model). Change one design choice and see what breaks: an agent that calls Foundry directly keeps working and spends without limit, so the routing rule (every production agent behind the gateway) matters as much as the policy itself.
 
 ## Security and responsible-AI checkpoint
 
 - The gateway authenticates to Foundry with a managed identity; agents hold no Foundry keys.
-- Quotas and tool allow-lists fail closed: a missing limit or a malformed tool call is refused.
+- Quotas and tool allow-lists fail closed: a missing limit, an agent without a quota, a malformed JSON-RPC request or a tool outside the allow-list is refused.
 - MCP write tools (`release_payment`) are not reachable through the gateway; payment release stays a human checker action (notebooks 57 and 58).
 - The board note is a draft; routing decisions belong to a named human owner.
 - See [responsible AI guidance](../docs/governance/responsible-ai.md).
@@ -209,7 +220,7 @@ The gateway is the only place where every Claude request passes one point that t
 
 ## Stretch challenge (optional)
 
-Change the counter key from the subscription to a per-agent header and compute quotas per agent rather than per business unit. Discuss what the agent would need to send, and how the gateway would trust it.
+Pool the bank's quotas instead: one `llm-token-limit` keyed on the APIM subscription, with the sum of the agents' quotas. Work out from step 1 why AGT-006 would no longer be stopped. Then discuss why the counter key must come from a validated token claim rather than a header the agent sets.
 
 ## Cleanup
 

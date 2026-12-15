@@ -14,7 +14,7 @@ S16/S20: Payment maker-checker and governed agent estate. The exercises continue
 
 ## Prerequisites
 
-Complete [setup and preflight](../00-setup/README.md), using Entra ID and synthetic data only. Prepare the separate Linux x86_64 governance environment for ACS, distinct maker and checker identities and rights for Audit policy in a dedicated workshop scope. The gateway extension needs APIM v2 or AI Gateway.
+Complete [setup and preflight](../00-setup/README.md), using Entra ID and synthetic data only. Prepare the separate Linux x86_64 governance environment for ACS, distinct maker and checker identities and rights for Audit policy in a dedicated workshop scope. Notebook 59 runs locally; only its optional policy-import exercise needs an existing APIM v2 tier or AI Gateway.
 
 Use the complete workshop environment from the repository root so dependencies remain available across pillars:
 

@@ -46,11 +46,14 @@ The three labs apply this in order:
   is assigned with the Audit effect at a dedicated `fsiws-gov-rg` only, and a
   local mirror of its rule shows why a publisher allow-list is not version
   approval.
-- **59, the gateway.** Each agent's USD budget becomes an `llm-token-limit`
-  token quota; the gateway would throttle two over-budget agents but cannot
-  stop two others that call Foundry directly. An MCP allow-list keeps payment
-  write tools out of reach. The policy XML is checked locally, not on a live
-  gateway.
+- **59, the gateway.** Each agent's USD budget becomes its own
+  `llm-token-limit` token quota, counted against the agent's validated Entra
+  identity rather than a shared subscription bucket. Monthly quota exhaustion
+  returns 403; per-minute bursts return 429. The gateway would stop two
+  over-budget agents but cannot stop two others that call Foundry directly. An
+  MCP allow-list checks the JSON-RPC envelope, keeps payment write tools out of
+  reach and answers every refusal with a JSON-RPC error carrying the request
+  id. The policy XML is checked locally, not on a live gateway.
 
 ## Capabilities in this area
 

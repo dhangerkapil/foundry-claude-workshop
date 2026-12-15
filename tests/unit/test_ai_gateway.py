@@ -68,37 +68,88 @@ def test_duplicate_agent_ids_rejected(tmp_path):
 
 
 def test_messages_policy_is_wellformed_and_complete():
-    xml_text = g.messages_route_policy(quota_tokens=1_000_000, tokens_per_minute=20_000,
+    xml_text = g.messages_route_policy(agent_quotas={"AGT-001": 1_000_000, "AGT-006": 2_000}, tokens_per_minute=20_000,
                                        dimensions={"BusinessUnit": "meridian-bank"})
     doc = parseString(xml_text)
-    limit = doc.getElementsByTagName("llm-token-limit")[0]
-    assert limit.getAttribute("token-quota") == "1000000"
-    assert limit.getAttribute("tokens-per-minute") == "20000"
-    assert limit.getAttribute("token-quota-period") == "Monthly"
+    limits = doc.getElementsByTagName("llm-token-limit")
+    assert len(limits) == 2
+    for limit in limits:
+        assert limit.getAttribute("counter-key") == '@((string)context.Variables["agent"])'
+        assert limit.getAttribute("tokens-per-minute") == "20000"
+        assert limit.getAttribute("token-quota-period") == "Monthly"
+    assert g.policy_agent_quotas(doc) == {"AGT-001": 1_000_000, "AGT-006": 2_000}
+    token = doc.getElementsByTagName("validate-azure-ad-token")[0]
+    assert token.getAttribute("output-token-variable-name") == "agent-jwt"
+    agent_var = [v for v in doc.getElementsByTagName("set-variable") if v.getAttribute("name") == "agent"][0]
+    assert 'GetValueOrDefault("azp"' in agent_var.getAttribute("value")
+    otherwise = doc.getElementsByTagName("otherwise")[0]
+    assert otherwise.getElementsByTagName("set-status")[0].getAttribute("code") == "403"
     assert doc.getElementsByTagName("authentication-managed-identity")[0].getAttribute("resource") == g.COGNITIVE_SERVICES_AUDIENCE
     dims = [d.getAttribute("name") for d in doc.getElementsByTagName("dimension")]
-    assert dims == ["Subscription", "API", "Model", "BusinessUnit"]
+    assert dims == ["Agent", "API", "Model", "BusinessUnit"]
     assert "api-key" not in xml_text.lower()
+    assert "Subscription.Id" not in xml_text
+
+
+def test_policy_quotas_reproduce_per_agent_outcomes(rows):
+    """F123: the generated policy enforces exactly the per-agent quotas the simulation uses."""
+    outcomes = g.token_limit_outcomes(rows)
+    bank = [o for o in outcomes if o["business_unit"] == "Meridian Bank N.A." and o["gateway"] == "ai_gateway"]
+    quotas = g.policy_agent_quotas(parseString(g.messages_route_policy(
+        agent_quotas={o["agent_id"]: o["quota_tokens"] for o in bank}, tokens_per_minute=50_000)))
+    for o in bank:
+        assert (o["tokens"] > quotas[o["agent_id"]]) == (o["outcome"] == "throttled")
+    assert [o["agent_id"] for o in bank if o["outcome"] == "throttled"] == ["AGT-006"]
 
 
 @pytest.mark.parametrize("kwargs", [
-    {"quota_tokens": 0, "tokens_per_minute": 10},
-    {"quota_tokens": 10, "tokens_per_minute": 0},
-    {"quota_tokens": 10, "tokens_per_minute": 10, "quota_period": "Forever"},
-    {"quota_tokens": 10, "tokens_per_minute": 10, "dimensions": {"A": "1", "B": "2", "C": "3"}},
-    {"quota_tokens": 10, "tokens_per_minute": 10, "metric_namespace": 'x" injected="1'},
+    {"agent_quotas": {}, "tokens_per_minute": 10},
+    {"agent_quotas": {"A": 0}, "tokens_per_minute": 10},
+    {"agent_quotas": {"A": 10}, "tokens_per_minute": 0},
+    {"agent_quotas": {"A": 10}, "tokens_per_minute": 10, "quota_period": "Forever"},
+    {"agent_quotas": {"A": 10}, "tokens_per_minute": 10, "dimensions": {"A": "1", "B": "2", "C": "3"}},
+    {"agent_quotas": {"A": 10}, "tokens_per_minute": 10, "metric_namespace": 'x" injected="1'},
+    {"agent_quotas": {'A") || true || ("': 10}, "tokens_per_minute": 10},
+    {"agent_quotas": {"A": 10}, "tokens_per_minute": 10, "identity_claim": 'azp", "x'},
 ])
 def test_messages_policy_refuses_unsafe_settings(kwargs):
     with pytest.raises(ValueError):
         g.messages_route_policy(**kwargs)
 
 
+def _mcp_doc():
+    return parseString(g.mcp_allowlist_policy(["get_payment", "list_exceptions"]))
+
+
 def test_mcp_policy_wellformed_and_refuses_bad_lists():
-    doc = parseString(g.mcp_allowlist_policy(["get_payment", "list_exceptions"]))
-    assert doc.getElementsByTagName("set-status")[0].getAttribute("code") == "403"
+    doc = _mcp_doc()
+    status = doc.getElementsByTagName("inbound")[0].getElementsByTagName("set-status")[0].getAttribute("code")
+    for reason, (code, _, _) in g.MCP_DENIALS.items():
+        assert f'"{reason}" ? {code}' in status
     for bad in ([], ["ok", "bad name"], ['x");drop']):
         with pytest.raises(ValueError):
             g.mcp_allowlist_policy(bad)
+
+
+def test_mcp_policy_checks_envelope_before_tool_branch():
+    """F124: the generated verdict validates version and method type before passing non-tool methods."""
+    doc = _mcp_doc()
+    verdict = [v for v in doc.getElementsByTagName("set-variable") if v.getAttribute("name") == "mcp-verdict"][0]
+    expr = verdict.getAttribute("value")
+    order = [expr.index(s) for s in ('return "malformed_json"', '!= "2.0"', "m.Type != JTokenType.String",
+                                     '!= "tools/call") { return "allow"', "n.Type != JTokenType.String",
+                                     '? "allow" : "tool_not_allowed"')]
+    assert order == sorted(order)
+    on_error = doc.getElementsByTagName("on-error")[0]
+    assert on_error.getElementsByTagName("set-status")[0].getAttribute("code") == "400"
+    assert '"code":-32700' in on_error.getElementsByTagName("set-body")[0].firstChild.data
+
+
+def test_mcp_policy_denial_echoes_request_id():
+    """F125: the denial body is built with the request's id (null only when it has none)."""
+    body = _mcp_doc().getElementsByTagName("inbound")[0].getElementsByTagName("set-body")[0].firstChild.data
+    assert 'new JProperty("id", rid)' in body
+    assert 'rpc["id"]' in body and "JValue.CreateNull()" in body
 
 
 @pytest.mark.parametrize("body,expected", [
@@ -108,11 +159,29 @@ def test_mcp_policy_wellformed_and_refuses_bad_lists():
     ({"jsonrpc": "2.0", "method": "tools/call", "params": {}}, ("deny", "missing_tool_name")),
     ({"jsonrpc": "2.0", "method": "tools/call", "params": "get_payment"}, ("deny", "missing_tool_name")),
     ({"jsonrpc": "1.0", "method": "tools/call"}, ("deny", "malformed_jsonrpc")),
-    ("not json", ("deny", "malformed_jsonrpc")),
-    (None, ("deny", "malformed_jsonrpc")),
+    ({"jsonrpc": "1.0", "method": "tools/call", "params": {"name": "get_payment"}}, ("deny", "malformed_jsonrpc")),
+    ({"jsonrpc": "2.0", "method": 7}, ("deny", "malformed_jsonrpc")),
+    ({}, ("deny", "malformed_jsonrpc")),
+    ("not json", ("deny", "malformed_json")),
+    (None, ("deny", "malformed_json")),
 ])
 def test_mcp_decision_fails_closed(body, expected):
     assert g.mcp_decision(body, ["get_payment", "list_exceptions"]) == expected
+
+
+@pytest.mark.parametrize("body,reason,status,rid", [
+    ({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "release_payment"}}, "tool_not_allowed", 403, 4),
+    ({"jsonrpc": "2.0", "id": "a-1", "method": "tools/call"}, "missing_tool_name", 400, "a-1"),
+    ({"jsonrpc": "1.0", "id": True, "method": "tools/call"}, "malformed_jsonrpc", 400, None),
+    ({}, "malformed_jsonrpc", 400, None),
+    (None, "malformed_json", 400, None),
+])
+def test_mcp_denial_is_a_valid_jsonrpc_error(body, reason, status, rid):
+    types = pytest.importorskip("mcp.types")
+    got_status, err = g.mcp_denial(body, reason)
+    assert got_status == status and err["id"] == rid
+    assert err["error"]["code"] == g.MCP_DENIALS[reason][1]
+    types.JSONRPCError.model_validate(err)
 
 
 def test_metric_record_from_usage():
