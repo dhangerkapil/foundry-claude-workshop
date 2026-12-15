@@ -37,6 +37,7 @@ All customer, transaction, and account data used in the labs is synthetic. It is
 Specifically:
 
 - Card numbers are Luhn-valid but fictitious. They are not assigned to any real account.
+- Social Security numbers and TINs use a range that is never issued: area 9xx with group 01-49. In v0.1.0 the complaint and KYC files held 25 US-format numbers in issuable ranges (24 KYC TINs and one complaint narrative). They moved to the never-issued range with the same records and answers: each keeps its last four digits, and nothing else in those files changed.
 - Email addresses use the `.invalid` top-level domain, which is reserved and cannot route to a real mailbox.
 - Names, addresses, and account identifiers are randomly generated and do not correspond to real individuals.
 - Transaction amounts, merchant names and dates in the fraud alerts are plausible but synthetic.
@@ -44,13 +45,13 @@ Specifically:
 The Meridian datasets (D01-D08) go further and use only values that cannot belong to anyone:
 
 - Card numbers sit inside the public test ranges 4111 1111 1111 xxxx and 5555 5555 5555 xxxx.
-- Social Security numbers use area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records keep only the last four digits. A person who appears in several datasets keeps one identity: the same date of birth and the same last four digits everywhere.
+- Social Security numbers use area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records keep only the last four digits. A person who appears in several datasets keeps one identity: the same date of birth and the same TIN everywhere, shown in full or as its last four digits.
 - EINs use prefix 00, which is never assigned. LEIs start with SYNT00. German IBANs and US routing numbers pass their checksums but use bank codes that no bank holds (a German bank code starting with 0, and routing prefix 59).
 - Phone numbers use the ranges reserved for fiction: US 555-0100 to 555-0199 and Hamburg 040 66969.
 - The look-alike watch list uses invented names, invented programs and the user-assigned jurisdiction codes XA-XF. No real sanctioned person or entity appears.
 - The brands (Meridian Financial Group, Meridian Bank N.A., Meridian Insurance Co. and Meridian Wealth & Markets) are fictional, and every document and record is tagged SYNTHETIC.
 
-`tests/unit/test_generate_data.py` checks these rules, and `tests/unit/test_data_determinism.py` fails if a committed file differs from the generator output. `tests/unit/test_data_identities.py` checks that each person keeps one identity across datasets, and `tests/unit/test_data_aml_evidence.py` recomputes every AML alert figure from the full ledger and resolves the visible fields each fact cites. The inventory of every dataset is in [`data/synthetic/README.md`](../../data/synthetic/README.md).
+`tests/unit/test_generate_data.py` checks these rules, including the SSN range in every committed data file, and `tests/unit/test_data_determinism.py` fails if a committed file differs from the generator output. `tests/unit/test_data_identities.py` checks that each person keeps one identity across datasets, and `tests/unit/test_data_aml_evidence.py` recomputes every AML alert figure from the full ledger and resolves the visible fields each fact cites. The inventory of every dataset is in [`data/synthetic/README.md`](../../data/synthetic/README.md).
 
 Because the data is Public and synthetic, a data leak from this repository is not a customer data incident. It remains a security issue if the leak involves credentials. See `.github/SECURITY.md`.
 

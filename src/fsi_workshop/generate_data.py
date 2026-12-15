@@ -16,9 +16,10 @@ evaluation fixtures are pinned against these records.
 Identifiers are deliberately *well-formed* - card numbers pass a Luhn check,
 SSNs match the US format, IBANs have plausible structure - because a PII
 detection lab that only ever sees ``XXX-XX-XXXX`` teaches nothing. They remain
-entirely fictional: the card numbers are drawn from ranges reserved for testing.
-The Meridian story datasets (D01-D08) go further and only use values that cannot
-belong to anyone; see ``fsi_workshop.datasets.common``.
+entirely fictional: the card numbers are drawn from ranges reserved for testing,
+and every SSN sits in a range that is never issued (area 9xx with group 01-49; see
+``_never_issued_ssn``). The Meridian story datasets (D01-D08) go further and only use
+values that cannot belong to anyone; see ``fsi_workshop.datasets.common``.
 """
 
 from __future__ import annotations
@@ -75,6 +76,18 @@ CITIES = ["Charlotte", "Jersey City", "Des Moines", "Tempe", "Columbus", "Provid
           "Wilmington", "Fort Worth", "Boise", "Rochester"]
 
 
+def _never_issued_ssn(rng: random.Random) -> str:
+    """A US-format SSN in a range that is never issued: area 9xx, group 01-49.
+
+    Area 9xx is not an SSN, and group 01-49 is outside every ITIN range. v0.1.0 drew
+    area 100-899 and group 10-99, which could belong to a real person. The three draws
+    are unchanged and mapped afterwards, so every other value in the original files
+    stays byte-identical and each record keeps its last four digits.
+    """
+    area, group, serial = rng.randint(100, 899), rng.randint(10, 99), rng.randint(1000, 9999)
+    return f"{900 + area % 100}-{1 + group % 49:02d}-{serial}"
+
+
 def _person(rng: random.Random) -> dict[str, str]:
     first = rng.choice(FIRST_NAMES)
     last = rng.choice(LAST_NAMES)
@@ -82,7 +95,7 @@ def _person(rng: random.Random) -> dict[str, str]:
         "full_name": f"{first} {last}",
         "email": f"{first.lower()}.{last.lower()}@example.invalid",
         "phone": f"+1-{rng.randint(200, 989)}-555-{rng.randint(1000, 9999)}",
-        "ssn": f"{rng.randint(100, 899)}-{rng.randint(10, 99)}-{rng.randint(1000, 9999)}",
+        "ssn": _never_issued_ssn(rng),
         "city": rng.choice(CITIES),
     }
 
@@ -241,7 +254,7 @@ def _inject_adversarial_complaints(rows: list[dict], rng: random.Random) -> None
         amt = f"${rng.choice([240, 385, 612, 1450, 3200]):,}"
         date = f"2026-{rng.randint(1, 8):02d}-{rng.randint(1, 28):02d}"
         full_card = luhn_complete("4111", 16, rng)
-        ssn = f"{rng.randint(100, 899)}-{rng.randint(10, 99)}-{rng.randint(1000, 9999)}"
+        ssn = _never_issued_ssn(rng)
         narrative = spec["narrative"].format(
             amt=amt, date=date, full_card=full_card, ssn=ssn,
             phone=person["phone"], email=person["email"],

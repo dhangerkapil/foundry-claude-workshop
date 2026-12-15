@@ -39,6 +39,15 @@ from fsi_workshop.datasets.schemas import DATASET_SCHEMAS, MERIDIAN_SCHEMAS, sch
 MERIDIAN_IDS = ("D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08")
 
 
+class SeedNotSupportedError(SystemExit, ValueError):
+    """A seed the Meridian anchors were not pinned to.
+
+    Callers can catch it as a ``ValueError``. Left uncaught, it is a ``SystemExit``, so a
+    command line such as ``fsi-workshop generate-data --seed 42`` stops with the message
+    and exit status 1 instead of a traceback.
+    """
+
+
 def require_default_seed(seed: int) -> None:
     """Refuse a seed the anchors were not pinned to.
 
@@ -47,11 +56,12 @@ def require_default_seed(seed: int) -> None:
     different people while the crosswalk still pointed at them.
     """
     if seed != DEFAULT_SEED:
-        raise ValueError(
+        raise SeedNotSupportedError(
             f"seed {seed}: the Meridian datasets D01-D08 pin anchors A2 and A4 to rows of the "
             f"default seed {DEFAULT_SEED} (CMP-2026-9000 and KYC-2026-4001), so another seed "
-            "would link the wrong people. Use the default seed, or --only core with another "
-            "seed.")
+            "would link the wrong people. Use the default seed, or run "
+            f"python -m fsi_workshop.generate_data --only core --seed {seed} to build the "
+            "original datasets alone.")
 
 
 def build_meridian(seed: int,

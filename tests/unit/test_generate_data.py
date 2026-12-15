@@ -157,8 +157,6 @@ def test_meridian_identifiers_cannot_belong_to_anyone() -> None:
 
     emails = re.findall(r"[\w.+-]+@[A-Za-z][\w-]*(?:\.[A-Za-z][\w-]*)+", text)
     assert emails and all(e.endswith(".invalid") for e in emails), "non-.invalid e-mail found"
-    for ssn in re.findall(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])", text):
-        assert ssn.startswith("9") and 1 <= int(ssn[4:6]) <= 49, f"SSN outside 9xx-01..49: {ssn}"
     for raw in re.findall(r"\b(?:\d{4} ?){3}\d{1,7}\b", text):
         number = raw.replace(" ", "")
         if 13 <= len(number) <= 19 and luhn_ok(number):
@@ -175,6 +173,18 @@ def test_meridian_identifiers_cannot_belong_to_anyone() -> None:
             weights = (3, 7, 1) * 3
             assert routing.startswith("59")
             assert sum(int(d) * w for d, w in zip(routing, weights, strict=True)) % 10 == 0
+
+
+def test_every_ssn_in_the_committed_data_is_in_a_never_issued_range() -> None:
+    # Area 9xx with group 01-49 is neither an SSN nor an ITIN. v0.1.0 drew the 24 KYC TINs
+    # and one complaint SSN from issuable areas; they moved here with the same records.
+    found: dict[str, int] = {}
+    for path in sorted(p for p in DATA.rglob("*") if p.is_file()):
+        for ssn in re.findall(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])",
+                              path.read_text(encoding="utf-8")):
+            assert ssn.startswith("9") and 1 <= int(ssn[4:6]) <= 49, f"{path.name}: {ssn}"
+            found[path.name] = found.get(path.name, 0) + 1
+    assert found.get("kyc_onboarding.jsonl") == 24 and found.get("complaints.jsonl") == 1
 
 
 def test_every_meridian_record_and_document_is_tagged_synthetic() -> None:

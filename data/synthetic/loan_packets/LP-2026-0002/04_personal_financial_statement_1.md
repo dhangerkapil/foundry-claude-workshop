@@ -5,7 +5,7 @@ Prepared by: Guarantor (self-prepared)
 
 Name: Mei Lindqvist
 Date of birth: 1993-06-26
-Social Security number: ***-**-7894 (masked copy)
+Social Security number: 986-44-7894
 Home address: 4341 Chestnut Lane, Des Moines, NJ
 
 | Assets | Amount |

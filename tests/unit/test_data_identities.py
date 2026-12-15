@@ -1,9 +1,10 @@
 """A person who appears in several datasets keeps one identity.
 
 D01 customer records, the pinned KYC file, the loan packets (D04) and the call
-transcripts (D06) must agree on each person's date of birth and SSN digits, and birth
-dates must agree with any age a letter states. An unkeyed mismatch would teach a reviewer
-to flag a problem the answer key does not contain.
+transcripts (D06) must agree on each person's date of birth and TIN (the full number
+wherever two files show it in full), and birth dates must agree with any age a letter
+states. An unkeyed mismatch would teach a reviewer to flag a problem the answer key does
+not contain.
 """
 
 from __future__ import annotations
@@ -52,22 +53,21 @@ def test_loan_packets_reuse_the_identity_of_customers_and_their_kyc_file() -> No
     seen: dict[str, tuple[str, str]] = {}
     shared = 0
     for packet, pfs in statements():
-        identity = (pfs["birth"], pfs["ssn"][-4:] if pfs["ssn"][-1].isdigit()
-                    else pfs["ssn"].split(" ")[0][-4:])
+        identity = (pfs["birth"], pfs["ssn"])
         assert seen.setdefault(pfs["name"], identity) == identity, (packet, pfs["name"])
+        assert INVALID_SSN.fullmatch(pfs["ssn"]), (packet, pfs["ssn"])
         person = people.get(pfs["name"])
         if person is None:
-            assert INVALID_SSN.fullmatch(pfs["ssn"]), (packet, pfs["ssn"])
             continue
         shared += 1
-        masked = person["identifiers"]["tax_id_masked"]
         assert pfs["birth"] == person["date_of_birth"], (packet, pfs["name"])
-        assert pfs["ssn"].startswith(masked), (packet, pfs["ssn"])
-        for legacy in person["legacy_ids"].values():
-            if legacy in kyc:
-                narrative = kyc[legacy]["narrative"]
-                assert f"date of birth {pfs['birth']}" in narrative
-                assert re.search(rf"\d{{3}}-\d{{2}}-{masked[-4:]}\b", narrative)
+        assert pfs["ssn"][-4:] == person["identifiers"]["tax_id_masked"][-4:], (packet, pfs["ssn"])
+        files = [kyc[legacy]["narrative"] for legacy in person["legacy_ids"].values()
+                 if legacy in kyc]
+        assert files, f"{pfs['name']} has no pinned KYC file to compare with"
+        for narrative in files:
+            assert f"date of birth {pfs['birth']}" in narrative
+            assert f"Taxpayer identification number on file is {pfs['ssn']}." in narrative
     assert shared, "no loan packet names a D01 customer; the cross-check proved nothing"
 
 

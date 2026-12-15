@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from fsi_workshop.data import SYNTHETIC_BANNER
 from fsi_workshop.datasets.common import BANK, INSURER, cents, invalid_ssn, usd, whole_usd
-from fsi_workshop.datasets.d01_customers import STREET_NAMES, STREET_TYPES
+from fsi_workshop.datasets.d01_customers import PINNED_ROWS, STREET_NAMES, STREET_TYPES
 from fsi_workshop.datasets.d02_transactions import LedgerResult
 
 # ---------------------------------------------------------------------------
@@ -282,10 +282,9 @@ def _pfs(rng: random.Random, name: str, signed_on: str, packet_id: str, customer
                    f"{customer['home']['region']}")
     person = people.get(name)
     if person:
-        # A D01 customer keeps one identity everywhere. Her pinned KYC file already holds a
-        # full TIN, so the bank's copy shows the same masked number as her D01 record.
-        birth = person["date_of_birth"]
-        ssn = f"{person['identifiers']['tax_id_masked']} (masked copy)"
+        # A D01 customer keeps one identity everywhere: her D01 birth date and the full TIN
+        # of her pinned KYC file, whose last four digits D01 shows.
+        birth, ssn = person["date_of_birth"], PINNED_ROWS[person["anchor"]]["tin"]
     else:
         birth, ssn = GUARANTOR_BIRTH_DATES[name], invalid_ssn(rng)
     return {"address": address, "cash": cash, "date_signed": signed_on, "home_value": home,

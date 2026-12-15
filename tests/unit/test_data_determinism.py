@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from fsi_workshop import generate_data
 from fsi_workshop.data import data_dir
 from fsi_workshop.datasets.build import build_meridian
 from fsi_workshop.generate_data import (
@@ -86,3 +87,15 @@ def test_another_seed_never_builds_anchors_for_the_wrong_people(tmp_path: Path) 
     written = _files(tmp_path)
     assert "synthetic/complaints.jsonl" in written
     assert not [rel for rel in written if "crosswalk" in rel or rel.endswith("README.md")]
+
+
+def test_the_console_command_refuses_another_seed_without_a_traceback(
+        monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from fsi_workshop import cli
+
+    # A broken guard would write here instead of over the committed data.
+    monkeypatch.setattr(generate_data, "data_dir", lambda: tmp_path)
+    with pytest.raises(SystemExit, match="default seed") as stop:
+        cli.main(["generate-data", "--seed", "42"])
+    assert "default seed" in str(stop.value.code), "the exit message is the reason"
+    assert not _files(tmp_path)

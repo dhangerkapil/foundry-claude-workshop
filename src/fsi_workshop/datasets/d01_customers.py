@@ -123,13 +123,14 @@ def _customer(
 
 # Anchors A2 and A4 are pinned to rows that already exist (and keep their answer
 # keys): complaint CMP-2026-9000 and KYC file KYC-2026-4001, both produced by the
-# default seed. Names, e-mail, location and the last four TIN digits are copied
-# from those rows; phone numbers are re-issued in the fictional 555-01xx range.
+# default seed. Names, e-mail, location and A4's TIN are copied from those rows (D01
+# shows only its last four digits); phone numbers are re-issued in the fictional
+# 555-01xx range.
 PINNED_ROWS = {
     "A2": {"dataset": "complaints", "record_id": "CMP-2026-9000", "full_name": "Devin Okafor",
            "legacy_customer_id": "CUST-806884"},
     "A4": {"dataset": "kyc_onboarding", "record_id": "KYC-2026-4001",
-           "full_name": "Mei Lindqvist", "legacy_customer_id": None},
+           "full_name": "Mei Lindqvist", "legacy_customer_id": None, "tin": "986-44-7894"},
 }
 
 
@@ -172,7 +173,8 @@ def _anchor_customers(rng: random.Random) -> list[dict]:
             us_phone(rng, 201), "2026-07-14", ["business_checking"], "medium", "2026-07-14",
             anchor="A4", industry="Management consulting (trading as Lindqvist Advisory)",
             address_line="4341 Chestnut Lane", date_of_birth="1993-06-26",
-            tax_id_masked="***-**-7894", kyc_status="pending_documents",
+            tax_id_masked=f"***-**-{PINNED_ROWS['A4']['tin'][-4:]}",
+            kyc_status="pending_documents",
             kyc_flags=["sanctions_false_positive", "stale_proof_of_address"],
             relationship_manager="Lena Moreau", legacy_ids={"kyc_onboarding": "KYC-2026-4001"},
         ),
