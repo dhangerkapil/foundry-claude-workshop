@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDiagramsReadme, expandDiagrams, figureHtml, svgSize, slug } from '../../src/lib/diagrams.mjs';
+import { withFolderDiagram } from '../../scripts/generate.mjs';
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const repo = resolve(site, '..');
@@ -24,6 +25,7 @@ const PLACEMENTS = {
   'pillars/index.html': ['pillar-map'],
   'pillars/operate-cost/index.html': ['story-spine'],
   'labs/index.html': ['story-spine'],
+  'labs/folders/18-capstone/index.html': ['story-spine'],
   'diagrams/index.html': ['reference-architecture', 'engagement-model', 'story-spine', 'pillar-map'],
 };
 
@@ -107,6 +109,18 @@ test('every embedded diagram resolves and carries alt text, a caption and its li
 test('the text version anchors exist on the diagrams page', () => {
   const html = readFileSync(join(dist, 'diagrams', 'index.html'), 'utf8');
   for (const d of diagrams) assert.match(html, new RegExp(`id="${d.anchor}"`), d.anchor);
+});
+
+test('the diagrams page renders its Markdown after each figure (F59)', () => {
+  const html = readFileSync(join(dist, 'diagrams', 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /\*\*Prose equivalent\.\*\*/);
+  assert.equal((html.match(/<strong>Prose equivalent\.<\/strong>/g) ?? []).length, diagrams.length);
+});
+
+test('the capstone folder page embeds the story spine at the end of its Scenario section (F58)', () => {
+  const md = withFolderDiagram('18-capstone', 'Intro.\n\n## Scenario\n\nStory.\n\n## Prerequisites\n\nX.');
+  assert.match(md, /## Scenario\n\nStory\.\n\n<div data-diagram="story-spine"><\/div>\n\n## Prerequisites/);
+  assert.equal(withFolderDiagram('03-structured-outputs', 'A\n\n## B'), 'A\n\n## B');
 });
 
 test('figure markup: sizes, escaping and unknown names', () => {

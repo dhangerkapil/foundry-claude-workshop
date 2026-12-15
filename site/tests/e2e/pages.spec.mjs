@@ -22,6 +22,7 @@ const PAGES = [
   ['lab-folder', 'labs/folders/03-structured-outputs/'],
   ['diagrams', 'diagrams/'],
   ['pillars', 'pillars/'],
+  ['capstone-folder', 'labs/folders/18-capstone/'],
 ];
 
 for (const [name, path] of PAGES) {
@@ -122,6 +123,7 @@ for (const [name, path, diagram] of [
   ['delivery-guide', 'guide/delivery-guide/', 'engagement-model'],
   ['pillars', 'pillars/', 'pillar-map'],
   ['capstone pillar', 'pillars/operate-cost/', 'story-spine'],
+  ['capstone', 'labs/folders/18-capstone/', 'story-spine'],
 ]) {
   test(`${name} shows the ${diagram} diagram responsively`, async ({ page }) => {
     await page.goto(path);

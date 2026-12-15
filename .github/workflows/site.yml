@@ -14,9 +14,9 @@ name: site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', '.github/workflows/site.yml']
   pull_request:
-    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:

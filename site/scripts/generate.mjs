@@ -380,12 +380,27 @@ export function boardData(catalog) {
   };
 }
 
+/** Lab folders whose page embeds a diagram at the end of its Scenario section (or of the intro when it has none). */
+const FOLDER_DIAGRAMS = { '18-capstone': 'story-spine' };
+
+/** Inserts the figure placeholder before the heading that follows "## Scenario" (or before the first "## "). */
+export function withFolderDiagram(folder, md) {
+  const name = FOLDER_DIAGRAMS[folder];
+  if (!name) return md;
+  const scenario = /^## Scenario[ \t]*$/m.exec(md);
+  const from = scenario ? scenario.index + scenario[0].length : 0;
+  const next = /^## /m.exec(md.slice(from));
+  if (!next) return `${md}\n\n${figure(name)}`;
+  const at = from + next.index;
+  return `${md.slice(0, at)}${figure(name)}\n\n${md.slice(at)}`;
+}
+
 /** A page from a lab folder README (links rewritten to GitHub). */
 export function folderPage(folder, text) {
   const body = text.replace(/\r\n/g, '\n');
   const h1 = /^#\s+(.+)$/m.exec(body);
   const title = h1 ? h1[1].trim() : folder;
-  const rest = h1 ? body.replace(h1[0], '').trim() : body.trim();
+  const rest = withFolderDiagram(folder, h1 ? body.replace(h1[0], '').trim() : body.trim());
   return [
     '---',
     `title: ${yamlStr(title)}`,
@@ -439,7 +454,7 @@ export function diagramsPage(text) {
   const h1 = /^#\s+(.+)$/m.exec(body);
   const rest = (h1 ? body.replace(h1[0], '') : body)
     .trim()
-    .replace(/^!\[[^\]]*\]\(([a-z0-9-]+)\.svg\)\s*$/gm, (_, name) => figure(name))
+    .replace(/^!\[[^\]]*\]\(([a-z0-9-]+)\.svg\)[ \t]*$/gm, (_, name) => figure(name))
     .replace(/(\]\()([^)\s]+)(\))/g, (all, open, target, close) => {
       // Diagram files sit next to this page in the build (public/diagrams/); site sources map to their routes.
       if (/^[a-z0-9-]+\.(svg|png|drawio)$/.test(target)) return all;
