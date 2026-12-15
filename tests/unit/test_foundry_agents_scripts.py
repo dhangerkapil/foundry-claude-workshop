@@ -2,7 +2,6 @@
 
 from contextlib import nullcontext
 from dataclasses import replace
-from enum import Enum
 from types import SimpleNamespace
 
 import pytest
@@ -13,10 +12,39 @@ from scripts import deploy_hosted_agent as hosted  # noqa: E402
 from scripts import provision_foundry_agents as provision  # noqa: E402
 
 
+def toolbox_client(credential_type="AAD", *, on_close=None):
+    """Return real SDK connection metadata behind a strictly non-secret fake GET."""
+    from azure.ai.projects.models import Connection
+
+    connection = Connection({
+        "name": "authenticated-toolbox-connection",
+        "id": "synthetic-toolbox-connection-id",
+        "type": "RemoteTool_Preview",
+        "target": "https://toolbox.example.invalid/mcp",
+        "isDefault": False,
+        "credentials": {"type": credential_type} if credential_type else None,
+        "metadata": {},
+    })
+    calls = []
+
+    def get(name, *, include_credentials):
+        assert name == "authenticated-toolbox-connection"
+        assert include_credentials is False
+        calls.append(name)
+        return connection
+
+    return SimpleNamespace(
+        connections=SimpleNamespace(get=get),
+        close=on_close or (lambda: None),
+        lookups=calls,
+    )
+
+
 def test_skill_failure_stops_provisioning_and_closes_client(monkeypatch):
     events = []
-    client = SimpleNamespace(close=lambda: events.append("close"))
+    client = toolbox_client(on_close=lambda: events.append("close"))
     monkeypatch.setattr(provision, "project_client", lambda: client)
+    monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", "authenticated-toolbox-connection")
     monkeypatch.setattr("sys.argv", ["provision_foundry_agents.py", "--skip-smoke"])
 
     def failed_skill(_client):
@@ -43,8 +71,9 @@ def test_skill_uses_current_name_without_beta_wait(monkeypatch):
     assert "wait_seconds" not in calls[0][1]
 
 
-@pytest.mark.parametrize("connection", ["", "authenticated-toolbox-connection"])
-def test_prompt_definitions_never_capture_transient_credentials(monkeypatch, connection):
+def test_prompt_definitions_store_configured_connection(monkeypatch):
+    connection = "authenticated-toolbox-connection"
+    connection_id = "synthetic-toolbox-connection-id"
     monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", connection)
     calls = []
     mcp_calls = []
@@ -55,54 +84,137 @@ def test_prompt_definitions_never_capture_transient_credentials(monkeypatch, con
 
     def mcp(name, **kwargs):
         mcp_calls.append((name, kwargs))
-        assert kwargs["project_connection_id"] == connection
-        return {"type": "mcp", "project_connection_id": connection}
+        assert kwargs["project_connection_id"] == connection_id
+        return {"type": "mcp", "project_connection_id": connection_id}
 
     monkeypatch.setattr(provision, "create_prompt_agent", create)
     monkeypatch.setattr(provision, "toolbox_mcp_tool", mcp)
-    provision.provision_agents(object())
+    provision.provision_agents(toolbox_client())
     fraud = next(kwargs for suffix, kwargs in calls if suffix == "fraud-triage")
-    assert fraud["tools"] == (
-        [{"type": "mcp", "project_connection_id": connection}] if connection else []
+    assert fraud["tools"] == [{"type": "mcp", "project_connection_id": connection_id}]
+    assert mcp_calls == [(provision.TOOLBOX_NAME, {"project_connection_id": connection_id})]
+
+
+@pytest.mark.parametrize("connection", [None, "", "  "])
+def test_missing_connection_creates_no_agents(monkeypatch, connection):
+    if connection is None:
+        monkeypatch.delenv("FSI_TOOLBOX_MCP_CONNECTION", raising=False)
+    else:
+        monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", connection)
+    monkeypatch.setattr(
+        provision, "create_prompt_agent", lambda *a, **kw: pytest.fail("unexpected agent create")
     )
-    assert len(mcp_calls) == bool(connection)
+    monkeypatch.setattr(
+        provision, "toolbox_mcp_tool", lambda *a, **kw: pytest.fail("unexpected MCP tool creation")
+    )
+    with pytest.raises(ValueError, match="FSI_TOOLBOX_MCP_CONNECTION.*Entra-authenticated"):
+        provision.provision_agents(object())
 
 
-@pytest.mark.parametrize("connection", ["", "authenticated-toolbox-connection"])
-def test_smoke_uses_runtime_tools_only_without_connection_and_reports_failure(
-    monkeypatch, connection
-):
-    monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", connection)
+def test_smoke_has_no_tool_overrides_and_reports_failure(monkeypatch):
+    monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", "authenticated-toolbox-connection")
     calls = []
-    tool = {"type": "mcp", "authorization": "synthetic-test-token"}
-    mcp_calls = []
 
-    def mcp(name):
-        mcp_calls.append(name)
-        return tool
-
-    def run(suffix, prompt, **kwargs):
-        calls.append((suffix, kwargs))
+    # A strict fake rejects any invocation-time tools keyword.
+    def run(suffix, prompt, *, client):
+        calls.append(suffix)
         return SimpleNamespace(
             ok=suffix != "quant-code", error="", summary=lambda: "synthetic response"
         )
 
     monkeypatch.setattr(provision, "run_agent", run)
-    monkeypatch.setattr(provision, "toolbox_mcp_tool", mcp)
-    assert provision.smoke_test(object()) == 2
-    assert [suffix for suffix, _ in calls] == ["analyst-tools", "quant-code", "fraud-triage"]
-    assert [kwargs.get("tools") for _, kwargs in calls] == [
-        None, None, [tool] if not connection else None
-    ]
-    assert mcp_calls == (["fsiws-claude-toolbox"] if not connection else [])
+    monkeypatch.setattr(
+        provision, "toolbox_mcp_tool", lambda *a, **kw: pytest.fail("unexpected MCP override")
+    )
+    assert provision.smoke_test(toolbox_client()) == 2
+    assert calls == ["analyst-tools", "quant-code", "fraud-triage"]
+
+
+def test_standalone_smoke_missing_connection_invokes_nothing(monkeypatch):
+    monkeypatch.delenv("FSI_TOOLBOX_MCP_CONNECTION", raising=False)
+    monkeypatch.setattr(provision, "run_agent", lambda *a, **kw: pytest.fail("unexpected invoke"))
+    with pytest.raises(ValueError, match="FSI_TOOLBOX_MCP_CONNECTION"):
+        provision.smoke_test(object())
+
+
+def test_main_missing_connection_fails_before_creating_resources(monkeypatch, capsys):
+    monkeypatch.delenv("FSI_TOOLBOX_MCP_CONNECTION", raising=False)
+    monkeypatch.setattr("sys.argv", ["provision_foundry_agents.py"])
+    closed = []
+    monkeypatch.setattr(
+        provision, "project_client", lambda: SimpleNamespace(close=lambda: closed.append(True))
+    )
+    for operation in ("provision_skill", "provision_toolbox", "provision_agents", "smoke_test"):
+        monkeypatch.setattr(
+            provision, operation, lambda *a, **kw: pytest.fail("unexpected resource operation")
+        )
+    assert provision.main() == 2
+    assert closed == [True]
+    assert "Entra-authenticated project connection" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("kind_name", ["ENTRA_ID", "AGENTIC_IDENTITY_PREVIEW"])
+def test_connection_preflight_accepts_only_entra_metadata_without_secrets(monkeypatch, kind_name):
+    from azure.ai.projects.models import CredentialType
+
+    monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", "authenticated-toolbox-connection")
+    client = toolbox_client(getattr(CredentialType, kind_name).value)
+    assert provision.require_toolbox_connection(client) == "synthetic-toolbox-connection-id"
+    assert client.lookups == ["authenticated-toolbox-connection"]
+
+
+@pytest.mark.parametrize("kind_name", ["API_KEY", "CUSTOM", "NONE", "SAS", None])
+def test_non_entra_or_missing_metadata_fails_before_agent_creation(monkeypatch, kind_name):
+    from azure.ai.projects.models import CredentialType
+
+    kind = getattr(CredentialType, kind_name).value if kind_name else None
+    monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", "authenticated-toolbox-connection")
+    client = toolbox_client(kind)
+    monkeypatch.setattr(
+        provision, "create_prompt_agent", lambda *a, **kw: pytest.fail("unexpected agent creation")
+    )
+    with pytest.raises(ValueError, match="must use Entra authentication"):
+        provision.provision_agents(client)
+    assert client.lookups == ["authenticated-toolbox-connection"]
+
+
+def test_main_rejects_key_connection_before_any_writes(monkeypatch, capsys):
+    from azure.ai.projects.models import CredentialType
+
+    monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", "authenticated-toolbox-connection")
+    monkeypatch.setattr("sys.argv", ["provision_foundry_agents.py"])
+    closed = []
+    client = toolbox_client(CredentialType.CUSTOM.value, on_close=lambda: closed.append(True))
+    monkeypatch.setattr(provision, "project_client", lambda: client)
+    for operation in ("provision_skill", "provision_toolbox", "provision_agents", "smoke_test"):
+        monkeypatch.setattr(
+            provision, operation, lambda *a, **kw: pytest.fail("unexpected resource operation")
+        )
+    assert provision.main() == 2
+    assert closed == [True]
+    assert "must use Entra authentication" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flag,operation", [("--list", "show"), ("--all", "show_all")])
+def test_inventory_skips_connection_preflight(monkeypatch, flag, operation):
+    monkeypatch.delenv("FSI_TOOLBOX_MCP_CONNECTION", raising=False)
+    monkeypatch.setattr("sys.argv", ["provision_foundry_agents.py", flag])
+    closed = []
+    monkeypatch.setattr(
+        provision, "project_client", lambda: SimpleNamespace(close=lambda: closed.append(True))
+    )
+    monkeypatch.setattr(provision, operation, lambda client: None)
+    assert provision.main() == 0
+    assert closed == [True]
 
 
 @pytest.mark.parametrize("smoke_rc", [0, 2])
 def test_provision_main_preserves_smoke_exit_code(monkeypatch, smoke_rc):
     closed = []
     monkeypatch.setattr("sys.argv", ["provision_foundry_agents.py"])
+    monkeypatch.setenv("FSI_TOOLBOX_MCP_CONNECTION", "authenticated-toolbox-connection")
     monkeypatch.setattr(
-        provision, "project_client", lambda: SimpleNamespace(close=lambda: closed.append(True))
+        provision, "project_client", lambda: toolbox_client(on_close=lambda: closed.append(True))
     )
     monkeypatch.setattr(provision, "provision_skill", lambda client: provision.SKILL_NAME)
     monkeypatch.setattr(provision, "provision_toolbox", lambda *args: None)
@@ -113,14 +225,17 @@ def test_provision_main_preserves_smoke_exit_code(monkeypatch, smoke_rc):
     assert closed == [True]
 
 
-def test_search_connection_accepts_sdk_enum_value(monkeypatch):
-    class Kind(Enum):
-        SEARCH = "AzureAISearch"
+@pytest.mark.parametrize("use_enum", [False, True])
+def test_search_connection_accepts_sdk_enum_value(monkeypatch, use_enum):
+    from azure.ai.projects.models import ConnectionType
 
     monkeypatch.delenv("FSI_TOOLBOX_SEARCH_CONNECTION", raising=False)
+    kind = ConnectionType.AZURE_AI_SEARCH
+    if not use_enum:
+        kind = kind.value
     client = SimpleNamespace(
         connections=SimpleNamespace(
-            list=lambda: [SimpleNamespace(type=Kind.SEARCH, name="search-connection")]
+            list=lambda: [SimpleNamespace(type=kind, name="search-connection")]
         )
     )
     assert provision.find_search_connection(client) == "search-connection"

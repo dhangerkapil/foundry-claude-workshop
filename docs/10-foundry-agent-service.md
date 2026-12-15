@@ -106,18 +106,29 @@ with project_client() as project:
 from fsi_workshop.foundry_agents import toolbox_mcp_tool
 
 # Persist only an already configured Entra-authenticated project connection.
-# Provisioning supports FSI_TOOLBOX_MCP_CONNECTION for that connection reference.
+# FSI_TOOLBOX_MCP_CONNECTION takes its name; provisioning resolves the ID below.
 connection_tool = toolbox_mcp_tool(
-    "fsiws-triage-example", project_connection_id="<toolbox-connection-name>"
+    "fsiws-triage-example", project_connection_id="<toolbox-connection-id>"
 )
 
-# Without a connection, the helper obtains a short-lived Entra token. Supply
-# that tool at invocation time; create_prompt_agent rejects stored bearer tokens.
+# Agent-bound Responses calls reject request-time tools overrides (HTTP 400).
+# create_prompt_agent also rejects stored bearer tokens. A connection is required.
 with project_client() as project:
-    result = run_agent(
-        "triage-example", "Read the triage procedure before advising.",
-        tools=[toolbox_mcp_tool("fsiws-triage-example")], client=project,
+    create_prompt_agent(
+        "triage-toolbox-example",
+        instructions="Read the synthetic triage procedure before drafting advice.",
+        tools=[connection_tool], client=project,
     )
+    result = run_agent(
+        "triage-toolbox-example", "Read the triage procedure before advising.",
+        client=project,
+    )
+
+# Skill uploads additionally require storage network access from the project
+# and its managed identity's Storage Blob Data Contributor role. A failed upload
+# can leave a Creating skill with no versions. create_skill raises an actionable
+# SkillProvisioningError; provisioning stops without substituting another skill.
+# Inspect the stuck resource before retrying; cleanup remains a facilitator step.
 ```
 
 ---

@@ -6,6 +6,9 @@ a new version under the same workshop resource name.
     python scripts/provision_foundry_agents.py            # create everything
     python scripts/provision_foundry_agents.py --list     # show what exists
 
+Provisioning requires FSI_TOOLBOX_MCP_CONNECTION to name an existing
+Entra-authenticated project connection for the workshop Toolbox.
+
 NOTHING IN THIS SCRIPT DELETES ANYTHING. See the note at the bottom of
 src/fsi_workshop/foundry_agents.py.
 """
@@ -52,7 +55,8 @@ def find_search_connection(client) -> str:
         return override
     for connection in client.connections.list():
         kind = getattr(connection, "type", "")
-        if str(getattr(kind, "value", kind)).replace("_", "").lower() == "azureaisearch":
+        normalized = str(getattr(kind, "value", kind)).replace("_", "").lower()
+        if normalized in {"cognitivesearch", "azureaisearch"}:
             return connection.name
     raise RuntimeError(
         "No Azure AI Search connection found on this project. Set "
@@ -216,6 +220,11 @@ def provision_toolbox(client, skill_name: str) -> None:
 
 
 def provision_agents(client) -> None:
+    """Provision agents only after the Toolbox connection prerequisite is set."""
+    mcp_connection = require_toolbox_connection(client)
+    persistent_tools = [
+        toolbox_mcp_tool(TOOLBOX_NAME, project_connection_id=mcp_connection)
+    ]
     print("\n[agents]")
 
     fn = create_prompt_agent(
@@ -242,14 +251,6 @@ def provision_agents(client) -> None:
     )
     print(f"  {ci.name} v{ci.version} - code interpreter")
 
-    # An explicitly configured project connection is safe to persist. Otherwise
-    # the caller supplies fresh MCP authorization only when invoking the agent.
-    mcp_connection = os.getenv("FSI_TOOLBOX_MCP_CONNECTION", "").strip()
-    persistent_tools = (
-        [toolbox_mcp_tool(TOOLBOX_NAME, project_connection_id=mcp_connection)]
-        if mcp_connection
-        else []
-    )
     tb = create_prompt_agent(
         "fraud-triage",
         instructions=FRAUD_AGENT_INSTRUCTIONS,
@@ -259,8 +260,6 @@ def provision_agents(client) -> None:
         client=client,
     )
     print(f"  {tb.name} v{tb.version} - toolbox over MCP")
-    if not mcp_connection:
-        print("  toolbox credentials will be supplied only at invocation time")
 
     opus = create_prompt_agent(
         "credit-memo-opus",
@@ -276,8 +275,47 @@ def provision_agents(client) -> None:
     print(f"  {opus.name} v{opus.version} - Opus, no tools")
 
 
+def require_toolbox_connection(client) -> str:
+    """Validate Entra auth metadata without fetching secrets; return the connection ID."""
+    from azure.ai.projects.models import CredentialType
+    from azure.core.exceptions import ResourceNotFoundError
+
+    name = os.getenv("FSI_TOOLBOX_MCP_CONNECTION", "").strip()
+    if not name:
+        raise ValueError(
+            "Set FSI_TOOLBOX_MCP_CONNECTION to the name of an existing "
+            "Entra-authenticated project connection for the workshop Toolbox. "
+            "Agent-bound Responses calls cannot supply tool overrides."
+        )
+    try:
+        connection = client.connections.get(name, include_credentials=False)
+    except ResourceNotFoundError as exc:
+        raise ValueError(
+            "FSI_TOOLBOX_MCP_CONNECTION does not name an existing project connection. "
+            "Set it to an Entra-authenticated connection for the workshop Toolbox."
+        ) from exc
+    credentials = getattr(connection, "credentials", None)
+    kind = getattr(credentials, "type", None)
+    kind = getattr(kind, "value", kind)
+    if kind not in {
+        CredentialType.ENTRA_ID.value,
+        CredentialType.AGENTIC_IDENTITY_PREVIEW.value,
+    }:
+        raise ValueError(
+            "FSI_TOOLBOX_MCP_CONNECTION must use Entra authentication (AAD or "
+            "AgenticIdentityToken_Preview). Its non-secret credential metadata is "
+            f"{kind or 'missing'}; API keys, custom keys and unauthenticated connections "
+            "are not supported."
+        )
+    connection_id = getattr(connection, "id", None)
+    if not isinstance(connection_id, str) or not connection_id.strip():
+        raise ValueError("FSI_TOOLBOX_MCP_CONNECTION has no service connection ID.")
+    return connection_id
+
+
 def smoke_test(client) -> int:
     """Return nonzero if any Sonnet smoke invocation fails."""
+    require_toolbox_connection(client)
     print("\n[smoke test]")
     rc = 0
     for suffix, prompt in [
@@ -285,10 +323,7 @@ def smoke_test(client) -> int:
         ("quant-code", "Compute the mean of [12, 19, 4, 7] using python."),
         ("fraud-triage", "What are the indicators of card-testing fraud? Use your search tool."),
     ]:
-        kwargs = {}
-        if suffix == "fraud-triage" and not os.getenv("FSI_TOOLBOX_MCP_CONNECTION", "").strip():
-            kwargs["tools"] = [toolbox_mcp_tool(TOOLBOX_NAME)]
-        result = run_agent(suffix, prompt, client=client, **kwargs)
+        result = run_agent(suffix, prompt, client=client)
         marker = "PASS" if result.ok else "FAIL"
         if not result.ok:
             rc = 2
@@ -357,6 +392,7 @@ def main() -> int:
         if args.list:
             show(client)
             return 0
+        require_toolbox_connection(client)
         skill_name = provision_skill(client)
         provision_toolbox(client, skill_name)
         provision_agents(client)

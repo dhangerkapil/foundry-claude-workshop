@@ -19,7 +19,11 @@ import yaml
 from fsi_workshop import foundry_agents as agents
 
 pytest.importorskip("azure.ai.projects", minversion="2.12.0")
-from azure.core.exceptions import HttpResponseError, ResourceNotFoundError  # noqa: E402
+from azure.core.exceptions import (  # noqa: E402
+    HttpResponseError,
+    ResourceExistsError,
+    ResourceNotFoundError,
+)
 
 
 class VersionStore:
@@ -97,6 +101,7 @@ class SkillStore:
         self.default_version = ""
         self.failure: Exception | None = None
         self.create_failure: Exception | None = None
+        self.create_attempts = 0
 
     def get(self, name: str) -> Any:
         if self.failure:
@@ -122,6 +127,7 @@ class SkillStore:
         raise ResourceNotFoundError("Skill version is absent")
 
     def create(self, name: str, **kwargs: Any) -> Any:
+        self.create_attempts += 1
         if self.create_failure:
             raise self.create_failure
         self.created.append(dict(kwargs))
@@ -263,26 +269,58 @@ def test_prompt_agent_rejects_persisted_bearer_tokens_before_creating() -> None:
         "server_url": "https://example.invalid/mcp",
         "authorization": "synthetic-not-a-live-token",
     }
-    with pytest.raises(ValueError, match="persist"):
+    with pytest.raises(ValueError, match="persist") as caught:
         agents.create_prompt_agent("triage", instructions="Read only.", tools=[tool], client=client)
+    assert "connection" in str(caught.value).lower()
+    assert "run_agent(tools=" not in str(caught.value)
     assert not client.agents.created
     assert not client.agents.updates
 
 
 def test_run_binds_agent_endpoint_and_closes_only_its_response_client() -> None:
     client = ProjectClient()
-    tool = {"type": "mcp", "server_label": "synthetic", "server_url": "https://example.invalid/mcp"}
     result = agents.run_agent(
-        "triage", "Explain the alert.", conversation_id="conversation-example", tools=[tool], client=client
+        "triage", "Explain the alert.", conversation_id="conversation-example", client=client
     )
     assert result.ok
     assert (result.input_tokens, result.output_tokens) == (11, 7)
     assert client.openai_requests == [{"agent_name": "fsiws-triage"}]
     assert client.response_client.requests == [
-        {"input": "Explain the alert.", "conversation": "conversation-example", "tools": [tool]}
+        {"input": "Explain the alert.", "conversation": "conversation-example"}
     ]
     assert client.response_client.closed
     assert not client.closed
+
+
+@pytest.mark.parametrize("connection", [None, "", "   "])
+def test_toolbox_mcp_requires_a_configured_connection_without_minting_tokens(monkeypatch, connection) -> None:
+    from fsi_workshop import auth
+
+    def no_token(*args: Any, **kwargs: Any) -> None:
+        pytest.fail("Toolbox definitions must not acquire or persist a bearer token")
+
+    monkeypatch.setattr(auth, "token_provider", no_token)
+    with pytest.raises(ValueError, match="connection"):
+        agents.toolbox_mcp_tool("fsiws-test-tools", project_connection_id=connection)
+
+
+def test_toolbox_mcp_connection_mapping_is_stable_and_has_no_authorization(monkeypatch) -> None:
+    from fsi_workshop import auth
+
+    def no_token(*args: Any, **kwargs: Any) -> None:
+        pytest.fail("A configured connection must not mint a bearer token")
+
+    monkeypatch.setattr(auth, "token_provider", no_token)
+    first = agents.toolbox_mcp_tool("fsiws-test-tools", project_connection_id="synthetic-connection")
+    repeated = agents.toolbox_mcp_tool("fsiws-test-tools", project_connection_id="synthetic-connection")
+    assert first == repeated
+    assert first == {
+        "type": "mcp",
+        "server_label": "fsi_toolbox",
+        "server_url": "https://example.invalid/api/projects/demo/toolboxes/fsiws-test-tools/mcp?api-version=v1",
+        "require_approval": "never",
+        "project_connection_id": "synthetic-connection",
+    }
 
 
 def test_owned_run_client_is_closed_on_transport_failure(monkeypatch) -> None:
@@ -394,6 +432,46 @@ def test_skill_create_failure_is_not_reported_as_success() -> None:
     client.skills.create_failure = HttpResponseError("Synthetic server_error")
     with pytest.raises(HttpResponseError, match="server_error"):
         agents.create_skill("fsiws-test-procedure", instructions="Check evidence.", client=client)
+
+
+def test_skill_conflict_explains_stuck_resource_and_prerequisites_before_create(monkeypatch) -> None:
+    client = ProjectClient()
+    conflict = ResourceExistsError("Conflict: Skill remains in Creating state")
+    conflict.status_code = 409
+    client.skills.failure = conflict
+
+    def no_wait(seconds: float) -> None:
+        pytest.fail("A stuck Creating conflict must fail fast")
+
+    monkeypatch.setattr(agents.time, "sleep", no_wait)
+    with pytest.raises(agents.SkillProvisioningError) as caught:
+        agents.create_skill("fsiws-stuck-procedure", instructions="Check evidence.", client=client)
+    message = str(caught.value).lower()
+    for term in ("fsiws-stuck-procedure", "creating", "conflict", "storage", "network", "project", "identity", "blob", "write", "inspect"):
+        assert term in message
+    assert caught.value.__cause__ is conflict
+    assert client.skills.create_attempts == 0
+    assert not client.skills.versions
+
+
+def test_skill_create_forbidden_explains_prerequisites_and_preserves_cause(monkeypatch) -> None:
+    client = ProjectClient()
+    forbidden = HttpResponseError("Forbidden: synthetic storage authorization failure")
+    forbidden.status_code = 403
+    client.skills.create_failure = forbidden
+
+    def no_wait(seconds: float) -> None:
+        pytest.fail("A forbidden skill create must fail fast")
+
+    monkeypatch.setattr(agents.time, "sleep", no_wait)
+    with pytest.raises(agents.SkillProvisioningError) as caught:
+        agents.create_skill("fsiws-test-procedure", instructions="Check evidence.", client=client)
+    message = str(caught.value).lower()
+    for term in ("fsiws-test-procedure", "403", "storage", "network", "project", "identity", "blob", "write"):
+        assert term in message
+    assert caught.value.__cause__ is forbidden
+    assert client.skills.create_attempts == 1
+    assert not client.skills.versions
 
 
 def test_skill_readiness_checks_version_without_polling_removed_state() -> None:

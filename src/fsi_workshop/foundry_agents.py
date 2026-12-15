@@ -72,6 +72,10 @@ class FoundryAgentsUnavailable(RuntimeError):
     """Raised when azure-ai-projects or a project endpoint is not available."""
 
 
+class SkillProvisioningError(RuntimeError):
+    """A skill upload prerequisite failed or a prior creation is still stuck."""
+
+
 def _require_sdk() -> Any:
     try:
         from azure.ai.projects import AIProjectClient
@@ -212,8 +216,8 @@ def create_prompt_agent(
 
     if any(tool.get("authorization") for tool in tools or []):
         raise ValueError(
-            "Do not persist MCP bearer tokens. Use a project_connection_id or "
-            "pass transient tools to run_agent(tools=...)."
+            "Do not persist MCP bearer tokens. Configure an Entra-authenticated "
+            "project connection and use project_connection_id."
         )
     deployment = get_config()[1].role(model_role).deployment
     definition = PromptAgentDefinition(
@@ -244,7 +248,6 @@ def run_agent(
     prompt: str,
     *,
     conversation_id: str | None = None,
-    tools: list[Any] | None = None,
     client: Any = None,
 ) -> AgentRun:
     """Run a registered Foundry agent and return a flattened result.
@@ -260,8 +263,6 @@ def run_agent(
         body: dict[str, Any] = {"input": prompt}
         if conversation_id:
             body["conversation"] = conversation_id
-        if tools is not None:
-            body["tools"] = tools
         with client.get_openai_client(agent_name=name) as openai_client:
             response = openai_client.responses.create(**body)
         return _flatten(response)
@@ -496,51 +497,27 @@ def toolbox_mcp_tool(
     require_approval: str = "never",
     project_connection_id: str | None = None,
 ) -> dict[str, Any]:
-    """Build the MCP tool definition that attaches a Toolbox to a Foundry agent.
+    """Attach a Toolbox through an existing Entra-authenticated connection.
 
-    Authentication is the awkward part, and it is worth being explicit about it
-    rather than letting a learner discover it through a 401.
-
-    * A bare MCP tool with no credential gets ``401 PermissionDenied``. The
-      toolbox endpoint requires client-side Entra authentication even though
-      both the agent and the toolbox live in the same project.
-    * Passing ``headers={"Authorization": ...}`` is REJECTED outright by the
-      service: "Headers that can include sensitive information are not allowed
-      in the headers property for MCP tools. Use project_connection_id instead."
-    * The field that works is ``authorization``, carrying the RAW token with no
-      ``Bearer `` prefix.
-
-    Downside you must state to a customer, not hide: the token is captured into
-    the stored agent version. Entra access tokens last about an hour, so an
-    agent created this way stops being able to reach its own toolbox after that,
-    and the failure appears as a tool error rather than an auth error. For
-    anything beyond a lab, register the toolbox through a project connection and
-    reference it with ``project_connection_id`` so the service holds the
-    credential and refreshes it.
-
-    REJECTED: shipping the ``authorization`` form as the recommended pattern,
-    because a stored bearer token is both short-lived and a secret sitting in an
-    agent definition that other project members can read.
-    Second runtime constraint: an MCP tool definition accepts a ``description`` at CREATE time
-    and then rejects it at RUN time with ``Unknown parameter:
-    'tools[0].description'``. The agent therefore stores fine and fails only
-    when someone invokes it. This helper does not emit ``description`` at all.
+    The agent-bound endpoint rejects invocation-time ``tools`` overrides with
+    HTTP 400. Persist a stable connection reference in the agent definition;
+    do not store an expiring bearer token or inject one through ``run_agent``.
+    Connection creation and its identity permissions are project prerequisites.
+    The helper deliberately omits the MCP ``description`` field: older runtimes
+    accepted it during creation but rejected it during invocation.
     """
-    tool = {
+    if not project_connection_id or not project_connection_id.strip():
+        raise ValueError(
+            "A configured Entra-authenticated project_connection_id is required "
+            "for a Toolbox-bound agent; the agent endpoint rejects tools overrides."
+        )
+    return {
         "type": "mcp",
         "server_label": server_label,
         "server_url": toolbox_mcp_url(name),
         "require_approval": require_approval,
+        "project_connection_id": project_connection_id.strip(),
     }
-    if project_connection_id:
-        tool["project_connection_id"] = project_connection_id
-    else:
-        from .auth import FOUNDRY_PROJECT_SCOPE, token_provider
-
-        # This transient form belongs in run_agent(tools=[...]), never in a
-        # persisted agent definition. A connection reference can be persisted.
-        tool["authorization"] = token_provider(FOUNDRY_PROJECT_SCOPE)()
-    return tool
 
 
 def create_skill(
@@ -560,7 +537,7 @@ def create_skill(
     """
     import yaml
     from azure.ai.projects.models import SkillInlineContent
-    from azure.core.exceptions import ResourceNotFoundError
+    from azure.core.exceptions import HttpResponseError, ResourceExistsError, ResourceNotFoundError
 
     owns_client = client is None
     client = client or project_client()
@@ -569,6 +546,14 @@ def create_skill(
             details = client.skills.get(name)
         except ResourceNotFoundError:
             details = None
+        except ResourceExistsError as exc:
+            raise SkillProvisioningError(
+                f"Skill {name!r} is in a Creating/conflict state and cannot be reused. "
+                "A failed package upload can leave a registered skill with no versions. "
+                "Verify storage network access from the Foundry project and its managed "
+                "identity's Storage Blob Data Contributor write permission, then inspect the "
+                "stuck skill before retrying. This helper does not delete it."
+            ) from exc
         default = getattr(details, "default_version", None)
         if default:
             current = client.skills.get_version(name, str(default))
@@ -588,15 +573,26 @@ def create_skill(
                                 and "".join(lines[end + 1:]).strip() == instructions.strip()):
                             return current
 
-        version = client.skills.create(
-            name,
-            inline_content=SkillInlineContent(
-                description=description or name,
-                instructions=instructions,
-                metadata={"purpose": "fsi-workshop"},
-            ),
-            default=True,
-        )
+        try:
+            version = client.skills.create(
+                name,
+                inline_content=SkillInlineContent(
+                    description=description or name,
+                    instructions=instructions,
+                    metadata={"purpose": "fsi-workshop"},
+                ),
+                default=True,
+            )
+        except HttpResponseError as exc:
+            if exc.status_code != 403:
+                raise
+            raise SkillProvisioningError(
+                f"Skill {name!r} upload was forbidden (403). Verify storage network "
+                "access from the Foundry project and its managed identity's Storage "
+                "Blob Data Contributor write permission. The failed create may leave a "
+                "Creating skill with no readable version; inspect it before retrying. "
+                f"Service detail: {exc}"
+            ) from exc
         if not getattr(version, "version", None):
             raise RuntimeError(f"skill {name} create returned no version")
         wait_for_skill(name, wait_seconds=wait_seconds, version=str(version.version), client=client)
@@ -987,6 +983,7 @@ activate_hosted_agent = activate_agent
 __all__ = [
     "AgentRun",
     "FoundryAgentsUnavailable",
+    "SkillProvisioningError",
     "WORKSHOP_PREFIX",
     "activate_agent",
     "activate_hosted_agent",
