@@ -67,3 +67,28 @@ Links are checked by CI on a scheduled basis. A link returning 404 is flagged as
 The compatibility matrix (`config/compatibility.yaml`) is re-verified on a cadence documented in the matrix itself. Because Foundry capabilities change, a claim that was accurate at release may not be accurate six months later. The matrix entry includes the last-verified date for exactly this reason.
 
 When a link moves, open an issue, fix the URL, and re-read the page to confirm the claim the link was supporting is still accurate. Do not close the issue until both the URL and the claim have been verified.
+
+## Hosted, routine, memory and voice sources
+
+The 2026-12-15 source audits below distinguish documented interfaces from a
+successful live exercise. Exact MIT adaptation paths and SHAs are in
+[NOTICE](../NOTICE.md).
+
+| Topic | Primary source |
+| --- | --- |
+| Hosted agents | https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents |
+| Hosted guardrails | https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails |
+| Routines | https://learn.microsoft.com/azure/foundry/agents/concepts/routines |
+| Memory | https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory |
+| Cascaded voice | https://learn.microsoft.com/azure/foundry/agents/how-to/configure-voice-agent |
+| Claude models | https://learn.microsoft.com/azure/ai-foundry/foundry-models/concepts/claude-models |
+| Pinned memory API sample | https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/memories/sample_memory_basic.py |
+| Pinned durable case sample | https://github.com/BethanyJep/Foundry-Agents/blob/bed7bf4caccd89464efe53e3d97358ee4fdd4ccb/demo3-run-hosted/src/caldova-ops-runtime/runtime.py |
+| Pinned voice samples | https://github.com/Azure/azure-sdk-for-python/tree/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/agents/voice |
+
+See the [memory source audit](probes/memory-source-audit.md) and
+[voice source audit](probes/voice-source-audit.md) for the precise claims and limits.
+
+The [hosted source audit](probes/hosted-source-audit.md) pins the MIT manifest,
+egress payload and identity samples. [T24 validation](probes/hosted-voice-validation.md)
+tracks notebook execution separately from these source audits.

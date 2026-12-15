@@ -1026,7 +1026,7 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S05/S14: Fraud triage and trade surveillance'
     deliverable: A hosted Claude runtime with egress controls and a code-enforced four-eyes policy gate.
     teaches:
@@ -1044,7 +1044,7 @@ labs:
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S16: Scheduled payment-exception sweep'
     deliverable: An 08:00 D07 payment-exception routine that prepares work for an approver.
     teaches:
@@ -1062,7 +1062,7 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: extension
-    state: designed
+    state: built
     fsi_scenario: 'S06: Long-running AML case investigation'
     deliverable: A recoverable case investigation with a durable case file and separately qualified memory.
     teaches:
@@ -1080,7 +1080,7 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: extension
-    state: designed
+    state: built
     fsi_scenario: 'S08/S07: Lost-card hotline and sanctions-wire escalation'
     deliverable: A synthetic voice interaction with step-up authentication and an escalation transcript.
     teaches:

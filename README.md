@@ -80,9 +80,9 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 162 of 162 |
-| Capabilities exercised in a runnable notebook | 76 of 162 |
-| Modules built, with notebooks you can run | 20 of 39 |
-| Modules specified but not yet built | 19 |
+| Capabilities exercised in a runnable notebook | 78 of 162 |
+| Modules built, with notebooks you can run | 24 of 39 |
+| Modules specified but not yet built | 15 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
 | Matrix rows verified by a live probe rather than by reading docs | 16 |
 <!-- END GENERATED: completeness -->
@@ -117,6 +117,7 @@ near a customer system.
 |-- 07-safety-and-evaluation/    4 notebooks - injection, PII, grounding, refusals
 |-- 08-claude-agent-sdk/         4 notebooks - the Claude Code harness as a library
 |-- 09-foundry-agent-service/    3 notebooks - agents registered inside Foundry
+|-- 14-hosted-and-voice-agents/  4 notebooks - hosted and voice agents
 |-- 15-evaluate-observe-improve/ 4 notebooks - evaluate, observe and improve
 |-- 16-secure-and-govern/        3 notebooks - secure and govern
 |-- docs/
@@ -149,6 +150,7 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `07-safety-and-evaluation/` | `anthropic` | Your machine, against the Foundry inference endpoint |
 | `08-claude-agent-sdk/` | `claude-agent-sdk` | Your machine, but through the Claude Code harness |
 | `09-foundry-agent-service/` | `azure-ai-projects` | **Inside Foundry** - persistent resources; usage-based charges |
+| `14-hosted-and-voice-agents/` | `azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting` | Inside Foundry and Voice Live; persistent agents and active-session compute charges |
 | `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
 | `16-secure-and-govern/` | `anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment` | Your machine, a dedicated Audit-policy scope and optional AI Gateway |
 
@@ -327,6 +329,17 @@ The Claude Agent SDK, then agents registered in Foundry itself. 7 notebooks, abo
 | [`35-toolbox-and-skills.ipynb`](09-foundry-agent-service/35-toolbox-and-skills.ipynb) | Toolbox and Skills for Claude agents | Grounded fraud pattern lookup |
 | [`36-hosted-claude-agent.ipynb`](09-foundry-agent-service/36-hosted-claude-agent.ipynb) | Hosted agents: bring your own Claude runtime | Surveillance analyst assistant on a managed identity |
 
+### Phase 10 - Hosted and voice agents
+
+Designed pillar; publish each notebook only after its implementation and live validation. 4 notebooks, about 3.8 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`49-hardened-hosted-claude.ipynb`](14-hosted-and-voice-agents/49-hardened-hosted-claude.ipynb) | Harden a hosted Claude payment reviewer | S05/S14: Fraud triage and trade surveillance |
+| [`50-routines-human-approval.ipynb`](14-hosted-and-voice-agents/50-routines-human-approval.ipynb) | Schedule a payment-exception sweep for human review | S16: Scheduled payment-exception sweep |
+| [`51-resilient-case-agent.ipynb`](14-hosted-and-voice-agents/51-resilient-case-agent.ipynb) | Resume a durable AML case with qualified memory | S06: Long-running AML case investigation |
+| [`52-cascaded-claude-voice.ipynb`](14-hosted-and-voice-agents/52-cascaded-claude-voice.ipynb) | Cascaded Claude voice with host-enforced step-up | S08/S07: Lost-card hotline and sanctions-wire escalation |
+
 ### Phase 11 - Evaluate, observe and improve
 
 Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision. Live run pending (T24). 4 notebooks, about 3.8 hours.
@@ -348,7 +361,7 @@ Enforce payment maker-checker policy outside the model, audit agent identity and
 | [`58-agent-identity-approved-models.ipynb`](16-secure-and-govern/58-agent-identity-approved-models.ipynb) | Agent identity and approved-model governance for Claude | S20: Identity and approved-model controls for the agent estate |
 | [`59-ai-gateway-claude.ipynb`](16-secure-and-govern/59-ai-gateway-claude.ipynb) | AI Gateway in front of Claude: token limits, metrics and MCP governance | S20: Governed model and MCP access |
 
-**Total: 43 notebooks, about 20.8 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+**Total: 47 notebooks, about 24.5 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 

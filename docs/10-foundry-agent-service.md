@@ -3,6 +3,7 @@
 **Labs:** [34 - Claude agents in Foundry Agent Service](../09-foundry-agent-service/README.md),
 [35 - Toolbox and Skills](../09-foundry-agent-service/README.md),
 [36 - Hosted agents](../09-foundry-agent-service/README.md)
+[49-52 - Hosted, routines, memory and voice](../14-hosted-and-voice-agents/README.md)
 **Read first:** [09 - The Claude Agent SDK](09-agent-sdk.md)
 
 This is the one area where **Hosted on Azure is better than Hosted on Anthropic**, because
@@ -343,9 +344,31 @@ prompt. Notebook 36 is gated at 55 minutes and needs additional RBAC - read its 
 | --- | --- |
 | [`36-hosted-claude-agent.ipynb`](../09-foundry-agent-service/36-hosted-claude-agent.ipynb) | Hosted agents: bring your own Claude runtime |
 
-Also mapped to this area but not built: module 37, 38, 39, 40.
+**Hardened hosted Claude agent** - 60 min, 1 notebook(s). Example scenario: S05/S14: Fraud triage and trade surveillance.
 
-**Total: 3 notebook(s), about 100 minutes.** Run them in order; each assumes the previous one's setup.
+| Notebook | What it covers |
+| --- | --- |
+| [`49-hardened-hosted-claude.ipynb`](../14-hosted-and-voice-agents/49-hardened-hosted-claude.ipynb) | Harden a hosted Claude payment reviewer |
+
+**Routines with human approval** - 45 min, 1 notebook(s). Example scenario: S16: Scheduled payment-exception sweep.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`50-routines-human-approval.ipynb`](../14-hosted-and-voice-agents/50-routines-human-approval.ipynb) | Schedule a payment-exception sweep for human review |
+
+**Resilient case agent with a durable file and memory** - 60 min, 1 notebook(s). Example scenario: S06: Long-running AML case investigation.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`51-resilient-case-agent.ipynb`](../14-hosted-and-voice-agents/51-resilient-case-agent.ipynb) | Resume a durable AML case with qualified memory |
+
+**Cascaded Claude voice agent** - 60 min, 1 notebook(s). Example scenario: S08/S07: Lost-card hotline and sanctions-wire escalation.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`52-cascaded-claude-voice.ipynb`](../14-hosted-and-voice-agents/52-cascaded-claude-voice.ipynb) | Cascaded Claude voice with host-enforced step-up |
+
+**Total: 7 notebook(s), about 325 minutes.** Run them in order; each assumes the previous one's setup.
 
 <!-- END GENERATED: notebooks -->
 
@@ -545,5 +568,53 @@ against a real project - see the "What we actually observed" section of
 Known issues referenced here: `assistants-api-rejects-claude`, `toolbox-tool-search-ends-run`.
 See the [compatibility matrix](compatibility.md), whose
 `known_issue` qualifiers carry the current status of each gap.
+
+## Hardened hosting, routines, memory and voice (49-52)
+
+The [hosted and voice pillar](../14-hosted-and-voice-agents/README.md) extends this
+area. Its four notebook sources are published with **live run pending (T24)**.
+The release still requires dated service evidence. Source inspection and unit tests do not establish availability in a
+particular tenant.
+
+The hosted PoC uses a dedicated runtime, a pinned toolbox version and an
+application policy gate. Only that gate can produce a synthetic business-write
+receipt. It requires distinct host-held maker/checker identities and a USD 10,000
+maximum. Toolbox approval metadata alone is insufficient; see
+`foundry-toolbox-approval-not-enforced`. Guardrail and egress tests use newly
+created, version-scoped resources. They must preserve existing policy state and
+check the earlier hosted lab after enforcement. A dangling guardrail reference
+must be distinguished from the application's independent fail-closed gate.
+
+The routine prepares D07 payment-exception drafts at 08:00 UTC. Its teaching run
+registers a disabled schedule, performs one bounded manual dispatch, then reads
+back disabled state. The API does not return the dispatch body, so the separate
+live draft request is labelled separately. A model's approval language cannot
+change the persisted pending status. The synthetic local checker exercise is
+not an authenticated human action or payment release.
+
+The memory extension separates durable case evidence from model memory.
+Completed local stages can be reused after a process restart; an uncertain
+remote effect stops for reconciliation. This proves local persistent-disk
+recovery, not a multi-machine hosted state store. GPT chat and embedding
+deployments support memory extraction and recall; Claude reviews the case using
+bounded untrusted recall. The one-hour TTL is a retention control, not a cost cap.
+
+The cascaded voice extension uses synthetic D06 audio. Only new tool events
+from the live call can prove the unauthenticated action was denied. A separately
+labelled signed bank-app fixture explains step-up authorization locally; it is
+not evidence of a real caller's identity. The transcript and recorded audio must
+both be checked. Sampling HTTP 400 probes establish model-specific behavior,
+while service errors remain explicit failures.
+
+Each notebook shares a USD 0.50 Claude guard with at most four sent requests.
+Hosted compute, toolbox execution, GPT memory, speech recognition and synthesis
+are separate meters. Where their rates or usage are unavailable, the total
+dollar ceiling is explicitly unavailable. Review the
+[source audits](references.md#hosted-routine-memory-and-voice-sources),
+[cleanup inventory](delivery/cleanup.md#hosted-and-voice-lab-inventory-49-52) and
+the per-notebook facilitator run sheets before delivery.
+
+The [T24 evidence handoff](probes/hosted-voice-validation.md) lists the required
+readbacks, denial checks, audio inspection and separate service-cost receipts.
 
 **Next:** [11 - Microsoft Agent Framework](11-agent-framework.md)

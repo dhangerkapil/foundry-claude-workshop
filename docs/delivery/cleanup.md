@@ -315,3 +315,29 @@ read-only and must not be retired as part of these labs.
 Cloud evaluation and red-team probes in the validation tenant failed at project
 storage before target invocation. Their earlier probe resources are tracked in
 their own rows; these lab patterns must not be mistaken for completed runs.
+
+## Hosted and voice lab inventory (49-52)
+
+These are the exact naming rules in the T18 implementation. A row documents
+what a run can create; it is **not** a claim that provisioning succeeded. Confirm
+the matching private receipt before any manual action. The facilitator owns
+retention and retirement of these new objects. Existing project objects stay
+outside this inventory.
+
+| Artifact | Name or naming rule | Retention and cost notes |
+| --- | --- | --- |
+| Hosted variants | `fsiws-nb49-<audit-or-enforced-or-dangling>-<run-key>` and immutable versions | New isolated identities only; retain deployment/attachment readback and stop invoking after validation; warm compute has a separate meter |
+| RAI policies | `fsiws-nb49-<audit-or-enforced>-<payload-hash>` | Additive scoped policies; retain original-policy snapshots and exact IDs. Retire only after their lab agents; never change shared existing policy |
+| Toolbox | `fsiws-nb49-toolbox` and immutable version | Fixed arithmetic interpreter; record version and session usage; no arbitrary model code |
+| Role assignments | Deterministic UUID derived from account scope, new principal and Foundry User role | Exact assignment IDs in the private journal; account-scope access belongs only to each new lab identity |
+| Hosted journal and stage | `.artifacts/nb49/hosted-live.json` and private runtime stages | Raw operation IDs, definition/pricing data and deployment logs; inspect before retrying any external operation |
+| Routine | `fsiws-nb50-<first-16-hex-SHA256-of-agent-name-plus-payload>` | Retain disabled. The receipt must show `enabled: false` after the bounded manual dispatch; inspect the exact object after a killed process before retrying. No payment is released |
+| Pending review | `.artifacts/nb50/pending/<SHA256-of-payload>.json` | Local untrusted draft, snapshot hash and host-owned pending status. The in-memory decision fixture does not change this evidence |
+| Routine receipts | `.artifacts/nb50/routine-before.json`, `dispatch.json`, `receipt.json` | Private identifiers and reserved-versus-measured cost. Keep until the reviewer verifies the dispatch and disabled state |
+| Memory store | `fsiws-case-memory-51` | Created only when absent with the requested definition; GPT chat and embedding charges are distinct from Claude. One-hour item TTL does not remove the store or cap cost |
+| Durable case evidence | `.artifacts/nb51/` | Local single-writer case journal, intent IDs, update IDs and results. Retain uncertain operations for reconciliation; never replay them blindly |
+| Voice agent | `fsiws-nb52-cascaded-claude` and its immutable versions | Purpose `fsi-workshop`; retained for inspection. No telephone number is provisioned. Voice recognition, synthesis and Claude inference have separate meters |
+| Voice evidence | `.artifacts/nb52/caller.wav`, `unverified.wav`, `receipt.json` | Public synthetic input/output audio and transcript. A supplied input file may live elsewhere under `.artifacts/`. `store=False` disables requested server conversation persistence; it does not remove the agent |
+
+Notebook 50 reuses the new notebook 49 hosted target. Retiring its routine must
+not remove that target or any account-level role assignment used by another lab.

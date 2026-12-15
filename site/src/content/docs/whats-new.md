@@ -55,12 +55,12 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
-| Hosted agents with code deploy and `azd ai agent` | GA | Core | 36, 49 *(planned)* |
-| Network egress controls | GA; some parts preview | Core | 49 *(planned)* |
-| Routines (schedule and triggers) | GA on Learn; preview in the SDK | Core | 50 *(planned)* |
+| Hosted agents with code deploy and `azd ai agent` | GA | Core | 36, 49 |
+| Network egress controls | GA; some parts preview | Core | 49 |
+| Routines (schedule and triggers) | GA on Learn; preview in the SDK | Core | 50 |
 | External agents | GA | Core | 53 |
-| Memory stores (need Azure OpenAI models) | Preview | Extension | 51 *(planned)* |
-| Voice agents with cascaded Claude | GA | Extension | 52 *(planned)* |
+| Memory stores (need Azure OpenAI models) | Preview | Extension | 51 |
+| Voice agents with cascaded Claude | GA | Extension | 52 |
 | Publish to Microsoft 365 and Teams; Autopilot agents | GA / preview | Demo | |
 
 ## Evaluate, observe and improve (pillar 7)
@@ -79,7 +79,7 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 |---|---|---|---|
 | Entra Agent ID, blueprints and sponsors | GA / preview | Core | 58 |
 | Azure Policy for approved models (Anthropic allow-list), tools and agent kinds | GA for models; preview for the rest | Core | 58 |
-| Guardrails: deployment-level filters do not cover Claude; hosted-agent configuration can fail open | Preview | Core | 49 *(planned)*, 58 |
+| Guardrails: deployment-level filters do not cover Claude; hosted-agent configuration can fail open | Preview | Core | 49, 58 |
 | Agent Control Specification and agent hooks | Open source | Core | 57 |
 | Azure AI Gateway and token limits for the Anthropic Messages API | GA / preview | Extension | 59 |
 | Purview for agents; Defender for AI services | Beta / GA | Demo / Talk | |

@@ -1712,11 +1712,10 @@ capabilities:
     - https://github.com/microsoft-foundry/foundry-samples/tree/ccdca55ace2625801e60eb3ecc9f699895aa6f19/samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-hosted, s-ap-changelog, s-fs-claude
     last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The hosted-agent
-      docs and pinned Claude samples document a managed runtime for Claude-backed code. Model hosting is selected
-      by the called model deployment, independently of the agent container. This update imports that audit; it
-      is not a new live probe. Historical Azure deployment contract details are preserved in live_evidence with
-      their original 2026-08-31 date; no Anthropic-hosted invocation is claimed as live-tested.'
+    evidence: >-
+      Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The hosted-agent docs and pinned Claude samples document a managed runtime for Claude-backed code. Model hosting is selected by the called model deployment, independently of the agent container. This update imports that audit; it is not a new live probe. Historical Azure deployment contract details are preserved in live_evidence with their original 2026-08-31 date; no Anthropic-hosted invocation is claimed as live-tested.
+      Notebook 49 live run pending (T24): new azd variants, account-scope identity and actual toolbox call.
+      See docs/probes/hosted-voice-validation.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3609,9 +3608,10 @@ capabilities:
     - https://pypi.org/project/azure-ai-projects/
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-hosted, l-guardrails, s-ap-changelog
     last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Egress is enforced
-      outside the sandbox and is model-agnostic. The research distinguishes stable network controls from preview
-      credential and policy extensions. This update imports that audit; it is not a new live probe.'
+    evidence: >-
+      Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Egress is enforced outside the sandbox and is model-agnostic. The research distinguishes stable network controls from preview credential and policy extensions. This update imports that audit; it is not a new live probe.
+      Notebook 49 live run pending (T24): raiPolicies@2026-09-01 PUT/GET shape, paired Audit/Enforced destinations and existing-agent regression are unverified.
+      See docs/probes/hosted-voice-validation.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3686,9 +3686,10 @@ capabilities:
     - https://pypi.org/project/azure-ai-projects/
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-routines, s-ap-changelog
     last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Routines are documented
-      with conflicting maturity labels. Claude invocation through the hosted runtime is inferred; no trigger
-      or approval test is claimed. This update imports that audit; it is not a new live probe.'
+    evidence: >-
+      Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Routines are documented with conflicting maturity labels. Claude invocation through the hosted runtime is inferred; no trigger or approval test is claimed. This update imports that audit; it is not a new live probe.
+      Notebook 50 live run pending (T24): 08:00 UTC disabled-at-rest configuration and bounded manual dispatch; no witnessed clock trigger or authenticated human approval claimed.
+      See docs/probes/hosted-voice-validation.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3710,9 +3711,10 @@ capabilities:
     - https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-memory
     last_verified: 2026-12-15
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Memory stores
-      and the memory-search tool require Azure OpenAI models. This does not describe the Claude client-side memory
-      tool or Agent SDK sessions. This update imports that audit; it is not a new live probe.'
+    evidence: >-
+      Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Memory stores and the memory-search tool require Azure OpenAI models. This does not describe the Claude client-side memory tool or Agent SDK sessions. This update imports that audit; it is not a new live probe.
+      Notebook 51 live run pending (T24): direct memory extraction/search with GPT-5.5-or-later control and text-embedding-3-large, plus Claude review and local persistent-disk restart.
+      See docs/probes/hosted-voice-validation.md.
     live_verified: 2026-12-15
     live_evidence: >-
       T9 probe 5 (2026-12-15): a new store with a GPT chat model and an embedding model extracted one
@@ -3746,9 +3748,10 @@ capabilities:
     - https://pypi.org/project/azure-ai-projects/
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-voice, s-ap-changelog
     last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The voice-agent
-      configuration documentation names Anthropic Claude models in Foundry for cascaded voice. The workshop hotline
-      implementation is still designed. This update imports that audit; it is not a new live probe.'
+    evidence: >-
+      Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The voice-agent configuration documentation names Anthropic Claude models in Foundry for cascaded voice. The workshop hotline source is published for validation. This update imports that audit; it is not a new live probe.
+      Notebook 52 live run pending (T24): D06 input/output audio, live denial, dated model/version/usage receipt and separate local step-up fixture.
+      See docs/probes/hosted-voice-validation.md.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -4264,10 +4267,10 @@ capabilities:
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 5.8; footnotes l-guardrails, l-claude
     last_verified: 2026-12-15
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Hosted-agent policies
-      can screen runtime input/output separately from model deployment. The research calls out preview status
-      and fail-open risk; direct Claude inference remains unfiltered by this control. This update imports that
-      audit; it is not a new live probe.'
+    evidence: >-
+      Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Hosted-agent policies can screen runtime input/output separately from model deployment. The research calls out preview status and fail-open risk; direct Claude inference remains unfiltered by this control. This update imports that audit; it is not a new live probe.
+      Notebook 49 live run pending (T24): its new runtime and isolated policies are not covered by the earlier T9 probe. Retain actual dangling-reference behavior.
+      See docs/probes/hosted-voice-validation.md.
     live_verified: 2026-12-15
     live_evidence: >-
       T9 probe 10 (2026-12-15): the workshop Messages API container (Claude Haiku 5.5 Hosted on Azure)

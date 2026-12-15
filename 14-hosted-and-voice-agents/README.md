@@ -1,6 +1,6 @@
 # Hosted and voice agents
 
-This pillar is **designed**. Its notebook names are reserved in the [lab catalog](../config/lab-catalog.yaml); implementations and live validation are still pending. There are no runnable notebooks in this folder yet.
+Four notebook sources and their supporting runtime cover hosted payment review, routines, durable case memory and cascaded voice. **Live run pending (T24)** for all four. The published code and local checks do not establish service availability, egress enforcement or a successful audio exchange.
 
 | | |
 | --- | --- |
@@ -23,22 +23,22 @@ uv sync --locked --python 3.13 --all-extras
 python -S scripts/check_pth.py --venv .venv
 ```
 
-The catalog's `requires_extras` names the declared dependency groups for each planned module. Resource prerequisites and service-specific packages will be verified by its implementation task; the skeleton does not claim they have been provisioned or tested.
+The catalog's `requires_extras` names each module's dependency groups. The complete locked environment also supplies the Projects SDK voice transport. T24 must verify the documented resource prerequisites and each live path before release.
 
-The `hosting` extra supplies the hosted-agent runtime packages. The voice extension also needs Voice Live service access; its final client package and execution path will be verified during implementation.
+The `hosting` extra supplies the hosted-agent runtime packages. The voice extension needs Voice Live service access and the Projects SDK synchronous WebSocket transport. Memory needs a verified GPT-5.5-or-later control deployment and text-embedding-3-large.
 
 Review the [compatibility matrix](../docs/compatibility.md) for model, hosting and maturity constraints and the [cleanup inventory](../docs/delivery/cleanup.md) before any later provisioning. New resource names, ownership and cleanup steps must be recorded there; notebooks must not contain deletion code.
 
-## Planned exercises
+## Exercises
 
-These filenames are reservations, not download links. Catalog durations are estimates until the notebook has been run live.
+All four live runs remain pending (T24). Durations are teaching estimates until timed live execution.
 
-| Reserved notebook | Planned outcome | Delivery |
+| Notebook | Outcome | Delivery |
 | --- | --- | --- |
-| `49-hardened-hosted-claude.ipynb` | A hosted Claude runtime with egress controls and a code-enforced four-eyes policy gate. | Core |
-| `50-routines-human-approval.ipynb` | An 08:00 D07 payment-exception routine that prepares work for an approver. | Core |
-| `51-resilient-case-agent.ipynb` | A recoverable case investigation with a durable case file and separately qualified memory. | Extension |
-| `52-cascaded-claude-voice.ipynb` | A synthetic voice interaction with step-up authentication and an escalation transcript. | Extension |
+| [49-hardened-hosted-claude.ipynb](49-hardened-hosted-claude.ipynb) | A hosted Claude runtime with egress controls and a code-enforced four-eyes policy gate. | Core |
+| [50-routines-human-approval.ipynb](50-routines-human-approval.ipynb) | An 08:00 D07 payment-exception routine that prepares work for an approver. | Core |
+| [51-resilient-case-agent.ipynb](51-resilient-case-agent.ipynb) | A recoverable case investigation with a durable case file and separately qualified memory. | Extension |
+| [52-cascaded-claude-voice.ipynb](52-cascaded-claude-voice.ipynb) | A synthetic voice interaction with step-up authentication and an escalation transcript. | Extension |
 
 ## Notebooks
 
@@ -46,8 +46,60 @@ These filenames are reservations, not download links. Catalog durations are esti
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**0 notebooks, about 0 minutes.**
+**Hardened hosted Claude agent** - 1 notebook, 60 min. Example scenario: S05/S14: Fraud triage and trade surveillance - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`49-hardened-hosted-claude.ipynb`](49-hardened-hosted-claude.ipynb) | Harden a hosted Claude payment reviewer |
+
+**Routines with human approval** - 1 notebook, 45 min. Example scenario: S16: Scheduled payment-exception sweep - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`50-routines-human-approval.ipynb`](50-routines-human-approval.ipynb) | Schedule a payment-exception sweep for human review |
+
+**Resilient case agent with a durable file and memory** - 1 notebook, 60 min. Example scenario: S06: Long-running AML case investigation - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`51-resilient-case-agent.ipynb`](51-resilient-case-agent.ipynb) | Resume a durable AML case with qualified memory |
+
+**Cascaded Claude voice agent** - 1 notebook, 60 min. Example scenario: S08/S07: Lost-card hotline and sanctions-wire escalation - concept: [10-foundry-agent-service.md](../docs/10-foundry-agent-service.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`52-cascaded-claude-voice.ipynb`](52-cascaded-claude-voice.ipynb) | Cascaded Claude voice with host-enforced step-up |
+
+**4 notebooks, about 3.8 hours.**
 
 <!-- END GENERATED: track-index -->
 
 Return to the [published learning path](../README.md#learning-path).
+
+## Implementation and evidence boundaries
+
+The hosted runtime keeps its synthetic write receipt behind deterministic code,
+a USD 10,000 maximum and two distinct host-held people. A fixed toolbox call must
+produce independently checked output. Audit, Enforced and dangling guardrail
+tests use new isolated variants and require existing-agent regression evidence.
+
+The routine uses **08:00 UTC**. Its manual test temporarily uses a future timer,
+then restores the disabled cron. A separate Claude draft stays pending; the local
+checker fixture is explicitly synthetic and never releases money. The memory
+extension tests local disk recovery across processes, with GPT-controlled memory
+and Claude review. The voice extension requires a denial observed during the
+actual D06 audio exchange before a separate local step-up fixture is demonstrated.
+
+Each notebook shares a USD 0.50 Claude guard across at most four requests. Hosted
+compute, toolbox, GPT memory and speech are separate meters. A full dollar
+ceiling remains unavailable without their service evidence.
+
+See the [implementation plan](../docs/t18-hosted-voice-plan.md),
+[hosted source audit](../docs/probes/hosted-source-audit.md),
+[memory source audit](../docs/probes/memory-source-audit.md) and
+[voice source audit](../docs/probes/voice-source-audit.md). The facilitator run
+sheets for [49](../docs/facilitator/run-sheets/49-hardened-hosted-claude.md),
+[50](../docs/facilitator/run-sheets/50-routines-human-approval.md),
+[51](../docs/facilitator/run-sheets/51-resilient-case-agent.md) and
+[52](../docs/facilitator/run-sheets/52-cascaded-claude-voice.md) distinguish required
+live observations from source audits and local fixtures.
