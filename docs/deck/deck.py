@@ -9,8 +9,9 @@ committed screenshot crops in ``docs/deck/assets/``. The diagrams are drawn as
 native, simplified slide shapes; the detailed reference diagrams stay in
 ``docs/diagrams/``. The speaker notes on every slide are the talk track.
 
-To refresh the crops from a fresh site capture in ``site/screenshots/`` (which
-is not committed), run ``python docs/deck/deck.py --refresh-screenshots``.
+To refresh the crops from a fresh 2x capture in ``site/screenshots/deck/``
+(taken with ``capture.mjs``; not committed), run
+``python docs/deck/deck.py --refresh-screenshots``.
 
 Deck rules: white backgrounds, a light palette of steel blue and muted violet,
 no red or green, and the focus on the product and the scenario. Test results,
@@ -33,7 +34,7 @@ from pptx.util import Emu, Inches, Pt
 ROOT = Path(__file__).resolve().parents[2]
 DECK_DIR = ROOT / "docs" / "deck"
 ASSETS = DECK_DIR / "assets"
-SHOTS = ROOT / "site" / "screenshots"
+SHOTS = ROOT / "site" / "screenshots" / "deck"
 OUT = DECK_DIR / "agentic-ai-immersion-workshop.pptx"
 
 # Palette: steel blue and muted violet on white. All text colours pass
@@ -60,44 +61,55 @@ ALT = {
         "assessment itself is coming next), learn how to deliver and start "
         "the labs."
     ),
-    "hub-steps.png": ("How it works on the hub: 1 Learn, 2 Assess, 3 Plan, 4 Build."),
-    "board-pillar.png": (
-        "Workshop board for the Foundations pillar: pillar tabs, and task "
-        "cards in First, Then and Next columns, each with priority, effort, "
-        "impact and status."
+    "board-lane-1.png": (
+        "Workshop board, Foundations and readiness pillar, Account and project "
+        "swimlane: task cards FND-001 and FND-002 in the First column, each "
+        "with priority P0, effort, impact and a Not Reviewed status."
+    ),
+    "board-lane-2.png": (
+        "Workshop board, Hosting and residency swimlane: task cards FND-003 "
+        "(P0) and FND-004 (P1), each with effort, impact and status."
     ),
     "report-roadmap.png": (
-        "Roadmap report: the P0 Immediate table listing tasks with pillar, "
-        "priority, phase, status, owner and target date."
+        "Roadmap report: the P0 Immediate table with its first four tasks, "
+        "listing pillar, priority, phase, status, owner and target date."
     ),
 }
 
-# Screenshot crops (left, top, right, bottom) in source pixels. They keep the
-# product surfaces and leave out the browser-storage notice and sample data.
+# Screenshot crops (left, top, right, bottom) in CSS pixels of a 1280 px wide,
+# full-page capture taken at 2x by capture.mjs. They keep the product surface
+# that tells the story, small enough to stay legible at presentation size.
+CAPTURE_SCALE = 2
 CROPS = {
-    "hub-hero.png": ("hub-desktop.png", (0, 0, 1366, 800)),
-    "hub-steps.png": ("hub-desktop.png", (130, 1840, 1236, 2100)),
-    "board-pillar.png": ("board-desktop.png", (130, 560, 1236, 1500)),
-    "report-roadmap.png": ("report-desktop.png", (440, 300, 1230, 1090)),
+    "hub-hero.png": ("hub.png", (70, 225, 760, 805)),
+    "board-lane-1.png": ("board.png", (100, 741, 580, 1165)),
+    "board-lane-2.png": ("board.png", (100, 1165, 580, 1541)),
+    "report-roadmap.png": ("report.png", (420, 488, 1160, 1136)),
 }
 
 
 def refresh_crops() -> None:
-    """Re-crop the committed assets from a fresh site capture. Optional: the
+    """Re-crop the committed assets from a fresh 2x capture. Optional: the
     default build uses the committed crops."""
     missing = [
         src for src in dict.fromkeys(v[0] for v in CROPS.values()) if not (SHOTS / src).exists()
     ]
     if missing:
         raise SystemExit(
-            "missing site screenshots: "
+            "missing captures in site/screenshots/deck/: "
             + ", ".join(missing)
-            + ". Capture them with the site's Playwright suite first (see docs/deck/README.md)."
+            + ". Capture them with docs/deck/capture.mjs first (see docs/deck/README.md)."
         )
+    Image.MAX_IMAGE_PIXELS = None  # full-page 2x captures are large, and ours
     ASSETS.mkdir(parents=True, exist_ok=True)
+    for stale in ASSETS.glob("*.png"):
+        if stale.name not in CROPS:
+            stale.unlink()
     for name, (src, box) in CROPS.items():
         with Image.open(SHOTS / src) as im:
-            im.crop(box).save(ASSETS / name, optimize=True)
+            if im.width != 1280 * CAPTURE_SCALE:
+                raise SystemExit(f"{src} is {im.width} px wide; expected a 1280 px capture at 2x")
+            im.crop(tuple(v * CAPTURE_SCALE for v in box)).save(ASSETS / name, optimize=True)
 
 
 def crops() -> dict[str, Path]:
@@ -1180,29 +1192,36 @@ a bank: you can host it inside your own boundary, and your workshop entries
 stay with you.
 """,
     )
-    picture(s, shots["hub-hero.png"], MARGIN, BODY_TOP, Inches(6.6), Inches(4.9))
+    hero = picture(
+        s, shots["hub-hero.png"], MARGIN, BODY_TOP, Inches(6.4), Inches(5.0), center=False
+    )
+    col = hero.left + hero.width + Inches(0.5)
     bullets(
         s,
-        MARGIN + Inches(6.85),
-        BODY_TOP + Inches(0.1),
-        Inches(5.3),
-        Inches(2.6),
+        col,
+        BODY_TOP + Inches(0.2),
+        SLIDE_W - MARGIN - col,
+        Inches(3.6),
         [
             "Launch the workshop board",
-            "See what the readiness assessment will check",
-            "Follow the workshop and delivery guides",
+            "Preview the readiness checks",
+            "Follow the workshop guides",
             "Start the hands-on labs",
-            "Static site you host: no backend, no telemetry",
         ],
-        size=16,
+        size=20,
     )
-    picture(
+    card(
         s,
-        shots["hub-steps.png"],
-        MARGIN + Inches(6.85),
-        BODY_TOP + Inches(2.9),
-        Inches(5.3),
-        Inches(2.0),
+        col,
+        BODY_TOP + Inches(3.45),
+        SLIDE_W - MARGIN - col,
+        Inches(1.5),
+        "A static site you host",
+        "No backend, no third-party scripts, no telemetry.",
+        accent=VIOLET,
+        fill=VIOLET_TINT,
+        title_size=18,
+        body_size=15,
     )
 
     # 12. Readiness assessment
@@ -1303,21 +1322,47 @@ that teach it. Entries stay in your browser; you export JSON or CSV at the end
 of every session, so nothing is held by us.
 """,
     )
-    picture(s, shots["board-pillar.png"], MARGIN, BODY_TOP, Inches(7.4), Inches(4.9))
+    lane_w = Inches(4.6)
+    lane1 = picture(
+        s, shots["board-lane-1.png"], MARGIN, BODY_TOP, lane_w, Inches(4.6), center=False
+    )
+    # The second swimlane sits beside the first, level with its first row
+    # (below the column headers in the first crop).
+    with Image.open(shots["board-lane-1.png"]) as im:
+        header = int(lane1.height * 46 * CAPTURE_SCALE / im.height)
+    lane2 = picture(
+        s,
+        shots["board-lane-2.png"],
+        MARGIN + lane_w + Inches(0.25),
+        BODY_TOP + header,
+        lane_w,
+        Inches(4.6),
+        center=False,
+    )
+    text(
+        s,
+        MARGIN,
+        lane1.top + lane1.height + Inches(0.08),
+        lane2.left + lane2.width - MARGIN,
+        Inches(0.35),
+        "Foundations and readiness pillar: its first two swimlanes",
+        size=13,
+        color=MUTED,
+    )
+    col = lane2.left + lane2.width + Inches(0.35)
     bullets(
         s,
-        MARGIN + Inches(7.7),
+        col,
         BODY_TOP + Inches(0.1),
-        Inches(4.5),
+        SLIDE_W - MARGIN - col,
         Inches(4.8),
         [
-            "95 tasks across the nine pillars",
-            "Phase First, Then or Next; priority P0 to P3; effort and user impact",
-            "The room sets status, owner, target date and evidence",
-            "Each task links to its guidance and the labs that teach it",
-            "Export to JSON or CSV after every session",
+            "95 tasks, nine pillars",
+            "Phase, priority, effort, impact",
+            "The room sets status, owner and date",
+            "Export JSON or CSV",
         ],
-        size=16,
+        size=15,
     )
 
     # 14. Roadmap report
@@ -1334,14 +1379,16 @@ straight into your tracker. Six months later, revisit the board to see what
 moved.
 """,
     )
-    picture(s, shots["report-roadmap.png"], MARGIN, BODY_TOP, Inches(6.2), Inches(4.9))
+    report = picture(
+        s, shots["report-roadmap.png"], MARGIN, BODY_TOP, Inches(6.4), Inches(5.0), center=False
+    )
     steps = [
         ("P0", "Immediate"),
         ("P1", "30 days"),
         ("P2", "60 days"),
         ("P3", "90+ days"),
     ]
-    sx = MARGIN + Inches(6.7)
+    sx = report.left + report.width + Inches(0.6)
     for i, (p, w) in enumerate(steps):
         top = BODY_TOP + i * Inches(0.72)
         shape = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, sx, top, Inches(1.0), Inches(0.55))
@@ -1565,7 +1612,7 @@ def main() -> None:
     parser.add_argument(
         "--refresh-screenshots",
         action="store_true",
-        help="re-crop docs/deck/assets/ from a fresh capture in site/screenshots/",
+        help="re-crop docs/deck/assets/ from a fresh 2x capture in site/screenshots/deck/",
     )
     if parser.parse_args().refresh_screenshots:
         refresh_crops()

@@ -17,10 +17,10 @@ The deck covers the product and the demo scenario: Microsoft Foundry, Claude and
 | 7 | From front door to examiner | native, simplified story spine: eight acts and the capstone |
 | 8 | Nine pillars, picked to fit your priorities | pillar grid with each pillar's session and board task prefix |
 | 9 | The engagement, from first call to teardown | native, simplified engagement model: six phases and their handovers |
-| 10 | The workshop hub | hub screenshots |
+| 10 | The workshop hub | hub hero screenshot |
 | 11 | Readiness assessment: what it will check | the eight check groups |
-| 12 | The workshop board | board screenshot |
-| 13 | From board to roadmap | roadmap report screenshot |
+| 12 | The workshop board | two board swimlanes from the Foundations pillar |
+| 13 | From board to roadmap | the P0 Immediate table of the roadmap report |
 | 14 | Hands-on labs that build a real PoC | six scenarios and the capstone |
 | 15 | Who should be in the room, and what success looks like | stakeholders and success criteria |
 | 16 | Next steps | the engagement steps and pillar groups |
@@ -45,9 +45,10 @@ python docs/deck/deck.py
 
 The default build uses only committed files: the screenshot crops in [assets/](assets/). It works from a clean checkout.
 
-To refresh the crops after the site changes:
-1. Capture fresh screenshots into `site/screenshots/` with the site's Playwright suite: `npm run build`, then `npm run test:e2e` in `site/` (the specs in `site/tests/e2e/` write the captures). That folder isn't committed. The script needs `hub-desktop.png`, `board-desktop.png` and `report-desktop.png`, taken at 1366 px wide in the light theme.
-2. Run `python docs/deck/deck.py --refresh-screenshots`. It re-crops the assets with the boxes in `CROPS` in `deck.py`, then rebuilds the deck. The crops leave out sample entries and the browser-storage notice.
-3. Check the new crops before you commit: a capture taken mid-scroll can miss the site header.
+The screenshots are cropped to the part of the page that tells the story and captured at 2x, so their text stays legible at presentation size. To refresh them after the site changes:
+1. Build and serve the site: in `site/`, run `npm run build`, then `npx astro preview`.
+2. In `site/`, run `node ../docs/deck/capture.mjs http://localhost:4321/foundry-claude-workshop/`. It uses Playwright from the site's dependencies (the installed Edge by default; set `PW_CHANNEL` for another channel) and writes full-page, light-theme captures at 1280 px wide and 2x to `site/screenshots/deck/` (not committed): `hub.png`, `board.png` and `report.png`. The board and report use a throwaway workshop id, so they show no entries.
+3. Run `python docs/deck/deck.py --refresh-screenshots`. It re-crops the assets with the boxes in `CROPS` in `deck.py` (in CSS pixels, scaled by 2), then rebuilds the deck. If the page layout moved, adjust the boxes first.
+4. Check the new crops before you commit.
 
-Open the deck in PowerPoint after a rebuild and check every slide at full screen before you commit.
+Open the deck in PowerPoint after a rebuild and check every slide at full screen before you commit. On slides 10, 12 and 13, the screenshot's body text should read comfortably when the slide is exported at 1280x720.
