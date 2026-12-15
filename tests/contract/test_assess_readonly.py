@@ -7,7 +7,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
@@ -216,10 +216,214 @@ def test_repeated_pagination_is_incomplete_evidence() -> None:
     assert len(http.requests) == 1
 
 
-def test_cursor_pagination_cannot_silently_truncate_a_collection() -> None:
+def test_cursor_pagination_without_last_id_cannot_silently_truncate_a_collection() -> None:
     audit, http = client(Response({"data": [{"name": "first"}], "has_more": True}))
     assert audit.read("agents").status == "ERROR"
     assert len(http.requests) == 1
+
+
+def test_agent_cursor_pages_are_merged_audited_and_cached() -> None:
+    first = {"id": "synthetic-agent_1", "name": "synthetic-first-agent"}
+    second = {"id": "synthetic-agent_2", "name": "synthetic-second-agent"}
+    audit, http = client(
+        Response({"data": [first], "has_more": True,
+                  "first_id": first["id"], "last_id": first["id"]}),
+        Response({"data": [second], "has_more": False,
+                  "first_id": second["id"], "last_id": second["id"]}),
+    )
+    initial = audit.registry["agents"].url
+    outcome = audit.read("agents")
+    assert outcome.status == "PASS"
+    assert outcome.data == [first, second]
+    assert audit.read("agents") is outcome
+    assert [(method, url) for method, url, _ in http.requests] == [
+        ("GET", initial), ("GET", initial + "&after=synthetic-agent_1"),
+    ]
+    calls = [entry for entry in audit.calls if entry["operation"] == "agents"]
+    assert len(calls) == 2
+    assert all(entry["httpStatus"] == 200 and entry["inference"] is False for entry in calls)
+    assert calls[0]["endpointHash"] != calls[1]["endpointHash"]
+    assert len([entry for entry in audit.calls if entry["operation"] == "authentication"]) == 1
+    assert "synthetic-agent" not in json.dumps(audit.calls)
+
+
+def test_hosted_version_cursor_pages_preserve_every_runtime_and_cache_the_inventory() -> None:
+    first = {"id": "synthetic-version_1", "definition": {"kind": "hosted"},
+             "instance_identity": {"principal_id": "synthetic-principal-1"}}
+    second = {"id": "synthetic-version_2", "definition": {"kind": "hosted"},
+              "instance_identity": {"principal_id": "synthetic-principal-2"}}
+    audit, http = client(
+        Response({"data": [{"name": "synthetic-private-agent"}], "has_more": False}),
+        Response({"data": [first], "has_more": True, "last_id": first["id"]}),
+        Response({"data": [second], "has_more": False, "last_id": second["id"]}),
+    )
+    outcome = audit.hosted_versions()
+    assert outcome.status == "PASS"
+    assert outcome.data == [first, second]
+    assert audit.hosted_versions() is outcome
+    assert len(http.requests) == 3
+    assert all(request[0] == "GET" for request in http.requests)
+    initial = http.requests[1][1]
+    assert "/agents/synthetic-private-agent/versions?api-version=v1" in initial
+    assert http.requests[2][1] == initial + "&after=synthetic-version_1"
+    assert len([entry for entry in audit.calls if entry["operation"] == "agent_versions"]) == 2
+    assert "synthetic-private-agent" not in json.dumps(audit.calls)
+    assert "synthetic-principal" not in json.dumps(audit.calls)
+
+
+@pytest.mark.parametrize("use_next_link", [False, True])
+def test_version_cursor_accepts_name_and_numeric_version_only(use_next_link: bool) -> None:
+    name = "synthetic-private-agent"
+    first = {"id": name + ":1", "definition": {"kind": "hosted"}}
+    second = {"id": name + ":2", "definition": {"kind": "hosted"}}
+    audit, http = client(Response({"data": [{"name": name}], "has_more": False}))
+    initial = audit.registry["agents"].url.split("?", 1)[0] + f"/{name}/versions?api-version=v1"
+    page: dict[str, Any] = {"data": [first], "has_more": True, "last_id": first["id"]}
+    if use_next_link:
+        page["nextLink"] = initial + "&after=" + first["id"]
+    http.responses.extend([Response(page), Response({"data": [second], "has_more": False})])
+    outcome = audit.hosted_versions()
+    assert outcome.status == "PASS"
+    assert outcome.data == [first, second]
+    assert len(http.requests) == 3
+    method, continuation, _ = http.requests[2]
+    assert method == "GET"
+    assert urlsplit(continuation).path == urlsplit(initial).path
+    assert dict(parse_qsl(urlsplit(continuation).query)) == {"api-version": "v1", "after": name + ":1"}
+    assert "synthetic-private-agent" not in json.dumps(audit.calls)
+
+
+@pytest.mark.parametrize("cursor", [
+    "synthetic-agent:", "synthetic-agent:-1", "synthetic-agent:version", "synthetic-agent:1:2",
+    ":1", "synthetic-agent:1/other", "../synthetic-agent:1", "synthetic-agent:1?extra=value",
+    "synthetic-agent:1&api-version=other", "synthetic-agent:1#fragment", "x" * 101 + ":1",
+])
+@pytest.mark.parametrize("use_next_link", [False, True])
+def test_invalid_version_cursor_cannot_expand_its_endpoint(cursor: str, use_next_link: bool) -> None:
+    name = "synthetic-private-agent"
+    audit, http = client(Response({"data": [{"name": name}], "has_more": False}))
+    initial = audit.registry["agents"].url.split("?", 1)[0] + f"/{name}/versions?api-version=v1"
+    page: dict[str, Any] = {"data": [{"definition": {"kind": "hosted"}}],
+                            "has_more": True, "last_id": cursor}
+    if use_next_link:
+        page["nextLink"] = initial + "&after=" + cursor
+    http.responses.append(Response(page))
+    outcome = audit.hosted_versions()
+    assert outcome.status == "ERROR"
+    assert outcome.data is None
+    assert len(http.requests) == 2
+
+
+@pytest.mark.parametrize("cursor", [
+    None, "", 7, True, [], {}, "x" * 101, "../other-project", "a.b", "a b",
+    "a&api-version=other", "https://evil.invalid/steal", "%2fother", "a\n", "nonascii-\u00e9",
+    "synthetic-private-agent:1",
+])
+def test_invalid_cursor_never_receives_a_second_request(cursor: Any) -> None:
+    audit, http = client(Response({"data": [{"name": "first"}],
+                                  "has_more": True, "last_id": cursor}))
+    outcome = audit.read("agents")
+    assert outcome.status == "ERROR"
+    assert outcome.data is None
+    assert len(http.requests) == 1
+
+
+@pytest.mark.parametrize("has_more", [None, 1, 0, "true", "false", []])
+def test_malformed_cursor_flag_cannot_pass_incomplete_evidence(has_more: Any) -> None:
+    audit, http = client(Response({"data": [{"name": "first"}],
+                                  "has_more": has_more, "last_id": "synthetic-cursor"}))
+    outcome = audit.read("agents")
+    assert outcome.status == "ERROR"
+    assert outcome.data is None
+    assert len(http.requests) == 1
+
+
+@pytest.mark.parametrize("suffix", [
+    "&after=", "&after=first&after=second", "&after=../other", "&after=%2Fother",
+    "&after=first&arbitrary=argument", "&after=first&arbitrary=",
+    "&after=first&api-version=other", "&after=first#fragment", "&after=first&limit=101",
+    "&$skiptoken=synthetic", "&skipToken=synthetic",
+])
+def test_cursor_next_link_cannot_expand_the_registered_query(suffix: str) -> None:
+    audit, http = client()
+    http.responses.append(Response({"data": [], "nextLink": audit.registry["agents"].url + suffix}))
+    assert audit.read("agents").status == "ERROR"
+    assert len(http.requests) == 1
+
+
+def test_agent_next_link_cannot_use_a_version_cursor() -> None:
+    audit, http = client()
+    http.responses.append(Response({"data": [], "nextLink": audit.registry["agents"].url
+                                    + "&after=synthetic-private-agent:1"}))
+    assert audit.read("agents").status == "ERROR"
+    assert len(http.requests) == 1
+
+
+def test_valid_cursor_next_link_stays_on_the_registered_endpoint() -> None:
+    audit, http = client()
+    next_url = audit.registry["agents"].url + "&after=synthetic-agent_1"
+    http.responses.extend([
+        Response({"data": [{"name": "first"}], "nextLink": next_url}),
+        Response({"data": [{"name": "second"}], "has_more": False}),
+    ])
+    outcome = audit.read("agents")
+    assert outcome.status == "PASS"
+    assert outcome.data == [{"name": "first"}, {"name": "second"}]
+    assert len(http.requests) == 2
+    assert http.requests[1][:2] == ("GET", next_url)
+
+
+@pytest.mark.parametrize("use_next_link", [False, True])
+def test_arm_operations_cannot_gain_cursor_pagination(use_next_link: bool) -> None:
+    audit, http = client()
+    body: dict[str, Any] = {"value": [{"name": "first"}]}
+    if use_next_link:
+        body["nextLink"] = audit.registry["deployments"].url + "&after=synthetic-cursor"
+    else:
+        body.update(has_more=True, last_id="synthetic-cursor")
+    http.responses.append(Response(body))
+    assert audit.read("deployments").status == "ERROR"
+    assert len(http.requests) == 1
+
+
+def test_repeated_cursor_stops_before_a_third_request() -> None:
+    audit, http = client(
+        Response({"data": [{"name": "first"}], "has_more": True, "last_id": "same-cursor"}),
+        Response({"data": [{"name": "second"}], "has_more": True, "last_id": "same-cursor"}),
+    )
+    outcome = audit.read("agents")
+    assert outcome.status == "ERROR"
+    assert "Repeated continuation" in outcome.reason
+    assert outcome.data is None
+    assert len(http.requests) == 2
+
+
+@pytest.mark.parametrize(("http_status", "expected"), [(403, "MANUAL"), (500, "ERROR")])
+def test_failed_cursor_page_discards_partial_inventory(http_status: int, expected: str) -> None:
+    audit, http = client(
+        Response({"data": [{"name": "first"}], "has_more": True, "last_id": "first-cursor"}),
+        Response({"message": "SYNTHETIC_PRIVATE_ERROR"}, http_status),
+    )
+    outcome = audit.read("agents")
+    assert outcome.status == expected
+    assert outcome.data is None
+    assert len(http.requests) == 2
+    assert audit.read("agents") is outcome
+    assert "SYNTHETIC_PRIVATE_ERROR" not in outcome.reason + json.dumps(audit.calls)
+
+
+def test_cursor_pagination_stops_at_twenty_pages_without_exporting_partial_evidence() -> None:
+    audit, http = client(*(Response({
+        "data": [{"name": f"synthetic-agent-{page}"}],
+        "has_more": True, "last_id": f"synthetic-cursor-{page}",
+    }) for page in range(21)))
+    outcome = audit.read("agents")
+    assert outcome.status == "ERROR"
+    assert "Pagination limit" in outcome.reason
+    assert outcome.data is None
+    assert len(http.requests) == 20
+    assert len(http.responses) == 1
+    assert len([entry for entry in audit.calls if entry["operation"] == "agents"]) == 20
 
 
 def test_hosted_versions_are_read_through_audited_gets_without_exporting_agent_names() -> None:
@@ -241,6 +445,34 @@ def test_agent_inventory_names_cannot_escape_the_selected_project() -> None:
     audit, http = client(Response({"data": [{"name": "../../other-project"}]}))
     assert audit.hosted_versions().status == "ERROR"
     assert len(http.requests) == 1
+
+
+def test_agent_inventory_above_two_hundred_stops_before_any_version_reads() -> None:
+    agents = [{"name": f"synthetic-agent-{index}"} for index in range(201)]
+    audit, http = client(Response({"data": agents, "has_more": False}))
+    outcome = audit.hosted_versions()
+    assert outcome.status == "ERROR"
+    assert outcome.data is None
+    assert "200" in outcome.reason
+    assert len(http.requests) == 1
+    assert not any(call["operation"] == "agent_versions" for call in audit.calls)
+
+
+def test_exactly_two_hundred_agents_receive_complete_version_inventory() -> None:
+    agents = [{"name": f"synthetic-agent-{index}"} for index in range(200)]
+    versions = [{"id": agent["name"] + ":1", "definition": {"kind": "hosted"}} for agent in agents]
+    audit, http = client(
+        Response({"data": agents, "has_more": False}),
+        *(Response({"data": [version], "has_more": False}) for version in versions),
+    )
+    outcome = audit.hosted_versions()
+    assert outcome.status == "PASS"
+    assert outcome.data == versions
+    assert len(http.requests) == 201
+    assert all(method == "GET" for method, _url, _kwargs in http.requests)
+    assert len([call for call in audit.calls if call["operation"] == "agent_versions"]) == 200
+    assert audit.hosted_versions() is outcome
+    assert len(http.requests) == 201
 
 
 @pytest.mark.parametrize("status", [301, 302, 307, 308, 400, 404, 429, 500, 503])

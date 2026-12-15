@@ -88,6 +88,9 @@ does not issue one. Arbitrary URLs, write operations, key retrieval, and
 arbitrary KQL are not accepted. Redirects are disabled; continuation links must
 retain the original origin, path and API parameters, with only an allowed
 pagination token added. Incomplete or rejected pagination is not a pass.
+Each list is limited to 20 pages, and hosted-version reads to 200 project
+agents. Exceeding either bound returns `ERROR` rather than assessing a partial
+inventory. Agent and version cursors cannot change the selected endpoint.
 
 The following roles describe the permissions needed for the listed reads at
 the relevant scope; the assessment never assigns them. An equivalent custom
@@ -172,8 +175,8 @@ Before sharing:
    `.env` files, or console logs containing identifiers to the sharing copy.
    Share it using your approved channel. The command does not send it for you.
 
-Live validation is pending. Offline checks establish the export and request
-guards, but do not prove behavior in your Azure environment. Keep a dated,
+Offline checks establish the export and request guards. Validate the command
+in your own Azure environment and keep a dated,
 reviewed assessment export with its observed results and limitations before
 using it to plan a workshop.
 

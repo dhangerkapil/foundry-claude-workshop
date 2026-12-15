@@ -26,6 +26,7 @@ ARM_SCOPE = ARM + "/.default"
 AI_SCOPE = "https://ai.azure.com/.default"
 FOUNDRY_USER = "53ca6127-db72-4b80-b1b0-d745d6d5456d"
 STATUSES = ("PASS", "WARN", "FAIL", "MANUAL", "SKIP", "ERROR")
+MAX_AGENT_INVENTORY = 200
 CHECK_TITLES = {
     "RA-F01": "Foundry account and project",
     "RA-F02": "Claude regional availability",
@@ -182,6 +183,11 @@ class Outcome:
     reason: str = ""
 
 
+def _valid_cursor(value: Any, *, version: bool = False) -> bool:
+    pattern = r"[a-zA-Z0-9_-]{1,100}" + (r"(?::[0-9]{1,20})?" if version else "")
+    return isinstance(value, str) and re.fullmatch(pattern, value) is not None
+
+
 class AuditClient:
     """Single audited network boundary; redirects/retries are disabled.
 
@@ -256,17 +262,25 @@ class AuditClient:
         return self._tokens[scope]
 
     @staticmethod
-    def _continuation(initial: str, next_url: str) -> bool:
+    def _continuation(initial: str, next_url: str, *, cursor: bool = False,
+                      version_cursor: bool = False) -> bool:
         a, b = urlsplit(initial), urlsplit(next_url)
         if (a.scheme, a.netloc, a.path) != (b.scheme, b.netloc, b.path) or b.fragment:
             return False
-        original = dict(parse_qsl(a.query))
-        pairs = parse_qsl(b.query)
+        original = dict(parse_qsl(a.query, keep_blank_values=True))
+        pairs = parse_qsl(b.query, keep_blank_values=True)
         if len(dict(pairs)) != len(pairs):
             return False
-        return all(k in original and original[k] == v or k in ("$skiptoken", "skipToken")
-                   for k, v in pairs) and all(dict(pairs).get(k) == v
-                                             for k, v in original.items())
+        for key, value in pairs:
+            if key in original:
+                if value != original[key]:
+                    return False
+            elif cursor:
+                if key != "after" or not _valid_cursor(value, version=version_cursor):
+                    return False
+            elif key not in ("$skiptoken", "skipToken"):
+                return False
+        return all(dict(pairs).get(k) == v for k, v in original.items())
 
     def read(self, name: str) -> Outcome:
         if name in self.cache:
@@ -286,6 +300,8 @@ class AuditClient:
         if self.dry_run:
             return Outcome(status="SKIP", reason="Dry run: no credential or network access.")
         url = operation.url
+        version_cursor = name.startswith("versions:")
+        cursor = name == "agents" or version_cursor
         collected: list[Any] = []
         seen: set[str] = set()
         for _ in range(20):
@@ -332,13 +348,21 @@ class AuditClient:
                     raise ValueError("Expected a list of metadata objects")
                 if isinstance(values, list):
                     collected.extend(values)
+                if cursor and "has_more" in data and not isinstance(data["has_more"], bool):
+                    raise ValueError("Expected a boolean pagination marker")
+                if not next_url and data.get("has_more") is True:
+                    last_id = data.get("last_id")
+                    if not cursor or not _valid_cursor(last_id, version=version_cursor):
+                        outcome = Outcome(status="ERROR", reason="Invalid pagination cursor; incomplete evidence.")
+                        break
+                    # Build from the registered URL; response data never chooses a host or path.
+                    next_url = operation.url + "&after=" + last_id
                 if not next_url:
-                    if data.get("has_more") is True:
-                        outcome = Outcome(status="ERROR", reason="Unsupported pagination; incomplete evidence.")
-                    else:
-                        outcome = Outcome(data=collected if isinstance(values, list) else data)
+                    outcome = Outcome(data=collected if isinstance(values, list) else data)
                     break
-                if operation.method != "GET" or not isinstance(next_url, str) or not self._continuation(operation.url, next_url):
+                if (operation.method != "GET" or not isinstance(next_url, str)
+                        or not self._continuation(operation.url, next_url, cursor=cursor,
+                                                  version_cursor=version_cursor)):
                     outcome = Outcome(status="ERROR", reason="Unsafe continuation rejected; incomplete evidence.")
                     break
                 url = next_url
@@ -367,8 +391,8 @@ class AuditClient:
         agents = self.read("agents")
         if agents.status != "PASS":
             return agents
-        if len(agents.data) > 50:
-            return Outcome(status="ERROR", reason="Agent inventory limit (50) exceeded; incomplete evidence.")
+        if len(agents.data) > MAX_AGENT_INVENTORY:
+            return Outcome(status="ERROR", reason=f"Agent inventory limit ({MAX_AGENT_INVENTORY}) exceeded; incomplete evidence.")
         versions: list[dict[str, Any]] = []
         for agent in agents.data:
             name = agent.get("name", "")
