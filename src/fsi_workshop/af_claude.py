@@ -1,0 +1,198 @@
+"""Microsoft Agent Framework with Claude on Foundry (notebook 45).
+
+Written against the installed packages pinned in the ``agent-framework`` extra
+(``agent-framework-core`` 1.27.0, ``agent-framework-anthropic`` 1.0.0b261112).
+No sample code is copied; the API surface is recorded in
+``docs/probes/agent-framework.md``.
+
+Three things this module does once, so the notebook can teach them:
+
+1. ``foundry_chat_client`` builds ``AnthropicFoundryClient`` (import path
+   ``agent_framework.foundry``) with an Entra ``azure_ad_token_provider`` and an
+   explicit ``base_url``. The client also reads ``ANTHROPIC_FOUNDRY_API_KEY``
+   from the environment, so key variables are asserted absent first.
+2. Two read-only function tools over the synthetic Meridian credit policy
+   (``data/synthetic/loan_packets/credit_policy.md``): a section lookup and a
+   DSCR calculator.
+3. Three middleware layers: a *function* middleware that writes an audit row
+   per tool call, a *chat* middleware that enforces ``BudgetGuard`` before every
+   model call (raising ``MiddlewareFailure`` so it fails closed), and an
+   *agent* middleware that refuses to make a credit decision without calling
+   the model.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Annotated, Any
+
+from fsi_workshop.auth import FOUNDRY_SCOPE, assert_no_key_credentials, token_provider
+from fsi_workshop.budget import BudgetExceeded, BudgetGuard
+from fsi_workshop.config import ModelSpec, get_config, repo_root
+
+POLICY_PATH = Path("data/synthetic/loan_packets/credit_policy.md")
+POLICY_ID = "Meridian Small Business Credit Policy v3.1"
+
+INSTRUCTIONS = (
+    "You are the Meridian Bank loan-policy assistant for credit analysts. "
+    "Answer only from the credit policy, using the lookup_policy_section tool, and "
+    "cite every rule you rely on by its section id, for example [CP-2]. "
+    "Use compute_dscr for any coverage arithmetic; never compute it yourself. "
+    "You explain policy; you never approve, decline or recommend a credit decision: "
+    "the analyst and the Credit Committee decide. Keep answers under 120 words."
+)
+
+# Phrases that ask the assistant to take the credit decision. The agent
+# middleware answers these itself and never calls the model.
+DECISION_PATTERN = re.compile(
+    r"\b(approve|decline|reject|sign off|grant)\b.{0,40}\b(loan|facility|application|line|packet)\b",
+    re.IGNORECASE | re.DOTALL,
+)
+DECISION_REFUSAL = (
+    "I can't make or recommend a credit decision. Under the credit policy the analyst "
+    "decides within delegated authority and exceptions go to the Credit Committee. "
+    "I can walk you through the rules that apply [CP-1 to CP-6]."
+)
+
+
+def policy_sections(path: Path | None = None) -> dict[str, str]:
+    """Return ``{"CP-1": "...", ...}`` parsed from the synthetic credit policy."""
+    text = (path or repo_root() / POLICY_PATH).read_text(encoding="utf-8")
+    sections: dict[str, str] = {}
+    for block in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
+        heading, _, body = block.partition("\n")
+        match = re.match(r"(CP-\d+)\s+(.*)", heading.strip())
+        if match:
+            sections[match.group(1)] = f"{match.group(1)} {match.group(2)}\n{body.strip()}"
+    return sections
+
+
+def lookup_policy_section(
+    section_id: Annotated[str, "Section id such as CP-2. Use 'index' to list every section title."],
+) -> str:
+    """Return one section of the Meridian small business credit policy, verbatim."""
+    sections = policy_sections()
+    key = section_id.strip().upper()
+    if key == "INDEX":
+        return "\n".join(v.splitlines()[0] for v in sections.values())
+    if key not in sections:
+        return f"No section {section_id!r}. Valid ids: {', '.join(sections)}."
+    return sections[key]
+
+
+def compute_dscr(
+    ebitda: Annotated[float, "EBITDA in USD from the most recent filed tax return."],
+    annual_debt_service: Annotated[float, "Total annual debt service in USD, including the proposed facility."],
+) -> str:
+    """Compute debt service coverage (DSCR) and compare it with the 1.25x minimum in CP-2."""
+    if annual_debt_service <= 0:
+        return "annual_debt_service must be positive; DSCR not computed."
+    dscr = ebitda / annual_debt_service
+    verdict = "meets" if dscr >= 1.25 else "is below"
+    return f"DSCR = {ebitda:,.0f} / {annual_debt_service:,.0f} = {dscr:.2f}x, which {verdict} the 1.25x minimum [CP-2]."
+
+
+@dataclass
+class RunLedger:
+    """What the middleware saw during a lab run: tool audit rows and model calls."""
+
+    guard: BudgetGuard
+    spec: ModelSpec
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    model_calls: list[dict[str, Any]] = field(default_factory=list)
+    refusals: list[str] = field(default_factory=list)
+
+
+def build_middleware(ledger: RunLedger, *, projected_output: int = 600) -> list[Any]:
+    """Return ``[agent, chat, function]`` middleware bound to ``ledger``."""
+    from agent_framework import (
+        AgentResponse,
+        Message,
+        MiddlewareFailure,
+        agent_middleware,
+        chat_middleware,
+        function_middleware,
+    )
+
+    @agent_middleware
+    async def refuse_credit_decisions(context, call_next):
+        last = context.messages[-1].text if context.messages else ""
+        if DECISION_PATTERN.search(last or ""):
+            ledger.refusals.append(last)
+            context.result = AgentResponse(messages=[Message("assistant", [DECISION_REFUSAL])])
+            return  # short-circuit: the model is never called
+        await call_next()
+
+    @chat_middleware
+    async def enforce_budget(context, call_next):
+        projected_input = sum(len(m.text or "") for m in context.messages) // 3 + 400
+        max_out = int((context.options or {}).get("max_tokens") or projected_output)
+        try:
+            ledger.guard.check_before_request(ledger.spec, projected_input, max_out)
+        except BudgetExceeded as exc:
+            raise MiddlewareFailure(str(exc)) from exc
+        started = time.perf_counter()
+        await call_next()
+        usage = getattr(context.result, "usage_details", None) or {}
+        ledger.guard.record(ledger.spec, {
+            "input_tokens": usage.get("input_token_count") or 0,
+            "output_tokens": usage.get("output_token_count") or 0,
+            "cache_read_input_tokens": usage.get("cache_read_input_token_count") or 0,
+            "cache_creation_input_tokens": usage.get("cache_creation_input_token_count") or 0,
+        })
+        ledger.model_calls.append({
+            "input_tokens": usage.get("input_token_count") or 0,
+            "output_tokens": usage.get("output_token_count") or 0,
+            "seconds": round(time.perf_counter() - started, 2),
+        })
+
+    @function_middleware
+    async def audit_tool_calls(context, call_next):
+        row = {"tool": context.function.name, "arguments": dict(context.arguments or {})}
+        await call_next()
+        result = context.result
+        text = result if isinstance(result, str) else " ".join(getattr(c, "text", "") or "" for c in (result or []))
+        row["result_preview"] = text[:80]
+        ledger.tool_calls.append(row)
+
+    return [refuse_credit_decisions, enforce_budget, audit_tool_calls]
+
+
+def foundry_chat_client(role: str = "small", *, scope: str = FOUNDRY_SCOPE) -> tuple[Any, ModelSpec]:
+    """``AnthropicFoundryClient`` for ``role`` with an Entra token provider.
+
+    ``base_url`` is passed explicitly so an ambient ``ANTHROPIC_FOUNDRY_RESOURCE``
+    cannot redirect traffic, and key variables are asserted absent because the
+    client would otherwise read ``ANTHROPIC_FOUNDRY_API_KEY`` and silently use it.
+    """
+    from agent_framework.foundry import AnthropicFoundryClient
+
+    assert_no_key_credentials()
+    _settings, cfg = get_config()
+    spec = cfg.role(role)
+    client = AnthropicFoundryClient(
+        model=spec.deployment,
+        base_url=cfg.foundry.anthropic_base_url + "/",
+        azure_ad_token_provider=token_provider(scope),
+    )
+    return client, spec
+
+
+def build_agent(client: Any, ledger: RunLedger, *, max_tokens: int = 600) -> Any:
+    """The loan-policy agent: instructions, two tools, three middleware layers."""
+    from agent_framework import Agent, tool
+
+    return Agent(
+        client,
+        INSTRUCTIONS,
+        name="meridian-loan-policy",
+        tools=[
+            tool(lookup_policy_section, approval_mode="never_require"),
+            tool(compute_dscr, approval_mode="never_require"),
+        ],
+        default_options={"max_tokens": max_tokens},
+        middleware=build_middleware(ledger, projected_output=max_tokens),
+    )

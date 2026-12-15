@@ -54,26 +54,30 @@ source confirms Entra support through its token-provider constructor.
 
 ## Current track status
 
-**`agent-framework-anthropic` has no stable release.** All 50 releases to date are prerelease
-betas - latest `1.0.0b260827`. That is in direct contrast to `agent-framework-core`,
-`agent-framework-openai` and `agent-framework-foundry`, which have all shipped 1.0.0.
+Checked 2026-12-15 against the pins in the `agent-framework` extra of `pyproject.toml`:
 
-`agent-framework-claude` is further behind: latest `1.0.0b260813`, lagging the Anthropic provider
-by two weeks.
+| Package | Pinned version | Maturity |
+| --- | --- | --- |
+| `agent-framework-core` | 1.27.0 | GA |
+| `agent-framework-foundry` | 2.0.0 | GA |
+| `agent-framework-orchestrations` | 1.4.2 | GA |
+| `agent-framework-anthropic` (`AnthropicFoundryClient`) | 1.0.0b261112 | Beta |
+| `agent-framework-claude` (`ClaudeAgent`) | 1.0.0b261112 | Beta |
 
-Building 90 minutes of workshop material on a package with no stable release means the material
-breaks on a schedule we do not control, and an attendee who hits a beta regression mid-lab learns
-nothing except that the workshop is unreliable. The other three tracks - Messages API, Agent SDK,
-Foundry Agent Service - are built on surfaces that are GA or that we have probed directly.
+The framework is GA; the Claude adapter is still a beta. The two maturities are separate, and the
+workshop treats them separately: the labs in [lab folder 13](../13-agent-framework-and-workflows/README.md)
+badge the adapter as preview, pin every subpackage exactly, and are re-run live before any pin moves.
+Never install the `agent-framework` meta-package: it resolves the subpackages to whatever is newest.
 
-If you do use it: **pin the version exactly**, badge the affected code, and test upgrades on a
-scheduled branch rather than on a delivery date.
+`AnthropicFoundryClient` is imported from `agent_framework.foundry` (the 1.x rename moved it out of
+`agent_framework.anthropic`). It reads `ANTHROPIC_FOUNDRY_API_KEY` from the environment if present,
+which would silently switch it to key authentication, so the workshop helper
+(`fsi_workshop.af_claude`) refuses to build a client while any key variable is set. The API surface
+used by the labs is recorded in [the Agent Framework probe](probes/agent-framework.md).
 
-REJECTED: building the two Agent Framework labs (catalog modules 09 and 10) for the current
-delivery, because the provider is prerelease-only
-and the failure mode is a broken lab in front of a customer. They remain in
-[the lab catalog](../config/lab-catalog.yaml) with `state: designed` so the gap is visible
-rather than implied. They have no notebook number in the 01-36 sequence.
+An earlier version of this document rejected building these labs while the whole stack was
+prerelease. The Ignite 2026 upgrade plan reverses that for notebooks 45 to 48, because the core is
+now GA and only the thin Claude adapter remains beta.
 
 ---
 
