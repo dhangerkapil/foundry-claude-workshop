@@ -279,13 +279,6 @@ class Deck:
                     color=VIOLET,
                     bold=True,
                 )
-            rule = s.shapes.add_shape(
-                MSO_SHAPE.RECTANGLE, MARGIN, Inches(1.42), Inches(1.2), Inches(0.05)
-            )
-            rule.fill.solid()
-            rule.fill.fore_color.rgb = VIOLET
-            rule.line.fill.background()
-            rule.shadow.inherit = False
             self._footer(s)
         s.notes_slide.notes_text_frame.text = notes.strip()
         return s
