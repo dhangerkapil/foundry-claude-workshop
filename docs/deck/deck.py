@@ -4,10 +4,13 @@ Run from the repository root:
 
     python docs/deck/deck.py
 
-It writes ``docs/deck/agentic-ai-immersion-workshop.pptx`` and the cropped
-screenshots it uses under ``docs/deck/assets/``. Inputs are the site
-screenshots in ``site/screenshots/`` and the workshop diagrams in
+It writes ``docs/deck/agentic-ai-immersion-workshop.pptx`` from the
+committed screenshot crops in ``docs/deck/assets/``. The diagrams are drawn as
+native, simplified slide shapes; the detailed reference diagrams stay in
 ``docs/diagrams/``. The speaker notes on every slide are the talk track.
+
+To refresh the crops from a fresh site capture in ``site/screenshots/`` (which
+is not committed), run ``python docs/deck/deck.py --refresh-screenshots``.
 
 Deck rules: white backgrounds, a light palette of steel blue and muted violet,
 no red or green, and the focus on the product and the scenario. Test results,
@@ -16,11 +19,13 @@ caveats and build details stay in the facilitator run sheets.
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_LINE
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
@@ -29,7 +34,6 @@ ROOT = Path(__file__).resolve().parents[2]
 DECK_DIR = ROOT / "docs" / "deck"
 ASSETS = DECK_DIR / "assets"
 SHOTS = ROOT / "site" / "screenshots"
-DIAGRAMS = ROOT / "docs" / "diagrams"
 OUT = DECK_DIR / "agentic-ai-immersion-workshop.pptx"
 
 # Palette: steel blue and muted violet on white. All text colours pass
@@ -50,27 +54,6 @@ MARGIN = Inches(0.6)
 
 # Alt text for every picture, read by screen readers in PowerPoint.
 ALT = {
-    "reference-architecture.png": (
-        "Reference architecture for Claude 5.5 on Microsoft Foundry: workshop "
-        "notebooks and apps call Claude through a harness, directly or through "
-        "an optional AI gateway, into a Foundry project with models, Foundry "
-        "Agent Service, tools and knowledge services, with security, "
-        "governance, evaluation and observability bands underneath."
-    ),
-    "story-spine.png": (
-        "Story spine of the Meridian bank in eight acts, from opening the door "
-        "to operations, showing where anchor customers A1 to A5 appear, which "
-        "datasets each act uses and which pillars and lab folders it maps to."
-    ),
-    "pillar-map.png": (
-        "Pillar map of the nine workshop pillars plus the capstone, with each "
-        "pillar's session, board task prefix and lab folders."
-    ),
-    "engagement-model.png": (
-        "Engagement model in six phases, from scoping call to teardown, each "
-        "handing over an artifact, with the readiness export imported into the "
-        "board and a reassessment every six months."
-    ),
     "hub-hero.png": (
         "Workshop hub home page: the title, a one-line mission and buttons to "
         "launch the workshop board, run the readiness assessment, learn how "
@@ -98,15 +81,26 @@ CROPS = {
 }
 
 
-def make_crops() -> dict[str, Path]:
+def refresh_crops() -> None:
+    """Re-crop the committed assets from a fresh site capture. Optional: the
+    default build uses the committed crops."""
+    missing = [
+        src for src in dict.fromkeys(v[0] for v in CROPS.values()) if not (SHOTS / src).exists()
+    ]
+    if missing:
+        raise SystemExit(
+            "missing site screenshots: "
+            + ", ".join(missing)
+            + ". Capture them with the site's Playwright suite first (see docs/deck/README.md)."
+        )
     ASSETS.mkdir(parents=True, exist_ok=True)
-    out = {}
     for name, (src, box) in CROPS.items():
-        target = ASSETS / name
         with Image.open(SHOTS / src) as im:
-            im.crop(box).save(target, optimize=True)
-        out[name] = target
-    return out
+            im.crop(box).save(ASSETS / name, optimize=True)
+
+
+def crops() -> dict[str, Path]:
+    return {name: ASSETS / name for name in CROPS}
 
 
 # ---------------------------------------------------------------- helpers
@@ -242,15 +236,36 @@ class Deck:
         self.prs = Presentation()
         self.prs.slide_width = SLIDE_W
         self.prs.slide_height = SLIDE_H
-        self.layout = self.prs.slide_layouts[6]  # blank
+        # Title Only: every slide gets a native title placeholder, so screen
+        # readers and the outline can navigate by slide title.
+        self.layout = self.prs.slide_layouts[5]
         self.count = 0
 
-    def slide(self, title, kicker=None, notes=""):
+    def slide(self, title, kicker=None, notes="", cover=False):
         s = self.prs.slides.add_slide(self.layout)
         s.background.fill.solid()
         s.background.fill.fore_color.rgb = WHITE
         self.count += 1
-        if title:
+        ph = s.shapes.title
+        tf = ph.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.TOP
+        tf.margin_left = tf.margin_right = Inches(0.05)
+        tf.margin_top = tf.margin_bottom = Inches(0.03)
+        lines = title if isinstance(title, list) else [title]
+        for i, line in enumerate(lines):
+            para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            para.alignment = PP_ALIGN.LEFT
+            run = para.add_run()
+            run.text = line
+            _style(run, 44 if cover else 30, STEEL, bold=True)
+        if cover:
+            ph.left, ph.top = Inches(1.2), Inches(2.2)
+            ph.width, ph.height = Inches(11), Inches(2.0)
+        else:
+            ph.left, ph.top = MARGIN, Inches(0.65)
+            ph.width, ph.height = SLIDE_W - 2 * MARGIN, Inches(0.8)
+        if not cover:
             if kicker:
                 text(
                     s,
@@ -263,17 +278,6 @@ class Deck:
                     color=VIOLET,
                     bold=True,
                 )
-            text(
-                s,
-                MARGIN,
-                Inches(0.65),
-                SLIDE_W - 2 * MARGIN,
-                Inches(0.8),
-                title,
-                size=30,
-                color=STEEL,
-                bold=True,
-            )
             rule = s.shapes.add_shape(
                 MSO_SHAPE.RECTANGLE, MARGIN, Inches(1.42), Inches(1.2), Inches(0.05)
             )
@@ -320,32 +324,53 @@ class Deck:
 # ----------------------------------------------------------------- slides
 
 
-def diagram_with_points(slide, path, points, pic_w=Inches(7.6)):
-    """A diagram on the left at the largest size that fits, with the points
-    to notice on the right."""
-    pic = picture(
-        slide,
-        path,
-        MARGIN,
-        Inches(1.6),
-        pic_w,
-        SLIDE_H - Inches(1.6) - Inches(0.55),
-        border=False,
-        center=False,
-    )
-    right = pic.left + pic.width + Inches(0.4)
-    text(
-        slide,
-        right,
-        Inches(1.75),
-        Inches(0.1) + SLIDE_W - MARGIN - right,
-        Inches(0.4),
-        "What to notice",
-        size=15,
-        color=VIOLET,
-        bold=True,
-    )
-    bullets(slide, right, Inches(2.2), SLIDE_W - MARGIN - right, Inches(4.5), points, size=15)
+def box(
+    slide,
+    left,
+    top,
+    width,
+    height,
+    lines,
+    fill=STEEL_TINT,
+    color=INK,
+    size=13,
+    bold_first=True,
+    line=RULE,
+    dashed=False,
+    align=PP_ALIGN.CENTER,
+):
+    """A filled rectangle with centred text: the building block of the native
+    diagrams. ``lines`` is a string or a list; the first line is bold."""
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, left, top, width, height)
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = fill
+    shape.line.color.rgb = line
+    shape.line.width = Pt(1)
+    if dashed:
+        shape.line.dash_style = MSO_LINE.DASH
+    shape.shadow.inherit = False
+    tf = shape.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.margin_left = tf.margin_right = Inches(0.08)
+    tf.margin_top = tf.margin_bottom = Inches(0.04)
+    lines = [lines] if isinstance(lines, str) else lines
+    for i, item in enumerate(lines):
+        para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        para.alignment = align
+        run = para.add_run()
+        run.text = item
+        _style(run, size if i == 0 else size - 1, color, bold=bold_first and i == 0)
+    return shape
+
+
+def arrow_down(slide, left, top, width=Inches(0.3), height=Inches(0.22), color=STEEL):
+    shape = slide.shapes.add_shape(MSO_SHAPE.DOWN_ARROW, left, top, width, height)
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = color
+    shape.line.fill.background()
+    shape.shadow.inherit = False
+    return shape
 
 
 BODY_TOP = Inches(1.75)
@@ -353,12 +378,13 @@ CONTENT_W = SLIDE_W - 2 * MARGIN
 
 
 def build() -> Deck:
-    shots = make_crops()
+    shots = crops()
     d = Deck()
 
     # 1. Title
     s = d.slide(
-        None,
+        ["Agentic AI Immersion Workshop", "for Financial Services"],
+        cover=True,
         notes="""
 Welcome. This is the Agentic AI Immersion Workshop for Financial Services.
 In one sentence: we help your teams turn agentic AI ambition into a prioritized,
@@ -368,7 +394,8 @@ involved.
 The platform is Microsoft Foundry with Anthropic's Claude models and Microsoft
 Agent Framework. Over the next few minutes I'll show you the story we build on,
 the nine pillars, how an engagement runs, and the three tools your team keeps
-afterwards: the hub, the workshop board and the readiness assessment.
+afterwards: the hub, the workshop board and, as it ships, the readiness
+assessment.
 """,
     )
     band = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.35), SLIDE_H)
@@ -389,18 +416,6 @@ afterwards: the hub, the workshop board and the readiness assessment.
         size=14,
         color=VIOLET,
         bold=True,
-    )
-    text(
-        s,
-        Inches(1.2),
-        Inches(2.2),
-        Inches(11),
-        Inches(2.0),
-        ["Agentic AI Immersion Workshop", "for Financial Services"],
-        size=44,
-        color=STEEL,
-        bold=True,
-        spacing=0,
     )
     text(
         s,
@@ -500,8 +515,9 @@ The workshop follows the structure of the Microsoft Zero Trust Workshop, which
 many of you will know: a hub, a readiness assessment, a task board and a
 delivery guide, run pillar by pillar.
 Four steps. Learn: everyone runs the same hands-on labs, so the room shares one
-picture of the platform. Assess: before the sessions you run a read-only
-readiness check of your own Azure and Foundry setup. Plan: in each pillar
+picture of the platform. Assess: before the sessions your team checks its
+own Azure and Foundry setup under its own identity, today with the setup
+preflight and next with the full read-only readiness assessment. Plan: in each pillar
 session we walk the board together and give every task a status, an owner and
 a date. Build: you leave with a roadmap in your own tracker and PoC code built
 on the patterns from the labs.
@@ -517,8 +533,9 @@ The outcome is not a slide deck; it's an owned backlog.
         ),
         (
             "2. Assess",
-            "A read-only readiness assessment of your Azure and "
-            "Foundry setup, run under your identity. You hold the export.",
+            "Check your Azure and Foundry setup under your own identity: "
+            "the setup preflight today, the read-only readiness assessment "
+            "next.",
         ),
         (
             "3. Plan",
@@ -630,33 +647,141 @@ policies, traces and evaluations around every step.
             body_top=1.05,
         )
 
-    # 5. Reference architecture
+    # 5. Reference architecture (native, simplified; the detailed
+    # reference diagram stays in docs/diagrams/)
     s = d.slide(
         "Reference architecture",
         "How it fits together",
         notes="""
-This is the architecture every lab builds on.
-Learners work in notebooks with the workshop CLI, the Meridian agents and
-synthetic data. Their code reaches Claude through one of three harnesses: the
-Messages API, the Claude Agent SDK or Microsoft Agent Framework, either
-directly with an Entra ID token or through an AI gateway in API Management.
-Inside the Foundry project, the Claude deployments do the reasoning. Foundry
+This is the architecture every lab builds on, simplified for this room; the
+detailed version is in the workshop's diagrams.
+From the top. Your teams work in notebooks with the workshop CLI and the
+Meridian agents on synthetic data. Their code reaches Claude through one of
+three harnesses: the Messages API, the Claude Agent SDK or Microsoft Agent
+Framework. It signs in with Entra ID, with no API keys, and calls Foundry
+directly or through an AI gateway in API Management.
+Inside the Foundry project, the Claude 5.5 models do the reasoning. Foundry
 Agent Service runs hosted agents. Tools come from the Foundry Toolbox, skills
 and MCP servers, and knowledge from Foundry IQ and Content Understanding.
-Underneath sit the two cross-cutting bands: secure and govern, and evaluate,
-observe and operate. Those bands are where most of the board tasks live.
+Underneath sit two cross-cutting bands: secure and govern, and evaluate,
+observe and operate. Those are the bands your security, risk and operations
+teams care about most, and three of the nine pillars cover them.
 """,
     )
-    diagram_with_points(
+    lab_w = Inches(1.75)
+    x0 = MARGIN + lab_w + Inches(0.15)
+    full = SLIDE_W - MARGIN - x0
+
+    def row_label(top, height, label):
+        text(
+            s,
+            MARGIN,
+            top,
+            lab_w,
+            height,
+            label,
+            size=14,
+            color=VIOLET,
+            bold=True,
+            anchor=MSO_ANCHOR.MIDDLE,
+        )
+
+    def row(top, height, items, width, fill=STEEL_TINT):
+        gap = Inches(0.15)
+        w = (width - gap * (len(items) - 1)) // len(items)
+        for i, item in enumerate(items):
+            box(s, x0 + i * (w + gap), top, w, height, item, fill=fill, size=14)
+
+    y = Inches(1.7)
+    row_label(y, Inches(0.7), "Your teams")
+    row(
+        y,
+        Inches(0.7),
+        ["Lab notebooks", "fsi-workshop CLI", ["Meridian agents", "on synthetic data"]],
+        full,
+    )
+    arrow_down(s, x0 + full // 2 - Inches(0.15), y + Inches(0.74))
+    y = Inches(2.7)
+    row_label(y, Inches(0.7), "Harness")
+    harness_w = full - Inches(2.75)
+    row(
+        y,
+        Inches(0.7),
+        ["Messages API", "Claude Agent SDK", "Microsoft Agent Framework"],
+        harness_w,
+        fill=VIOLET_TINT,
+    )
+    box(
         s,
-        DIAGRAMS / "reference-architecture.png",
-        [
-            "Three harnesses: Messages API, Claude Agent SDK and Microsoft Agent Framework",
-            "Entra ID sign-in, directly or through an AI gateway",
-            "Claude Opus, Sonnet and Haiku 5.5 in one Foundry project",
-            "Hosted agents, tools, skills, MCP and Foundry IQ knowledge",
-            "Secure and govern; evaluate, observe and operate",
-        ],
+        x0 + harness_w + Inches(0.25),
+        y,
+        Inches(2.5),
+        Inches(0.7),
+        ["AI gateway", "API Management, optional"],
+        fill=WHITE,
+        size=14,
+        dashed=True,
+        line=VIOLET,
+    )
+    text(
+        s,
+        x0 + full // 2 + Inches(0.25),
+        y + Inches(0.72),
+        Inches(4),
+        Inches(0.3),
+        "Entra ID token, no API keys",
+        size=12,
+        color=MUTED,
+    )
+    arrow_down(s, x0 + full // 2 - Inches(0.15), y + Inches(0.74))
+    y = Inches(3.7)
+    row_label(y, Inches(1.85), "Microsoft Foundry")
+    frame = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, x0, y, full, Inches(1.85))
+    frame.fill.background()
+    frame.line.color.rgb = STEEL
+    frame.line.width = Pt(1.5)
+    frame.shadow.inherit = False
+    inner = [
+        ["Claude 5.5", "Opus, Sonnet and Haiku"],
+        ["Foundry Agent Service", "hosted agents"],
+        ["Tools", "Foundry Toolbox, skills, MCP"],
+        ["Knowledge", "Foundry IQ, Content Understanding"],
+    ]
+    gap = Inches(0.15)
+    iw = (full - Inches(0.3) - gap * 3) // 4
+    for i, item in enumerate(inner):
+        box(
+            s,
+            x0 + Inches(0.15) + i * (iw + gap),
+            y + Inches(0.2),
+            iw,
+            Inches(1.45),
+            item,
+            fill=STEEL_TINT if i % 2 == 0 else VIOLET_TINT,
+            size=15,
+        )
+    y = Inches(5.75)
+    row_label(y, Inches(0.95), "Across it all")
+    half = (full - Inches(0.15)) // 2
+    box(
+        s,
+        x0,
+        y,
+        half,
+        Inches(0.95),
+        ["Secure and govern", "Entra ID, agent identities, Azure Policy, policy as code"],
+        fill=VIOLET_TINT,
+        size=15,
+    )
+    box(
+        s,
+        x0 + half + Inches(0.15),
+        y,
+        half,
+        Inches(0.95),
+        ["Evaluate, observe and operate", "Tracing, evaluations, red teaming, cost"],
+        fill=STEEL_TINT,
+        size=15,
     )
 
     # 6. Meridian
@@ -667,10 +792,10 @@ observe and operate. Those bands are where most of the board tasks live.
 Every lab runs on one fictional bank, Meridian Financial Group, with its bank,
 insurance and wealth sub-brands. All of the data is synthetic and generated
 deterministically, so you can rerun any lab and get the same answer key.
-Five anchor customers thread through every dataset: Tidewater Provisions, a
+Five anchor customers carry shared IDs through the scenarios: Tidewater Provisions, a
 small business; Devin Okafor, a retail customer; Kestrel Freight, a
 cross-border corporate; Mei Lindqvist, a sole proprietor; and the Harborview
-household, a policyholder. Because they share keys, the agent that onboards
+household, a policyholder. Because they share IDs, the agent that onboards
 Tidewater in the morning is the same customer the credit agent sees in the
 afternoon and the AML agent flags later.
 That continuity is what makes the demo land: it looks like a bank, not a set of
@@ -711,7 +836,7 @@ disconnected samples.
         BODY_TOP - Inches(0.05),
         aw,
         Inches(0.4),
-        "Five anchor customers across every dataset",
+        "Five anchor customers connect the scenarios",
         size=15,
         color=VIOLET,
         bold=True,
@@ -747,7 +872,7 @@ disconnected samples.
             anchor=MSO_ANCHOR.MIDDLE,
         )
 
-    # 7. Story spine
+    # 7. Story spine (native, simplified)
     s = d.slide(
         "From front door to examiner",
         "The Meridian story",
@@ -766,19 +891,71 @@ The capstone replays one customer, Tidewater, from the front door all the way
 to the examiner.
 """,
     )
-    diagram_with_points(
+    acts = [
+        ("Open the door", "Onboard Tidewater, Kestrel and Mei: extract, screen, route to EDD"),
+        ("Extend credit", "Tidewater's loan packet: policy check, memo, covenants"),
+        ("Serve", "Devin complains, then calls the contact centre"),
+        ("Move money", "Disputes, treasury and the $10K approval rule"),
+        ("Catch bad actors", "Card fraud triage; an AML alert becomes a SAR draft"),
+        ("Face the examiner", "Regulatory change, evidence pack, surveillance"),
+        ("Grow", "Side tracks: wealth, insurance and markets"),
+        ("Operate", "Cost per case, model routing and quotas"),
+    ]
+    gap = Inches(0.08)
+    aw = (CONTENT_W - gap * 7) // 8
+    for i, (name, beat) in enumerate(acts):
+        left = MARGIN + i * (aw + gap)
+        accent = STEEL if i < 6 else VIOLET
+        chev = s.shapes.add_shape(
+            MSO_SHAPE.PENTAGON if i == 0 else MSO_SHAPE.CHEVRON,
+            left,
+            Inches(1.8),
+            aw + (Inches(0.12) if i < 7 else 0),
+            Inches(0.6),
+        )
+        chev.fill.solid()
+        chev.fill.fore_color.rgb = accent
+        chev.line.fill.background()
+        chev.shadow.inherit = False
+        ctf = chev.text_frame
+        ctf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        run = ctf.paragraphs[0].add_run()
+        run.text = f"Act {i + 1}"
+        _style(run, 14, WHITE, bold=True)
+        box(
+            s,
+            left,
+            Inches(2.55),
+            aw,
+            Inches(2.75),
+            [name, beat],
+            fill=STEEL_TINT if i < 6 else VIOLET_TINT,
+            size=15,
+            align=PP_ALIGN.LEFT,
+        )
+    text(
         s,
-        DIAGRAMS / "story-spine.png",
-        [
-            "Eight acts: open the door, extend credit, serve, move money, catch "
-            "bad actors, face the examiner, grow, operate",
-            "Five anchor customers appear across the acts",
-            "Shared synthetic datasets tie every act together",
-            "The capstone replays Tidewater end to end",
-        ],
+        MARGIN,
+        Inches(5.4),
+        CONTENT_W,
+        Inches(0.35),
+        "Acts 1 to 6 are the main line; acts 7 and 8 are side tracks and operations.",
+        size=13,
+        color=MUTED,
+    )
+    box(
+        s,
+        MARGIN,
+        Inches(5.85),
+        CONTENT_W,
+        Inches(0.8),
+        ["Capstone", "Tidewater Provisions replayed from the front door to the examiner"],
+        fill=VIOLET_TINT,
+        size=16,
+        line=VIOLET,
     )
 
-    # 8. Nine pillars
+    # 8. Nine pillars, with each pillar's session and board task prefix
     s = d.slide(
         "Nine pillars, picked to fit your priorities",
         "Pillars",
@@ -793,26 +970,29 @@ intact. Agent frameworks and orchestration builds workflows with approvals.
 Foundry Agent Service and hosted agents runs them as managed services. Then
 the three every risk committee asks about: evaluate, observe and improve;
 secure and govern; operate and cost.
-You don't need all nine. Most customers start with two or three, chosen in the
-scoping call, and come back for the rest.
+Each card shows the session the pillar runs in, A to E, and its task prefix on
+the board, such as FND or SEC. What the room practises in a pillar's labs is
+exactly what it then plans on the board.
+You don't need all nine. We suggest starting with two or three, chosen in the
+scoping call, and coming back for the rest.
 """,
     )
     pillars = [
-        ("1", "Foundations and readiness"),
-        ("2", "Claude on Foundry: model fundamentals"),
-        ("3", "Tools, MCP and skills"),
-        ("4", "Knowledge and IQ"),
-        ("5", "Agent frameworks and orchestration"),
-        ("6", "Foundry Agent Service and hosted agents"),
-        ("7", "Evaluate, observe and improve"),
-        ("8", "Secure and govern"),
-        ("9", "Operate and cost"),
+        ("1", "Foundations and readiness", "A", "FND"),
+        ("2", "Claude on Foundry: model fundamentals", "A", "CLD"),
+        ("3", "Tools, MCP and skills", "B", "TLS"),
+        ("4", "Knowledge and IQ", "B", "KNW"),
+        ("5", "Agent frameworks and orchestration", "C", "ORC"),
+        ("6", "Foundry Agent Service and hosted agents", "C", "HST"),
+        ("7", "Evaluate, observe and improve", "D", "EVL"),
+        ("8", "Secure and govern", "D", "SEC"),
+        ("9", "Operate and cost", "E", "OPS"),
     ]
-    cw, ch = Inches(3.85), Inches(1.3)
-    for i, (n, t) in enumerate(pillars):
+    cw, ch = Inches(3.85), Inches(1.35)
+    for i, (n, t, session, prefix) in enumerate(pillars):
         col, row = i % 3, i // 3
         left = MARGIN + col * (cw + Inches(0.2))
-        top = BODY_TOP + Inches(0.1) + row * (ch + Inches(0.2))
+        top = BODY_TOP + Inches(0.05) + row * (ch + Inches(0.17))
         accent, fill = (STEEL, STEEL_TINT) if row != 1 else (VIOLET, VIOLET_TINT)
         shape = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, left, top, cw, ch)
         shape.fill.solid()
@@ -834,14 +1014,24 @@ scoping call, and come back for the rest.
         text(
             s,
             left + Inches(0.9),
-            top,
+            top + Inches(0.12),
             cw - Inches(1.05),
-            ch,
+            Inches(0.75),
             t,
             size=17,
             color=INK,
             bold=True,
             anchor=MSO_ANCHOR.MIDDLE,
+        )
+        text(
+            s,
+            left + Inches(0.9),
+            top + Inches(0.88),
+            cw - Inches(1.05),
+            Inches(0.35),
+            f"Session {session}  ·  Board tasks {prefix}",
+            size=13,
+            color=MUTED,
         )
     text(
         s,
@@ -849,64 +1039,138 @@ scoping call, and come back for the rest.
         BODY_TOP + Inches(4.6),
         CONTENT_W,
         Inches(0.5),
-        "Plus a capstone that runs the whole Meridian story end to end.",
+        "Plus a capstone that runs the whole Meridian story end to end, in session E.",
         size=16,
         color=MUTED,
     )
 
-    # 9. Pillar map
-    s = d.slide(
-        "How the pillars map to labs and tasks",
-        "Pillar map",
-        notes="""
-This map shows how each pillar connects its hands-on labs to the tasks on the
-board. Each pillar card gives its proposed session, A to E, its task prefix on
-the board, such as FND for foundations or SEC for secure and govern, and the
-lab folders that teach it. The capstone band at the bottom runs with the
-closeout session.
-The point to land: what people practise in the lab is exactly what they then
-plan on the board. A task like "require human approval for tools that move
-money" has a lab behind it that shows how.
-""",
-    )
-    diagram_with_points(
-        s,
-        DIAGRAMS / "pillar-map.png",
-        [
-            "Each pillar has its lab folders and a task prefix on the board",
-            "Pillars group into sessions A to E",
-            "What the room practises in a lab, it plans on the board",
-            "The capstone runs with the closeout session",
-        ],
-        pic_w=Inches(7.3),
-    )
-
-    # 10. Engagement model
+    # 10. Engagement model (native, simplified)
     s = d.slide(
         "The engagement, from first call to teardown",
         "Immersion engagement model",
         notes="""
 Here's how an engagement runs, in six phases.
 A thirty-minute scoping call: which pillars, which tenant, and agreement that
-only synthetic data is used. Then the readiness assessment, one to two weeks
-before, run by your team under your own identity. Then the environment:
-quota, access and a preflight every learner passes, plus a dry run.
+only synthetic data is used. Then the readiness check, one to two weeks
+before, run by your team under your own identity: today that's the setup
+preflight, and the read-only readiness assessment adds deeper checks when it
+ships. Then the environment: quota, access and a preflight every learner
+passes, plus a dry run.
 The immersion sessions are the heart of it: three to six hours per pillar
-group, hands-on labs followed by a board session for that pillar. The
-readiness export is imported into the board, where it suggests statuses that
-the room confirms.
+group, hands-on labs followed by a board session for that pillar.
 A one-hour closeout walks the roadmap report with your sponsor, and a
-teardown releases everything we created. Customers reassess every six months.
+teardown releases everything we created. We suggest reassessing every six
+months.
 """,
     )
-    picture(
+    phases = [
+        (
+            "Scoping call",
+            "30 minutes",
+            ["Pillars and tenant", "Synthetic data only", "Quota and licensing"],
+            "Agreed scope and attendees",
+        ),
+        (
+            "Readiness check",
+            "1 to 2 weeks before",
+            ["Your team, your identity", "Setup preflight today", "Full assessment next"],
+            "Readiness results",
+        ),
+        (
+            "Environment",
+            "T-14 to T-1 days",
+            ["Marketplace terms, quota, RBAC", "Preflight per learner", "Dry run"],
+            "Preflight green",
+        ),
+        (
+            "Immersion sessions",
+            "3 to 6 hours per pillar group",
+            ["Hands-on labs", "Board session", "Status, owner, date"],
+            "Board export every session",
+        ),
+        (
+            "Closeout",
+            "1 hour",
+            ["Roadmap with the sponsor", "JSON and CSV export", "Next pillars"],
+            "Backlog in your tracker",
+        ),
+        ("Teardown", "T+1 day", ["Inventory resources", "Release quota"], "Nothing left running"),
+    ]
+    gap = Inches(0.15)
+    pw = (CONTENT_W - gap * 5) // 6
+    for i, (name, when, items, handover) in enumerate(phases):
+        left = MARGIN + i * (pw + gap)
+        accent = STEEL if i != 3 else VIOLET
+        fill = STEEL_TINT if i != 3 else VIOLET_TINT
+        circ = s.shapes.add_shape(MSO_SHAPE.OVAL, left, Inches(1.75), Inches(0.55), Inches(0.55))
+        circ.fill.solid()
+        circ.fill.fore_color.rgb = accent
+        circ.line.fill.background()
+        circ.shadow.inherit = False
+        ctf = circ.text_frame
+        ctf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        run = ctf.paragraphs[0].add_run()
+        run.text = str(i)
+        _style(run, 16, WHITE, bold=True)
+        panel = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, left, Inches(2.45), pw, Inches(2.95))
+        panel.fill.solid()
+        panel.fill.fore_color.rgb = fill
+        panel.line.color.rgb = RULE
+        panel.shadow.inherit = False
+        text(
+            s,
+            left + Inches(0.1),
+            Inches(2.55),
+            pw - Inches(0.2),
+            Inches(0.75),
+            name,
+            size=16,
+            color=accent,
+            bold=True,
+        )
+        text(
+            s,
+            left + Inches(0.1),
+            Inches(3.25),
+            pw - Inches(0.2),
+            Inches(0.55),
+            when,
+            size=12,
+            color=MUTED,
+            bold=True,
+        )
+        text(
+            s,
+            left + Inches(0.1),
+            Inches(3.8),
+            pw - Inches(0.2),
+            Inches(1.6),
+            [f"•  {x}" for x in items],
+            size=13,
+            spacing=4,
+        )
+        arrow_down(s, left + pw // 2 - Inches(0.15), Inches(5.47), color=VIOLET)
+        box(
+            s,
+            left,
+            Inches(5.75),
+            pw,
+            Inches(0.85),
+            ["Hands over", handover],
+            fill=WHITE,
+            line=VIOLET,
+            size=12,
+            color=INK,
+        )
+    text(
         s,
-        DIAGRAMS / "engagement-model.png",
         MARGIN,
-        Inches(1.6),
+        Inches(6.65),
         CONTENT_W,
-        SLIDE_H - Inches(1.6) - Inches(0.55),
-        border=False,
+        Inches(0.35),
+        "Reassess every six months to see what moved.",
+        size=13,
+        color=MUTED,
     )
 
     # 11. Hub
@@ -915,11 +1179,11 @@ teardown releases everything we created. Customers reassess every six months.
         "Your starting point",
         notes="""
 Everything starts at the workshop hub, a static site you can run locally or on
-your own domain. From here your team launches the board, runs the readiness
-assessment, follows the workshop guide and starts the labs.
+your own domain. From here your team launches the board, follows the workshop
+guide, starts the labs and sees what the readiness assessment will check.
 There is no backend, no third-party scripts and no telemetry. That matters for
-a bank: you can host it inside your own boundary without a security review of
-a new service.
+a bank: you can host it inside your own boundary, and your workshop entries
+stay with you.
 """,
     )
     picture(s, shots["hub-hero.png"], MARGIN, BODY_TOP, Inches(6.6), Inches(4.9))
@@ -931,10 +1195,10 @@ a new service.
         Inches(2.6),
         [
             "Launch the workshop board",
-            "Run the readiness assessment",
+            "See what the readiness assessment will check",
             "Follow the workshop and delivery guides",
             "Start the hands-on labs",
-            "Static site: no backend, no telemetry",
+            "Static site you host: no backend, no telemetry",
         ],
         size=16,
     )
@@ -949,20 +1213,23 @@ a new service.
 
     # 12. Readiness assessment
     s = d.slide(
-        "Readiness assessment",
-        "Assess",
+        "Readiness assessment: what it will check",
+        "Assess: coming next",
         notes="""
-Before the sessions, your team runs a read-only assessment of your Azure and
-Foundry setup under its own identity.
+The readiness assessment is the next addition to the workshop tooling, and
+this is what it is designed to do. Until it ships, the setup preflight in the
+first lab checks the foundation: the subscription, the inference role and the
+Claude deployments.
+Your team will run the assessment under its own identity before the sessions.
 It looks at eight groups: the foundation of account, models, hosting and
 quota; identity; network and agent egress; content safety; governance
 policies and the AI gateway; observability; retrieval permissions; and the
 rest of the estate, such as Key Vault, budgets and Defender for AI.
-It reads configuration only and makes no billable model calls by default. It
-sends nothing anywhere. Every API call it made is listed in the export, and
+It will read configuration only and make no billable model calls by default.
+It sends nothing anywhere. Every API call it makes is listed in the export, and
 identifiers are hashed. You review and redact the export, and share it only if
-you choose. In the sessions, importing it pre-fills the board so we spend the
-time on decisions, not discovery.
+you choose. In the sessions, importing it will pre-fill the board so we spend
+the time on decisions, not discovery.
 """,
     )
     groups = [
@@ -1012,13 +1279,15 @@ time on decisions, not discovery.
         BODY_TOP,
         Inches(4.4),
         Inches(4.4),
-        "You stay in control",
+        "Designed so you stay in control",
         "•  Read-only: configuration reads, no changes\n"
         "•  No billable model calls by default\n"
         "•  No telemetry; identifiers hashed\n"
         "•  Every API call listed in the export\n"
         "•  You review, redact and choose to share\n"
-        "•  Imports into the board as suggested statuses",
+        "•  Imports into the board as suggested statuses\n\n"
+        "Today: the setup preflight checks the subscription, inference role "
+        "and Claude deployments.",
         accent=VIOLET,
         fill=VIOLET_TINT,
         title_size=19,
@@ -1067,8 +1336,8 @@ same as the Zero Trust Workshop: P0 is immediate, P1, P2 and P3 map to thirty,
 sixty and ninety-plus days. The report also pulls out the top risks, next
 steps, low-hanging fruit and follow-ups.
 You can print it or save it as a PDF for the sponsor, and the CSV export loads
-straight into your tracker. Six months later, rerun the assessment and the
-board to see what moved.
+straight into your tracker. Six months later, revisit the board to see what
+moved.
 """,
     )
     picture(s, shots["report-roadmap.png"], MARGIN, BODY_TOP, Inches(6.2), Inches(4.9))
@@ -1222,12 +1491,12 @@ enters the environment; and the backlog is loaded into your tracker.
         "Next steps",
         "Getting started",
         notes="""
-Getting started takes thirty minutes. We book a scoping call, agree the
-pillars and the tenant, and send you the readiness assessment. Your team runs
-it one to two weeks before the first session, and we dry-run the environment
-together.
-Most customers start with session A, foundations and model fundamentals, plus
-the one or two pillars closest to their first use case. Then we're in the room
+Getting started takes thirty minutes. We book a scoping call and agree the
+pillars and the tenant. One to two weeks before the first session your team
+runs the readiness check, today the setup preflight, and we dry-run the
+environment together.
+We recommend starting with session A, foundations and model fundamentals, plus
+the one or two pillars closest to your first use case. Then we're in the room
 with your teams, building.
 What would you like to tackle first?
 """,
@@ -1235,8 +1504,8 @@ What would you like to tackle first?
     nxt = [
         ("Book a 30-minute scoping call", "Pick the pillars, the tenant and the attendees."),
         (
-            "Run the readiness assessment",
-            "One to two weeks before the sessions, under your identity.",
+            "Check your readiness",
+            "Run the setup preflight one to two weeks before the sessions.",
         ),
         ("Prepare the environment", "Quota, access, a preflight for every learner and a dry run."),
         ("Run the immersion sessions", "Labs plus a board session for each pillar group."),
@@ -1298,6 +1567,14 @@ What would you like to tackle first?
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--refresh-screenshots",
+        action="store_true",
+        help="re-crop docs/deck/assets/ from a fresh capture in site/screenshots/",
+    )
+    if parser.parse_args().refresh_screenshots:
+        refresh_crops()
     deck = build()
     deck.save(OUT)
     print(f"wrote {OUT.relative_to(ROOT)} ({deck.count} slides)")
