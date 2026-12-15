@@ -1,0 +1,36 @@
+# Agent Control Specification manifest for notebook 57 (synthetic payments).
+# Rules mirror POL-PAY-001 v2.0 in data/synthetic/policy_corpus and the Python
+# reference evaluator in src/fsi_workshop/payment_controls.py; a parity check
+# in the notebook compares both on the same case table.
+agent_control_specification_version: "0.3.0-alpha"
+metadata:
+  name: "meridian-payment-controls"
+
+policies:
+  payment_controls:
+    type: rego
+    bundle: ./policy
+    query: data.agent_control_specification.payment_controls.verdict
+
+intervention_points:
+  pre_tool_call:
+    policy_target: "$.tool_call.args"
+    policy_target_kind: tool_args
+    tool_name_from: "$.tool_call.name"
+    policy:
+      id: payment_controls
+      query: data.agent_control_specification.payment_controls.pre_tool_call_verdict
+
+  post_tool_call:
+    policy_target: "$.tool_result"
+    policy_target_kind: tool_result
+    tool_name_from: "$.tool_call.name"
+    policy:
+      id: payment_controls
+      query: data.agent_control_specification.payment_controls.post_tool_call_verdict
+
+tools:
+  prepare_release_request: {}
+  approve_payment: {}
+  release_payment: {}
+  send_customer_reply: {}
