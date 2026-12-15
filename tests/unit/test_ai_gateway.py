@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import copy
-import xml.dom.minidom
 
 import pytest
+from defusedxml.minidom import parseString
 
 from fsi_workshop import ai_gateway as g
 
@@ -70,7 +70,7 @@ def test_duplicate_agent_ids_rejected(tmp_path):
 def test_messages_policy_is_wellformed_and_complete():
     xml_text = g.messages_route_policy(quota_tokens=1_000_000, tokens_per_minute=20_000,
                                        dimensions={"BusinessUnit": "meridian-bank"})
-    doc = xml.dom.minidom.parseString(xml_text)
+    doc = parseString(xml_text)
     limit = doc.getElementsByTagName("llm-token-limit")[0]
     assert limit.getAttribute("token-quota") == "1000000"
     assert limit.getAttribute("tokens-per-minute") == "20000"
@@ -94,7 +94,7 @@ def test_messages_policy_refuses_unsafe_settings(kwargs):
 
 
 def test_mcp_policy_wellformed_and_refuses_bad_lists():
-    doc = xml.dom.minidom.parseString(g.mcp_allowlist_policy(["get_payment", "list_exceptions"]))
+    doc = parseString(g.mcp_allowlist_policy(["get_payment", "list_exceptions"]))
     assert doc.getElementsByTagName("set-status")[0].getAttribute("code") == "403"
     for bad in ([], ["ok", "bad name"], ['x");drop']):
         with pytest.raises(ValueError):
