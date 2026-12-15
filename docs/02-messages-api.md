@@ -168,7 +168,7 @@ On Hosted on Azure: 5 native, 3 partial, 1 preview, 5 missing.
 | `claude-embeddings` | Missing | Missing | core<br>(taught in the main path) | Anthropic ships no embeddings model |
 | `fallback-credit` | Preview | Preview | extension<br>(self-paced extension) | beta header fallback-credit-2026-07-01; IS available on Foundry |
 | `message-batches-api` | Missing | Missing | demo<br>(shown, not run by learners) | not supported on Foundry |
-| `messages-api` | Native | Native | core<br>(taught in the main path) | POST /anthropic/v1/messages; header anthropic-version: 2023-06-01 |
+| `messages-api` | Native | Native | core<br>(taught in the main path) | POST /anthropic/v1/messages; anthropic-version 2026-10-21 (the anthropic 2.x default) and 2023-06-01 both accepted on Hosted on Azure |
 | `messages-history-multiturn` | Native | Native | core<br>(taught in the main path) | stateless multi-turn via prior user and assistant messages |
 | `one-million-context` | Partial | Partial | core<br>(taught in the main path) | model-dependent; no beta header; standard pricing |
 | `sampling-controls-current-models` | Partial | Partial | core<br>(taught in the main path) | model-dependent; current 4.7+ models reject legacy sampling settings |

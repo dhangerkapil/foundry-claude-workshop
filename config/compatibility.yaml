@@ -503,15 +503,25 @@ capabilities:
   - capability: messages-api
     area: messages-api
     status: {hosted_on_azure: native, hosted_on_anthropic: native}
-    qualifier: {both: "POST /anthropic/v1/messages; header anthropic-version: 2023-06-01"}
+    qualifier: {both: "POST /anthropic/v1/messages; anthropic-version 2026-10-21 (the anthropic 2.x default) and 2023-06-01 both accepted on Hosted on Azure"}
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
       - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
       - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://platform.claude.com/docs/en/api/migration-2026-10-21
     source_pin: "ms.date 2026-08-17"
-    last_verified: 2026-08-30
+    last_verified: 2026-12-15
     evidence: "Learn lists exactly two supported APIs for Claude in Foundry: Messages and Token counting."
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T6 (2026-12-14) sent the same request under anthropic-version 2023-06-01 and
+      2026-10-21 to Haiku 5.5 and Sonnet 5.5 Hosted on Azure: every call returned
+      200; temperature returned 400 under both, with different messages. T9
+      (2026-12-15) direct calls under 2026-10-21 succeeded again on Haiku, Sonnet and
+      Opus 5.5. Through model router both versions returned the same 400 because the
+      resource has no router-eligible Claude deployment; see
+      docs/probes/2026-12-15-api-versions-router.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -654,23 +664,30 @@ capabilities:
       hosted_on_azure: native
       hosted_on_anthropic: native
     qualifier:
-      both: Adaptive thinking on the 5.5 family; run a per-model matrix before carrying forward legacy budget_tokens
-        assumptions.
+      both: Adaptive thinking is the default on the 5.5 family. Turning it off is model-specific on Hosted on
+        Azure (probed 2026-12-15) - Haiku 5.5 accepts disabled, Sonnet 5.5 needs between_tools, Opus 5.5 cannot
+        turn it off.
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://platform.claude.com/docs/en/build-with-claude/thinking
     source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Adaptive thinking
       is available on both hosting types. Notebook 18 still requires its planned per-model refresh. This update
       imports that audit; it is not a new live probe.'
-    live_verified: 2026-08-30
-    live_deployments: claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0
-    live_evidence: 'Confirmed live: `thinking: {type: "adaptive"}` returns HTTP 200. The important and undocumented
-      part is that it is NON-DETERMINISTIC. Identical input on consecutive runs produced a response whose first
-      content block was a `thinking` block on one run and a `text` block on the next. Any code that does `response.content[0].text`
+    live_verified: 2026-12-15
+    live_deployments: Haiku, Sonnet and Opus 5.5 Hosted on Azure over raw HTTPS (2026-12-15); claude-sonnet-5
+      and claude-opus-5 with anthropic SDK 1.0.0 (2026-08-30)
+    live_evidence: 'T9 probe 3 (2026-12-15, Hosted on Azure, anthropic-version 2026-10-21): omitting thinking
+      or sending adaptive returned 200 on Haiku 5.5, Sonnet 5.5 and Opus 5.5. disabled returned 200 on Haiku and
+      400 on Sonnet ("send between_tools instead") and Opus ("not supported"); between_tools returned 200 on Sonnet
+      and 400 on Haiku. Matches Anthropic''s per-model table; see docs/probes/2026-12-15-thinking-modes.md. Historical
+      2026-08-30 note on claude-sonnet-5 and claude-opus-5: `thinking: {type: "adaptive"}` returns HTTP 200 and is
+      NON-DETERMINISTIC. Identical input on consecutive runs produced a response whose first content block was a
+      `thinking` block on one run and a `text` block on the next. Any code that does `response.content[0].text`
       will crash intermittently in a way that looks like a flaky network. Always iterate content blocks and switch
       on `block.type`.'
     workshop_treatment: core
@@ -680,12 +697,12 @@ capabilities:
   - capability: extended-thinking-legacy
     area: model-behaviour
     status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
-    qualifier: {both: "model-dependent: rejected with 400 on Claude 4.7+; deprecated on 4.6; required on Haiku 4.5"}
+    qualifier: {both: "model-dependent: rejected with 400 on Claude 4.7+ including Haiku 5.5 and Sonnet 5.5 (probed); deprecated on 4.6; required on Haiku 4.5"}
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls: [https://platform.claude.com/docs/en/build-with-claude/extended-thinking]
     source_pin: ""
-    last_verified: 2026-08-30
+    last_verified: 2026-12-15
     evidence: >-
       "Claude 4.7 and later models do not support it and reject requests that use it, returning a 400
       error." Error string: '"thinking.type.enabled" is not supported for this model. Use
@@ -693,11 +710,14 @@ capabilities:
       This is a hard break on 4.7+ but not a platform-wide removal. Haiku 4.5 is extended-thinking-only
       and rejects adaptive thinking, so workshop code must branch on model capability rather than apply
       one migration rule to every deployment.
-    live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_verified: 2026-12-15
+    live_deployments: "Haiku and Sonnet 5.5 Hosted on Azure over raw HTTPS (2026-12-15); claude-sonnet-5 with anthropic SDK 1.0.0 (2026-08-30)"
     live_evidence: >-
-      Confirmed live. `thinking: {type: "enabled", budget_tokens: N}` returns HTTP 400 on
-      claude-sonnet-5. The replacement is `type: "adaptive"`.
+      T9 probe 3 (2026-12-15, Hosted on Azure): `thinking: {type: "enabled", budget_tokens: 1024}`
+      returned 400 with exactly the documented error string on Haiku 5.5 and Sonnet 5.5 (Opus 5.5
+      not sent; Anthropic documents 400). Historical 2026-08-30 result: the same parameter returned
+      HTTP 400 on claude-sonnet-5. The replacement is `type: "adaptive"`. See
+      docs/probes/2026-12-15-thinking-modes.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -978,17 +998,28 @@ capabilities:
 
   - capability: web-fetch
     area: tool-use
-    status: {hosted_on_azure: conflict, hosted_on_anthropic: native}
-    qualifier: {hosted_on_azure: "Learn self-contradicts within a single cell"}
+    status: {hosted_on_azure: partial, hosted_on_anthropic: native}
+    qualifier: {hosted_on_azure: "web_fetch_20250910 only (probed); the 2026 versions with dynamic filtering, response inclusion or cache bypass return 400"}
     scope: claude-model-api
-    verification_method: fetched
-    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
+    verification_method: probed
+    source_urls:
+      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+      - https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
     source_pin: ""
-    last_verified: 2026-08-30
+    last_verified: 2026-12-15
     evidence: >-
       The same Learn table cell says web fetch "requires a Hosted on Anthropic infrastructure
       deployment" and then "For Hosted on Azure deployments, only the web_fetch_20250910 tool version
-      is supported." Intra-page contradiction, not cross-source. Probe before making it a live dependency.
+      is supported." Intra-page contradiction, not cross-source. Anthropic's web fetch page (fetched
+      2026-12-15) resolves it: "Deployments hosted on Azure support only web_fetch_20250910: no dynamic
+      filtering, response inclusion or cache bypass." The live probe agrees with that reading.
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 4 (2026-12-15, anthropic-version 2026-10-21, no beta header): web_fetch_20250910 with
+      allowed_domains example.com fetched the page and answered on Haiku 5.5 and Sonnet 5.5 Hosted on
+      Azure (200, web_fetch_tool_result, 2,400 input tokens, one web_fetch request in usage).
+      web_fetch_20260318 returned 400 "code_execution, web_fetch_20260318 not supported in your
+      workspace." See docs/probes/2026-12-15-web-fetch.md.
     workshop_treatment: gated
     owner: kapil-dhanger
     next_review: 2027-01-13
@@ -1371,7 +1402,7 @@ capabilities:
     area: foundry-agent-service
     status: {hosted_on_azure: native, hosted_on_anthropic: not_documented}
     qualifier:
-      hosted_on_azure: "confirmed live with function calling, code interpreter and web search"
+      hosted_on_azure: "confirmed live with function calling, code interpreter, web search, toolbox MCP and A2A tools; the memory-search tool does not work for Claude"
       hosted_on_anthropic: "no Anthropic-infrastructure deployment was available to probe"
     scope: foundry-platform
     verification_method: probed
@@ -1379,7 +1410,7 @@ capabilities:
       - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions
       - https://learn.microsoft.com/en-us/azure/foundry/agents/overview
     source_pin: ""
-    last_verified: 2026-08-31
+    last_verified: 2026-12-15
     evidence: >-
       Live probing verifies support beyond the current model enumeration. Claude prompt agents
       create and run on the v1 /agents surface against a claude-sonnet-5
@@ -1388,6 +1419,17 @@ capabilities:
       model enumeration is a documentation gap, not a platform limit - which is itself one of the
       Foundry gaps this workshop reports. Note the tool_search caveat in known issue
       toolbox-tool-search-ends-run.
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 5 (2026-12-15, Claude Haiku 5.5 prompt agents, azure-ai-projects 2.12.0): a toolbox
+      bound as an mcp tool through a UserEntraToken project connection listed tools, searched and ran
+      code interpreter (answer 5545, completed); the GA a2a tool called a second Claude agent with
+      incoming A2A enabled and returned its reply (completed); a memory_search_preview tool on the
+      same store a GPT control agent recalls from produced no memory_search_call for Claude, which
+      answered that it could not search memory. Browser automation was not probed (no Azure
+      Playwright workspace; provider not registered). The Microsoft Copilot harness returned 403 not
+      enabled for this subscription. See docs/probes/2026-12-15-prompt-agent-tools.md and
+      docs/probes/2026-12-15-copilot-harness.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -1401,7 +1443,7 @@ capabilities:
       both: GA versioned MCP endpoint; promote the default_version explicitly with toolboxes.update. Runtime
         approval is still a separate control.
     scope: foundry-platform
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
     - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills
@@ -1410,7 +1452,7 @@ capabilities:
     - https://github.com/microsoft-foundry/foundry-samples/tree/ccdca55ace2625801e60eb3ecc9f699895aa6f19/samples/python/hosted-agents/agent-framework/responses/25-claude-foundry-toolbox
     - https://github.com/microsoft-foundry/foundry-samples/tree/ccdca55ace2625801e60eb3ecc9f699895aa6f19/samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk
     source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-toolbox, s-ap-toolbox, s-fs-claude
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): Toolboxes accept
       any MCP-compatible client; the pinned Claude sample demonstrates the integration. SDK 2.12 uses toolboxes.update(default_version=...).
       August approval/prompts findings remain historical until T9 re-probes them. This update imports that audit;
@@ -1422,9 +1464,14 @@ capabilities:
     next_review: 2027-01-28
     research_refs:
     - '5.3: Foundry Toolboxes (versioned MCP endpoint, version promotion)'
-    live_verified: 2026-08-31
-    live_evidence: '"Toolboxes are created and managed in Microsoft Foundry, but they aren''t limited to Foundry-based
-      agents. Any MCP-compatible runtime or client can use a toolbox." Consumer endpoint {project_endpoint}/toolboxes/{name}/mcp?api-version=v1
+    live_verified: 2026-12-15
+    live_evidence: 'T9 probe 5 (2026-12-15): a Claude Haiku 5.5 prompt agent consumed a toolbox as a stored
+      mcp tool through a new RemoteTool project connection with UserEntraToken auth (audience https://ai.azure.com);
+      it listed the toolbox tools, ran tool_search and call_tool, and completed with the right answer. A zero-match
+      tool_search ended the run (known issue toolbox-tool-search-ends-run). Approval enforcement and prompts/list
+      were not re-probed. See docs/probes/2026-12-15-prompt-agent-tools.md. Historical 2026-08-31 note: "Toolboxes
+      are created and managed in Microsoft Foundry, but they aren''t limited to Foundry-based agents. Any MCP-compatible
+      runtime or client can use a toolbox." Consumer endpoint {project_endpoint}/toolboxes/{name}/mcp?api-version=v1
       over streamable-HTTP MCP with an Entra bearer token at scope https://ai.azure.com/.default. Nothing in
       the contract is model-specific, so Claude reaches Toolbox without relying on the Responses path. TWO CAVEATS
       - the endpoint does NOT block tools/call when a tool sets require_approval=always, so approval enforcement
@@ -1698,7 +1745,7 @@ capabilities:
       both: Core framework 1.27 and foundry 2.0 are GA; the Claude AnthropicFoundryClient adapter remains beta
         (1.0.0b261112). Pin subpackages exactly.
     scope: agent-framework
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/CHANGELOG.md
     - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/PACKAGE_STATUS.md#L23-L76
@@ -1706,11 +1753,19 @@ capabilities:
     - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/providers/anthropic/anthropic_foundry.py
     - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/packages/anthropic/agent_framework_anthropic/_foundry_client.py#L114-L168
     source_pin: Upgrade research 2026-12-14, section 5.5; footnotes s-af-changelog, s-af-anthropic
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): Agent Framework
       core reached GA on 2026-04-02; the current Anthropic adapter is still prerelease. Its token-provider constructor
       supports Entra. The SDK maturity and Claude adapter maturity are separate. This update imports that audit;
       it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 13 (2026-12-15, agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112):
+      AnthropicFoundryClient on the workshop's Entra-only AsyncAnthropicFoundry client, wrapped in an
+      Agent with an explicit id, answered on Haiku 5.5 Hosted on Azure. With instrumentation on and
+      sensitive data off, gen_ai.agent.id appeared on the invoke_agent span only; the client's chat
+      span (provider azure.ai.foundry) carried model and usage but no agent id. See
+      docs/probes/2026-12-15-otel-agent-id.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -1734,6 +1789,42 @@ capabilities:
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
+
+  - capability: copilot-sdk-byok-foundry
+    area: agent-framework
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: not_documented
+    qualifier:
+      hosted_on_azure: Microsoft Copilot SDK BYOK anthropic provider reaches Foundry's /anthropic endpoint with an
+        Entra bearer_token_provider; declare each deployment with its canonical model_id, or the runtime sends temperature
+        and Claude 5.5 returns 400.
+      hosted_on_anthropic: Not probed; the validation resource has no Anthropic-hosted Claude 5.5 deployment.
+    scope: claude-model-api
+    verification_method: probed
+    source_urls:
+    - https://github.com/github/copilot-sdk/blob/main/docs/auth/byok.md
+    - https://pypi.org/project/microsoft-copilot-sdk/
+    source_pin: microsoft-copilot-sdk 2.0.8 with runtime 1.0.121 (2.0.12 exists upstream; the package proxy served 2.0.8)
+    last_verified: 2026-12-15
+    evidence: >-
+      The Copilot SDK BYOK documentation lists an anthropic provider type for Claude models, a
+      bearer_token_provider callback that takes precedence over keys, and per-model rows whose
+      model_id selects runtime behavior while wire_model sets the request model. It documents the
+      provider for the Anthropic API; Foundry's /anthropic URL is not mentioned.
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 14 (2026-12-15): empty mode, no tools, Copilot API disabled, provider type anthropic
+      at the Foundry /anthropic base URL with an Entra token callback. With the Haiku 5.5 deployment
+      name as a bare model the runtime sent temperature and Foundry returned 400 "`temperature` is
+      deprecated for this model". Declaring the deployment with model_id claude-haiku-5-5 and
+      wire_model set to the deployment returned "OK" (2,574 input tokens including the runtime's
+      cached system prompt, 4 output). See docs/probes/2026-12-15-copilot-sdk-byok.md.
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.5: Microsoft Copilot SDK 2.0 (BYOK `anthropic` provider)'
 
   - capability: agent-framework-purview-middleware
     area: agent-framework
@@ -1852,15 +1943,15 @@ capabilities:
   - capability: auth-entra-id
     area: models-and-hosting
     status: {hosted_on_azure: native, hosted_on_anthropic: native}
-    qualifier: {both: "supported on all four paths; the workshop is Entra-only by decision"}
+    qualifier: {both: "supported on all four paths; the workshop is Entra-only by decision; /anthropic accepts both the ai.azure.com and cognitiveservices.azure.com audiences (probed)"}
     scope: foundry-platform
-    verification_method: fetched
+    verification_method: probed
     source_urls:
       - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
       - https://code.claude.com/docs/en/microsoft-foundry
       - https://github.com/microsoft/agent-framework/blob/main/python/packages/anthropic/agent_framework_anthropic/_foundry_client.py
     source_pin: ""
-    last_verified: 2026-08-30
+    last_verified: 2026-12-15
     evidence: >-
       DECISION - the workshop uses Entra ID everywhere and ships no API keys. See
       docs/architecture/authentication.md. Verified on all four paths. (1) Anthropic SDK
@@ -1878,6 +1969,14 @@ capabilities:
       presence of a token.
       TOKEN EXPIRY - Entra tokens expire after ~1 hour, so a captured token string 401s mid-workshop.
       Always use a provider (get_bearer_token_provider), never a static string.
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T6 (2026-12-14) sent Messages requests to Haiku 5.5 and Sonnet 5.5 Hosted on Azure with tokens
+      for https://ai.azure.com/.default and https://cognitiveservices.azure.com/.default: all returned
+      200 under both API versions, so no scope conflict exists on /anthropic. A token minted in another
+      tenant returns 400 "Token tenant ... does not match resource tenant". T9 (2026-12-15) direct,
+      agent, Agent Framework and Copilot SDK BYOK calls all used the ai.azure.com audience and
+      succeeded. See docs/probes/2026-12-15-token-scope.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2901,22 +3000,32 @@ capabilities:
   - capability: foundry-toolbox-tool-search
     area: tool-use
     status:
-      hosted_on_azure: not_documented
+      hosted_on_azure: partial
       hosted_on_anthropic: not_documented
     qualifier:
-      both: Toolbox search is GA on Learn; current Claude behavior needs a probe. The August zero-match case
-        ended the run.
+      hosted_on_azure: A Claude prompt agent searches and calls toolbox tools (probed 2026-12-15), but a zero-match
+        tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way.
+      hosted_on_anthropic: Not probed; no Anthropic-hosted Claude 5.5 deployment on the validation resource.
     scope: foundry-platform
-    verification_method: inferred
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
     - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills
     - https://devblogs.microsoft.com/foundry/build-once-reuse-across-your-agent-fleet-tools-and-toolboxes-in-foundry/
     source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-toolbox, w-toolboxes
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The research records
       GA platform tool search and an unresolved Claude zero-match behavior. Platform GA does not establish a
       passing current Claude tool-search loop. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T7 (2026-12-15) direct MCP tools/call of tool_search with an unmatched query returned HTTP 200
+      with result.isError=true ("No tools matched query ... Try a broader query."). T9 probe 5 and 8
+      (2026-12-15): a Claude Haiku 5.5 prompt agent bound to the toolbox searched "arithmetic", called
+      the matched code-interpreter tool and completed; asked for an airline-booking tool it sent
+      tool_search {"query": "book airline flights"} and the service ended the run with tool_user_error
+      ("A user error occurred while executing a tool call."). A GPT control agent behaved identically.
+      See docs/probes/2026-12-15-toolbox-zero-match.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3075,10 +3184,16 @@ capabilities:
     - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
     - https://pypi.org/project/azure-ai-projects/
     source_pin: Upgrade research 2026-12-14, section 5.3; footnotes w-foundry-whatsnew, s-ap-changelog
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The research identifies
       remote browser automation and Live View as a supervised regulator-portal demo; it does not establish a
       working Claude tool route. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      Not probed (T9 probe 5, 2026-12-15): BrowserAutomationTool needs a project connection to an
+      Azure Playwright workspace. The validation subscription has none, and the Microsoft.LoadTestService
+      provider that hosts playwrightWorkspaces is NotRegistered; registering it would change
+      subscription configuration. See docs/probes/2026-12-15-prompt-agent-tools.md.
     workshop_treatment: demo
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -3412,21 +3527,30 @@ capabilities:
       hosted_on_azure: partial
       hosted_on_anthropic: partial
     qualifier:
-      both: A2A v1 tool GA; Agent Framework A2AAgent beta; hosted passthrough preview. Claude KYC delegation
-        inferred.
+      both: A2A v1 tool GA and works Claude-to-Claude between prompt agents (probed on Hosted on Azure); Agent Framework
+        A2AAgent beta and hosted passthrough preview not probed.
     scope: agent-framework
-    verification_method: inferred
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/agent-to-agent
     - https://learn.microsoft.com/azure/foundry/agents/how-to/host-agent-to-agent-server
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint
     - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
     - https://pypi.org/project/azure-ai-projects/
     - https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples
     source_pin: Upgrade research 2026-12-14, section 5.5; footnotes l-a2a, s-ap-changelog, s-af-samples
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The research separates
       the maturity of three A2A surfaces. A callable endpoint can wrap Claude, but the proposed sanctions/adverse-media
       delegation is not live verified. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 5 (2026-12-15): a Claude Haiku 5.5 target prompt agent with incoming A2A enabled
+      (agents.update_details, responses plus A2A protocols, agent card) served its v1.0 card over
+      Entra (200). A RemoteA2A project connection with UserEntraToken auth and a Claude Haiku 5.5
+      caller with the GA a2a tool (a2a_version 1.0) completed one delegation and returned the
+      target's synthetic marker; the output items are still named a2a_preview_call. See
+      docs/probes/2026-12-15-prompt-agent-tools.md.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -3573,16 +3697,24 @@ capabilities:
       hosted_on_anthropic: missing
     qualifier:
       both: Preview service requires Azure OpenAI chat and embedding deployments; demonstrate as a GPT control
-        beside Claude, with retention TTL.
+        beside Claude, with retention TTL. The memory-search tool gave a Claude prompt agent no search call (probed).
     scope: foundry-platform
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-memory
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Memory stores
       and the memory-search tool require Azure OpenAI models. This does not describe the Claude client-side memory
       tool or Agent SDK sessions. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 5 (2026-12-15): a new store with a GPT chat model and an embedding model extracted one
+      synthetic preference, and search_memories returned it. A GPT prompt agent with
+      memory_search_preview on that store emitted memory_search_call and answered from the memory. A
+      Claude Haiku 5.5 prompt agent with the identical tool emitted no memory_search_call in two runs
+      and answered that its tools could not search memory. Direct memory API calls plus client-side
+      Claude (the notebook 51 design) are unaffected. See docs/probes/2026-12-15-prompt-agent-tools.md.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -3629,10 +3761,16 @@ capabilities:
     - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
     - https://pypi.org/project/azure-ai-projects/
     source_pin: Upgrade research 2026-12-14, section 5.6 / 5.7; footnotes l-external, s-ap-changelog
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6 / 5.7): External
       agents can run on any host and register through OpenTelemetry identity. Claude agents can supply traces
       independently of their model hosting option. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 13 (2026-12-15, local in-memory exporter only): an Agent Framework Agent with an
+      explicit id around AnthropicFoundryClient emits gen_ai.agent.id on its invoke_agent span; the
+      client's chat span does not carry it. Registration, ingestion and Foundry's external-agent views
+      were not exercised. See docs/probes/2026-12-15-otel-agent-id.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3701,10 +3839,17 @@ capabilities:
     - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
     - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes w-autonomous, w-foundry-whatsnew
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The research leaves
       Claude support unknown for this hosted harness preview. This update imports that audit; it is not a new
       live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      Not probed (T9 probe 6, 2026-12-15): creating a prompt agent with
+      PromptAgentDefinition(harness=MicrosoftCopilotHarness()) and all built-in Copilot tools disabled
+      returned 403 "Agent creation with kind 'prompt' and harness type 'microsoft_copilot_preview' is
+      not enabled for this subscription." for a Claude Haiku 5.5 agent and for a GPT control alike.
+      Claude compatibility stays unknown. See docs/probes/2026-12-15-copilot-harness.md.
     workshop_treatment: demo
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -3867,11 +4012,20 @@ capabilities:
     - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
     - https://pypi.org/project/azure-ai-projects/
     source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-eval, s-ap-evals, s-ap-changelog
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research covers
       built-in, rubric, multi-turn and scheduled/continuous cloud evaluation paths. Separate target support from
       judge eligibility and preserve the mixed maturity labels. This update imports that audit; it is not a new
       live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      Not probed (T9 probe 9, 2026-12-15): an evaluation with a GPT judge accepted
+      azure_ai_target_completions runs targeting a Claude Haiku 5.5 prompt agent (azure_ai_agent), the
+      Claude Haiku 5.5 deployment (azure_ai_model) and a GPT control model. All three failed after
+      about 10 seconds with ProjectMIUnauthorized and an inner storage 403 AuthorizationFailure,
+      before any target call: the project's linked storage rejects the project identity at the
+      network layer (the same prerequisite that blocks Skills uploads). Claude-as-target support
+      remains unverified. See docs/probes/2026-12-15-eval-targets.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3947,10 +4101,17 @@ capabilities:
     - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
     - https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview
     source_pin: Upgrade research 2026-12-14, section 5.7; footnotes s-ap-redteam, s-af-evals, l-eval
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research identifies
       cloud and callback red-team routes with Claude as an inferred target. The dedicated lab must validate adversarial
       results, not just callback connectivity. This update imports that audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      Not probed (T9 probe 11, 2026-12-15): the evaluation (red_team scenario,
+      builtin.prohibited_actions) and an evaluation taxonomy targeting a Claude Haiku 5.5 prompt agent
+      were created, and the azure_ai_red_team run (one risk category, Base64, one turn) was accepted,
+      then failed with ProjectMIUnauthorized and an inner storage 403 before any attack reached the
+      target. See docs/probes/2026-12-15-cloud-red-team.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4071,20 +4232,32 @@ capabilities:
       hosted_on_azure: preview
       hosted_on_anthropic: preview
     qualifier:
-      both: Hosted-agent runtime rai_config preview; Claude wiring inferred. Demonstrate fail-open risk with
-        an application policy gate. No Claude deployment filter.
+      both: Hosted-agent runtime rai_config preview; probed on a Claude hosted agent (responses protocol) - DefaultV2
+        blocked a jailbreak at input stage. A nonexistent policy was rejected at deploy time here; the invocations-protocol
+        fail-open case is untested. No Claude deployment filter.
     scope: foundry-platform
-    verification_method: inferred
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview
     - https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 5.8; footnotes l-guardrails, l-claude
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Hosted-agent policies
       can screen runtime input/output separately from model deployment. The research calls out preview status
       and fail-open risk; direct Claude inference remains unfiltered by this control. This update imports that
       audit; it is not a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 10 (2026-12-15): the workshop Messages API container (Claude Haiku 5.5 Hosted on Azure)
+      deployed as a hosted agent with rai_config naming the account's Microsoft.DefaultV2 policy by
+      full resource ID built and served; a benign prompt returned 200 with Claude's answer, and a
+      jailbreak-pattern prompt returned 400 content_filter "blocked due to content safety policy
+      violation at input stage" (jailbreak detected and filtered) before the container ran. A second
+      agent naming a nonexistent policy was rejected at creation with 400 "The RAI policy ... was not
+      found", so the documented fail-open-on-missing-policy case did not reproduce on this
+      subscription. The invocations-protocol case (policy without invocations_moderation is inert) was
+      not probed. See docs/probes/2026-12-15-hosted-rai-config.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4134,11 +4307,17 @@ capabilities:
     - https://learn.microsoft.com/azure/foundry/agents/how-to/connected-models
     - https://learn.microsoft.com/azure/foundry/agents/how-to/ai-gateway
     source_pin: Upgrade research 2026-12-14, section 5.8; footnotes l-apim, l-connected
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): The gateway supports
       Anthropic through the Messages route on v2 tiers, with token-limit and token-metric policies. This is the
       proposed control for the Claude Foundry-cost-control gap. This update imports that audit; it is not a new
       live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      Not probed (T9 probe 12, 2026-12-15): a read-only inventory found no API Management instance
+      (APIM v2 or AI Gateway) in the validation subscription and no gateway connection on the Foundry
+      account; none was created. llm-token-limit and llm-content-safety over Claude stay
+      documentation-only. See docs/probes/2026-12-15-apim-ai-gateway.md.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -4152,20 +4331,33 @@ capabilities:
       hosted_on_azure: missing
       hosted_on_anthropic: preview
     qualifier:
-      hosted_on_azure: Claude routing does not target v2 or Data Zone deployments.
+      hosted_on_azure: Claude routing does not target v2 or Data Zone deployments; with only Azure-hosted Claude
+        deployments the router returns 400 under both API versions (probed).
       hosted_on_anthropic: Messages preview with model=auto; v1 Global Standard deployments in the same Foundry
-        resource only. Responses GA does not imply Claude support.
+        resource only. Responses GA does not imply Claude support. Not probed live; a v1 deployment needs provider
+        attestation data.
     scope: foundry-platform
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis
     - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-agents
+    - https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-models
     source_pin: Upgrade research 2026-12-14, section 5.2 / 5.9; footnotes l-router
-    last_verified: 2026-12-14
+    last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.2 / 5.9): Learn documents
       the preview Messages route for Claude. It selects only Anthropic-hosted Global Standard Claude deployments
       within the resource; a Data Zone router cannot route to Claude. This update imports that audit; it is not
       a new live probe.'
+    live_verified: 2026-12-15
+    live_evidence: >-
+      T9 probe 1 (2026-12-15): on a resource whose Claude 5.5 deployments are all Hosted on Azure
+      (version 2), Messages requests to the full-pool router deployment returned 400 "The Messages API
+      requires a model router deployment that includes Anthropic models." and model=auto returned 400
+      "Insufficient quota available for instant inference.", identically under anthropic-version
+      2023-06-01 and 2026-10-21. An isolated account for a positive run could not get either
+      deployment: a version-1 Claude deployment returned 400 InvalidModelProviderData (industry,
+      organizationName and countryCode are required), and the region's Model Router Global Standard
+      quota was 3000 of 3000 used. See docs/probes/2026-12-15-api-versions-router.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28

@@ -206,15 +206,48 @@ already deleted, and a quota request takes days while a purge takes minutes.
 Purge the day you tear down, not the day you rebuild. This is also a T-1 checklist item
 in [the facilitator guide](../facilitator/README.md).
 
+## Claude and Foundry probe inventory (T6, T7, T9)
+
+The AgentBus probe tasks created these on `<your-foundry-resource>` / `<project>`
+on 2026-12-14 and 2026-12-15. T6's Haiku deployment, `fsiws-claude-haiku-5-5`,
+is in the delivery table above. Evidence:
+[T7 SDK probe](../probes/foundry-sdk-2-12.md) and the
+[T9 probe index](../probes/2026-12-15-claude-foundry-probes.md). Exact resource
+IDs, request IDs and role-assignment IDs stay in the ignored `.artifacts/t7/`
+and `.artifacts/t9/` receipts.
+
+| Artifact | Exact name | Owner and retention / cost |
+| --- | --- | --- |
+| Skill (failed) | `fsiws-fraud-triage-procedure` | T7. GA inline upload returned the package-storage 403; GET returns 409 `Creating` with no readable version. Inert, reserves the name; see the leftovers below |
+| Skill (failed) | `fsiws-fraud-triage-upload-probe` | T7. Multipart ZIP upload, same 403 and 409 `Creating` |
+| Toolbox | `fsiws-claude-toolbox` | T7. Version 1, default 1, `purpose=fsi-workshop`; no idle cost |
+| Prompt agent | `fsiws-t7-sdk-probe` | T7. Version 1 on Sonnet 5.5, endpoint pinned to version 1; no idle cost |
+| Toolbox | `fsiws-t7-tool-search` | T7. Version 1, code interpreter plus tool search. T9's `fsiws-t9-toolbox-mcp` connection targets it, so retire them together |
+| Model deployment | `fsiws-gpt-judge` | T9. gpt-5.5 `2026-04-24`, Global Standard capacity 10, no auto-upgrade, tag `purpose=fsi-workshop`. Pay-per-token; holds 10 units of gpt-5.5 quota. GPT judge and control model for evaluation, memory and control agents |
+| Project connections | `fsiws-t9-toolbox-mcp` (`RemoteTool`), `fsiws-t9-a2a` (`RemoteA2A`) | T9. `UserEntraToken`, audience `https://ai.azure.com`, purpose metadata; no stored secret |
+| Prompt agents | `fsiws-t9-toolbox-agent`, `fsiws-t9-toolbox-gpt-control`, `fsiws-t9-a2a-target`, `fsiws-t9-a2a-caller`, `fsiws-t9-memory-agent`, `fsiws-t9-memory-gpt-control`, `fsiws-t9-eval-target` | T9. Version 1 each; no idle cost. `fsiws-t9-a2a-target` has incoming A2A enabled; Foundry keeps its A2A tasks and contexts for 60 days |
+| Memory store | `fsiws-t9-memory` | T9. Chat model `fsiws-gpt-judge`, embedding model `text-embedding-3-large`; one synthetic memory in scope `fsiws-t9-synthetic-analyst`, item TTL one hour. The TTL does not remove the store |
+| Evaluations | `fsiws-t9-eval-targets`, `fsiws-t9-redteam`; taxonomy `fsiws-t9-redteam-taxonomy` | T9. Control-plane records; all four runs failed at project storage, so no scored results exist |
+| Hosted agent | `fsiws-t9-rai-default` | T9. Version 1 active, Claude Haiku 5.5, `rai_config` = `Microsoft.DefaultV2`. Compute is billed while a session is active, then the session idles out |
+| Role assignment | Foundry User for the identity of `fsiws-t9-rai-default`, scope: the Foundry account | T9. One new assignment. Remove only this assignment, by its recorded ID, when the agent is retired; keep every other assignment |
+| AIServices account | `<fsiws-router-account>` (exact name in `.artifacts/t9/p01b-router-isolated/`) | T9. Isolated model-router probe account, `eastus2`, S0, Entra only, `purpose=fsi-workshop`. No deployments (both were rejected), so no usage charge; remove when the router probe is abandoned or rerun elsewhere |
+| Local only | `.artifacts/t9/` (receipts, `copilot-env/`, `copilot-base/`, `uv-cache/`) and the Copilot runtime cache under `%LOCALAPPDATA%\copilot-sdk\` | T9. Receipts carry real identifiers; review before sharing |
+
+Not created, so nothing to remove: the Copilot harness agents (403), the
+`fsiws-t9-rai-dangling` hosted agent (rejected at creation) and the version-1
+Claude and router deployments on the isolated account (rejected).
+
 ## Known un-cleanable leftovers
 
 Be aware of these before you go looking for them.
 
-- **Skills stuck in `Creating`.** Skill creation returns HTTP 500 in this project
+- **Skills stuck in `Creating`.** Skill creation returns HTTP 500 (September) or a
+  package-storage HTTP 403 on the GA path (December) in this project
   (see `config/known-issues.yaml`). A failed create leaves the skill in state
   `Creating` with no versions, and it does not time out into `Failed`. Names from
   our runs: `fsi-fraud-triage-procedure`, `probe-skill-1`, `probe-skill-2`,
-  `probe-skill-3`, `probe-skill-shape` - but read the `skills:` line from
+  `probe-skill-3`, `probe-skill-shape`, `fsiws-fraud-triage-procedure`,
+  `fsiws-fraud-triage-upload-probe` - but read the `skills:` line from
   `--all` rather than trusting that list, since the project also holds skills
   from other work (`credit-risk-assessment`, `regulatory-guidance` and others
   that are not ours).

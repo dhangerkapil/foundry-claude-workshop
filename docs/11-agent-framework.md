@@ -113,19 +113,22 @@ So it is demonstrated on a recorded golden path. Note also that the sample ships
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**7 tracked capabilities in this area.**
+**8 tracked capabilities in this area.**
 
-On Hosted on Azure: 2 partial, 3 preview, 2 custom work.
+On Hosted on Azure: 3 partial, 3 preview, 2 custom work.
+
+1 of these behave differently depending on hosting type: `copilot-sdk-byok-foundry`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `a2a-orchestration` | Partial | Partial | extension<br>(self-paced extension) | A2A v1 tool GA; Agent Framework A2AAgent beta; hosted passthrough preview. Claude KYC delegation inferred. |
+| `a2a-orchestration` | Partial | Partial | extension<br>(self-paced extension) | A2A v1 tool GA and works Claude-to-Claude between prompt agents (probed on Hosted on Azure); Agent Framework A2AAgent beta and hosted passthrough preview not probed. |
 | `agent-framework-anthropic-provider` | Preview | Preview | core<br>(taught in the main path) | Core framework 1.27 and foundry 2.0 are GA; the Claude AnthropicFoundryClient adapter remains beta (1.0.0b261112). Pin subpackages exactly. |
 | `agent-framework-claude-agent` | Preview | Preview | extension<br>(self-paced extension) | agent-framework-claude; wraps the Claude Agent SDK; requires the Claude Code CLI |
 | `agent-framework-core` | Partial | Partial | core<br>(taught in the main path) | Framework1.27 and foundry2.0 GA; orchestration and declarative packages are distinct from the beta Claude adapter. |
 | `agent-framework-harness` | Custom work | Custom work | core<br>(taught in the main path) | create_harness_agent with skills is stable since1.12; Claude research-assistant adaptation needs a probe. |
 | `agent-framework-purview-middleware` | Preview | Preview | demo<br>(shown, not run by learners) | Beta middleware; Claude wiring inferred. Facilitator tenant needs licensing, integrated-app registration, active DLP policy and admin-consented permissions. |
 | `agent-framework-workflows` | Custom work | Custom work | core<br>(taught in the main path) | GA sequential, concurrent, handoff, group chat, Magentic, HITL request_info and checkpoints. Claude composition inferred. |
+| `copilot-sdk-byok-foundry` | Partial | Not documented | demo<br>(shown, not run by learners) | **Azure:** Microsoft Copilot SDK BYOK anthropic provider reaches Foundry's /anthropic endpoint with an Entra bearer_token_provider; declare each deployment with its canonical model_id, or the runtime sends temperature and Claude 5.5 returns 400. **Anthropic:** Not probed; the validation resource has no Anthropic-hosted Claude 5.5 deployment. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 

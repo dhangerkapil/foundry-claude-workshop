@@ -146,9 +146,9 @@ for the Toolbox-over-MCP route.
 
 **21 tracked capabilities in this area.**
 
-On Hosted on Azure: 8 native, 1 partial, 1 preview, 2 custom work, 2 conflicting sources, 1 not documented, 6 missing.
+On Hosted on Azure: 8 native, 3 partial, 1 preview, 2 custom work, 1 conflicting sources, 6 missing.
 
-5 of these behave differently depending on hosting type: `agent-skills-api`, `code-execution`, `programmatic-tool-calling`, `web-fetch`, `web-search`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
+6 of these behave differently depending on hosting type: `agent-skills-api`, `code-execution`, `foundry-toolbox-tool-search`, `programmatic-tool-calling`, `web-fetch`, `web-search`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
@@ -162,7 +162,7 @@ On Hosted on Azure: 8 native, 1 partial, 1 preview, 2 custom work, 2 conflicting
 | `code-execution` | Missing | Native | extension<br>(self-paced extension) | Anthropic server-side code execution is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `computer-use-and-browser-use-toolsets` | Missing | Missing | excluded<br>(deliberately out of scope) | computer_toolset_20260801 and browser_toolset_20260801 unavailable; legacy beta computer-use versions remain |
 | `foundry-skills-over-mcp` | Conflicting sources | Conflicting sources | core<br>(taught in the main path) | Skills CRUD is GA in SDK 2.12 (.skills); Learn still says preview. Claude consumption through the MCP extension is inferred; shell skills are OpenAI-only. |
-| `foundry-toolbox-tool-search` | Not documented | Not documented | core<br>(taught in the main path) | Toolbox search is GA on Learn; current Claude behavior needs a probe. The August zero-match case ended the run. |
+| `foundry-toolbox-tool-search` | Partial | Not documented | core<br>(taught in the main path) | **Azure:** A Claude prompt agent searches and calls toolbox tools (probed 2026-12-15), but a zero-match tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way. **Anthropic:** Not probed; no Anthropic-hosted Claude 5.5 deployment on the validation resource. |
 | `mcp-connector-messages-api` | Preview | Preview | extension<br>(self-paced extension) | beta header mcp-client-2025-11-20; remote HTTP/SSE servers only |
 | `parallel-tool-use` | Native | Native | core<br>(taught in the main path) | multiple tool_use blocks in one assistant turn; application chooses execution order |
 | `partner-managed-mcp` | Custom work | Custom work | extension<br>(self-paced extension) | Snowflake, MongoDB, Databricks Genie, Cosmos DB and Oracle managed MCP; mixed GA/preview and service-specific entitlements. |
@@ -171,7 +171,7 @@ On Hosted on Azure: 8 native, 1 partial, 1 preview, 2 custom work, 2 conflicting
 | `tool-choice-control` | Native | Native | core<br>(taught in the main path) | tool_choice controls auto, any, none or a named tool where supported |
 | `tool-search` | Native | Native | extension<br>(self-paced extension) | **Azure:** tool_search_tool_bm25_20251119 and tool_search_tool_regex_20251119, plus legacy aliases |
 | `tool-use-client-side` | Native | Native | core<br>(taught in the main path) | custom tools plus bash, text editor, memory |
-| `web-fetch` | Conflicting sources | Native | gated<br>(has a prerequisite or caveat) | **Azure:** Learn self-contradicts within a single cell |
+| `web-fetch` | Partial | Native | gated<br>(has a prerequisite or caveat) | **Azure:** web_fetch_20250910 only (probed); the 2026 versions with dynamic filtering, response inclusion or cache bypass return 400 |
 | `web-search` | Partial | Native | extension<br>(self-paced extension) | **Azure:** web_search_20250305 only; no dynamic filtering, response inclusion or cache bypass |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).

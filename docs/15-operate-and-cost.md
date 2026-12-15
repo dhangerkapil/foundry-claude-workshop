@@ -45,7 +45,7 @@ On Hosted on Azure: 2 native, 2 missing.
 | `claude-data-zone-us` | Native | Missing | core<br>(taught in the main path) | **Azure:** US Data Zone option, with a 10% premium; verify model and regional availability. **Anthropic:** Data Zone is not available for this hosting option. |
 | `foundry-cost-controls` | Missing | Missing | core<br>(taught in the main path) | Foundry cost controls preview explicitly excludes Claude and DeepSeek. Use CCU monitoring plus application budgets or eligible AI Gateway token limits. |
 | `foundry-cost-management` | Native | Native | core<br>(taught in the main path) | Cost Management tracks Claude CCU at $0.01/CCU; Foundry Monitor and resource tags support attribution, not a hard per-case budget. |
-| `foundry-model-router-messages` | Missing | Preview | core<br>(taught in the main path) | **Azure:** Claude routing does not target v2 or Data Zone deployments. **Anthropic:** Messages preview with model=auto; v1 Global Standard deployments in the same Foundry resource only. Responses GA does not imply Claude support. |
+| `foundry-model-router-messages` | Missing | Preview | core<br>(taught in the main path) | **Azure:** Claude routing does not target v2 or Data Zone deployments; with only Azure-hosted Claude deployments the router returns 400 under both API versions (probed). **Anthropic:** Messages preview with model=auto; v1 Global Standard deployments in the same Foundry resource only. Responses GA does not imply Claude support. Not probed live; a v1 deployment needs provider attestation data. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 

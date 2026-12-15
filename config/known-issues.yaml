@@ -44,6 +44,11 @@ meta:
     and ANTHROPIC_DEFAULT_HAIKU_MODEL point at it) and claude-code-static-token
     (agent_sdk_env() now uses native Foundry mode, CLAUDE_CODE_USE_FOUNDRY=1,
     with no static token). Evidence: docs/probes/claude-foundry-2026-12-14.md.
+    T9 (Claude and Foundry probes, 2026-12-15) re-probed toolbox-tool-search-ends-run
+    and skill-create-returns-500, added live hosted rai_config evidence to
+    no-foundry-content-filter-for-claude, and added
+    project-storage-blocks-cloud-evaluations and router-messages-no-eligible-claude.
+    Evidence: docs/probes/2026-12-15-claude-foundry-probes.md.
   # If last_reviewed is more than review_cadence_days old, revalidate every
   # applicable entry before delivery.
 
@@ -115,15 +120,23 @@ issues:
       `missing` for Claude on Hosted on Azure. Microsoft separately documents
       preview guardrails for hosted agents; those controls screen hosted-agent
       input and output and do not add filtering to direct model-endpoint calls.
+      On 2026-12-15 (T9, docs/probes/2026-12-15-hosted-rai-config.md) a Claude
+      Haiku 5.5 hosted agent with rai_config naming Microsoft.DefaultV2 blocked a
+      jailbreak-pattern prompt at the input stage (HTTP 400 content_filter) and
+      answered a benign prompt; an agent naming a nonexistent policy was rejected
+      at creation on this subscription.
     workaround: >
       Use the app-layer checks in notebooks 26-29 plus model-native refusal for
-      direct model calls. For hosted agents, retain application-layer controls;
-      treat rai_config as preview and verify Claude support and fail-open
-      behavior before relying on it. It does not establish deployment-time
-      content filtering for Claude.
+      direct model calls. For hosted agents, attach rai_config by full policy
+      resource ID, confirm the policy is in the account's policy list, and keep a
+      negative test in every delivery: Learn warns that some subscriptions accept
+      a nonexistent policy and fail open, and the invocations protocol needs
+      invocations_moderation. It does not establish deployment-time content
+      filtering for Claude.
     review_note: >-
       Research sections 4.3 and 4.5 confirm the deployment-filtering gap.
-      Hosted-agent rai_config is a separate preview path requiring a fail-open probe.
+      Hosted-agent rai_config was probed live by T9 on 2026-12-15 (responses
+      protocol only); the invocations-protocol fail-open case is untested.
     owner: workshop-maintainer
 
   - id: temperature-removed-in-sdk-1x
@@ -192,9 +205,9 @@ issues:
     owner: workshop-maintainer
 
   - id: skill-create-returns-500
-    title: "Creating a project Skill returns HTTP 500, and the failed skill sticks in state Creating"
+    title: "Creating a project Skill fails (HTTP 500 in September, a package-storage 403 on the GA path in December) and the skill sticks in Creating"
     severity: degraded
-    affects: ["23"]
+    affects: ["23", "27"]
     observed: "2026-09-01"
     expires: "2027-01-13"
     evidence: >
@@ -207,35 +220,114 @@ issues:
       an empty list_versions and state Creating that never times out; the next
       attempt on the same name returns conflict, which masks the original 500.
       Whether this is tenant-specific or global has not been established.
+      Re-probed on the GA skills path on 2026-12-15 (T7 inline and ZIP upload,
+      T15 own-name upload and an additive project with new storage): every
+      attempt returned HTTP 403 "the configured storage account denied the
+      package upload", then GET returned 409 Creating with no readable version.
+      The project's linked storage has public network access disabled and no
+      private endpoint. See docs/probes/2026-12-15-skills-create.md.
     workaround: >
       Attach one of the skills already present in the project rather than
       creating a new one. provision_foundry_agents.py falls back to
       FALLBACK_SKILLS automatically and prints that it has done so. The stuck
       skills are inert and cannot be removed - see docs/delivery/cleanup.md.
+      Notebook 39 is published with an explicit blocked-live limitation (lead
+      decision Q25); a project whose storage the service can reach is the fix.
     review_note: >-
-      Research sections 3.2, 4.5 and 11 require migration from beta.skills
-      to the GA skills path and a new create probe. The historical 500 has not been
-      re-probed or established on the GA path; retain the cited id and fallback.
+      The September 500 is historical. On the GA path the failure is now a
+      specific package-storage 403 caused by the project's storage networking,
+      re-probed 2026-12-15; the id is kept because compatibility evidence cites it.
     owner: workshop-maintainer
 
   - id: toolbox-tool-search-ends-run
-    title: "A zero-result tool_search query returns a 400 that ends the whole agent run"
+    title: "A zero-result tool_search ends the whole agent run instead of returning an empty result"
     severity: degraded
     affects: ["23"]
     observed: "2026-09-01"
-    expires: "2027-01-13"
+    expires: "2027-01-14"
     evidence: >
       With ToolSearchToolboxTool attached, a broad domain question the toolbox had
       no match for produced HTTP 400 "No tools matched query ... Try a broader
       query." The run terminated rather than the model receiving an empty result
       and continuing. A wrong question therefore looks like a broken agent.
+      Re-probed 2026-12-15: a direct MCP tools/call returns HTTP 200 with
+      result.isError=true (T7), and a Claude Haiku 5.5 prompt agent bound to the
+      toolbox ends its run with tool_user_error "A user error occurred while
+      executing a tool call." after the zero-match search; a GPT agent behaves
+      the same, and a matching search completes (T9,
+      docs/probes/2026-12-15-toolbox-zero-match.md).
     workaround: >
       Do not attach tool search to a small toolbox. It is designed for catalogues
       too large to enumerate; below roughly 20 tools, list them explicitly. The
       rejection is recorded in provision_foundry_agents.py with the evidence.
+      A client-side toolbox (Agent Framework FoundryToolbox, notebook 38) returns
+      the MCP error to Claude instead of ending the run.
     review_note: >-
-      Research sections 4.5 and 11 explicitly require a new zero-match
-      probe. The recorded 400 is historical and remains unresolved, not re-confirmed.
+      Reproduced at the agent level on 2026-12-15 for Claude and GPT; the 400 is
+      raised by the agent runtime from the MCP tool error, not by the toolbox.
+    owner: workshop-maintainer
+
+  - id: project-storage-blocks-cloud-evaluations
+    title: "Cloud evaluation and red-team runs cannot complete on the reference project: ProjectMIUnauthorized before any target call"
+    severity: degraded
+    affects: ["42", "43", "44"]
+    observed: "2026-12-15"
+    expires: "2027-01-14"
+    evidence: >-
+      On the reference project, azure_ai_target_completions runs targeting a
+      Claude prompt agent, the Claude Haiku 5.5 deployment and a GPT control
+      model, and an azure_ai_red_team run against a Claude prompt agent, were all
+      accepted and then failed after about 10 seconds with ProjectMIUnauthorized
+      "The project managed identity could not access the project." and an inner
+      storage 403 AuthorizationFailure. No target or judge was called. The
+      project's linked storage account has public network access disabled and no
+      private endpoint, the same prerequisite behind skill-create-returns-500.
+      Evidence: docs/probes/2026-12-15-eval-targets.md and
+      docs/probes/2026-12-15-cloud-red-team.md (T9).
+    workaround: >-
+      Run notebooks 54-56 against a project whose linked storage the project
+      managed identity can reach (public network access enabled for the
+      service, or a private endpoint with network injection), or present the
+      cloud runs as a facilitator demo from such a project. Local evaluation
+      paths were not tested against this prerequisite; verify them before
+      offering them as a substitute. Do not change the reference project's
+      storage networking without its owner.
+    review_note: >-
+      Agent Insights (notebook 53) was not tested and may share the dependency.
+      Recheck after any change to the project's storage networking. Recorded as
+      degraded, not blocking, because notebooks 54-56 are still designed and no
+      workaround has been tested; treat it as blocking for any delivery that
+      relies on these cloud runs.
+    owner: workshop-maintainer
+
+  - id: router-messages-no-eligible-claude
+    title: "Model router Messages requests return 400 on the reference resource: no router-eligible Claude deployment"
+    severity: degraded
+    affects: ["48"]
+    observed: "2026-12-15"
+    expires: "2027-01-14"
+    evidence: >-
+      Model router routes Messages requests only to Anthropic-hosted (version 1)
+      Global Standard Claude deployments in the same resource; every Claude 5.5
+      deployment on the reference resource is Azure-hosted (version 2). The
+      full-pool router deployment returned 400 "The Messages API requires a model
+      router deployment that includes Anthropic models." and model=auto returned
+      400 "Insufficient quota available for instant inference.", under both
+      anthropic-version values. On an isolated account a version-1 Claude
+      deployment returned 400 InvalidModelProviderData (industry,
+      organizationName and countryCode required) and the region's Model Router
+      Global Standard quota was fully used. Evidence:
+      docs/probes/2026-12-15-api-versions-router.md (T9).
+    workaround: >-
+      Run notebook 60's router cells against a dedicated resource where the
+      owner has supplied the Anthropic provider data for a version-1 Claude
+      deployment and has router quota. Adding a version-1 Claude deployment to a
+      shared resource changes what its existing router and Auto route to, so do
+      not do it without the owner. The cost-per-case cells run on the direct
+      deployments.
+    review_note: >-
+      Documented platform behavior plus two environment prerequisites; not a
+      Claude defect.
     owner: workshop-maintainer
 
   - id: hosted-agent-needs-aiohttp-and-rbac

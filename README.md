@@ -79,12 +79,12 @@ The workshop is maintained as a living resource. Current coverage is measured by
 <!-- BEGIN GENERATED: completeness -->
 | | Count |
 | --- | ---: |
-| Capabilities documented in the matrix | 161 of 161 |
-| Capabilities exercised in a runnable notebook | 69 of 161 |
+| Capabilities documented in the matrix | 162 of 162 |
+| Capabilities exercised in a runnable notebook | 69 of 162 |
 | Modules built, with notebooks you can run | 13 of 39 |
 | Modules specified but not yet built | 26 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
-| Matrix rows verified by a live probe rather than by reading docs | 3 |
+| Matrix rows verified by a live probe rather than by reading docs | 16 |
 <!-- END GENERATED: completeness -->
 
 The matrix includes planned capabilities as well as the shipped material.
@@ -237,7 +237,7 @@ validation script, so there is one entry point rather than eight:
 Before delivering, read
 [`config/known-issues.yaml`](config/known-issues.yaml). It records what is
 currently broken or substituted, with an expiry date on every entry so nothing
-becomes permanent folklore. **0 of the 14 entries are currently `blocking`**, and
+becomes permanent folklore. **0 of the 16 entries are currently `blocking`**, and
 review their documented workarounds. A contract test keeps that count synchronized with
 the source register.
 <!-- END GENERATED: known-issues -->

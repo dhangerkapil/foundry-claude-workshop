@@ -48,7 +48,7 @@ On Hosted on Azure: 3 partial, 1 preview, 2 custom work.
 | `azure-ai-gateway-claude` | Partial | Partial | extension<br>(self-paced extension) | AI Gateway GA; Anthropic Messages backend and llm-token-limit / llm-emit-token-metric on APIM v2 tiers. MCP gateway features have separate maturity. |
 | `azure-policy-approved-agents` | Partial | Partial | core<br>(taught in the main path) | Model policies GA; tools and agent-kind policies preview. Anthropic allow-list; workshop uses isolated Audit scope only. |
 | `entra-agent-id` | Partial | Partial | core<br>(taught in the main path) | Model-independent agent identity; blueprints/sponsors have GA/preview surfaces. Hosted runtimes need Foundry User at account scope. |
-| `foundry-hosted-agent-rai-config` | Preview | Preview | core<br>(taught in the main path) | Hosted-agent runtime rai_config preview; Claude wiring inferred. Demonstrate fail-open risk with an application policy gate. No Claude deployment filter. |
+| `foundry-hosted-agent-rai-config` | Preview | Preview | core<br>(taught in the main path) | Hosted-agent runtime rai_config preview; probed on a Claude hosted agent (responses protocol) - DefaultV2 blocked a jailbreak at input stage. A nonexistent policy was rejected at deploy time here; the invocations-protocol fail-open case is untested. No Claude deployment filter. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 

@@ -203,7 +203,7 @@ On Hosted on Azure: 7 native, 4 partial, 2 conflicting sources, 4 not documented
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `auth-entra-id` | Native | Native | core<br>(taught in the main path) | supported on all four paths; the workshop is Entra-only by decision |
+| `auth-entra-id` | Native | Native | core<br>(taught in the main path) | supported on all four paths; the workshop is Entra-only by decision; /anthropic accepts both the ai.azure.com and cognitiveservices.azure.com audiences (probed) |
 | `auth-rbac-roles` | Native | Native | core<br>(taught in the main path) | inference, deployment and hosted-agent actions need different roles and scopes |
 | `ccu-billing` | Native | Native | core<br>(taught in the main path) | $0.01 per CCU fixed; MACC-eligible; arrears only |
 | `claude-5-5-models` | Native | Native | core<br>(taught in the main path) | Opus, Sonnet and Haiku 5.5 are GA on both hosting types; confirm region/SKU availability and actual model.version. Names use 5-5 in deployment examples. |
