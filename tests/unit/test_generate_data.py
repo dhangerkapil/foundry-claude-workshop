@@ -157,29 +157,57 @@ def test_meridian_identifiers_cannot_belong_to_anyone() -> None:
 
     emails = re.findall(r"[\w.+-]+@[A-Za-z][\w-]*(?:\.[A-Za-z][\w-]*)+", text)
     assert emails and all(e.endswith(".invalid") for e in emails), "non-.invalid e-mail found"
-    for raw in re.findall(r"\b(?:\d{4} ?){3}\d{1,7}\b", text):
-        number = raw.replace(" ", "")
-        if 13 <= len(number) <= 19 and luhn_ok(number):
-            assert number.startswith(("411111111111", "555555555555")), f"card {number}"
     for phone in re.findall(r"\+\d[\d-]{8,}\d", text):
         assert re.fullmatch(r"\+1-\d{3}-555-01\d{2}|\+49-40-66969-\d{3}", phone), phone
     ibans = re.findall(r"\bDE\d{20}\b", text)
     assert ibans and all(mod97(i[4:] + i[:4]) == 1 and i[4] == "0" for i in ibans)
     leis = re.findall(r"\b[0-9A-Z]{18}\d{2}\b", text)
     assert leis and all(lei.startswith("SYNT00") and mod97(lei) == 1 for lei in leis)
-    for payment in jsonl(SYN / "payments_ops" / "payments.jsonl"):
-        routing = payment["beneficiary"]["routing_number"]
-        if routing:
-            weights = (3, 7, 1) * 3
-            assert routing.startswith("59")
-            assert sum(int(d) * w for d, w in zip(routing, weights, strict=True)) % 10 == 0
+
+
+def data_files() -> list[Path]:
+    return sorted(p for p in DATA.rglob("*") if p.is_file())
+
+
+# Test card numbers payment processors publish (PayPal Developer, "Test Payflow transactions").
+PUBLISHED_TEST_PANS = {"4111111111111111", "4012888888881881", "4222222222222",
+                       "5555555555554444", "378282246310005", "6011111111111117"}
+# ABA prefixes in use: U.S. Government 00, Federal Reserve districts 01-12, thrift
+# institutions 21-32, electronic 61-72 and traveler's checks 80. No bank holds any other.
+ASSIGNED_ROUTING_PREFIXES = {0, *range(1, 13), *range(21, 33), *range(61, 73), 80}
+
+
+def test_every_full_card_number_in_the_data_is_a_published_test_number() -> None:
+    found: dict[str, int] = {}
+    for path in data_files():
+        for match in re.finditer(r"(?<![\d.])\d(?:[ -]?\d){12,18}(?!\d)",
+                                 path.read_text(encoding="utf-8")):
+            number = re.sub(r"[ -]", "", match.group())
+            if luhn_ok(number):
+                assert number in PUBLISHED_TEST_PANS, f"{path.name}: {match.group()}"
+                found[path.name] = found.get(path.name, 0) + 1
+    assert found.get("complaints.jsonl") == 2, found
+    assert any(name.startswith("CALL-") for name in found), "the QA-03 call reads a full number"
+
+
+def test_every_routing_number_in_the_data_belongs_to_no_bank() -> None:
+    weights = (3, 7, 1) * 3
+    found: dict[str, int] = {}
+    for path in data_files():
+        for match in re.finditer(r"(?i)(?:routing|\baba\b|\brtn\b)[^\d\n]{0,25}(\d{9})(?!\d)",
+                                 path.read_text(encoding="utf-8")):
+            number = match.group(1)
+            assert sum(int(d) * w for d, w in zip(number, weights, strict=True)) % 10 == 0, number
+            assert int(number[:2]) not in ASSIGNED_ROUTING_PREFIXES, f"{path.name}: {number}"
+            found[path.name] = found.get(path.name, 0) + 1
+    assert found.get("complaints.jsonl") == 1 and found.get("payments.jsonl", 0) > 1, found
 
 
 def test_every_ssn_in_the_committed_data_is_in_a_never_issued_range() -> None:
     # Area 9xx with group 01-49 is neither an SSN nor an ITIN. v0.1.0 drew the 24 KYC TINs
     # and one complaint SSN from issuable areas; they moved here with the same records.
     found: dict[str, int] = {}
-    for path in sorted(p for p in DATA.rglob("*") if p.is_file()):
+    for path in data_files():
         for ssn in re.findall(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])",
                               path.read_text(encoding="utf-8")):
             assert ssn.startswith("9") and 1 <= int(ssn[4:6]) <= 49, f"{path.name}: {ssn}"

@@ -13,8 +13,8 @@ language: en-US
 [00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
 [00:15] CUSTOMER: I lost my debit card, I think at the gym last night.
 [00:32] VIRTUAL AGENT: I will block it before anything else. What are the last four digits of the card?
-[00:40] CUSTOMER: It ends 3075.
-[00:48] VIRTUAL AGENT: The card ending 3075 is blocked now, so nobody can use it.
+[00:40] CUSTOMER: It ends 1111.
+[00:48] VIRTUAL AGENT: The card ending 1111 is blocked now, so nobody can use it.
 [00:57] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
 [01:09] CUSTOMER: It's 1978-01-05, and the last four are 5166.
 [01:22] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.

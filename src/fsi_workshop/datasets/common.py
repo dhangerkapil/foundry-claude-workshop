@@ -26,14 +26,14 @@ from datetime import date, datetime, timedelta
 # names, timestamps and background activity.
 #
 # Identifier safety. Every identifier is well-formed and none can belong to
-# anyone: cards use the public test numbers 4111 1111 1111 xxxx and
-# 5555 5555 5555 xxxx; SSNs use area 9xx with group 01-49, which is neither a valid
-# SSN nor a valid ITIN; EINs use prefix 00, which is never assigned; LEIs start
-# with SYNT00; IBANs and ABA routing numbers pass their checksums but use bank
-# codes no bank holds (a German bank code starting with 0, routing prefix 59);
-# phone numbers use the ranges reserved for fiction (US 555-0100 to 555-0199,
-# Hamburg 040 66969); e-mail domains end in .invalid; watch-list jurisdictions use
-# the user-assigned ISO codes XA-XF.
+# anyone: every full card number is a test number payment processors publish
+# (4111 1111 1111 1111, 5555 5555 5555 4444); SSNs use area 9xx with group 01-49, which is
+# neither a valid SSN nor a valid ITIN; EINs use prefix 00, which is never assigned; LEIs
+# start with SYNT00; IBANs and ABA routing numbers pass their checksums but use bank
+# codes no bank holds (a German bank code starting with 0, routing prefix 59, which is no
+# Federal Reserve, thrift or electronic prefix); phone numbers use the ranges reserved for
+# fiction (US 555-0100 to 555-0199, Hamburg 040 66969); e-mail domains end in .invalid;
+# watch-list jurisdictions use the user-assigned ISO codes XA-XF.
 
 DEFAULT_SEED = 20260101
 DATASET_SEED_OFFSETS = {
@@ -91,11 +91,19 @@ def add_months(day: date, months: int) -> date:
 
 
 TEST_CARD_PREFIXES = {"visa": "411111111111", "mastercard": "555555555555"}
+# Card numbers payment processors publish for testing (PayPal Developer, "Test Payflow
+# transactions"), keyed by the first digit. Every full card number in the data is one of
+# these, so it cannot be anyone's card.
+PUBLISHED_TEST_PANS = {"4": "4111111111111111", "5": "5555555555554444", "3": "378282246310005"}
 
 
 def fake_card(rng: random.Random, network: str = "visa") -> str:
-    """A Luhn-valid PAN inside the public test ranges 4111 1111 1111 and 5555 5555 5555."""
-    return luhn_complete(TEST_CARD_PREFIXES[network], 16, rng)
+    """The network's published test card number.
+
+    A number in the network's test range is still drawn, so every later draw stays where it
+    was. Accounts show cards masked; the card id, not the number, identifies a card.
+    """
+    return PUBLISHED_TEST_PANS[luhn_complete(TEST_CARD_PREFIXES[network], 16, rng)[0]]
 
 
 def mask_pan(pan: str) -> str:
@@ -149,7 +157,8 @@ def masked_account(rng: random.Random) -> str:
 
 
 def luhn_complete(prefix: str, length: int, rng: random.Random) -> str:
-    """Build a Luhn-valid number. Uses ranges reserved for testing."""
+    """Build a Luhn-valid number on a prefix. Only masked forms, last four digits or a
+    published test number derived from it reach the data."""
     body = prefix + "".join(str(rng.randint(0, 9)) for _ in range(length - len(prefix) - 1))
     total = 0
     for i, ch in enumerate(reversed(body)):

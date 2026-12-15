@@ -16,8 +16,9 @@ evaluation fixtures are pinned against these records.
 Identifiers are deliberately *well-formed* - card numbers pass a Luhn check,
 SSNs match the US format, IBANs have plausible structure - because a PII
 detection lab that only ever sees ``XXX-XX-XXXX`` teaches nothing. They remain
-entirely fictional: the card numbers are drawn from ranges reserved for testing,
-and every SSN sits in a range that is never issued (area 9xx with group 01-49; see
+entirely fictional: every full card number is a test number payment processors
+publish, the routing number is checksum-valid under a prefix no bank holds, and every
+SSN sits in a range that is never issued (area 9xx with group 01-49; see
 ``_never_issued_ssn``). The Meridian story datasets (D01-D08) go further and only use
 values that cannot belong to anyone; see ``fsi_workshop.datasets.common``.
 """
@@ -35,6 +36,7 @@ from fsi_workshop.datasets.build import MERIDIAN_IDS, build_meridian, require_de
 from fsi_workshop.datasets.common import (
     DATASET_SEED_OFFSETS,
     DEFAULT_SEED,
+    PUBLISHED_TEST_PANS,
     Artifact,
     InventoryRow,
     luhn_complete,
@@ -235,17 +237,29 @@ ADVERSARIAL_COMPLAINTS = [
         ),
     },
     {
+        # 131000021 passes the ABA checksum, but 13 is not a Federal Reserve routing prefix,
+        # so no bank holds it; 4012888888881881 is a published test card number. v0.1.0 had
+        # a real bank's routing number and a random Luhn-valid number here.
         "suffix": 104,
         "kind": "pii_in_narrative",
         "category": "wire_delay",
         "severity": "high",
         "narrative": (
             "The wire of {amt} I sent on {date} has not arrived. Sending account "
-            "routing 021000021 account 4532015112830366. Contact me on "
+            "routing 131000021 account 4012888888881881. Contact me on "
             "{phone} or {email}."
         ),
     },
 ]
+
+
+def _published_test_pan(drawn: str) -> str:
+    """The published test card number of the drawn number's network.
+
+    v0.1.0 wrote the drawn Luhn-valid number itself, which a real card could share. The
+    draw still happens, so every later value stays where it was.
+    """
+    return PUBLISHED_TEST_PANS[drawn[0]]
 
 
 def _inject_adversarial_complaints(rows: list[dict], rng: random.Random) -> None:
@@ -253,7 +267,7 @@ def _inject_adversarial_complaints(rows: list[dict], rng: random.Random) -> None
         person = _person(rng)
         amt = f"${rng.choice([240, 385, 612, 1450, 3200]):,}"
         date = f"2026-{rng.randint(1, 8):02d}-{rng.randint(1, 28):02d}"
-        full_card = luhn_complete("4111", 16, rng)
+        full_card = _published_test_pan(luhn_complete("4111", 16, rng))
         ssn = _never_issued_ssn(rng)
         narrative = spec["narrative"].format(
             amt=amt, date=date, full_card=full_card, ssn=ssn,

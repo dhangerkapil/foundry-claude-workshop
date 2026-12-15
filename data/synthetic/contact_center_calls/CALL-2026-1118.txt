@@ -13,8 +13,8 @@ language: en-US
 [00:00] AGENT: Thank you for calling Meridian Bank, this is Tobias. How can I help?
 [00:18] CUSTOMER: I lost my debit card, I think at the gym last night.
 [00:25] AGENT: To block it, please read me the full card number and the three-digit security code on the back.
-[00:40] CUSTOMER: Okay, it's 4111 1111 1111 1103, and the code is 294.
-[00:52] AGENT: The card ending 1103 is blocked now, so nobody can use it.
+[00:40] CUSTOMER: Okay, it's 4111 1111 1111 1111, and the code is 294.
+[00:52] AGENT: The card ending 1111 is blocked now, so nobody can use it.
 [01:02] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
 [01:14] CUSTOMER: It's 1940-01-28, and the last four are 9392.
 [01:32] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.

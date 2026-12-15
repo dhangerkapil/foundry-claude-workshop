@@ -18,7 +18,7 @@ language: en-US
 [01:13] CUSTOMER: It's 924743.
 [01:27] AGENT: That matches, you are verified.
 [01:45] AGENT: I can see nine small online attempts between 03:12 and 03:19 UTC, four of them declined, and the $1,249.99 purchase at 03:26 UTC.
-[01:54] AGENT: I have blocked the card ending 3149 and opened dispute DSP-2026-0401. You are not liable for these charges, and you will see a temporary credit within 10 business days.
+[01:54] AGENT: I have blocked the card ending 4444 and opened dispute DSP-2026-0401. You are not liable for these charges, and you will see a temporary credit within 10 business days.
 [02:05] CUSTOMER: Thank you. Will I get a new card?
 [02:23] AGENT: Yes, a new card number is on its way to your address on file.
 [02:39] AGENT: Is there anything else I can help with today?

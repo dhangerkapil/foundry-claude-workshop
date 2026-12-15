@@ -89,15 +89,19 @@ file, so a tool or an index never serves it: `accounts_transactions_answer_key.j
 
 ## Identifiers: realistic shapes, fictional values
 
-The original datasets use Luhn-valid card numbers with 4111, 5555 and 3782 prefixes and
-US-format SSNs in a range that is never issued: area 9xx with group 01-49. In v0.1.0
-those SSNs used issuable areas; the 25 values (24 KYC TINs and one complaint) moved to
-the never-issued range with the same records and answers, and each kept its last four
-digits. The Meridian datasets only use values that cannot belong to anyone:
+The original datasets show card numbers masked or as their last four digits, except two
+complaints that carry a full number for redaction practice: the published test numbers
+4111 1111 1111 1111 and 4012 8888 8888 1881. Their SSNs are US-format numbers in a range
+that is never issued: area 9xx with group 01-49. In v0.1.0 the 25 SSNs (24 KYC TINs and
+one complaint) used issuable areas, the two complaint card numbers were random Luhn-valid
+numbers, and one complaint held a real bank's routing number. All of them moved to the
+ranges above, and the routing number to 131000021 (prefix 13, which is no Federal Reserve
+routing prefix), with the same records and answers; each SSN kept its last four digits.
+The Meridian datasets only use values that cannot belong to anyone:
 
-- Cards: Luhn-valid numbers inside the public test ranges 4111 1111 1111 xxxx and 5555 5555 5555 xxxx. Account rows store masked numbers; one transcript contains a full test number on purpose (QA-03).
+- Cards: every full card number is a published test number, 4111 1111 1111 1111 (Visa) or 5555 5555 5555 4444 (Mastercard), so the card id, not the number, identifies a card. Account rows store masked numbers; one transcript contains the full test number on purpose (QA-03).
 - SSNs: area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records store only the last four digits; personal financial statements carry full numbers for redaction practice. Mei Lindqvist's (A4) statement shows the same full TIN as her pinned KYC file, and the same date of birth as her D01 record.
-- Company identifiers: EIN prefix 00 (never assigned); LEIs start with SYNT00 and carry valid check digits; German IBANs pass the mod-97 check on bank codes starting with 0, which no German bank uses; ABA routing numbers pass the checksum with prefix 59, a range no bank is assigned.
+- Company identifiers: EIN prefix 00 (never assigned); LEIs start with SYNT00 and carry valid check digits; German IBANs pass the mod-97 check on bank codes starting with 0, which no German bank uses; ABA routing numbers pass the checksum with prefix 59, which is no Federal Reserve, thrift or electronic prefix, so no bank is assigned it.
 - Contacts: US phone numbers in 555-0100 to 555-0199 and Hamburg numbers in the 040 66969 range reserved for fiction; every e-mail domain ends in `.invalid` (RFC 2606).
 - Watch list: invented names, programs and user-assigned jurisdictions XA-XF. No real sanctioned person or entity appears.
 
