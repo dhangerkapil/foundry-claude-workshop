@@ -1,7 +1,7 @@
 """Token, turn, and cost ceilings enforced before a request is sent.
 
 Denial of wallet is a real risk in an agent workshop: a loop that re-reads a
-document, a subagent that spawns subagents, a retry storm against a 20 RPM
+document, a subagent that spawns subagents, a retry storm against a 40 RPM
 deployment. The mitigation the plan requires is a numeric ceiling checked
 *before* execution rather than a bill discovered afterwards.
 
@@ -64,15 +64,39 @@ def estimate_usd(
     Falls back to the base input rate when cache rates are not configured, which
     over-estimates on a cache hit. For a classroom ceiling, over-estimating is
     the safe direction.
+
+    Two price modifiers come from the model spec: a long-context tier (above
+    ``long_context_threshold_tokens`` of prompt, the whole request is billed at
+    the long-context rates, and cache rates scale with the input rate) and a
+    Data Zone uplift (``data_zone: true`` adds ``data_zone_uplift``, 10% by
+    default, to the total).
     """
-    write_rate = spec.cache_write_cost_per_mtok or spec.input_cost_per_mtok
-    read_rate = spec.cache_read_cost_per_mtok or spec.input_cost_per_mtok
-    return (
-        input_tokens / 1_000_000 * spec.input_cost_per_mtok
-        + output_tokens / 1_000_000 * spec.output_cost_per_mtok
+    input_rate = spec.input_cost_per_mtok
+    output_rate = spec.output_cost_per_mtok
+    write_rate = spec.cache_write_cost_per_mtok or input_rate
+    read_rate = spec.cache_read_cost_per_mtok or input_rate
+    prompt_tokens = input_tokens + cache_write_tokens + cache_read_tokens
+    if (
+        spec.long_context_threshold_tokens
+        and prompt_tokens > spec.long_context_threshold_tokens
+    ):
+        # The tier reprices the whole request, not just the tokens above the line.
+        if spec.long_context_input_cost_per_mtok:
+            scale = spec.long_context_input_cost_per_mtok / input_rate if input_rate else 1.0
+            input_rate = spec.long_context_input_cost_per_mtok
+            write_rate *= scale
+            read_rate *= scale
+        if spec.long_context_output_cost_per_mtok:
+            output_rate = spec.long_context_output_cost_per_mtok
+    usd = (
+        input_tokens / 1_000_000 * input_rate
+        + output_tokens / 1_000_000 * output_rate
         + cache_write_tokens / 1_000_000 * write_rate
         + cache_read_tokens / 1_000_000 * read_rate
     )
+    if spec.data_zone:
+        usd *= 1 + spec.data_zone_uplift
+    return usd
 
 
 @dataclass
@@ -160,7 +184,9 @@ def projected_class_load(
     The dangerous moment in a live workshop is not average load, it is
     "everyone run this cell now". This models that minute against the
     deployment's observed RPM and uncached-input token limits. Claude OTPM is a
-    separate subscription-tier limit and is not exposed by this model contract.
+    separate published limit that the deployment API does not return; it is
+    reported from ``otpm`` in the model spec when set, but not projected,
+    because output length is set per lab by ``max_tokens``.
     """
     concurrent = max(1, round(class_size * synchronised_fraction))
     tokens_needed = concurrent * avg_tokens_per_request
@@ -174,6 +200,7 @@ def projected_class_load(
         "tokens_per_minute_needed": tokens_needed,
         "deployment_rpm": spec.rpm or 0,
         "deployment_tpm": spec.tpm or 0,
+        "deployment_otpm": spec.otpm or 0,
         "rpm_utilisation": rpm_util,
         "tpm_utilisation": tpm_util,
         "binding_constraint": "rpm" if rpm_util >= tpm_util else "tpm",

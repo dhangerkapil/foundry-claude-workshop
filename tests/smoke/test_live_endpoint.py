@@ -61,3 +61,19 @@ def test_low_max_tokens_reports_max_tokens_stop_reason() -> None:
     # Text content may be empty because adaptive thinking can consume the tiny output budget.
     assert message.stop_reason == "max_tokens"
     assert message.usage.input_tokens > 0
+
+
+def test_small_role_is_haiku_on_the_2026_10_21_api_version() -> None:
+    client, model, cfg = workshop_client("small")
+
+    raw = client.messages.with_raw_response.create(
+        model=model.deployment,
+        max_tokens=16,
+        messages=[{"role": "user", "content": "Reply with OK."}],
+    )
+    message = raw.parse()
+
+    assert "haiku" in message.model
+    expected = cfg.foundry.anthropic_version or "2026-10-21"
+    assert raw.http_request.headers["anthropic-version"] == expected
+    assert message.usage.output_tokens > 0

@@ -54,7 +54,14 @@ class ModelSpec(BaseModel):
 
     rpm: int | None = None
     tpm: int | None = None  # Claude ITPM; the deployment API calls this key "token".
+    # Output tokens per minute. A separate published limit that the deployment's
+    # rateLimits pair does not return; recorded here so capacity planning sees it.
+    otpm: int | None = None
     dimensions: int | None = None
+    # Data Zone Standard deployment (data stays in the zone, priced above Global
+    # Standard). Cost estimates multiply every rate by 1 + data_zone_uplift.
+    data_zone: bool = False
+    data_zone_uplift: float = 0.10
 
     input_cost_per_mtok: float = 0.0
     output_cost_per_mtok: float = 0.0
@@ -65,12 +72,16 @@ class ModelSpec(BaseModel):
     cache_write_cost_per_mtok: float = 0.0
     cache_read_cost_per_mtok: float = 0.0
 
+    # Long-context tier: when one request's prompt (input + cache tokens) exceeds
+    # this many tokens, the long-context rates apply to the whole request. Leave
+    # the rates at 0 when the price list publishes none; the base rates are used.
+    long_context_threshold_tokens: int | None = None
+    long_context_input_cost_per_mtok: float = 0.0
+    long_context_output_cost_per_mtok: float = 0.0
+
     cache_min_tokens: int | None = None
     thinking_modes: list[str] = Field(default_factory=list)
     rejects_sampling: list[str] = Field(default_factory=list)
-
-    is_downgraded: bool = False
-    downgrade_note: str = ""
 
     def supports_thinking(self, mode: str) -> bool:
         return mode in self.thinking_modes
@@ -85,6 +96,10 @@ class FoundrySpec(BaseModel):
     project_endpoint: str = ""
     region: str = ""
     hosting_version: Literal["azure", "anthropic"] = "azure"
+    # Optional ``anthropic-version`` header pin. Empty means the SDK default
+    # (``2026-10-21`` on anthropic 2.x). Set "2023-06-01" only as a fallback for a
+    # resource that rejects the newer version.
+    anthropic_version: Literal["", "2023-06-01", "2026-10-21"] = ""
 
     @model_validator(mode="after")
     def _need_one_locator(self) -> FoundrySpec:

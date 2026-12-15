@@ -35,40 +35,19 @@ meta:
   last_reviewed: "2026-12-14"
   review_cadence_days: 30
   review_basis: >-
-    Reviewed all 16 entries against docs/agentbus-ignite-upgrade-research.md
+    Reviewed all 16 entries (14 after T6) against docs/agentbus-ignite-upgrade-research.md
     on 2026-12-14. This was a research comparison, not a live re-probe.
     Observation dates and measured results remain historical. Renewed expires
     dates schedule the next review; they do not establish current platform behavior.
-    The two legacy Haiku/static-token entries remain overdue pending the
-    Claude-stack refresh; no entries are retired in this baseline repair.
+    T6 (Claude-stack refresh, 2026-12-14) retired no-haiku-deployment
+    (claude-haiku-5-5 is deployed as fsiws-claude-haiku-5-5 and the small role
+    and ANTHROPIC_DEFAULT_HAIKU_MODEL point at it) and claude-code-static-token
+    (agent_sdk_env() now uses native Foundry mode, CLAUDE_CODE_USE_FOUNDRY=1,
+    with no static token). Evidence: docs/probes/claude-foundry-2026-12-14.md.
   # If last_reviewed is more than review_cadence_days old, revalidate every
   # applicable entry before delivery.
 
 issues:
-  - id: no-haiku-deployment
-    title: "Legacy Agent SDK lab configuration needs an explicit small-model override"
-    severity: blocking
-    affects: ["13"]
-    observed: "2026-08-30"
-    expires: "2026-11-30"
-    evidence: >
-      At the original observation, the account had claude-opus-5 and
-      claude-sonnet-5 only. The legacy Claude Code configuration and
-      Agent SDK default ANTHROPIC_SMALL_FAST_MODEL to a Haiku model name
-      that does not resolve, and the CLI fails at startup rather than falling
-      back.
-    workaround: >
-      Export ANTHROPIC_SMALL_FAST_MODEL=claude-opus-5 alongside
-      ANTHROPIC_MODEL. Both must be set. This is already documented in the
-      Agent SDK setup cells (notebooks 30-33). Retain this legacy workaround
-      until those cells migrate to native Foundry mode and explicit
-      ANTHROPIC_DEFAULT_*_MODEL pins with a deployed Haiku model.
-    review_note: >-
-      Research section 4.5 calls for retirement after the model/env migration.
-      Haiku 5.5 is available; this entry concerns the unchanged legacy lab configuration,
-      not a newly checked deployment inventory.
-    owner: workshop-maintainer
-
   - id: agent-sdk-cold-start-saturates-deployment
     title: "Simultaneous Agent SDK cold starts saturate the deployment; warm sessions are 11x cheaper"
     severity: degraded
@@ -105,27 +84,6 @@ issues:
       Research section 13 retains staggered cold starts. The August model,
       token counts, five-minute cache observations and 11x price ratio are historical;
       remeasure them for the new models and SDK before capacity planning.
-    owner: workshop-maintainer
-
-  - id: claude-code-static-token
-    title: "Legacy static-token configuration lets long Claude Code sessions outlive the credential"
-    severity: degraded
-    affects: ["12", "13"]
-    observed: "2026-08-30"
-    expires: "2026-11-30"
-    evidence: >
-      In the legacy ANTHROPIC_AUTH_TOKEN configuration, the token is read
-      once at startup rather than refreshed through the native Foundry
-      credential chain. An Entra access token acquired via
-      `az account get-access-token` expires roughly an hour into the session and
-      subsequent calls fail with 401.
-    workaround: >
-      Re-export the token and restart the session. For a 90-minute lab, tell the
-      room to expect one restart, or issue the token at the start of the block
-      rather than at the start of the day.
-    review_note: >-
-      Research sections 2.2 and 4.5 supersede this auth path with native
-      Foundry credential-chain support. Retained until the legacy lab setup is migrated.
     owner: workshop-maintainer
 
   - id: groundedness-threshold-uncalibrated
@@ -169,23 +127,27 @@ issues:
     owner: workshop-maintainer
 
   - id: temperature-removed-in-sdk-1x
-    title: "anthropic SDK 1.0.0 removed temperature and top_k from Messages.create"
+    title: "Claude 5.x rejects temperature on both API versions; the SDK dropped the kwarg in 1.0.0"
     severity: cosmetic
     affects: ["02", "03"]
     observed: "2026-08-30"
     expires: "2027-01-13"
     evidence: >
-      Passing temperature raises a client-side TypeError with no network call.
-      Bypassing the SDK and posting raw HTTPS returns
-      400 "`temperature` is deprecated for this model."
+      anthropic 1.0.0 removed temperature and top_k from Messages.create, so
+      passing one raises a client-side TypeError with no network call. Raw
+      HTTPS on 2026-12-14 against claude-haiku-5-5 (Hosted on Azure, reference account)
+      returned 400 under both API versions: with anthropic-version 2023-06-01,
+      "`temperature` is deprecated for this model."; with 2026-10-21 (the
+      anthropic 2.x default), "temperature: Extra inputs are not permitted"
+      (docs/probes/claude-foundry-2026-12-14.md). Pinning the older version
+      with default_headers does not bring sampling parameters back.
     workaround: >
       Use output_config.effort and adaptive thinking instead. Any customer
       sample written against anthropic<1.0 will need this edit.
     review_note: >-
-      Research sections 3.2 and 4.5 confirm sampling-parameter removal.
-      API version 2026-10-21 also rejects temperature, top_p and top_k.
+      Research sections 3.2 and 4.5 say API 2026-10-21 also rejects top_p and
+      top_k; only temperature was re-probed on 2026-12-14.
     owner: workshop-maintainer
-
   - id: foundry-toolbox-approval-not-enforced
     title: "Foundry Toolbox MCP does not block tools/call when require_approval=always"
     severity: degraded

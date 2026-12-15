@@ -53,6 +53,7 @@ After provisioning and one full run of notebooks 34-36 against a project - that 
 | Toolbox | `fsi-claude-toolbox` | created by `scripts/provision_foundry_agents.py`, used by notebook 35; one new version per provisioning run |
 | Skill | `fsi-fraud-triage-procedure` | attempted by provisioning; creation returns HTTP 500 and leaves it stuck in `Creating` - see the un-cleanable leftovers below |
 | Assistants | `fsi-assistants-probe-<deployment>` | created by the legacy-API incompatibility demo in notebook 34, one per deployment probed |
+| Model deployment | `fsiws-claude-haiku-5-5` | `claude-haiku-5-5` version 2 (Hosted on Azure), GlobalStandard, capacity 50, tag `purpose=fsi-workshop`; created additively on the reference Foundry account on 2026-12-14 for the `small` role (AgentBus T6). Pay-per-token; holds 50 units of Haiku 5.5 quota while it exists |
 
 **Older runs used different names.** Agents created before the notebooks were renumbered
 carry the `fsi-lab22-*` and `fsi-lab23-*` prefixes - `fsi-lab22-fraud-analyst`,

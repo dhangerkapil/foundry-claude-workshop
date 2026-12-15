@@ -31,10 +31,15 @@ workshop that answer gets repeated by everyone in the room.
 
 AUTHENTICATION
 --------------
-`CLAUDE_CODE_USE_FOUNDRY=1` puts the SDK on the Foundry auth path: it derives the
-Anthropic base URL from the injected `FOUNDRY_PROJECT_ENDPOINT` and authenticates
-with the container's managed identity. No `ANTHROPIC_API_KEY`, and no static token
-that dies an hour into a workshop.
+`CLAUDE_CODE_USE_FOUNDRY=1` puts the bundled Claude Code runtime in native Foundry
+mode: it calls `ANTHROPIC_FOUNDRY_RESOURCE` (derived below from the injected
+`FOUNDRY_PROJECT_ENDPOINT`) and authenticates with the container's managed
+identity, refreshing its own tokens. No `ANTHROPIC_API_KEY`, no
+`ANTHROPIC_AUTH_TOKEN`, and no static token that dies an hour into a workshop.
+
+The three `ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL` variables are pinned to
+deployment names, because the harness asks for each tier by name and its own
+defaults are model ids, not deployments.
 
 That identity still needs a data-plane role on the AI resource. Foundry creates the
 identity; it does not grant it access to your models. See notebook 36.
@@ -68,16 +73,23 @@ from claude_agent_sdk import (
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("fsi-claude-agent-sdk")
 
-# The SDK builds its own base URL from the project endpoint when
-# CLAUDE_CODE_USE_FOUNDRY is set. Doing it explicitly here means the container
-# fails at startup with a clear message if the endpoint is not injected, rather
-# than at first request with an auth error.
+# Derive the resource from the project endpoint so the container fails at startup
+# with a clear message if the endpoint is not injected, rather than at first
+# request with an auth error.
 PROJECT_ENDPOINT = os.environ["FOUNDRY_PROJECT_ENDPOINT"]
 RESOURCE = urlparse(PROJECT_ENDPOINT).netloc.split(".")[0]
-os.environ.setdefault(
-    "ANTHROPIC_FOUNDRY_BASE_URL", f"https://{RESOURCE}.services.ai.azure.com/anthropic"
-)
+if not os.environ.get("ANTHROPIC_FOUNDRY_BASE_URL"):
+    os.environ.setdefault("ANTHROPIC_FOUNDRY_RESOURCE", RESOURCE)
 os.environ.setdefault("CLAUDE_CODE_USE_FOUNDRY", "1")
+# Pin every tier the harness may ask for to a deployment that exists. Override in
+# the agent definition when your deployment names differ.
+os.environ.setdefault("ANTHROPIC_DEFAULT_OPUS_MODEL", "claude-opus-5-5")
+os.environ.setdefault("ANTHROPIC_DEFAULT_SONNET_MODEL", "claude-sonnet-5-5")
+os.environ.setdefault("ANTHROPIC_DEFAULT_HAIKU_MODEL", "claude-haiku-5-5")
+# Static-token variables from the old setup override native Foundry mode.
+for _stale in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
+               "ANTHROPIC_FOUNDRY_API_KEY", "ANTHROPIC_SMALL_FAST_MODEL"):
+    os.environ.pop(_stale, None)
 
 MODEL = os.environ["ANTHROPIC_MODEL"]
 # THE PATH THAT MATTERS. Project-scope skills are discovered at

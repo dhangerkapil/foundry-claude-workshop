@@ -6,9 +6,11 @@
 # wheel bundles a self-contained CLI - but because this container demonstrates the
 # raw Messages API deliberately. The sibling container ../fsi-claude-agent-sdk/
 # uses the Agent SDK.
-anthropic==1.2.0
-azure-ai-agentserver-responses==2.1.0
-azure-identity==1.25.3
+anthropic==2.18.0
+# core 2.3.0 needs responses >= 2.4.0; upgrade the two together.
+azure-ai-agentserver-core==2.3.0
+azure-ai-agentserver-responses==2.4.0
+azure-identity==1.27.1
 # Required and NOT declared by azure-identity. `azure.identity.aio` needs an
 # async transport, which azure-core only provides when aiohttp is installed
 # (the `azure-core[aio]` extra). Omit it and the container builds cleanly, starts

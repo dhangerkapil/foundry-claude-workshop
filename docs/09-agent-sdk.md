@@ -24,22 +24,35 @@ feature set automatically. Python and TypeScript only.
 chain. `/login` and `/logout` are disabled on Foundry, which is correct behaviour rather than a
 limitation.
 
-**The variable names differ from every other lab, and that is not a typo.** The Messages API
-notebooks read `ANTHROPIC_FOUNDRY_BASE_URL` and pass a *refreshing* Azure token provider. The
-Claude Code CLI that the Agent SDK bundles reads `ANTHROPIC_BASE_URL` and a static
-`ANTHROPIC_AUTH_TOKEN` **string**. Both are set in `.env.example`; do not conflate them. The
-CLI path has a token-lifetime constraint: a static token does not refresh, so a long Agent SDK
-session outlives its credential after roughly an hour - re-mint and restart.
+**Native Foundry mode: no token plumbing.** The bundled Claude Code CLI reads the same
+`ANTHROPIC_FOUNDRY_RESOURCE` (or `ANTHROPIC_FOUNDRY_BASE_URL`) as the Messages API notebooks
+and gets its own Entra tokens from the Azure credential chain, refreshing them as it goes. There
+is no static token to mint and nothing expires an hour into a lab. The environment block,
+which `fsi_workshop.auth.agent_sdk_env()` builds from `config/models.yaml`:
+
+```bash
+CLAUDE_CODE_USE_FOUNDRY=1
+ANTHROPIC_FOUNDRY_RESOURCE=<your-foundry-resource>   # or ANTHROPIC_FOUNDRY_BASE_URL, never both
+ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5         # the opus role's deployment
+ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5     # the sonnet role's deployment
+ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5       # the small role's deployment
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+# deliberately unset: ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_API_KEY,
+# ANTHROPIC_FOUNDRY_API_KEY, ANTHROPIC_SMALL_FAST_MODEL
+```
+
+`ANTHROPIC_BASE_URL`, a static `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_SMALL_FAST_MODEL` belong
+to the older setup and override native mode when present; `agent_sdk_env(set_process=True)`
+removes them from the Agent SDK process.
 
 **Model pinning is mandatory.** Set `ANTHROPIC_DEFAULT_OPUS_MODEL`,
 `ANTHROPIC_DEFAULT_SONNET_MODEL` and `ANTHROPIC_DEFAULT_HAIKU_MODEL` to your actual deployment
-names. Unpinned aliases resolve to versions that may not exist on your resource.
+names. Unpinned aliases resolve to model ids that may not be deployment names on your resource.
 
-There is a cost-control requirement here. **The background-task model defaults to your primary model, not
-to Haiku**, unless the Haiku variable is set. Against a 40 RPM Opus ceiling that is both more
-expensive and more likely to exhaust quota than you expect. If you have no Haiku deployment -
-and this workshop's reference environment does not - be explicit about what background tasks
-run on.
+There is a cost-control reason too. **The harness sends background tasks to the Haiku tier.**
+With `ANTHROPIC_DEFAULT_HAIKU_MODEL` pointing at a Haiku 5.5 deployment, that traffic is billed
+at Haiku prices instead of competing with Opus for its 40 RPM ceiling. The reference
+environment deploys Haiku 5.5 for this reason.
 
 ### One correction worth carrying
 
@@ -312,7 +325,7 @@ Do not plan capacity assuming the room shares a cache.
 |------|---------------|----------|
 | `data/synthetic/fraud_alerts.jsonl` (30 alerts) | Synthetic, non-sensitive | Safe to display and screen-share |
 | KYC risk signals in notebook 32 | Synthetic | Safe to display |
-| Entra access token | **Secret** | Never printed. Notebook 30 shows only length and prefix |
+| Entra access token | **Secret** | Never printed. In native Foundry mode the CLI acquires it itself; no notebook handles it |
 | `.artifacts/agent-sdk-sandbox/` | Scratch | Deleted by `fsi-workshop cleanup` |
 
 The agent is given `add_dirs` access to `data/synthetic/` **and nothing else**.
@@ -334,8 +347,8 @@ content in notebook 32 is what a bank audience asks about.
 
 ### Knowledge check
 
-1. Why does the Agent SDK use `ANTHROPIC_BASE_URL` when every other lab uses
-   `ANTHROPIC_FOUNDRY_BASE_URL`?
+1. Why does the Agent SDK need no token in its environment, while a static
+   `ANTHROPIC_AUTH_TOKEN` would break a long session?
 2. A learner's second Agent SDK cell costs a fraction of their first. What
    changed, and what would make it expensive again?
 3. What does `can_use_tool` guarantee, and what does it not guarantee?

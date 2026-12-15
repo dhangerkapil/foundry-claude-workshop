@@ -649,8 +649,12 @@ def test_every_capability_folder_names_its_sdk_and_explains_itself() -> None:
             problems.append(f"{folder.name}/README.md does not name its SDK")
 
     # The two surfaces that are not just "another capability" owe an explanation.
+    # A needle may be a tuple of alternatives. The Agent SDK folder must explain
+    # its native Foundry mode (CLAUDE_CODE_USE_FOUNDRY). ANTHROPIC_BASE_URL is
+    # accepted only until scripts/render_readme.py regenerates that README for
+    # the native mode (T11); then drop the alternative.
     for folder, needles in (
-        ("08-claude-agent-sdk", ("ANTHROPIC_BASE_URL", "harness")),
+        ("08-claude-agent-sdk", (("CLAUDE_CODE_USE_FOUNDRY", "ANTHROPIC_BASE_URL"), "harness")),
         ("09-foundry-agent-service", ("project", "cleanup")),
     ):
         readme = Path(folder, "README.md")
@@ -659,8 +663,11 @@ def test_every_capability_folder_names_its_sdk_and_explains_itself() -> None:
             continue
         text = readme.read_text(encoding="utf-8")
         for needle in needles:
-            if needle not in text:
-                problems.append(f"{folder}/README.md does not mention '{needle}'")
+            options = needle if isinstance(needle, tuple) else (needle,)
+            if not any(option in text for option in options):
+                problems.append(
+                    f"{folder}/README.md does not mention '{' or '.join(options)}'"
+                )
 
     root = Path("README.md").read_text(encoding="utf-8")
     for needle in ("inference", "project", "| Folder | SDK |"):

@@ -237,8 +237,8 @@ validation script, so there is one entry point rather than eight:
 Before delivering, read
 [`config/known-issues.yaml`](config/known-issues.yaml). It records what is
 currently broken or substituted, with an expiry date on every entry so nothing
-becomes permanent folklore. **1 of the 16 entries is currently `blocking`**, and
-it has a tested workaround. A contract test keeps that count synchronized with
+becomes permanent folklore. **0 of the 14 entries are currently `blocking`**, and
+review their documented workarounds. A contract test keeps that count synchronized with
 the source register.
 <!-- END GENERATED: known-issues -->
 

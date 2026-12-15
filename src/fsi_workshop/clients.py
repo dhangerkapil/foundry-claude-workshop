@@ -15,6 +15,13 @@ get this subtly wrong are handled once:
    ``ANTHROPIC_FOUNDRY_API_KEY``. If set, the client is key-authenticated even
    though we passed a token provider, and nothing appears wrong. We assert those
    variables are unset before constructing anything.
+
+API version: anthropic 2.x sends ``anthropic-version: 2026-10-21`` by default,
+and Foundry accepts it for Claude 5.5 (docs/probes/claude-foundry-2026-12-14.md).
+If a resource ever rejects it, set ``foundry.anthropic_version: "2023-06-01"`` in
+``config/models.yaml``; the clients then pin that header with
+``default_headers``. Neither version accepts ``temperature``, ``top_p`` or
+``top_k`` on the 5.x models, so the fallback does not bring sampling back.
 """
 
 from __future__ import annotations
@@ -23,12 +30,12 @@ from typing import Any
 
 from anthropic import AnthropicFoundry, AsyncAnthropicFoundry
 
-from fsi_workshop.auth import COGNITIVE_SERVICES_SCOPE, assert_no_key_credentials, token_provider
+from fsi_workshop.auth import FOUNDRY_SCOPE, assert_no_key_credentials, token_provider
 from fsi_workshop.config import FoundrySpec, ModelsConfig, ModelSpec, get_config
 
 # Retries are handled by the SDK. The default of 2 is too low for a classroom
-# where 20-40 learners share a 20 RPM deployment and 429s are expected rather
-# than exceptional. notebooks 02-05 shows the 429 and this number is why it recovers.
+# where 20-40 learners share a 40 RPM deployment and 429s are expected rather
+# than exceptional. Notebook 04 shows the 429 and this number is why it recovers.
 DEFAULT_MAX_RETRIES = 5
 
 # Claude on Foundry can think for a long time on an adaptive-effort request.
@@ -43,27 +50,39 @@ def _locator_kwargs(foundry: FoundrySpec) -> dict[str, str]:
     return {"resource": foundry.resource}
 
 
+def _header_kwargs(foundry: FoundrySpec, kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Merge the optional ``anthropic-version`` pin into ``default_headers``."""
+    headers = dict(kwargs.pop("default_headers", None) or {})
+    if foundry.anthropic_version:
+        headers.setdefault("anthropic-version", foundry.anthropic_version)
+    return {"default_headers": headers} if headers else {}
+
+
 def build_client(
     foundry: FoundrySpec | None = None,
     *,
-    scope: str = COGNITIVE_SERVICES_SCOPE,
+    scope: str = FOUNDRY_SCOPE,
     max_retries: int = DEFAULT_MAX_RETRIES,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     **kwargs: Any,
 ) -> AnthropicFoundry:
     """Build a synchronous Entra-authenticated Claude client for Foundry.
 
-    Passes a *refreshing* ``azure_ad_token_provider``. The provider is invoked on
-    every request, so a notebook kernel left open past the one-hour token
-    lifetime keeps working.
+    Passes a *refreshing* ``azure_ad_token_provider`` for ``scope`` (default
+    ``https://ai.azure.com/.default``). The provider is invoked on every request,
+    so a notebook kernel left open past the one-hour token lifetime keeps
+    working. ``foundry.anthropic_version`` in the config, when set, is sent as
+    the ``anthropic-version`` header.
     """
     assert_no_key_credentials()
     spec = foundry or get_config()[1].foundry
+    headers = _header_kwargs(spec, kwargs)
     return AnthropicFoundry(
         azure_ad_token_provider=token_provider(scope),
         max_retries=max_retries,
         timeout=timeout,
         **_locator_kwargs(spec),
+        **headers,
         **kwargs,
     )
 
@@ -71,7 +90,7 @@ def build_client(
 def build_async_client(
     foundry: FoundrySpec | None = None,
     *,
-    scope: str = COGNITIVE_SERVICES_SCOPE,
+    scope: str = FOUNDRY_SCOPE,
     max_retries: int = DEFAULT_MAX_RETRIES,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     **kwargs: Any,
@@ -79,11 +98,13 @@ def build_async_client(
     """Async counterpart of :func:`build_client`."""
     assert_no_key_credentials()
     spec = foundry or get_config()[1].foundry
+    headers = _header_kwargs(spec, kwargs)
     return AsyncAnthropicFoundry(
         azure_ad_token_provider=token_provider(scope),
         max_retries=max_retries,
         timeout=timeout,
         **_locator_kwargs(spec),
+        **headers,
         **kwargs,
     )
 

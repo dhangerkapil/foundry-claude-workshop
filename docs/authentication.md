@@ -45,6 +45,10 @@ the supported token-provider parameter and does not carry an API-key fallback.
 
 All four verified. Scope is `https://ai.azure.com/.default` everywhere - there is no scope divergence between Microsoft and Anthropic sources, contrary to an earlier suspicion.
 
+The workshop code follows this: `fsi_workshop.auth.FOUNDRY_SCOPE` is `https://ai.azure.com/.default` and is the default for `token_provider()`, `build_client()` and the hosted Messages API container. A live probe on 2026-12-14 against Claude 5.5 Hosted on Azure ([`docs/probes/claude-foundry-2026-12-14.md`](probes/claude-foundry-2026-12-14.md)) showed that Foundry also still accepts the older `https://cognitiveservices.azure.com/.default` for inference, so that audience stays available as `COGNITIVE_SERVICES_SCOPE` for a resource that needs it. New code uses the Foundry audience.
+
+**Pin the tenant.** `AzureCliCredential` mints tokens in the Azure CLI's *default* tenant. If that is not the Foundry resource's tenant, the first call fails with `400 Token tenant ... does not match resource tenant`. The workshop credential reads `AZURE_TENANT_ID` from `.env` and passes it to the CLI credential, so set it.
+
 ### 1. Anthropic SDK - `AnthropicFoundry`
 
 ```python
@@ -105,7 +109,7 @@ The Agent Framework client has the same shape: `api_key` is resolved from `ANTHR
 
 1. `ANTHROPIC_FOUNDRY_API_KEY` is unset in the environment and absent from every `.env` file on the path. Fail loudly if found.
 2. `ANTHROPIC_FOUNDRY_AUTH_TOKEN` is unset. A static bearer token is the wrong tool here regardless of posture - see below.
-3. A token can actually be acquired for `https://ai.azure.com/.default`, and a smoke call succeeds.
+3. A token can actually be acquired for `https://ai.azure.com/.default`, and a smoke call succeeds. The smoke call also reports which `anthropic-version` the endpoint accepted (`2026-10-21` by default on anthropic 2.x); on a 400 it retries once with `2023-06-01` and, if that works, tells you to set `foundry.anthropic_version` in `config/models.yaml`.
 
 CI already scans for secrets; extend it to fail on non-empty assignments, key-shaped values, or fixture files that would cause either credential variable to win. The variable names themselves must remain legal in documentation and negative preflight tests.
 

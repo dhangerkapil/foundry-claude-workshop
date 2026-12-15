@@ -51,7 +51,9 @@ console = Console()
 # Roles that must resolve for the core path to run.
 REQUIRED_ROLES = ("opus", "sonnet", "small")
 
-# Inference roles that grant data-plane access to a Foundry account.
+# Inference roles that grant data-plane access to a Foundry account. Owner and
+# Contributor are deliberately absent: they carry no data actions, so holding
+# one of them is not evidence that inference works (research 8.7).
 INFERENCE_ROLES = {
     "Azure AI User",
     "Cognitive Services User",
@@ -61,9 +63,13 @@ INFERENCE_ROLES = {
     "Azure AI Project Manager",
     "Foundry User",
     "Foundry Project Manager",
-    "Owner",
-    "Contributor",
 }
+
+# `properties.model.version` on a Claude deployment is its hosting type.
+HOSTING_BY_MODEL_VERSION = {"1": "anthropic", "2": "azure"}
+
+# Preflight profiles. "regulated" turns posture warnings into failures.
+PROFILES = ("standard", "regulated")
 
 MAX_DEPLOYMENTS_PER_RESOURCE = 32
 
@@ -396,7 +402,7 @@ def check_azure_account(report: Report, settings: Settings) -> dict[str, Any] | 
 
 
 def check_foundry_resource(report: Report, settings: Settings,
-                           cfg: ModelsConfig) -> list[dict[str, Any]]:
+                           cfg: ModelsConfig, profile: str = "standard") -> list[dict[str, Any]]:
     resource = cfg.foundry.resource or _resource_from_base_url(cfg.foundry.base_url)
     rg = settings.resource_group
     if not resource or not rg:
@@ -421,13 +427,22 @@ def check_foundry_resource(report: Report, settings: Settings,
     local_auth_disabled = props.get("disableLocalAuth")
     report.add("Foundry resource", Status.PASS,
                f"{resource} ({account.get('location', '?')}) kind={account.get('kind', '?')}")
-    report.add(
-        "API key authentication", Status.PASS if local_auth_disabled else Status.WARN,
-        "disabled at the resource (Entra enforced)" if local_auth_disabled
-        else "enabled - keys would work, but this workshop does not use them",
-        "" if local_auth_disabled else
-        "Consider disableLocalAuth=true. The workshop is Entra-only regardless.",
-    )
+    if local_auth_disabled:
+        report.add("API key authentication", Status.PASS,
+                   "disabled at the resource (Entra enforced)")
+    elif profile == "regulated":
+        report.add(
+            "API key authentication", Status.FAIL,
+            "enabled (disableLocalAuth=false) - keys would work",
+            "The regulated profile requires Entra-only access. Set "
+            "properties.disableLocalAuth=true on the account.",
+        )
+    else:
+        report.add(
+            "API key authentication", Status.WARN,
+            "enabled - keys would work, but this workshop does not use them",
+            "Consider disableLocalAuth=true. The workshop is Entra-only regardless.",
+        )
 
     ok_dep, deployments = _az("cognitiveservices", "account", "deployment", "list",
                               "--name", resource, "--resource-group", rg)
@@ -537,13 +552,10 @@ def check_model_deployments(report: Report, cfg: ModelsConfig,
         report.add(f"Role '{role}' -> {spec.deployment}", status, detail,
                    "" if status is Status.PASS else "Deployment is not in a Succeeded state.")
 
-        if spec.is_downgraded:
-            report.add(
-                f"Role '{role}' downgraded", Status.WARN,
-                spec.downgrade_note.strip() or "role is mapped to a larger model",
-                "Recalculate cost before scheduling a large cohort - see "
-                "docs/delivery/cost-model.md.",
-            )
+        if model.get("format") == "Anthropic":
+            _report_hosting(report, cfg, role, model)
+
+    _report_small_role(report, cfg, by_name)
 
     # ANTHROPIC_MODEL is consumed by the official hosted-agent sample, whose
     # upstream default is an Anthropic-hosted-only model. Inheriting it on a
@@ -572,6 +584,47 @@ def check_model_deployments(report: Report, cfg: ModelsConfig,
                        "Point it at a deployment that exists in this resource.")
         else:
             report.add(var, Status.PASS, value)
+
+
+def _report_hosting(report: Report, cfg: ModelsConfig, role: str,
+                    model: dict[str, Any]) -> None:
+    """Read the hosting type from the deployment's ``model.version`` (1/2)."""
+    version = str(model.get("version", ""))
+    hosting = HOSTING_BY_MODEL_VERSION.get(version)
+    if hosting is None:
+        report.add(f"Role '{role}' hosting", Status.MANUAL,
+                   f"model.version={version!r} is not 1 or 2",
+                   "Check the hosting type in the Foundry portal.")
+    elif hosting == cfg.foundry.hosting_version:
+        report.add(f"Role '{role}' hosting", Status.PASS, f"{hosting} (model.version {version})")
+    else:
+        report.add(
+            f"Role '{role}' hosting", Status.FAIL,
+            f"deployment is hosted on {hosting} (model.version {version}); "
+            f"config says {cfg.foundry.hosting_version!r}",
+            f"Set foundry.hosting_version: {hosting} in config/models.yaml, or point "
+            "the role at a deployment with the hosting type you intend.",
+        )
+
+
+def _report_small_role(report: Report, cfg: ModelsConfig,
+                       by_name: dict[str, dict[str, Any]]) -> None:
+    """The small role should run Haiku: the cost model assumes Haiku prices."""
+    try:
+        small = cfg.role("small")
+    except KeyError:
+        return
+    dep = by_name.get(small.deployment) or {}
+    name = dep.get("properties", {}).get("model", {}).get("name") or small.model_id
+    if "haiku" in (name or "").lower():
+        report.add("Haiku for the small role", Status.PASS, f"{small.deployment} ({name})")
+    else:
+        report.add(
+            "Haiku for the small role", Status.WARN,
+            f"{small.deployment} runs {name or 'an unknown model'}",
+            "Deploy claude-haiku-5-5 and point the small role at it; until then "
+            "high-volume steps are billed at Sonnet or Opus prices.",
+        )
 
 
 def check_hosting_version(report: Report, settings: Settings, cfg: ModelsConfig) -> None:
@@ -741,11 +794,12 @@ def check_smoke_call(report: Report, cfg: ModelsConfig, role: str = "sonnet") ->
     try:
         spec = cfg.role(role)
         client = build_client(cfg.foundry)
-        message = client.messages.create(
+        raw = client.messages.with_raw_response.create(
             model=spec.deployment,
             max_tokens=16,
             messages=[{"role": "user", "content": "Reply with exactly: READY"}],
         )
+        message = raw.parse()
         text = "".join(b.text for b in message.content if getattr(b, "type", "") == "text").strip()
         usage = message.usage
         report.add(
@@ -753,13 +807,41 @@ def check_smoke_call(report: Report, cfg: ModelsConfig, role: str = "sonnet") ->
             f"{spec.deployment} -> {text!r} "
             f"(in {usage.input_tokens} / out {usage.output_tokens})",
         )
+        report.add("anthropic-version accepted", Status.PASS,
+                   raw.http_request.headers.get("anthropic-version", "<sdk default>"))
     except Exception as exc:  # noqa: BLE001
         report.add(
             "Inference smoke call", Status.FAIL, f"{type(exc).__name__}: {str(exc)[:220]}",
             "401/403 -> missing inference role or RBAC not yet propagated (wait 5 min).\n"
+            "      400    -> see the anthropic-version check below.\n"
             "      404    -> deployment name is wrong; check config/models.yaml.\n"
             "      429    -> quota exhausted; check capacity above.",
         )
+        if getattr(exc, "status_code", None) == 400 and not cfg.foundry.anthropic_version:
+            check_anthropic_version_fallback(report, cfg, role)
+
+
+def check_anthropic_version_fallback(report: Report, cfg: ModelsConfig, role: str) -> None:
+    """After a 400 on the SDK default version, try the 2023-06-01 fallback once."""
+    from fsi_workshop.clients import build_client
+
+    fallback = cfg.foundry.model_copy(update={"anthropic_version": "2023-06-01"})
+    try:
+        build_client(fallback).messages.create(
+            model=cfg.role(role).deployment,
+            max_tokens=16,
+            messages=[{"role": "user", "content": "Reply with exactly: READY"}],
+        )
+    except Exception as exc:  # noqa: BLE001
+        report.add("anthropic-version fallback", Status.FAIL,
+                   f"2023-06-01 also failed: {type(exc).__name__}: {str(exc)[:160]}",
+                   "The 400 is not about the API version; read the error above.")
+        return
+    report.add(
+        "anthropic-version fallback", Status.WARN,
+        "the SDK default version was rejected; 2023-06-01 works",
+        'Set foundry.anthropic_version: "2023-06-01" in config/models.yaml.',
+    )
 
 
 def _resource_from_base_url(base_url: str) -> str:
@@ -814,7 +896,8 @@ def cmd_preflight(args: argparse.Namespace) -> int:
 
     console.print(Panel.fit(
         f"[bold]Claude on Microsoft Foundry Workshop preflight[/bold]\n"
-        f"workshop v{__version__} | env {settings.env_name} | class size {args.class_size}",
+        f"workshop v{__version__} | env {settings.env_name} | class size {args.class_size}"
+        f" | profile {getattr(args, 'profile', 'standard')}",
         border_style="blue",
     ))
 
@@ -837,11 +920,14 @@ def cmd_preflight(args: argparse.Namespace) -> int:
 
     account = check_azure_account(report, settings)
     if account is not None:
-        deployments = check_foundry_resource(report, settings, cfg)
+        deployments = check_foundry_resource(report, settings, cfg,
+                                             getattr(args, "profile", "standard"))
         check_role_assignments(report, settings, cfg)
         if deployments:
             check_model_deployments(report, cfg, deployments)
-        check_hosting_version(report, settings, cfg)
+        else:
+            # Without the deployment list, fall back to quota-pool evidence.
+            check_hosting_version(report, settings, cfg)
         check_budget_alert(report, settings)
 
     check_capacity(report, cfg, args.class_size)
@@ -950,6 +1036,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--class-size", type=int, default=1,
                    help="Learners sharing this resource; drives the capacity check.")
     p.add_argument("--offline", action="store_true", help="Skip the inference smoke call.")
+    p.add_argument("--profile", choices=PROFILES, default="standard",
+                   help="'regulated' fails posture gaps such as disableLocalAuth=false.")
     p.add_argument("--json-out", help="Write a redacted JSON report to this path.")
     p.set_defaults(func=cmd_preflight)
 
