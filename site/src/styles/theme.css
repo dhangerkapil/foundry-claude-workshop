@@ -142,7 +142,7 @@ site-search button[data-open-modal] > kbd {
 .ws-btn:hover { border-color: var(--sl-color-accent); }
 .ws-btn:focus-visible, .ws-card:focus-visible, .ws-tabs [role='tab']:focus-visible, .ws-board select:focus-visible, .ws-board input:focus-visible, .ws-board textarea:focus-visible, .ws-grid-wrap:focus-visible { outline: 3px solid var(--sl-color-accent); outline-offset: 2px; }
 .ws-btn-primary { background: var(--sl-color-accent); color: var(--sl-color-black); border-color: var(--sl-color-accent); font-weight: 600; }
-:root[data-theme='light'] .ws-btn-primary { color: var(--sl-color-white); }
+:root[data-theme='light'] .ws-btn-primary { color: #ffffff; }
 .ws-btn-danger { border-color: #b3261e; color: #b3261e; }
 :root[data-theme='dark'] .ws-btn-danger { border-color: #ffb4ab; color: #ffb4ab; }
 .ws-import:focus-within label.ws-btn { outline: 3px solid var(--sl-color-accent); outline-offset: 2px; }

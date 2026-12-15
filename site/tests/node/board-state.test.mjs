@@ -14,6 +14,7 @@ import {
   parseCsv,
   csvCell,
   CSV_COLUMNS,
+  ZT_CSV_COLUMNS,
   buildReport,
   NOTES_MAX,
 } from '../../src/lib/board-state.mjs';
@@ -110,27 +111,46 @@ test('applyImport replaces or merges', () => {
   assert.throws(() => applyImport(current, incoming, 'append'));
 });
 
-test('CSV export has the 19 columns, guards formulas and round-trips', () => {
-  assert.equal(CSV_COLUMNS.length, 19);
+test('CSV export keeps the ZT base schema, adds six columns, guards formulas and round-trips', () => {
+  // ZT's exportReportingCSV header (zerotrust.microsoft.com, checked 2026-12-14), in order.
+  assert.deepEqual(ZT_CSV_COLUMNS, [
+    'Task ID', 'Task Name', 'Status', 'Priority', 'Implementation Effort', 'User Impact', 'Phase',
+    'Functional Area', 'Swimlane', 'Dependencies', 'License', 'Notes', 'Link',
+  ]);
+  assert.deepEqual(CSV_COLUMNS, [...ZT_CSV_COLUMNS, 'Owner', 'Target date', 'Evidence', 'ZT ref', 'Check ID', 'Suggested status']);
   assert.equal(csvCell('=1+1'), `"'=1+1"`);
   assert.equal(csvCell('@SUM(A1)'), `"'@SUM(A1)"`);
   assert.equal(csvCell('-2'), `"'-2"`);
+  assert.equal(csvCell('  =1+1'), `"'  =1+1"`);
+  assert.equal(csvCell('\tx'), `"'\tx"`);
   assert.equal(csvCell('say "hi"'), '"say ""hi"""');
+  const withDeps = tasks.map((t) => (t.id === 'SEC-001' ? { ...t, prerequisites: ['FND-001', 'FND-002'], url: 'https://x/tasks/sec-001/' } : t));
   const state = { 'secure-govern': { 'SEC-001': { status: 'in-progress', owner: '+Ana', notes: 'line 1\nline, 2', suggestedStatus: 'completed' } } };
-  const csv = exportCsv(tasks, state);
+  const csv = exportCsv(withDeps, state);
   assert.ok(csv.endsWith('\r\n'));
   const rows = parseCsv(csv);
   assert.equal(rows.length, 4);
   assert.deepEqual(rows[0], CSV_COLUMNS);
-  const sec = rows.find((r) => r[3] === 'SEC-001');
-  assert.equal(sec[10], 'In Progress');
-  assert.equal(sec[11], 'line 1\nline, 2');
-  assert.equal(sec[13], "'+Ana");
-  assert.equal(sec[16], 'AI_025');
-  assert.equal(sec[17], 'RA-N03');
-  assert.equal(sec[18], 'Completed');
-  assert.equal(rows.find((r) => r[3] === 'FND-001')[4], `'=HYPERLINK("x")`);
-  assert.equal(rows.find((r) => r[3] === 'SEC-002')[10], 'Not Reviewed');
+  const col = (row, name) => row[CSV_COLUMNS.indexOf(name)];
+  const sec = rows.find((r) => r[0] === 'SEC-001');
+  assert.deepEqual(sec.slice(0, 13), ['SEC-001', 'Lock it', 'in-progress', 'P0', 'Low', 'Low', 'First', 'A', 'S', 'FND-001; FND-002', '', 'line 1\nline, 2', 'https://x/tasks/sec-001/']);
+  assert.equal(col(sec, 'Owner'), "'+Ana");
+  assert.equal(col(sec, 'ZT ref'), 'AI_025');
+  assert.equal(col(sec, 'Check ID'), 'RA-N03');
+  assert.equal(col(sec, 'Suggested status'), 'completed');
+  assert.equal(col(rows.find((r) => r[0] === 'FND-001'), 'Task Name'), `'=HYPERLINK("x")`);
+  assert.equal(col(rows.find((r) => r[0] === 'SEC-002'), 'Status'), 'not-reviewed');
+});
+
+test('malformed status values are rejected as errors, never thrown', () => {
+  const hostile = '{"metadata":{"formatVersion":"1.0"},"configuration":{"pillars":{"foundations":{"taskOverrides":{"FND-001":{"status":{"toString":null},"suggestedStatus":["x"]}}}}}}';
+  const r = parseImport(hostile, catalog);
+  assert.equal(r.source, null);
+  assert.equal(r.errors.length, 2);
+  assert.match(r.errors[0], /status: must be one of the 13 status keys \(found an object\)/);
+  assert.match(r.errors[1], /suggestedStatus: must be one of the 13 status keys \(found an array\)/);
+  const stored = JSON.stringify({ version: 'v1', tasks: { 'FND-001': { status: { toString: null } } } });
+  assert.equal(parseStored(stored, null).errors.length, 1);
 });
 
 test('report follows the ZT rules', () => {
@@ -156,4 +176,17 @@ test('report follows the ZT rules', () => {
   const fu = buildReport(tasks, { 'secure-govern': { 'SEC-001': { status: 'blocked' }, 'SEC-002': { suggestedStatus: 'completed' } } }, pillars);
   assert.deepEqual(fu.followUps.map((t) => t.id), ['SEC-001', 'SEC-002']);
   assert.ok(!fu.nextSteps.some((t) => t.id === 'SEC-001'), 'blocked tasks are risks, not next steps');
+  // A readiness suggestion against an already reviewed task stays in follow-ups (F33).
+  const readiness = JSON.stringify({
+    workshopImport: {
+      metadata: { formatVersion: '1.0' },
+      configuration: { pillars: { 'secure-govern': { taskOverrides: { 'SEC-001': { status: 'blocked', notes: 'RA-N03 FAIL' } } } } },
+    },
+  });
+  const imp = parseImport(readiness, catalog);
+  const merged = applyImport({ 'SEC-001': { status: 'completed' } }, imp.pillars['secure-govern'], 'merge', imp.source);
+  assert.equal(merged['SEC-001'].status, 'completed');
+  assert.equal(merged['SEC-001'].suggestedStatus, 'blocked');
+  const after = buildReport(tasks, { 'secure-govern': merged }, pillars);
+  assert.deepEqual(after.followUps.map((t) => t.id), ['SEC-001']);
 });

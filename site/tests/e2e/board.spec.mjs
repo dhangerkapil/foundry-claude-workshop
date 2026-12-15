@@ -53,6 +53,13 @@ test('board: tabs, keyboard, edit, persistence and axe', async ({ page }, info) 
   await axe(page);
   await page.getByLabel('Owner', { exact: true }).fill('Platform lead');
   await page.getByLabel('Notes', { exact: true }).fill('Agreed in the session.');
+  await page.locator('#ws-editor-save').scrollIntoViewIfNeeded();
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    const c = await new AxeBuilder({ page }).include('#ws-editor-save').withRules(['color-contrast']).analyze();
+    expect(c.violations, `Save contrast (${theme})`).toEqual([]);
+    expect(c.passes.length + c.incomplete.length, 'Save was checked').toBeGreaterThan(0);
+  }
   await shot(page, info, 'board-editor');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -84,9 +91,12 @@ test('board: export JSON and CSV', async ({ page }) => {
   const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
   const text = readFileSync(await csv.path(), 'utf8').replace(/^﻿/, '');
   const [header, ...rows] = text.split('\r\n');
-  expect(header).toContain('"Owner","Target date","Evidence","ZT ref","Check ID","Suggested status"');
-  const row = rows.find((r) => r.includes('"FND-001"'));
-  expect(row).toContain('"Completed"');
+  expect(header).toBe(
+    '"Task ID","Task Name","Status","Priority","Implementation Effort","User Impact","Phase","Functional Area","Swimlane","Dependencies","License","Notes","Link",' +
+      '"Owner","Target date","Evidence","ZT ref","Check ID","Suggested status"',
+  );
+  const row = rows.find((r) => r.startsWith('"FND-001"'));
+  expect(row).toContain('"completed"');
   expect(row).toContain(`"'=cmd|calc"`);
 });
 
@@ -131,7 +141,36 @@ test('board: blocked storage shows the banner', async ({ page }) => {
   });
   await page.goto('board/');
   await expect(page.locator('#ws-storage-banner')).toBeVisible();
-  await expect(page.locator('#ws-storage-banner')).toContainText('blocking storage');
+  await expect(page.locator('#ws-storage-banner')).toContainText("can't save board entries");
+});
+
+test('board: a full storage quota keeps saved entries readable, exportable and clearable', async ({ page }) => {
+  await page.goto('board/?workshop=e2e-quota');
+  await editTask(page, 'FND-001', { status: 'Completed', notes: 'Saved before the quota filled.' });
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = function () {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await page.reload();
+  await expect(page.locator('#ws-storage-banner')).toBeVisible();
+  await expect(card(page, 'FND-001').locator('.ws-status')).toHaveText('Completed');
+  const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
+  const env = JSON.parse(readFileSync(await json.path(), 'utf8'));
+  expect(env.configuration.pillars.foundations.taskOverrides['FND-001']).toEqual({ status: 'completed', notes: 'Saved before the quota filled.' });
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Clear all data' }).click();
+  await expect(page.locator('#ws-live')).toContainText('All board data cleared from this browser.');
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('aai:v1:')))).toEqual([]);
+});
+
+test('board: every report link keeps the named workshop', async ({ page }) => {
+  await page.goto('board/?workshop=e2e-links');
+  const hrefs = await page.locator('a[href*="/report/"]').evaluateAll((as) => as.map((a) => a.href));
+  expect(hrefs.length).toBeGreaterThanOrEqual(2);
+  for (const h of hrefs) expect(new URL(h).searchParams.get('workshop')).toBe('e2e-links');
+  await page.locator('main').getByRole('link', { name: 'report', exact: true }).first().click();
+  await expect(page.locator('#wr-workshop')).toHaveText('e2e-links');
 });
 
 test('report: ZT rules from the board entries, printable, and axe', async ({ page }, info) => {

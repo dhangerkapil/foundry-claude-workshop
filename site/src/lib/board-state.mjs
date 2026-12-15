@@ -7,8 +7,9 @@
 // Formats follow the Zero Trust Workshop board where it is public (research
 // 8.1 and 8.8): the JSON envelope (metadata.formatVersion "1.0",
 // configuration.pillars.<id>.taskOverrides), the 13 statuses and the report
-// rules. The ZT SPA source is not public, so the 13 base CSV columns are a
-// reconstruction from its published export, not a byte-for-byte copy.
+// rules. The 13 base CSV columns, their order and the raw status keys follow
+// the ZT board's single-pillar reporting export (exportReportingCSV in
+// https://zerotrust.microsoft.com/assets/main-BZ8Xx-Ou.js, checked 2026-12-14).
 
 export const FORMAT_VERSION = '1.0';
 export const STORAGE_VERSION = 'v1';
@@ -89,7 +90,8 @@ export function validateOverride(raw, where = 'override') {
   for (const k of Object.keys(raw)) if (!allowed.has(k)) errors.push(`${where}: unknown field "${k}"`);
   for (const k of ['status', 'suggestedStatus']) {
     if (raw[k] === undefined || raw[k] === null || raw[k] === '') continue;
-    if (typeof raw[k] !== 'string' || !STATUS_KEYS.includes(raw[k])) errors.push(`${where}.${k}: "${raw[k]}" is not one of the 13 statuses`);
+    if (typeof raw[k] !== 'string') errors.push(`${where}.${k}: must be one of the 13 status keys (found ${Array.isArray(raw[k]) ? 'an array' : typeof raw[k] === 'object' ? 'an object' : `a ${typeof raw[k]}`})`);
+    else if (!STATUS_KEYS.includes(raw[k])) errors.push(`${where}.${k}: ${JSON.stringify(raw[k].slice(0, 60))} is not one of the 13 statuses`);
     else value[k] = raw[k];
   }
   const text = [
@@ -268,21 +270,31 @@ export function exportJson(workshopId, state, now = new Date()) {
   };
 }
 
-/** The 13 base columns (ZT-style, reconstructed), then the workshop's extra columns. */
-export const CSV_COLUMNS = [
-  'Pillar',
-  'Area',
-  'Swimlane',
+/**
+ * ZT's 13 reporting-export columns, in its order and spelling, with raw status
+ * keys, then the workshop's six extra columns. Mapping: Functional Area = the
+ * task's area, Dependencies = its prerequisites, License = empty (the catalog
+ * tracks no licence; ZT also writes an empty cell when a task has none). As in
+ * ZT's single-pillar export there is no Pillar column: each Task ID belongs to
+ * exactly one pillar in the catalog.
+ */
+export const ZT_CSV_COLUMNS = [
   'Task ID',
-  'Task',
-  'Phase',
-  'Priority',
-  'Implementation effort',
-  'User impact',
-  'Prerequisites',
+  'Task Name',
   'Status',
+  'Priority',
+  'Implementation Effort',
+  'User Impact',
+  'Phase',
+  'Functional Area',
+  'Swimlane',
+  'Dependencies',
+  'License',
   'Notes',
   'Link',
+];
+export const CSV_COLUMNS = [
+  ...ZT_CSV_COLUMNS,
   'Owner',
   'Target date',
   'Evidence',
@@ -298,7 +310,8 @@ export const CSV_COLUMNS = [
  */
 export function csvCell(v) {
   let s = String(v ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // Also guard a formula behind leading whitespace, as ZT's export does.
+  if (/^[\t\r]|^\s*[=+\-@]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
 
@@ -310,17 +323,17 @@ export function exportCsv(tasks, state) {
     const status = o.status ?? t.status ?? 'not-reviewed';
     rows.push(
       [
-        t.pillarTitle,
-        t.area,
-        t.swimlane,
         t.id,
         t.title,
-        t.phase,
-        t.priority,
+        status,
+        t.priority ?? '',
         t.effort,
         t.user_impact,
+        t.phase ?? '',
+        t.area ?? '',
+        t.swimlane ?? '',
         (t.prerequisites ?? []).join('; '),
-        STATUS_LABEL[status],
+        t.license ?? '',
         o.notes ?? '',
         t.url ?? '',
         o.owner ?? '',
@@ -328,7 +341,7 @@ export function exportCsv(tasks, state) {
         o.evidence ?? '',
         (t.zt_refs ?? []).join('; '),
         (t.checks ?? []).join('; '),
-        o.suggestedStatus ? STATUS_LABEL[o.suggestedStatus] : '',
+        o.suggestedStatus ?? '',
       ]
         .map(csvCell)
         .join(','),
@@ -384,7 +397,8 @@ const byPlan = (a, b) =>
  * - topRisks: open P0/P1 tasks with a High risk tier, plus every blocked task.
  * - nextSteps: the first 15 open tasks by priority, phase, impact and effort.
  * - lowHangingFruit: Not Started, Low effort, Low user impact, phase First (ZT's definition).
- * - followUps: Follow Up and Blocked tasks, and suggestions not yet confirmed.
+ * - followUps: Follow Up and Blocked tasks, and every readiness suggestion not
+ *   yet accepted or dismissed, whatever the task's current status.
  * - completion: per pillar, completed / (total - not applicable).
  */
 export function buildReport(tasks, state, pillars) {
@@ -404,7 +418,7 @@ export function buildReport(tasks, state, pillars) {
     .filter((r) => r.status === 'not-started' && r.effort === 'Low' && r.user_impact === 'Low' && r.phase === 'First')
     .sort(byPlan);
   const followUps = rows
-    .filter((r) => r.status === 'follow-up' || r.status === 'blocked' || (r.suggestedStatus && r.status === 'not-reviewed'))
+    .filter((r) => r.status === 'follow-up' || r.status === 'blocked' || Boolean(r.suggestedStatus))
     .sort(byPlan);
   const completion = pillars.map(({ pillar, title }) => {
     const mine = rows.filter((r) => r.pillar === pillar);
