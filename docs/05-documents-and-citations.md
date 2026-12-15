@@ -96,7 +96,7 @@ works, and it does not tell you it does not.
 
 **6 tracked capabilities in this area.**
 
-On Hosted on Azure: 1 native, 3 partial, 1 conflicting sources, 1 missing.
+On Hosted on Azure: 2 native, 3 partial, 1 missing.
 
 4 of these behave differently depending on hosting type: `document-content-blocks`, `files-api`, `image-input-sources`, `vision-and-pdf`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
@@ -104,9 +104,9 @@ On Hosted on Azure: 1 native, 3 partial, 1 conflicting sources, 1 missing.
 | --- | --- | --- | --- | --- |
 | `citations` | Native | Native | core<br>(taught in the main path) | GA |
 | `document-content-blocks` | Partial | Native | core<br>(taught in the main path) | **Azure:** inline text/content/PDF and URL PDF; file_id remains unavailable without Files API **Anthropic:** inline, URL and Files API file_id sources |
-| `files-api` | Missing | Preview | extension<br>(self-paced extension) | **Azure:** 400 by design **Anthropic:** beta; /files endpoint |
+| `files-api` | Missing | Preview | extension<br>(self-paced extension) | Files API is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `image-input-sources` | Partial | Native | core<br>(taught in the main path) | **Azure:** base64 and URL images only **Anthropic:** base64, URL and Files API file_id images |
-| `search-result-blocks` | Conflicting sources | Conflicting sources | gated<br>(has a prerequisite or caveat) | sources disagree; probe before teaching |
+| `search-result-blocks` | Native | Native | core<br>(taught in the main path) | Native on both hosting versions. API 2026-10-21 rejects non-empty citations arrays on user text, including inside search_result. |
 | `vision-and-pdf` | Partial | Native | core<br>(taught in the main path) | **Azure:** base64 or URL images only **Anthropic:** adds Files API file_id references |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).

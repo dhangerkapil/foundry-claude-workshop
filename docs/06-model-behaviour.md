@@ -134,17 +134,23 @@ it will ask; the answer is no, with a citation.
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**8 tracked capabilities in this area.**
+**12 tracked capabilities in this area.**
 
-On Hosted on Azure: 2 native, 4 partial, 1 conflicting sources, 1 missing.
+On Hosted on Azure: 4 native, 3 partial, 3 preview, 1 conflicting sources, 1 missing.
+
+1 of these behave differently depending on hosting type: `claude-mid-conversation-system`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `adaptive-thinking` | Partial | Partial | core<br>(taught in the main path) | model-dependent; see extended-thinking-legacy for the breaking change |
+| `adaptive-thinking` | Native | Native | core<br>(taught in the main path) | Adaptive thinking on the 5.5 family; run a per-model matrix before carrying forward legacy budget_tokens assumptions. |
+| `claude-message-threads` | Preview | Preview | core<br>(taught in the main path) | Beta message threads; planned long-running conversation lab. |
+| `claude-mid-conversation-system` | Conflicting sources | Native | core<br>(taught in the main path) | role: system within conversation history; availability documented, maturity differs (Learn beta). |
+| `claude-per-message-effort` | Preview | Preview | core<br>(taught in the main path) | Beta per-message effort; distinct from GA request-level output_config.effort. |
+| `claude-task-budgets` | Preview | Preview | core<br>(taught in the main path) | Beta; constrain a long credit-memo run with a task token budget. |
 | `effort` | Native | Native | core<br>(taught in the main path) | output_config.effort; low\|medium\|high\|xhigh\|max; default high; no beta header |
-| `effort-xhigh-vs-max` | Conflicting sources | Conflicting sources | gated<br>(has a prerequisite or caveat) | Learn and Anthropic docs disagree on whether xhigh equals max |
+| `effort-xhigh-vs-max` | Native | Native | core<br>(taught in the main path) | On the 5.5 family, xhigh is equivalent to max; verify each deployment before reusing older-model effort settings. |
 | `extended-thinking-legacy` | Partial | Partial | core<br>(taught in the main path) | model-dependent: rejected with 400 on Claude 4.7+; deprecated on 4.6; required on Haiku 4.5 |
-| `fast-mode` | Missing | Missing | excluded<br>(deliberately out of scope) | Claude API first-party only |
+| `fast-mode` | Missing | Missing | excluded<br>(deliberately out of scope) | Direct Claude API fast-mode switch: historical pricing evidence says first-party only. Separate Azure-hosted claude-opus-5-5-fast is tracked in its own row; this API-switch evidence was not reverified by T8. |
 | `interleaved-thinking` | Partial | Partial | gated<br>(has a prerequisite or caveat) | extended-thinking-only interaction; model-dependent |
 | `long-running-thinking-requests` | Partial | Partial | gated<br>(has a prerequisite or caveat) | thinking budgets above 32k can hit networking timeouts; batch guidance unavailable on Foundry |
 | `streaming` | Native | Native | core<br>(taught in the main path) | SSE |
@@ -191,6 +197,8 @@ notebooks. It is also the one that most often changes what people do at work.
 | [`19-streaming.ipynb`](../05-model-behaviour/19-streaming.ipynb) | Streaming messages |
 | [`20-prompt-caching-measured.ipynb`](../05-model-behaviour/20-prompt-caching-measured.ipynb) | Prompt caching measured on a 10-K excerpt |
 | [`21-token-counting-and-limits.ipynb`](../05-model-behaviour/21-token-counting-and-limits.ipynb) | Token counting and shared limits |
+
+Also mapped to this area but not built: module 25.
 
 **Total: 4 notebook(s), about 115 minutes.** Run them in order; each assumes the previous one's setup.
 

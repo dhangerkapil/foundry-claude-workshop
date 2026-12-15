@@ -112,12 +112,12 @@ available.
 
 **3 tracked capabilities in this area.**
 
-On Hosted on Azure: 1 native, 1 preview, 1 missing.
+On Hosted on Azure: 1 native, 2 missing.
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `foundry-content-filtering` | Missing | Missing | core<br>(taught in the main path) | no deployment-time content filter for Claude |
-| `foundry-guardrails` | Preview | Preview | gated<br>(has a prerequisite or caveat) | Hosted-agent content safety guardrails are documented and preview; separate from missing Claude model-deployment filtering |
+| `foundry-content-filtering` | Missing | Missing | core<br>(taught in the main path) | No built-in deployment-time content filtering for either Claude hosting version; app-layer checks are required. |
+| `foundry-guardrails` | Missing | Missing | core<br>(taught in the main path) | Deployment guardrails cover Foundry Models sold by Azure, not Claude. Hosted-agent rai_config is tracked separately as foundry-hosted-agent-rai-config. |
 | `refusal-stop-reason` | Native | Native | core<br>(taught in the main path) | behavioural; Fable 5 and Opus 5 |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).

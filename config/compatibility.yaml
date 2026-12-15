@@ -12,7 +12,7 @@
 #                         Which API surface owns the capability. The compatibility axis.
 #   area                  teaching group; see docs/. The learning axis.
 #                         One area per capability. Renders the table in that area's concept doc.
-#                         scope and area are deliberately different cuts of the same 100 rows:
+#                         scope and area are deliberately different cuts of the same capability rows:
 #                         scope answers "who ships it", area answers "which lesson teaches it".
 #   verification_method   fetched | probed | inferred
 #                         `inferred` MUST NOT support a terminal status (native or missing).
@@ -42,95 +42,459 @@ meta:
   last_full_review: 2026-08-30
   default_owner: kapil-dhanger
   hosting_options:
-    hosted_on_azure: "Version 2. Anthropic-operated service on Azure infrastructure. Prompts and completions remain within Azure; only usage metadata and safety-flagged content egress to Anthropic."
-    hosted_on_anthropic: "Version 1. Anthropic-operated service on Anthropic infrastructure. Data may be processed outside Azure."
-  azure_hosted_models: [claude-opus-5, claude-opus-4-8, claude-sonnet-5, claude-haiku-4-5]
-  status_enum: [native, partial, custom, missing, not_documented, preview, conflict]
-  # Teaching areas. Order is the reading order of docs/.
-  # `doc` is the concept document; the generator writes that area's capability
-  # table into it and `--check` fails CI if the table drifts from these rows.
-  # `labs` lists the lab ids (from config/lab-catalog.yaml) that practise this
-  # area. scripts/render_concepts.py turns it into the "Notebooks that exercise
-  # this" index, reading each notebook's own H1 for the description, so a
-  # renamed or added notebook cannot leave the concept doc stale. Labs still in
-  # `state: designed` are reported as "no notebooks yet" rather than omitted.
+    hosted_on_azure: Version 2. Anthropic-operated service on Azure infrastructure. Prompts and completions remain
+      within Azure; only usage metadata and safety-flagged content egress to Anthropic.
+    hosted_on_anthropic: Version 1. Anthropic-operated service on Anthropic infrastructure. Data may be processed
+      outside Azure.
+  azure_hosted_models:
+  - claude-opus-5-5
+  - claude-opus-5-5-fast
+  - claude-sonnet-5-5
+  - claude-haiku-5-5
+  - claude-opus-5
+  - claude-opus-4-8
+  - claude-sonnet-5
+  - claude-haiku-4-5
+  status_enum:
+  - native
+  - partial
+  - custom
+  - missing
+  - not_documented
+  - preview
+  - conflict
   areas:
-    - id: models-and-hosting
-      title: Models and hosting
-      doc: docs/01-models-and-hosting.md
-      labs: [1]
-      summary: Which Claude models exist on Foundry, the two hosting types, and the auth, quota, region and billing constraints that surround them.
-    - id: messages-api
-      title: The Messages API
-      doc: docs/02-messages-api.md
-      labs: [2]
-      summary: The single call every other capability is built on - request shape, multi-turn history, stop reasons, sampling and token accounting.
-    - id: prompting-and-context
-      title: Prompting and context engineering
-      doc: docs/03-prompting-and-context.md
-      labs: [3]
-      summary: Making a long context affordable and durable - prompt caching, context editing, compaction and the memory tool.
-    - id: structured-outputs
-      title: Structured outputs
-      doc: docs/04-structured-outputs.md
-      labs: [4]
-      summary: Getting schema-valid JSON out of Claude reliably enough to feed a downstream system.
-    - id: documents-and-citations
-      title: Documents, vision and citations
-      doc: docs/05-documents-and-citations.md
-      labs: [5]
-      summary: Feeding PDFs and images to Claude and getting answers that point back at the source span.
-    - id: model-behaviour
-      title: Model behaviour - thinking, effort and streaming
-      doc: docs/06-model-behaviour.md
-      labs: [6]
-      summary: Controlling how hard Claude thinks before it answers, and how the answer reaches your application.
-    - id: tool-use
-      title: Tool use
-      doc: docs/07-tool-use.md
-      labs: [7]
-      summary: Letting Claude call your code, Anthropic's server-side tools, or an MCP server - and what of that survives on Foundry.
-    - id: safety-and-evaluation
-      title: Safety and evaluation
-      doc: docs/08-safety-and-evaluation.md
-      labs: [8]
-      summary: The platform controls Foundry adds, the refusal path Claude exposes, and why most safety work is practice rather than API surface.
-    - id: agent-sdk
-      title: The Claude Agent SDK
-      doc: docs/09-agent-sdk.md
-      labs: [13]
-      summary: Anthropic's agent harness - loop, permissions, hooks, subagents, skills and sessions - pointed at a Foundry endpoint.
-    - id: foundry-agent-service
-      title: Foundry Agent Service
-      doc: docs/10-foundry-agent-service.md
-      labs: [22, 23, 24]
-      summary: Foundry's own agent runtime with Claude behind it - Responses API, prompt agents, the toolbox over MCP, and hosted agent deployment.
-    - id: agent-framework
-      title: Microsoft Agent Framework
-      doc: docs/11-agent-framework.md
-      labs: [9, 10]
-      summary: Microsoft's multi-agent orchestration library talking to Claude, and where Purview middleware fits.
-  # Review queue rescheduled on 2026-12-14 using the treatment cadence below.
-  # This is not a source re-verification; last_verified/last_full_review remain unchanged.
+  - id: models-and-hosting
+    title: Models and hosting
+    doc: docs/01-models-and-hosting.md
+    labs:
+    - 1
+    summary: Which Claude models exist on Foundry, the two hosting types, and the auth, quota, region and billing
+      constraints that surround them.
+  - id: messages-api
+    title: The Messages API
+    doc: docs/02-messages-api.md
+    labs:
+    - 2
+    summary: The single call every other capability is built on - request shape, multi-turn history, stop reasons,
+      sampling and token accounting.
+  - id: prompting-and-context
+    title: Prompting and context engineering
+    doc: docs/03-prompting-and-context.md
+    labs:
+    - 3
+    summary: Making a long context affordable and durable - prompt caching, context editing, compaction and the
+      memory tool.
+  - id: structured-outputs
+    title: Structured outputs
+    doc: docs/04-structured-outputs.md
+    labs:
+    - 4
+    summary: Getting schema-valid JSON out of Claude reliably enough to feed a downstream system.
+  - id: documents-and-citations
+    title: Documents, vision and citations
+    doc: docs/05-documents-and-citations.md
+    labs:
+    - 5
+    summary: Feeding PDFs and images to Claude and getting answers that point back at the source span.
+  - id: model-behaviour
+    title: Model behaviour - thinking, effort and streaming
+    doc: docs/06-model-behaviour.md
+    labs:
+    - 6
+    - 25
+    summary: Controlling how hard Claude thinks before it answers, and how the answer reaches your application.
+  - id: tool-use
+    title: Tool use
+    doc: docs/07-tool-use.md
+    labs:
+    - 7
+    - 15
+    - 26
+    - 27
+    - 28
+    summary: Letting Claude call your code, Anthropic's server-side tools, or an MCP server - and what of that survives
+      on Foundry.
+  - id: safety-and-evaluation
+    title: Safety and evaluation
+    doc: docs/08-safety-and-evaluation.md
+    labs:
+    - 8
+    summary: The platform controls Foundry adds, the refusal path Claude exposes, and why most safety work is practice
+      rather than API surface.
+  - id: agent-sdk
+    title: The Claude Agent SDK
+    doc: docs/09-agent-sdk.md
+    labs:
+    - 13
+    summary: Anthropic's agent harness - loop, permissions, hooks, subagents, skills and sessions - pointed at a
+      Foundry endpoint.
+  - id: foundry-agent-service
+    title: Foundry Agent Service
+    doc: docs/10-foundry-agent-service.md
+    labs:
+    - 22
+    - 23
+    - 24
+    - 37
+    - 38
+    - 39
+    - 40
+    summary: Foundry's own agent runtime with Claude behind it - Responses API, prompt agents, the toolbox over
+      MCP, and hosted agent deployment.
+  - id: agent-framework
+    title: Microsoft Agent Framework
+    doc: docs/11-agent-framework.md
+    labs:
+    - 9
+    - 10
+    - 33
+    - 34
+    - 35
+    - 36
+    summary: Microsoft's multi-agent orchestration library talking to Claude, and where Purview middleware fits.
+  - id: knowledge-and-iq
+    title: Knowledge and IQ
+    doc: docs/12-knowledge-and-iq.md
+    labs:
+    - 11
+    - 29
+    - 30
+    - 31
+    - 32
+    summary: Authorized retrieval and document extraction, with Claude reviewing the evidence; planners and tenant
+      tools keep their own prerequisites.
+  - id: evaluate-observe-improve
+    title: Evaluate, observe and improve
+    doc: docs/13-evaluate-observe-improve.md
+    labs:
+    - 19
+    - 41
+    - 42
+    - 43
+    - 44
+    summary: Claude target traces, GPT judges, adversarial tests and measured release gates.
+  - id: secure-and-govern
+    title: Secure and govern
+    doc: docs/14-secure-and-govern.md
+    labs:
+    - 45
+    - 46
+    - 47
+    summary: Runtime policy, agent identity, model inventory and gateway controls, with explicit Claude deployment-filtering
+      gaps.
+  - id: operate-and-cost
+    title: Operate and cost
+    doc: docs/15-operate-and-cost.md
+    labs:
+    - 20
+    - 21
+    - 48
+    - 49
+    - 50
+    summary: Claude routing eligibility, CCU cost attribution, quota resilience and the front-door-to-examiner capstone.
   freshness_policy:
-    core: {max_age_days: 45, release_blocking: true}
-    gated: {max_age_days: 30, release_blocking: true}
-    extension: {max_age_days: 90, release_blocking: false}
-    demo: {max_age_days: 90, release_blocking: false}
-    excluded: {max_age_days: 180, release_blocking: false}
+    core:
+      max_age_days: 45
+      release_blocking: true
+    gated:
+      max_age_days: 30
+      release_blocking: true
+    extension:
+      max_age_days: 90
+      release_blocking: false
+    demo:
+      max_age_days: 90
+      release_blocking: false
+    excluded:
+      max_age_days: 180
+      release_blocking: false
   executive_excerpt:
-    - subscription-eligibility
-    - structured-outputs-with-citations
-    - extended-thinking-legacy
-    - code-execution
-    - files-api
-    - foundry-content-filtering
-    - foundry-responses-api-claude
-    - foundry-prompt-agents-claude
-    - foundry-toolbox-over-mcp
-    - foundry-hosted-agent-claude-agent-sdk
-    - private-networking
-    - zero-data-retention
+  - subscription-eligibility
+  - structured-outputs-with-citations
+  - extended-thinking-legacy
+  - code-execution
+  - files-api
+  - foundry-content-filtering
+  - foundry-responses-api-claude
+  - foundry-prompt-agents-claude
+  - foundry-toolbox-over-mcp
+  - foundry-hosted-agent-claude-agent-sdk
+  - private-networking
+  - zero-data-retention
+  ignite_review:
+    date: 2026-12-14
+    source: docs/agentbus-ignite-upgrade-research.md
+    method: Imported documentary audit; live probes remain dated individually. T9 performs fresh runtime validation.
+    announcement_mapping:
+    - section: '5.2'
+      announcement: Claude 5.5 family (Opus, Opus fast, Sonnet, Haiku) Hosted on Azure
+      capabilities:
+      - claude-5-5-models
+      - claude-opus-5-5-fast
+    - section: '5.2'
+      announcement: Messages API with model router
+      capabilities:
+      - foundry-model-router-messages
+    - section: '5.2'
+      announcement: Expanded Messages and Responses API support
+      capabilities:
+      - foundry-expanded-messages-responses
+    - section: '5.2'
+      announcement: Claude beta features on Foundry (compaction, task budgets, threads, per-message effort, mid-conversation
+        system messages)
+      capabilities:
+      - compaction
+      - claude-task-budgets
+      - claude-message-threads
+      - claude-per-message-effort
+      - claude-mid-conversation-system
+    - section: '5.2'
+      announcement: Claude Code on Foundry with native Entra auth
+      capabilities:
+      - claude-agent-sdk-on-foundry
+    - section: '5.2'
+      announcement: Microsoft Foundry skill for coding agents (Claude Code is a named host)
+      capabilities:
+      - foundry-coding-agent-skill
+    - section: '5.3'
+      announcement: Foundry Toolboxes (versioned MCP endpoint, version promotion)
+      capabilities:
+      - foundry-toolbox-over-mcp
+    - section: '5.3'
+      announcement: Toolbox tool search
+      capabilities:
+      - foundry-toolbox-tool-search
+    - section: '5.3'
+      announcement: Foundry Skills (CRUD, attach to a toolbox, MCP skills extension)
+      capabilities:
+      - foundry-skills-over-mcp
+    - section: '5.3'
+      announcement: Azure Connector Namespace (managed MCP, Python Connectors SDK)
+      capabilities:
+      - azure-connector-namespace
+    - section: '5.3'
+      announcement: Partner MCP servers (Snowflake, MongoDB, Databricks Genie); Cosmos DB managed MCP; Oracle managed
+        MCP
+      capabilities:
+      - partner-managed-mcp
+    - section: '5.3'
+      announcement: Fabric IQ MCP (plus the Claude connector)
+      capabilities:
+      - fabric-iq-mcp
+    - section: '5.3'
+      announcement: Work IQ MCP
+      capabilities:
+      - work-iq-mcp
+    - section: '5.3'
+      announcement: Playwright Workspaces remote MCP; browser automation tool
+      capabilities:
+      - playwright-workspaces-browser-automation
+    - section: '5.3'
+      announcement: Web IQ (Web Search for prompt agents; Web IQ API)
+      capabilities:
+      - web-iq
+    - section: '5.4'
+      announcement: Knowledge bases and agentic retrieval (planning, synthesis, citations)
+      capabilities:
+      - foundry-iq-agentic-retrieval
+    - section: '5.4'
+      announcement: Document-level ACLs (push ACL, ADLS Gen2, SharePoint)
+      capabilities:
+      - foundry-iq-document-acls
+    - section: '5.4'
+      announcement: Files, SharePoint and SQL knowledge sources
+      capabilities:
+      - foundry-iq-knowledge-sources
+    - section: '5.4'
+      announcement: KB MCP endpoint
+      capabilities:
+      - foundry-iq-kb-mcp
+    - section: '5.4'
+      announcement: KB named tools; Microsoft Retriever 1; IQ Retriever Zero; auto reasoning effort
+      capabilities:
+      - foundry-iq-retriever-preview
+    - section: '5.4'
+      announcement: Entity and topic knowledge graphs
+      capabilities:
+      - foundry-iq-knowledge-graphs
+    - section: '5.4'
+      announcement: Work IQ, Fabric and MCP knowledge sources
+      capabilities:
+      - foundry-iq-federated-sources
+    - section: '5.4'
+      announcement: Content Understanding (GA 1.1.0; agentic mode in preview; unified with Document Intelligence;
+        `azd ai cu`)
+      capabilities:
+      - content-understanding-reviewer
+    - section: '5.5'
+      announcement: Agent Framework 1.x (core, foundry, orchestrations, declarative)
+      capabilities:
+      - agent-framework-core
+      - agent-framework-anthropic-provider
+    - section: '5.5'
+      announcement: 'Workflows: sequential, concurrent, handoff, group chat, Magentic, HITL `request_info`, checkpoints'
+      capabilities:
+      - agent-framework-workflows
+    - section: '5.5'
+      announcement: Harness agent (`create_harness_agent`) with skills
+      capabilities:
+      - agent-framework-harness
+    - section: '5.5'
+      announcement: A2A tool (A2A v1.0); Agent Framework `A2AAgent`; hosted A2A passthrough
+      capabilities:
+      - a2a-orchestration
+    - section: '5.5'
+      announcement: LangGraph hosting on Foundry (`AzureAIAnthropicChatModel`)
+      capabilities:
+      - langgraph-foundry-hosting
+    - section: '5.6'
+      announcement: 'Hosted agents: code deploy, `azd ai agent`, Foundry Toolkit deploy from your own registry'
+      capabilities:
+      - foundry-hosted-agent-code-deployment
+    - section: '5.6'
+      announcement: Network egress controls (plus Azure Policy governance)
+      capabilities:
+      - foundry-hosted-agent-egress
+    - section: '5.6'
+      announcement: Long-running resiliency
+      capabilities:
+      - foundry-agent-resiliency
+    - section: '5.6'
+      announcement: Memory snapshots
+      capabilities:
+      - foundry-memory-snapshots
+    - section: '5.6'
+      announcement: Routines (schedule, timer, GitHub and Teams triggers)
+      capabilities:
+      - foundry-routines
+    - section: '5.6'
+      announcement: Memory stores and memory search tool
+      capabilities:
+      - foundry-memory-stores
+    - section: '5.6'
+      announcement: Voice agents (managed realtime, or self-deployed cascaded)
+      capabilities:
+      - foundry-voice-cascaded-claude
+    - section: '5.6'
+      announcement: External agents
+      capabilities:
+      - foundry-external-agents
+    - section: '5.6'
+      announcement: Publish to Microsoft 365 / Teams; Agent 365
+      capabilities:
+      - foundry-publish-m365-agent365
+    - section: '5.6'
+      announcement: Autopilot (autonomous) agents
+      capabilities:
+      - foundry-autopilot-agents
+    - section: '5.6'
+      announcement: Microsoft Copilot harness
+      capabilities:
+      - foundry-copilot-harness
+    - section: '5.6'
+      announcement: Entra Agent ID for Foundry agents
+      capabilities:
+      - entra-agent-id
+    - section: '5.6'
+      announcement: Azure Container Apps Sandboxes (plus ACA Express)
+      capabilities:
+      - aca-sandboxes
+    - section: '5.6'
+      announcement: Foundry MCP Server; Dev Pack; Foundry Toolkit
+      capabilities:
+      - foundry-developer-tooling
+    - section: '5.7'
+      announcement: Unified agent observability (OTel GenAI semantic conventions → App Insights Agents)
+      capabilities:
+      - foundry-agent-observability
+    - section: '5.7'
+      announcement: Agent Insights
+      capabilities:
+      - foundry-agent-insights
+    - section: '5.7'
+      announcement: 'Cloud evaluations: built-in; rubric (quality GA, safety and task preview); multi-turn (GA vs
+        preview conflict); scheduled and continuous rules'
+      capabilities:
+      - foundry-cloud-evaluations
+    - section: '5.7'
+      announcement: Human annotation
+      capabilities:
+      - foundry-human-annotation
+    - section: '5.7'
+      announcement: Audio evaluators for voice agents
+      capabilities:
+      - foundry-audio-evaluators
+    - section: '5.7'
+      announcement: AI red teaming (cloud agent target; local callback)
+      capabilities:
+      - foundry-ai-red-teaming
+    - section: '5.7'
+      announcement: Agent optimizer (plus optimize-from-insights, skill optimization, voice instructions)
+      capabilities:
+      - foundry-agent-optimizer
+    - section: '5.7'
+      announcement: ASSERT and ACS CI gates
+      capabilities:
+      - assert-acs-release-gates
+    - section: '5.7'
+      announcement: PII redaction in Azure Monitor
+      capabilities:
+      - azure-monitor-pii-redaction
+    - section: '5.8'
+      announcement: Entra Agent ID, blueprints and sponsors; RBAC (hosted runtimes need Foundry User at account
+        scope)
+      capabilities:
+      - entra-agent-id
+    - section: '5.8'
+      announcement: Azure Policy for approved models, tools and agent kinds (Anthropic allow-list)
+      capabilities:
+      - azure-policy-approved-agents
+    - section: '5.8'
+      announcement: Updated Guardrails; hosted-agent `rai_config`
+      capabilities:
+      - foundry-guardrails
+      - foundry-hosted-agent-rai-config
+    - section: '5.8'
+      announcement: Agent Control Specification and agent-hooks; Foundry "agent controls"
+      capabilities:
+      - acs-agent-hooks
+    - section: '5.8'
+      announcement: Azure AI Gateway GA; APIM Unified Model API (Anthropic Messages backend); `llm-token-limit`
+        and `llm-emit-token-metric` on v2 tiers; MCP through your own gateway
+      capabilities:
+      - azure-ai-gateway-claude
+    - section: '5.8'
+      announcement: Purview for agents (Agent Framework Purview middleware)
+      capabilities:
+      - agent-framework-purview-middleware
+    - section: '5.9'
+      announcement: Model router (Responses GA; Messages preview; without a deployment; with AI Gateway; with your
+        own deployments)
+      capabilities:
+      - foundry-model-router-messages
+    - section: '5.9'
+      announcement: Foundry Cost Control / FinOps (REST `2026-11-15-preview`)
+      capabilities:
+      - foundry-cost-controls
+    - section: '5.9'
+      announcement: Cost Management by CCU; Foundry Monitor tab
+      capabilities:
+      - foundry-cost-management
+    - section: '5.9'
+      announcement: Quotas (RPM/ITPM/OTPM), Data Zone, fast deployments
+      capabilities:
+      - quota-limits
+      - claude-data-zone-us
+      - claude-opus-5-5-fast
+    - section: '5.10'
+      announcement: Foundry Dev Pack; `azd ai agent`; Foundry Toolkit for VS Code
+      capabilities:
+      - foundry-developer-tooling
+    - section: '5.10'
+      announcement: Microsoft Foundry skill for coding agents (Claude Code, Copilot CLI)
+      capabilities:
+      - foundry-coding-agent-skill
 
 capabilities:
 
@@ -230,22 +594,27 @@ capabilities:
 
   - capability: search-result-blocks
     area: documents-and-citations
-    status: {hosted_on_azure: conflict, hosted_on_anthropic: conflict}
-    qualifier: {both: "sources disagree; probe before teaching"}
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: Native on both hosting versions. API 2026-10-21 rejects non-empty citations arrays on user text,
+        including inside search_result.
     scope: claude-model-api
     verification_method: fetched
     source_urls:
-      - https://platform.claude.com/docs/en/build-with-claude/overview
-      - https://platform.claude.com/docs/en/build-with-claude/search-results
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      The feature availability matrix lists search results as azureAi (available on Foundry), but the
-      search-results page's own platform list names Claude API, Amazon Bedrock and Google Cloud and
-      omits Foundry. Unresolved. Affects the citation-grounded RAG lab.
-    workshop_treatment: gated
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://platform.claude.com/docs/en/api/versioning
+    - https://platform.claude.com/docs/en/api/migration-2026-10-21
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, c-version, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The per-feature
+      availability audit resolves the previous Foundry omission: search_result blocks and native citations are
+      supported on both hosting types. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2027-01-13
+    next_review: 2027-01-28
 
   - capability: vision-and-pdf
     area: documents-and-citations
@@ -281,30 +650,29 @@ capabilities:
 
   - capability: adaptive-thinking
     area: model-behaviour
-    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
-    qualifier: {both: "model-dependent; see extended-thinking-legacy for the breaking change"}
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: Adaptive thinking on the 5.5 family; run a per-model matrix before carrying forward legacy budget_tokens
+        assumptions.
     scope: claude-model-api
     verification_method: fetched
     source_urls:
-      - https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
-      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Of the four Azure-hosted models, Opus 5, Opus 4.8 and Sonnet 5 accept adaptive only;
-      claude-haiku-4-5 is extended-thinking-only and REJECTS adaptive with 400. Any thinking lab must
-      branch on the model. On Opus 5 thinking may be disabled only at effort high or below.
-      On Opus 5, Sonnet 5, Opus 4.8, Opus 4.7, Fable 5 and Mythos 5, non-default temperature/top_p/top_k
-      return 400 on every request.
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Adaptive thinking
+      is available on both hosting types. Notebook 18 still requires its planned per-model refresh. This update
+      imports that audit; it is not a new live probe.'
     live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
-    live_evidence: >-
-      Confirmed live: `thinking: {type: "adaptive"}` returns HTTP 200. The important and
-      undocumented part is that it is NON-DETERMINISTIC. Identical input on consecutive runs
-      produced a response whose first content block was a `thinking` block on one run and a
-      `text` block on the next. Any code that does `response.content[0].text` will crash
-      intermittently in a way that looks like a flaky network. Always iterate content blocks and
-      switch on `block.type`.
+    live_deployments: claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0
+    live_evidence: 'Confirmed live: `thinking: {type: "adaptive"}` returns HTTP 200. The important and undocumented
+      part is that it is NON-DETERMINISTIC. Identical input on consecutive runs produced a response whose first
+      content block was a `thinking` block on one run and a `text` block on the next. Any code that does `response.content[0].text`
+      will crash intermittently in a way that looks like a flaky network. Always iterate content blocks and switch
+      on `block.type`.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -358,23 +726,25 @@ capabilities:
 
   - capability: effort-xhigh-vs-max
     area: model-behaviour
-    status: {hosted_on_azure: conflict, hosted_on_anthropic: conflict}
-    qualifier: {both: "Learn and Anthropic docs disagree on whether xhigh equals max"}
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: On the 5.5 family, xhigh is equivalent to max; verify each deployment before reusing older-model
+        effort settings.
     scope: claude-model-api
     verification_method: fetched
     source_urls:
-      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
-      - https://platform.claude.com/docs/en/build-with-claude/effort
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Learn states "The xhigh level produces the same result as max." Anthropic describes them as
-      distinct levels with different model support - Opus 4.6 and Sonnet 4.6 support max but not xhigh,
-      and xhigh is "a newer level; some models that support max don't support xhigh." Both cannot be
-      true. Do not teach them as interchangeable until resolved.
-    workshop_treatment: gated
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The refreshed
+      Claude feature comparison records adaptive thinking and effort, including xhigh equivalent to max, on both
+      hosting types. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2027-01-13
+    next_review: 2027-01-28
 
   - capability: sampling-controls-current-models
     area: messages-api
@@ -409,29 +779,31 @@ capabilities:
 
   - capability: prompt-caching
     area: prompting-and-context
-    status: {hosted_on_azure: native, hosted_on_anthropic: native}
-    qualifier: {both: "5m and 1h TTL; automatic and explicit breakpoints; workspace-level isolation"}
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: Automatic caching, 5-minute and 1-hour TTL; minimum cacheable prompt is 512 tokens on the 5.5 models.
     scope: claude-model-api
     verification_method: fetched
-    source_urls: [https://platform.claude.com/docs/en/build-with-claude/prompt-caching]
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Minimum cacheable prompt varies by model and is a lab configuration requirement - Opus 5 512, Opus 4.8 and Sonnet 5
-      1,024, Haiku 4.5 4,096. Below the minimum nothing caches and NO ERROR IS RETURNED. Build the
-      caching lab above the largest minimum in the deployment set. Cache lifetime is measured from the
-      START of the request, not the end of its response. On Foundry, caches are workspace-isolated.
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The updated availability
+      audit documents automatic prompt caching and both TTLs on Foundry, with a 512-token floor for the 5.5 family.
+      Older live receipts apply only to their recorded models. This update imports that audit; it is not a new
+      live probe.'
     live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
-    live_evidence: >-
-      Proven live, including the failure mode. With the stable 10-K document placed before
-      volatile per-request text, run 1 reported cache_creation_input_tokens=1,675 and run 2
-      reported cache_read_input_tokens=1,675 - a real hit. With the same content but volatile
-      text placed FIRST, run 1 reported cache_creation 1,706 and run 2 reported cache_creation
-      1,698, never a read. Volatile-first pays the cache-write premium on every single request
-      and never collects, which is strictly worse than not setting cache_control at all. The
-      test document was 1,676 tokens against Sonnet's 1,024-token minimum, so the margin is thin
-      enough that a small edit can silently drop a prompt below the threshold.
+    live_deployments: claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0
+    live_evidence: Proven live, including the failure mode. With the stable 10-K document placed before volatile
+      per-request text, run 1 reported cache_creation_input_tokens=1,675 and run 2 reported cache_read_input_tokens=1,675
+      - a real hit. With the same content but volatile text placed FIRST, run 1 reported cache_creation 1,706
+      and run 2 reported cache_creation 1,698, never a read. Volatile-first pays the cache-write premium on every
+      single request and never collects, which is strictly worse than not setting cache_control at all. The test
+      document was 1,676 tokens against Sonnet's 1,024-token minimum, so the margin is thin enough that a small
+      edit can silently drop a prompt below the threshold.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -480,72 +852,106 @@ capabilities:
 
   - capability: code-execution
     area: tool-use
-    status: {hosted_on_azure: missing, hosted_on_anthropic: native}
-    qualifier: {hosted_on_azure: "400 Bad Request by design"}
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: native
+    qualifier:
+      both: Anthropic server-side code execution is Anthropic-hosted only on Foundry. It is separate from Foundry
+        platform tools and filesystem skills.
     scope: claude-model-api
     verification_method: fetched
     source_urls:
-      - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
-      - https://platform.claude.com/docs/en/build-with-claude/overview
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      One of exactly four capabilities Anthropic footnotes as Anthropic-hosted-only. DEPENDENCY -
-      Agent Skills delivered via the Skills API run inside the code execution container, so
-      agent-skills-api cannot be marked available while this row is missing. The two must move together.
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Anthropic server-side
+      code execution is explicitly unavailable on Azure-hosted Claude and available through the Anthropic-hosted
+      option. Preserve the existing maturity label for the latter; no fresh API execution is claimed. This update
+      imports that audit; it is not a new live probe.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
 
   - capability: agent-skills-api
     area: tool-use
-    status: {hosted_on_azure: missing, hosted_on_anthropic: preview}
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: preview
     qualifier:
-      hosted_on_azure: "observed 500, not the documented 400"
-      hosted_on_anthropic: "beta; /skills endpoint"
+      both: Anthropic Agent Skills API is Anthropic-hosted only on Foundry. It is separate from Foundry platform
+        tools and filesystem skills. Historical HTTP 500 receipt retained below; API attribution needs reconciliation.
     scope: claude-model-api
-    verification_method: probed
-    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
-    source_pin: ""
-    last_verified: 2026-08-31
-    evidence: >-
-      One of the four Anthropic-hosted-only capabilities. Depends on code-execution. A live call to
-      p.beta.skills.create against the Foundry endpoint returned HTTP 500, not the 400 the
-      unsupported-feature documentation implies, so the failure reads as a service fault rather than
-      a deliberate rejection. Recorded as known issue skill-create-returns-500; published documentation
-      does not establish whether the observed 500 is service-wide. Distinct from filesystem skills in
-      the Agent SDK and Claude Code, which are unaffected, remain teachable, and are built in notebook 36.
+    verification_method: fetched
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Anthropic Agent
+      Skills API is explicitly unavailable on Azure-hosted Claude and available through the Anthropic-hosted
+      option. Preserve the existing maturity label for the latter; no fresh API execution is claimed. This update
+      imports that audit; it is not a new live probe.'
+    live_verified: 2026-08-31
+    live_evidence: >-
+      Historical catalog receipt: One of the four Anthropic-hosted-only capabilities.
+      Depends on code-execution. A live call to p.beta.skills.create against the
+      Foundry endpoint returned HTTP 500, not the 400 the unsupported-feature
+      documentation implies, so the failure reads as a service fault rather than
+      a deliberate rejection. Recorded as known issue skill-create-returns-500;
+      published documentation does not establish whether the observed 500 is
+      service-wide. Distinct from filesystem skills in the Agent SDK and Claude
+      Code, which are unaffected, remain teachable, and are built in notebook 36.
+      Attribution remains unresolved: the cited known issue instead describes
+      Foundry project beta.skills.create_version(), observed 2026-09-01, rather
+      than the Anthropic Skills API. An endpoint-specific probe must reconcile
+      these historical records; no new probe is claimed.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
 
   - capability: programmatic-tool-calling
     area: tool-use
-    status: {hosted_on_azure: missing, hosted_on_anthropic: native}
-    qualifier: {hosted_on_azure: "400 by design"}
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: native
+    qualifier:
+      both: programmatic tool calling is Anthropic-hosted only on Foundry. It is separate from Foundry platform
+        tools and filesystem skills.
     scope: claude-model-api
     verification_method: fetched
-    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      One of the four Anthropic-hosted-only capabilities. Hosted-on-Azure requests fail by design.
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): programmatic tool
+      calling is explicitly unavailable on Azure-hosted Claude and available through the Anthropic-hosted option.
+      Preserve the existing maturity label for the latter; no fresh API execution is claimed. This update imports
+      that audit; it is not a new live probe.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
 
   - capability: files-api
     area: documents-and-citations
-    status: {hosted_on_azure: missing, hosted_on_anthropic: preview}
-    qualifier: {hosted_on_azure: "400 by design", hosted_on_anthropic: "beta; /files endpoint"}
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Files API is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem
+        skills.
     scope: claude-model-api
     verification_method: fetched
-    source_urls: [https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry]
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Fourth of the Anthropic-hosted-only capabilities. Use inline document blocks in the core track.
-      Files are workspace-scoped, not user- or session-scoped - never accept a file_id from untrusted input.
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Files API is explicitly
+      unavailable on Azure-hosted Claude and available through the Anthropic-hosted option. Preserve the existing
+      maturity label for the latter; no fresh API execution is claimed. This update imports that audit; it is
+      not a new live probe.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -652,38 +1058,50 @@ capabilities:
 
   - capability: compaction
     area: prompting-and-context
-    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
-    qualifier: {both: "beta header compact-2026-01-12"}
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Beta on both hosting types; long-running Claude lab is designed. Include compaction usage when measuring
+        total token cost.
     scope: claude-model-api
     verification_method: fetched
-    source_urls: [https://platform.claude.com/docs/en/build-with-claude/compaction]
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Now the recommended long-conversation strategy, ahead of context editing. Trigger minimum 50,000
-      tokens, default 150,000. NAMING REQUIREMENT - the header is compact-2026-01-12 with hyphens, the edit
-      type is compact_20260112 with underscores. Compaction usage is excluded from top-level token
-      counts, which silently breaks naive cost tracking.
-    workshop_treatment: extension
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Compaction remains
+      beta, not GA; the research cross-checks the feature availability pages and THRSP1158 at 21:14. Existing
+      header details require the planned current-SDK probe. This update imports that audit; it is not a new live
+      probe.'
+    workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2027-03-14
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Claude beta features on Foundry (compaction, task budgets, threads, per-message effort, mid-conversation
+      system messages)'
 
   - capability: context-editing
     area: prompting-and-context
-    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
-    qualifier: {both: "beta header context-management-2025-06-27"}
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Beta on both hosting types; distinct from server-side compaction.
     scope: claude-model-api
     verification_method: fetched
-    source_urls: [https://platform.claude.com/docs/en/build-with-claude/overview]
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Strategies clear_tool_uses_20250919 and clear_thinking_20251015; when both are used
-      clear_thinking must be listed first. Foundry support is attested only by the feature matrix -
-      the context-editing page itself carries no platform list.
-    workshop_treatment: extension
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The current feature
+      comparison includes context editing among the beta long-running conversation capabilities. This update
+      imports that audit; it is not a new live probe.'
+    workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2027-03-14
+    next_review: 2027-01-28
 
   - capability: one-million-context
     area: messages-api
@@ -822,14 +1240,21 @@ capabilities:
 
   - capability: fast-mode
     area: model-behaviour
-    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
-    qualifier: {both: "Claude API first-party only"}
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: missing
+    qualifier:
+      both: 'Direct Claude API fast-mode switch: historical pricing evidence says first-party only. Separate
+        Azure-hosted claude-opus-5-5-fast is tracked in its own row; this API-switch evidence was not reverified
+        by T8.'
     scope: claude-model-api
     verification_method: fetched
-    source_urls: [https://platform.claude.com/docs/en/about-claude/pricing]
-    source_pin: ""
+    source_urls:
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    source_pin: ''
     last_verified: 2026-08-30
-    evidence: '"Fast mode is available on the Claude API (first-party) only; it is not available on Claude Platform on AWS or partner-operated cloud platforms."'
+    evidence: '"Fast mode is available on the Claude API (first-party) only; it is not available on Claude Platform
+      on AWS or partner-operated cloud platforms."'
     workshop_treatment: excluded
     owner: kapil-dhanger
     next_review: 2027-06-12
@@ -870,42 +1295,52 @@ capabilities:
 
   - capability: foundry-content-filtering
     area: safety-and-evaluation
-    status: {hosted_on_azure: missing, hosted_on_anthropic: missing}
-    qualifier: {both: "no deployment-time content filter for Claude"}
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: missing
+    qualifier:
+      both: No built-in deployment-time content filtering for either Claude hosting version; app-layer checks
+        are required.
     scope: foundry-platform
     verification_method: fetched
-    source_urls: [https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models]
-    source_pin: "Microsoft Learn git 58dd5172c7e3284a0c6d5044f00c9b22b9b51164"
-    last_verified: 2026-09-02
-    evidence: >-
-      "Configure AI content safety during model inference, because Foundry doesn't provide built-in
-      content filtering for Claude models at deployment time." Claude carries Anthropic's own safety
-      systems; automatic safeguards may route flagged content to Anthropic Trust and Safety, reviewed
-      on an exceptions-only basis. Drives the application-layer guardrail lab.
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes l-claude, l-guardrails
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Learn explicitly
+      states that Foundry does not provide built-in content filtering for Claude models at deployment time. This
+      update imports that audit; it is not a new live probe.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
 
   - capability: foundry-guardrails
     area: safety-and-evaluation
-    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
-    qualifier: {both: "Hosted-agent content safety guardrails are documented and preview; separate from missing Claude model-deployment filtering"}
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: missing
+    qualifier:
+      both: Deployment guardrails cover Foundry Models sold by Azure, not Claude. Hosted-agent rai_config is
+        tracked separately as foundry-hosted-agent-rai-config.
     scope: foundry-platform
     verification_method: fetched
     source_urls:
-      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
-      - https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview
-      - https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/add-hosted-agent-guardrails
-    source_pin: "Microsoft Learn git 58dd5172c7e3284a0c6d5044f00c9b22b9b51164; 906a476c7d68b35f223e2a36827d852574344791; 079e5903864908566bff8b805b35a05157f53199"
-    last_verified: 2026-09-02
-    evidence: >-
-      Microsoft Learn explicitly says Claude has no built-in content filtering at model deployment.
-      Foundry separately documents attaching an RAI policy to a hosted agent, with content safety
-      controls screening agent input and output at runtime. The guardrails overview marks agent
-      guardrails as preview. This does not add filtering to direct Claude model-endpoint calls.
-    workshop_treatment: gated
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes l-claude, l-guardrails
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The Guardrails
+      deployment control does not apply to Claude. This row previously mixed that gap with the separate preview
+      hosted-agent runtime policy; the latter now has its own capability row. This update imports that audit;
+      it is not a new live probe.'
+    workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2027-01-13
+    next_review: 2027-01-28
+    research_refs:
+    - '5.8: Updated Guardrails; hosted-agent `rai_config`'
 
   - capability: foundry-responses-api-claude
     area: foundry-agent-service
@@ -959,27 +1394,42 @@ capabilities:
 
   - capability: foundry-toolbox-over-mcp
     area: foundry-agent-service
-    status: {hosted_on_azure: native, hosted_on_anthropic: native}
-    qualifier: {both: "reachable from any MCP client, including a Claude-backed hosted agent"}
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: GA versioned MCP endpoint; promote the default_version explicitly with toolboxes.update. Runtime
+        approval is still a separate control.
     scope: foundry-platform
-    verification_method: probed
+    verification_method: fetched
     source_urls:
-      - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview
-      - https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox
-    source_pin: ""
-    last_verified: 2026-08-31
-    evidence: >-
-      "Toolboxes are created and managed in Microsoft Foundry, but they aren't limited to Foundry-based
-      agents. Any MCP-compatible runtime or client can use a toolbox." Consumer endpoint
-      {project_endpoint}/toolboxes/{name}/mcp?api-version=v1 over streamable-HTTP MCP with an Entra
-      bearer token at scope https://ai.azure.com/.default. Nothing in the contract is model-specific,
-      so Claude reaches Toolbox without relying on the Responses path. TWO CAVEATS - the endpoint
-      does NOT block tools/call when a tool sets require_approval=always, so approval enforcement is
-      entirely the agent runtime's responsibility (an excellent human-in-the-loop teaching point);
-      and prompts/list returns 500, so pass load_prompts=False.
-    workshop_treatment: extension
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/toolboxes/sample_toolboxes_crud.py#L80-L98
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/agents/tools/sample_toolboxes_with_search.py#L82-L87
+    - https://github.com/microsoft-foundry/foundry-samples/tree/ccdca55ace2625801e60eb3ecc9f699895aa6f19/samples/python/hosted-agents/agent-framework/responses/25-claude-foundry-toolbox
+    - https://github.com/microsoft-foundry/foundry-samples/tree/ccdca55ace2625801e60eb3ecc9f699895aa6f19/samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-toolbox, s-ap-toolbox, s-fs-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): Toolboxes accept
+      any MCP-compatible client; the pinned Claude sample demonstrates the integration. SDK 2.12 uses toolboxes.update(default_version=...).
+      August approval/prompts findings remain historical until T9 re-probes them. This update imports that audit;
+      it is not a new live probe. Historical 2026-08-31 note: prompts/list returned HTTP500; the recorded workaround
+      is load_prompts=False. Approval must be enforced by the client runtime; treat any endpoint enforcement
+      observation as historical until T9 reproduces it.'
+    workshop_treatment: core
     owner: kapil-dhanger
-    next_review: 2027-03-14
+    next_review: 2027-01-28
+    research_refs:
+    - '5.3: Foundry Toolboxes (versioned MCP endpoint, version promotion)'
+    live_verified: 2026-08-31
+    live_evidence: '"Toolboxes are created and managed in Microsoft Foundry, but they aren''t limited to Foundry-based
+      agents. Any MCP-compatible runtime or client can use a toolbox." Consumer endpoint {project_endpoint}/toolboxes/{name}/mcp?api-version=v1
+      over streamable-HTTP MCP with an Entra bearer token at scope https://ai.azure.com/.default. Nothing in
+      the contract is model-specific, so Claude reaches Toolbox without relying on the Responses path. TWO CAVEATS
+      - the endpoint does NOT block tools/call when a tool sets require_approval=always, so approval enforcement
+      is entirely the agent runtime''s responsibility (an excellent human-in-the-loop teaching point); and prompts/list
+      returns 500, so pass load_prompts=False.'
 
   - capability: inference-geo-parameter
     area: models-and-hosting
@@ -1083,24 +1533,29 @@ capabilities:
 
   - capability: claude-agent-sdk-on-foundry
     area: agent-sdk
-    status: {hosted_on_azure: native, hosted_on_anthropic: native}
-    qualifier: {both: "CLAUDE_CODE_USE_FOUNDRY=1; Python and TypeScript only"}
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: 'Native Entra route: CLAUDE_CODE_USE_FOUNDRY=1, ANTHROPIC_FOUNDRY_RESOURCE and explicit ANTHROPIC_DEFAULT_*_MODEL
+        pins; no static-token recipe.'
     scope: claude-agent-sdk
     verification_method: fetched
     source_urls:
-      - https://code.claude.com/docs/en/microsoft-foundry
-      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/configure-claude-code
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Claude Code detects Azure-hosted deployments and adapts its feature set automatically. Model
-      pinning via ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL is mandatory - unpinned aliases resolve
-      to versions that may not exist in the deployment. /login and /logout are disabled on Foundry.
-      Background-task model defaults to the PRIMARY model, not Haiku, unless the Haiku variable is set,
-      which is silently more expensive against a 40 RPM Opus ceiling.
+    - https://code.claude.com/docs/en/microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/configure-claude-code
+    - https://pypi.org/project/claude-agent-sdk/
+    - https://github.com/anthropics/claude-agent-sdk-python
+    source_pin: Upgrade research 2026-12-14, section 5.2; footnotes c-code, c-agentsdk
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.2): Learn updated
+      2026-12-08 documents native Foundry configuration for Claude Code. The Agent SDK uses that harness configuration
+      and refreshing Entra credentials. This update imports that audit; it is not a new live probe.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
+    research_refs:
+    - '5.2: Claude Code on Foundry with native Entra auth'
 
   - capability: agent-sdk-setting-sources
     area: agent-sdk
@@ -1186,70 +1641,81 @@ capabilities:
 
   - capability: foundry-hosted-agent-code-deployment
     area: foundry-agent-service
-    status: {hosted_on_azure: native, hosted_on_anthropic: missing}
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
     qualifier:
-      hosted_on_azure: "create_version_from_code + remote_build; ~5-12 min per deploy"
-      hosted_on_anthropic: "no equivalent - Anthropic does not host your container"
+      both: GA hosted code deployment, azd ai agent and registry/Toolkit routes. The agent runtime is in Foundry;
+        the called Claude deployment independently chooses model hosting. The recorded live probe used Azure-hosted
+        Claude only.
     scope: foundry-platform
-    verification_method: probed
-    source_urls:
-      - https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/deploy-hosted-agent
-      - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents#platform-details
-    source_pin: "probed against azure-ai-projects 2.0.0b1 on 2026-08-31"
-    last_verified: 2026-08-31
-    evidence: >-
-      PROBED. Two containers deployed to this project (fsi-hosted-analyst,
-      fsi-hosted-agent-sdk). Contract - zip carries main.py and requirements.txt at the
-      root, no manifest inside; max 250 MB; cpu/memory are Kubernetes-style pairs
-      ("0.5"/"1Gi", "1"/"2Gi", "2"/"4Gi"), NOT the ContainerMemoryLimit enum used by Code
-      Interpreter; runtime is python_3_13 or python_3_14.
-      UPLOAD REQUIREMENT - the uploaded stream must expose a .name ending in .zip or the service rejects
-      it with "Code part filename must end with .zip". io.BytesIO has no __dict__, so the
-      attribute cannot be set; subclass it.
-      STATUS REQUIREMENT - the build-state field is `status`, not `provisioning_state`, and it is an enum.
-      str() yields "AgentVersionStatus.ACTIVE", so read .value. Either mistake produces an
-      identical false hang on a build that has already finished.
-      Unlike toolboxes, a new hosted agent gets a default traffic rule of @latest at 100%,
-      so no promotion step is needed. Version selection is not consistent across resource
-      types in this API.
-      Requires allow_preview on the project client so the Foundry-Features header is sent.
-      Logs come from agents.get_session_log_stream(agent_name, version, session_id), which
-      is a LIVE blocking stream - run it in a separate process from the invoke.
-      BILLING - Microsoft documents CPU and memory consumption during active sessions.
-      Each request resets the configurable 5-60 minute idle timeout (default 15); after it
-      elapses, Foundry deprovisions compute and documents no cost while the agent is not
-      serving requests. A registered hosted-agent endpoint is therefore not an indefinite
-      idle compute charge.
-    workshop_treatment: gated
-    owner: kapil-dhanger
-    next_review: 2027-01-13
-
-  - capability: agent-framework-anthropic-provider
-    area: agent-framework
-    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
-    qualifier: {both: "agent-framework-anthropic; prerelease only, no stable release"}
-    scope: agent-framework
     verification_method: fetched
     source_urls:
-      - https://pypi.org/project/agent-framework-anthropic/
-      - https://github.com/microsoft/agent-framework/tree/main/python/samples/02-agents/providers/anthropic
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Latest 1.0.0b260827. All 50 releases are prerelease betas - there is no stable version, in
-      contrast to agent-framework-core/-openai/-foundry which have shipped 1.0.0. Pin exactly, badge
-      the affected labs, and test upgrades on a scheduled branch. AnthropicFoundryClient is the
-      Foundry-configured client. The public import verified in the canonical sample is
-      `from agent_framework.foundry import AnthropicFoundryClient`; its implementation source lives in
-      `agent_framework_anthropic/_foundry_client.py`. Do not import the internal package path in labs.
-      AUTH RESOLVED - see docs/architecture/authentication.md. The samples are API-key based, but
-      Entra IS supported and is a first-class constructor parameter. Verified in
-      agent_framework_anthropic/_foundry_client.py - AnthropicFoundryClient.__init__ accepts
-      azure_ad_token_provider: Callable[[], str | Awaitable[str]] and passes it through to
-      AsyncAnthropicFoundry. The executable workshop path uses Entra ID.
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-hosted-agent
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-deploy-own-code
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    - https://github.com/microsoft-foundry/foundry-samples/tree/ccdca55ace2625801e60eb3ecc9f699895aa6f19/samples/python/hosted-agents/agent-framework/responses/25-claude-foundry-toolbox
+    - https://github.com/microsoft-foundry/foundry-samples/tree/ccdca55ace2625801e60eb3ecc9f699895aa6f19/samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-hosted, s-ap-changelog, s-fs-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The hosted-agent
+      docs and pinned Claude samples document a managed runtime for Claude-backed code. Model hosting is selected
+      by the called model deployment, independently of the agent container. This update imports that audit; it
+      is not a new live probe. Historical Azure deployment contract details are preserved in live_evidence with
+      their original 2026-08-31 date; no Anthropic-hosted invocation is claimed as live-tested.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
+    research_refs:
+    - '5.6: Hosted agents: code deploy, `azd ai agent`, Foundry Toolkit deploy from your own registry'
+    live_verified: 2026-08-31
+    live_deployments: Azure-hosted Claude; azure-ai-projects 2.0.0b1; historical 2026-08-31 probe
+    live_evidence: PROBED. Two containers deployed to this project (fsi-hosted-analyst, fsi-hosted-agent-sdk).
+      Contract - zip carries main.py and requirements.txt at the root, no manifest inside; max 250 MB; cpu/memory
+      are Kubernetes-style pairs ("0.5"/"1Gi", "1"/"2Gi", "2"/"4Gi"), NOT the ContainerMemoryLimit enum used
+      by Code Interpreter; runtime is python_3_13 or python_3_14. UPLOAD REQUIREMENT - the uploaded stream must
+      expose a .name ending in .zip or the service rejects it with "Code part filename must end with .zip". io.BytesIO
+      has no __dict__, so the attribute cannot be set; subclass it. STATUS REQUIREMENT - the build-state field
+      is `status`, not `provisioning_state`, and it is an enum. str() yields "AgentVersionStatus.ACTIVE", so
+      read .value. Either mistake produces an identical false hang on a build that has already finished. Unlike
+      toolboxes, a new hosted agent gets a default traffic rule of @latest at 100%, so no promotion step is needed.
+      Version selection is not consistent across resource types in this API. Requires allow_preview on the project
+      client so the Foundry-Features header is sent. Logs come from agents.get_session_log_stream(agent_name,
+      version, session_id), which is a LIVE blocking stream - run it in a separate process from the invoke. BILLING
+      - Microsoft documents CPU and memory consumption during active sessions. Each request resets the configurable
+      5-60 minute idle timeout (default 15); after it elapses, Foundry deprovisions compute and documents no
+      cost while the agent is not serving requests. A registered hosted-agent endpoint is therefore not an indefinite
+      idle compute charge.
+
+  - capability: agent-framework-anthropic-provider
+    area: agent-framework
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Core framework 1.27 and foundry 2.0 are GA; the Claude AnthropicFoundryClient adapter remains beta
+        (1.0.0b261112). Pin subpackages exactly.
+    scope: agent-framework
+    verification_method: fetched
+    source_urls:
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/CHANGELOG.md
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/PACKAGE_STATUS.md#L23-L76
+    - https://pypi.org/project/agent-framework/
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/providers/anthropic/anthropic_foundry.py
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/packages/anthropic/agent_framework_anthropic/_foundry_client.py#L114-L168
+    source_pin: Upgrade research 2026-12-14, section 5.5; footnotes s-af-changelog, s-af-anthropic
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): Agent Framework
+      core reached GA on 2026-04-02; the current Anthropic adapter is still prerelease. Its token-provider constructor
+      supports Entra. The SDK maturity and Claude adapter maturity are separate. This update imports that audit;
+      it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.5: Agent Framework 1.x (core, foundry, orchestrations, declarative)'
 
   - capability: agent-framework-claude-agent
     area: agent-framework
@@ -1271,26 +1737,28 @@ capabilities:
 
   - capability: agent-framework-purview-middleware
     area: agent-framework
-    status: {hosted_on_azure: preview, hosted_on_anthropic: preview}
-    qualifier: {both: "agent-framework-purview; beta; heavy tenant prerequisites"}
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Beta middleware; Claude wiring inferred. Facilitator tenant needs licensing, integrated-app registration,
+        active DLP policy and admin-consented permissions.
     scope: agent-framework
-    verification_method: fetched
+    verification_method: inferred
     source_urls:
-      - https://pypi.org/project/agent-framework-purview/
-      - https://github.com/microsoft/agent-framework/tree/main/python/samples/05-end-to-end/purview_agent
-    source_pin: ""
-    last_verified: 2026-08-30
-    evidence: >-
-      Microsoft Purview policy evaluation as agent middleware, enforced per turn on both ingress and
-      egress - "The LLM is never called for a blocked prompt." Import namespace is
-      agent_framework.microsoft, not agent_framework_purview. High-value DLP story for regulated workloads.
-      NOT A CORE LAB - a real BLOCKED outcome needs M365 E5, an integrated-AI-app registration, an
-      active DLP policy scoped to the user, and three admin-consented Graph permissions. Without them
-      everything is silently allowed, which is a worse lesson than not teaching it. Demo with a
-      recorded golden path. Sample ships against gpt-4o-mini, so a Claude port is real work.
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/evaluation/foundry_evals/evaluate_with_rubric_sample.py#L51-L131
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/evaluation/red_teaming/red_team_agent_sample.py#L77-L138
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/purview_agent/sample_purview_agent.py#L179-L215
+    source_pin: Upgrade research 2026-12-14, section 5.8; footnotes s-af-evals
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): The published
+      Purview sample is a GPT example. Porting the middleware to a Claude agent is inferred and must not be described
+      as a successful DLP enforcement probe. This update imports that audit; it is not a new live probe.'
     workshop_treatment: demo
     owner: kapil-dhanger
     next_review: 2027-03-14
+    research_refs:
+    - '5.8: Purview for agents (Agent Framework Purview middleware)'
 
   # ------------------------------------------------------ commercial and ops
 
@@ -1317,31 +1785,27 @@ capabilities:
 
   - capability: quota-limits
     area: models-and-hosting
-    status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
-    qualifier: {both: "subscription-scoped pool; tier-dependent; Free Trial is zero"}
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: The 5.x pay-as-you-go default is 40 RPM / 40K ITPM / 8K OTPM; region, hosting version and subscription
+        tier still constrain availability.
     scope: foundry-platform
     verification_method: fetched
     source_urls:
-      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
-      - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/quotas-limits
-    source_pin: "Microsoft Learn git 58dd5172c7e3284a0c6d5044f00c9b22b9b51164"
-    last_verified: 2026-09-03
-    evidence: >-
-      Microsoft documents three independent per-minute limits: RPM, uncached ITPM, and OTPM.
-      Every request counts toward RPM; cache reads are excluded only from ITPM; generated output
-      counts toward OTPM.
-      Pay-as-you-go - Opus 5/4.8 and Sonnet 5 at 40 RPM / 40K ITPM / 8K OTPM; Sonnet 4.6/4.5 and
-      Haiku 4.5 at 80 / 80K / 16K. Enterprise and MCA-E - 10,000 RPM / 10M ITPM / 2M OTPM for
-      the listed Opus, Sonnet, and Haiku models; Fable 5/5.1 is 4,000 / 4M / 800K.
-      FREE TRIAL IS 0 ACROSS ALL LISTED MODEL AND DEPLOYMENT-TYPE COMBINATIONS, so such a
-      subscription fails with a quota error rather than a permission error. claude-fable-5 is also 0
-      on pay-as-you-go. Since 2026-05-07 Global Standard deployments of the same model and version
-      share ONE pool across all regions in a subscription - deploying elsewhere is not extra capacity.
-      Anthropic models are the only partner models that support quota-increase requests. Max 32
-      deployments per resource.
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.1; footnotes l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.1): The current model
+      table gives the 5.x default quota as 40 requests, 40,000 input tokens and 8,000 output tokens per minute.
+      Count all three budgets, and verify the actual subscription allocation. This update imports that audit;
+      it is not a new live probe.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
+    research_refs:
+    - '5.9: Quotas (RPM/ITPM/OTPM), Data Zone, fast deployments'
 
   - capability: subscription-eligibility
     area: models-and-hosting
@@ -2159,3 +2623,1605 @@ capabilities:
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
+
+  # Ignite 2026 additions: planned coverage, documentary evidence only.
+
+  - capability: claude-5-5-models
+    area: models-and-hosting
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: Opus, Sonnet and Haiku 5.5 are GA on both hosting types; confirm region/SKU availability and actual
+        model.version. Names use 5-5 in deployment examples.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    - https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule
+    source_pin: Upgrade research 2026-12-14, section 4.1 / 5.2; footnotes l-claude, c-pricing, l-retire
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.1 / 5.2): The model
+      audit lists Opus, Sonnet and Haiku 5.5 as GA. Opus has a 1M context and 128K maximum output; Haiku replaces
+      the older no-Haiku blocker. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Claude 5.5 family (Opus, Opus fast, Sonnet, Haiku) Hosted on Azure'
+
+  - capability: claude-opus-5-5-fast
+    area: models-and-hosting
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: missing
+    qualifier:
+      hosted_on_azure: Separate GA deployment claude-opus-5-5-fast; retires 2027-01-15. Optional, not the default
+        role.
+      hosted_on_anthropic: This Foundry fast deployment is unavailable; do not confuse it with the direct Anthropic
+        fast-mode API.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule
+    source_pin: Upgrade research 2026-12-14, section 4.1 / 5.2; footnotes l-claude, l-retire
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.1 / 5.2): Learn lists
+      the Azure-hosted fast deployment and its 2027-01-15 retirement, with no Anthropic-hosted equivalent. This
+      update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-08
+    research_refs:
+    - '5.2: Claude 5.5 family (Opus, Opus fast, Sonnet, Haiku) Hosted on Azure'
+    - '5.9: Quotas (RPM/ITPM/OTPM), Data Zone, fast deployments'
+
+  - capability: claude-data-zone-us
+    area: operate-and-cost
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: missing
+    qualifier:
+      hosted_on_azure: US Data Zone option, with a 10% premium; verify model and regional availability.
+      hosted_on_anthropic: Data Zone is not available for this hosting option.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis
+    - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-agents
+    source_pin: Upgrade research 2026-12-14, section 4.2 / 5.9; footnotes l-claude, c-pricing, l-router
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.9): The refreshed
+      feature table records US Data Zone for Azure hosting only. Data Zone model routers do not route to Claude.
+      This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.9: Quotas (RPM/ITPM/OTPM), Data Zone, fast deployments'
+
+  - capability: claude-task-budgets
+    area: model-behaviour
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Beta; constrain a long credit-memo run with a task token budget.
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): Task budgets
+      are in the beta long-running Claude feature set on both hosting options. This update imports that audit;
+      it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Claude beta features on Foundry (compaction, task budgets, threads, per-message effort, mid-conversation
+      system messages)'
+
+  - capability: claude-message-threads
+    area: model-behaviour
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Beta message threads; planned long-running conversation lab.
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): Message
+      threads appear in the beta feature set for both hosting options. This update imports that audit; it is
+      not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Claude beta features on Foundry (compaction, task budgets, threads, per-message effort, mid-conversation
+      system messages)'
+
+  - capability: claude-per-message-effort
+    area: model-behaviour
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Beta per-message effort; distinct from GA request-level output_config.effort.
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): The audit
+      lists per-message effort as beta on both hosting types. This update imports that audit; it is not a new
+      live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Claude beta features on Foundry (compaction, task budgets, threads, per-message effort, mid-conversation
+      system messages)'
+
+  - capability: claude-mid-conversation-system
+    area: model-behaviour
+    status:
+      hosted_on_azure: conflict
+      hosted_on_anthropic: native
+    qualifier:
+      both: 'role: system within conversation history; availability documented, maturity differs (Learn beta).'
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://platform.claude.com/docs/en/api/versioning
+    - https://platform.claude.com/docs/en/api/migration-2026-10-21
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, c-version, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): Mid-conversation
+      system messages are supported, but Learn still labels the feature beta; retain the maturity disagreement
+      until the versioned API probe. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Claude beta features on Foundry (compaction, task budgets, threads, per-message effort, mid-conversation
+      system messages)'
+
+  - capability: claude-async-tools
+    area: tool-use
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: Client-managed asynchronous tools; version-specific shape must be checked before notebook refresh.
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The per-feature
+      comparison documents async tools for both hosting types, alongside tool search and the client-executed
+      memory, bash and text editor tools. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+
+  - capability: claude-client-computer-use
+    area: tool-use
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: Anthropic client-executed computer-use tool on 5.x; distinct from Foundry computer use and newer
+        unavailable toolset bundles.
+    scope: claude-model-api
+    verification_method: fetched
+    source_urls:
+    - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/computer-use
+    source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude, l-computer
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The refreshed
+      comparison records Anthropic client-executed computer use on 5.x for both hosting types; Foundry computer
+      use is OpenAI-only. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: excluded
+    owner: kapil-dhanger
+    next_review: 2027-06-12
+
+  - capability: foundry-expanded-messages-responses
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: not_documented
+    qualifier:
+      both: Expanded API support is an announcement, not universal Claude Responses parity. Current agents and
+        legacy assistants still differ; T9 re-probe required.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis
+    - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-agents
+    source_pin: Upgrade research 2026-12-14, section 5.2; footnotes w-foundry-whatsnew, l-claude, l-router
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.2): Ignite announced
+      expanded Messages and Responses support. The research preserves August Claude prompt-agent observations
+      and explicitly calls for re-probing; it does not establish full support on every hosting version. This
+      update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Expanded Messages and Responses API support'
+
+  - capability: foundry-coding-agent-skill
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: GA Microsoft Foundry skill in the Dev Pack; Claude Code is a documented host. Facilitator setup demo.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/how-to/develop/use-microsoft-foundry-skill
+    - https://devblogs.microsoft.com/foundry/the-foundry-dev-pack-is-here-build-foundry-agents-your-way/
+    source_pin: Upgrade research 2026-12-14, section 5.2 / 5.10; footnotes l-skill-coding, w-devpack
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.2 / 5.10): The Foundry
+      skill documentation names Claude Code and Copilot CLI as hosts for the developer skill. This update imports
+      that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.2: Microsoft Foundry skill for coding agents (Claude Code is a named host)'
+    - '5.10: Microsoft Foundry skill for coding agents (Claude Code, Copilot CLI)'
+
+  - capability: foundry-toolbox-tool-search
+    area: tool-use
+    status:
+      hosted_on_azure: not_documented
+      hosted_on_anthropic: not_documented
+    qualifier:
+      both: Toolbox search is GA on Learn; current Claude behavior needs a probe. The August zero-match case
+        ended the run.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills
+    - https://devblogs.microsoft.com/foundry/build-once-reuse-across-your-agent-fleet-tools-and-toolboxes-in-foundry/
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-toolbox, w-toolboxes
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The research records
+      GA platform tool search and an unresolved Claude zero-match behavior. Platform GA does not establish a
+      passing current Claude tool-search loop. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.3: Toolbox tool search'
+
+  - capability: foundry-skills-over-mcp
+    area: tool-use
+    status:
+      hosted_on_azure: conflict
+      hosted_on_anthropic: conflict
+    qualifier:
+      both: Skills CRUD is GA in SDK 2.12 (.skills); Learn still says preview. Claude consumption through the
+        MCP extension is inferred; shell skills are OpenAI-only.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/skills/sample_skills_crud.py
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-toolbox, s-ap-changelog, s-ap-skills
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The SDK changelog
+      moves beta.skills to skills; Learn and samples lag. Skills can attach to toolboxes and use the MCP skills
+      extension, but a Claude end-to-end probe is still pending. This update imports that audit; it is not a
+      new live probe.'
+    live_verified: 2026-09-01
+    live_evidence: >-
+      Historical preview CRUD receipt from known issue skill-create-returns-500:
+      Foundry project beta.skills.create_version() and REST /skills/{name}/versions
+      returned HTTP 500. The current GA .skills path has not been reprobed.
+      This receipt concerns project Skills creation, not Claude consumption over
+      MCP or the Anthropic Agent Skills API; it does not resolve the conflicting
+      API attribution in the older agent-skills-api catalog receipt.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.3: Foundry Skills (CRUD, attach to a toolbox, MCP skills extension)'
+
+  - capability: azure-connector-namespace
+    area: tool-use
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: Connector Namespace GA; BYO images preview. Claude MCP client wiring is inferred, not validated.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/connector-namespace/connector-namespace-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/connectors
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-connectors
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): Managed MCP endpoints
+      and the Python Connectors SDK provide OAuth-managed connections. The research proposes Claude integration
+      through MCP, rather than documenting a Claude execution. This update imports that audit; it is not a new
+      live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.3: Azure Connector Namespace (managed MCP, Python Connectors SDK)'
+
+  - capability: partner-managed-mcp
+    area: tool-use
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: Snowflake, MongoDB, Databricks Genie, Cosmos DB and Oracle managed MCP; mixed GA/preview and service-specific
+        entitlements.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    - https://learn.microsoft.com/azure/connector-namespace/connector-namespace-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/connectors
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes w-foundry-whatsnew, l-connectors
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The announcement
+      sweep identifies partner and managed MCP services as extension candidates. Claude interoperability follows
+      the MCP interface and remains inferred per endpoint. This update imports that audit; it is not a new live
+      probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.3: Partner MCP servers (Snowflake, MongoDB, Databricks Genie); Cosmos DB managed MCP; Oracle managed
+      MCP'
+
+  - capability: fabric-iq-mcp
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: MCP GA; connectors preview. Documented Claude connector does not prove the workshop Foundry client
+        route; facilitator tenant demo.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/fabric/iq/connectors/fabric-iq-mcp
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-fabriciq
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): Fabric IQ has
+      a GA MCP service and a Claude connector, with preview connector surfaces and tenant prerequisites. This
+      update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.3: Fabric IQ MCP (plus the Claude connector)'
+
+  - capability: work-iq-mcp
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: GA MCP path; retrieve is preview. claude.ai connector documented; Foundry client path not live verified.
+        Facilitator tenant only.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/mcp/overview
+    - https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/claude
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-workiq
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): Work IQ documents
+      Claude use through its connector. The research distinguishes that product path from partner-platform availability
+      announcements and the preview retrieve operation. This update imports that audit; it is not a new live
+      probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.3: Work IQ MCP'
+
+  - capability: playwright-workspaces-browser-automation
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: not_documented
+      hosted_on_anthropic: not_documented
+    qualifier:
+      both: Remote Playwright MCP and browser automation have mixed maturity. Claude MCP integration inferred;
+        Foundry BrowserAutomationTool support unknown.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes w-foundry-whatsnew, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The research identifies
+      remote browser automation and Live View as a supervised regulator-portal demo; it does not establish a
+      working Claude tool route. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.3: Playwright Workspaces remote MCP; browser automation tool'
+
+  - capability: web-iq
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: GA model-agnostic Web IQ API; Claude consumes retrieved evidence client-side. Restrict adverse-media
+        searches with domain Scopes.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/web-iq/overview
+    - https://learn.microsoft.com/web-iq/resources/pricing
+    source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-webiq
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): Web IQ exposes
+      an API independent of the target model. The workshop Claude reviewer is application wiring, not a native
+      Claude web-search tool. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.3: Web IQ (Web Search for prompt agents; Web IQ API)'
+
+  - capability: foundry-iq-agentic-retrieval
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: GA REST 2026-10-01 / Search SDK12.1. Planner and synthesis require Azure OpenAI; Claude reviews extractive
+        results and produces citations.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+    - https://learn.microsoft.com/azure/search/whats-new
+    - https://github.com/Azure/azure-sdk-for-python/blob/cd74172428c91699eb8edc98fd71663d7f724b98/sdk/search/azure-search-documents/samples/sample_agentic_retrieval.py#L55-L149
+    - https://github.com/Azure/azure-sdk-for-python/blob/cd74172428c91699eb8edc98fd71663d7f724b98/sdk/search/azure-search-documents/samples/sample_indexer_permissions.py#L100-L186
+    - https://pypi.org/project/azure-search-documents/
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, s-search
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): Knowledge bases
+      provide planning, synthesis and citations, but do not use Claude as their planner. The proposed Claude
+      route consumes extractive output client-side. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.4: Knowledge bases and agentic retrieval (planning, synthesis, citations)'
+
+  - capability: foundry-iq-document-acls
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: GA document ACLs via push, ADLS Gen2 and SharePoint. Preserve caller identity through retrieval;
+        never rely on a Claude prompt for access control.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+    - https://learn.microsoft.com/azure/search/whats-new
+    - https://github.com/Azure/azure-sdk-for-python/blob/cd74172428c91699eb8edc98fd71663d7f724b98/sdk/search/azure-search-documents/samples/sample_agentic_retrieval.py#L55-L149
+    - https://github.com/Azure/azure-sdk-for-python/blob/cd74172428c91699eb8edc98fd71663d7f724b98/sdk/search/azure-search-documents/samples/sample_indexer_permissions.py#L100-L186
+    - https://pypi.org/project/azure-search-documents/
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, s-search
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): Document-level
+      authorization is a retrieval-service capability. Applying it to a Claude assistant is inferred application
+      composition and requires persona isolation tests. This update imports that audit; it is not a new live
+      probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.4: Document-level ACLs (push ACL, ADLS Gen2, SharePoint)'
+
+  - capability: foundry-iq-knowledge-sources
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: GA Files, SharePoint and SQL knowledge sources; connector permissions and source-specific ingestion
+        apply.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+    - https://learn.microsoft.com/azure/search/whats-new
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): The research lists
+      these sources as GA. Claude reads authorized extracts after retrieval; it is not the source connector or
+      planner. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.4: Files, SharePoint and SQL knowledge sources'
+
+  - capability: foundry-iq-kb-mcp
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: GA extractive MCP endpoint; synthesis and named tools preview. Claude consumption is inferred MCP
+        wiring.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+    - https://learn.microsoft.com/azure/search/whats-new
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): The knowledge-base
+      MCP endpoint exposes extractive results. Preview additions must be separately enabled and tested; the planner
+      remains Azure OpenAI. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.4: KB MCP endpoint'
+
+  - capability: foundry-iq-retriever-preview
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: not_documented
+      hosted_on_anthropic: not_documented
+    qualifier:
+      both: Preview KB named tools, Microsoft Retriever1, IQ Retriever Zero and automatic reasoning effort; Claude
+        compatibility unknown.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+    - https://learn.microsoft.com/azure/search/whats-new
+    - https://github.com/microsoft/ignite26-BRK300/tree/f0f2d75552bc76ded01aeb8d365acf6eaea91a60
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, p-brk300
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): The research and
+      pinned BRK300 example list these retrieval additions but provide no verified Claude end-to-end execution.
+      This update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.4: KB named tools; Microsoft Retriever 1; IQ Retriever Zero; auto reasoning effort'
+
+  - capability: foundry-iq-knowledge-graphs
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: not_documented
+      hosted_on_anthropic: not_documented
+    qualifier:
+      both: Entity and topic graphs preview; no document ACL support. Use only synthetic, non-sensitive demo
+        data.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+    - https://learn.microsoft.com/azure/search/whats-new
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): The research records
+      preview knowledge graphs without ACL support and leaves the Claude path unknown. This update imports that
+      audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.4: Entity and topic knowledge graphs'
+
+  - capability: foundry-iq-federated-sources
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: not_documented
+      hosted_on_anthropic: not_documented
+    qualifier:
+      both: Work IQ, Fabric and MCP knowledge sources preview; Claude integration unknown and tenant-gated.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
+    - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
+    - https://learn.microsoft.com/azure/search/search-document-level-access-overview
+    - https://learn.microsoft.com/azure/search/whats-new
+    - https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/mcp/overview
+    - https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/claude
+    - https://learn.microsoft.com/fabric/iq/connectors/fabric-iq-mcp
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, l-workiq, l-fabriciq
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): Federated knowledge
+      sources are identified as preview demo surfaces. They are distinct from consuming Work IQ or Fabric MCP
+      directly. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.4: Work IQ, Fabric and MCP knowledge sources'
+
+  - capability: content-understanding-reviewer
+    area: knowledge-and-iq
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: Content Understanding SDK1.1 GA; agentic mode preview, unified Document Intelligence and azd ai cu.
+        Claude reviews extracted loan/KYC packets.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/ai-services/content-understanding/whats-new
+    source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-cu
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): The service extracts
+      content; the Claude reviewer is an inferred downstream application. Confidence thresholds and human review
+      must be validated before publishing the lab. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.4: Content Understanding (GA 1.1.0; agentic mode in preview; unified with Document Intelligence; `azd
+      ai cu`)'
+
+  - capability: agent-framework-core
+    area: agent-framework
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Framework1.27 and foundry2.0 GA; orchestration and declarative packages are distinct from the beta
+        Claude adapter.
+    scope: agent-framework
+    verification_method: fetched
+    source_urls:
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/CHANGELOG.md
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/PACKAGE_STATUS.md#L23-L76
+    - https://pypi.org/project/agent-framework/
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/providers/anthropic/anthropic_foundry.py
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/packages/anthropic/agent_framework_anthropic/_foundry_client.py#L114-L168
+    source_pin: Upgrade research 2026-12-14, section 5.5; footnotes s-af-changelog, s-af-anthropic
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The framework
+      core is GA while AnthropicFoundryClient remains a prerelease adapter. This row tracks framework maturity
+      without upgrading the Claude adapter status. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.5: Agent Framework 1.x (core, foundry, orchestrations, declarative)'
+
+  - capability: agent-framework-workflows
+    area: agent-framework
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: GA sequential, concurrent, handoff, group chat, Magentic, HITL request_info and checkpoints. Claude
+        composition inferred.
+    scope: agent-framework
+    verification_method: inferred
+    source_urls:
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/CHANGELOG.md
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/PACKAGE_STATUS.md#L23-L76
+    - https://pypi.org/project/agent-framework/
+    - https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples
+    source_pin: Upgrade research 2026-12-14, section 5.5; footnotes s-af-changelog, s-af-samples
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The workflow primitives
+      are GA. The proposed AML-to-SAR workflow adds Claude agents and an investigator approval boundary; that
+      combined flow has not been run. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.5: Workflows: sequential, concurrent, handoff, group chat, Magentic, HITL `request_info`, checkpoints'
+
+  - capability: agent-framework-harness
+    area: agent-framework
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: create_harness_agent with skills is stable since1.12; Claude research-assistant adaptation needs
+        a probe.
+    scope: agent-framework
+    verification_method: inferred
+    source_urls:
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/CHANGELOG.md
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/PACKAGE_STATUS.md#L23-L76
+    - https://pypi.org/project/agent-framework/
+    - https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/harness/build_your_own_claw
+    source_pin: Upgrade research 2026-12-14, section 5.5; footnotes s-af-changelog, s-af-claw
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The harness is
+      a GA library feature, with a published build-your-own-claw sample. Using Claude for the research/portfolio
+      scenario is inferred. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.5: Harness agent (`create_harness_agent`) with skills'
+
+  - capability: a2a-orchestration
+    area: agent-framework
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: A2A v1 tool GA; Agent Framework A2AAgent beta; hosted passthrough preview. Claude KYC delegation
+        inferred.
+    scope: agent-framework
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/tools/agent-to-agent
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/host-agent-to-agent-server
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    - https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples
+    source_pin: Upgrade research 2026-12-14, section 5.5; footnotes l-a2a, s-ap-changelog, s-af-samples
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The research separates
+      the maturity of three A2A surfaces. A callable endpoint can wrap Claude, but the proposed sanctions/adverse-media
+      delegation is not live verified. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.5: A2A tool (A2A v1.0); Agent Framework `A2AAgent`; hosted A2A passthrough'
+
+  - capability: langgraph-foundry-hosting
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: AzureAIAnthropicChatModel is documented; hosted LangGraph credit-memo adaptation is an extension,
+        not a validated notebook.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-hosted-agent
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-deploy-own-code
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.5; footnotes l-hosted, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The research identifies
+      a documented Claude model class and a Foundry hosting pattern; it does not establish that the workshop
+      graph has run. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.5: LangGraph hosting on Foundry (`AzureAIAnthropicChatModel`)'
+
+  - capability: foundry-hosted-agent-egress
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Base egress controls GA; transform rules, secret headers and Azure Policy governance preview. Claude
+        wiring inferred; prove Audit then Enforced behavior.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-hosted-agent
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-deploy-own-code
+    - https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-hosted, l-guardrails, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Egress is enforced
+      outside the sandbox and is model-agnostic. The research distinguishes stable network controls from preview
+      credential and policy extensions. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.6: Network egress controls (plus Azure Policy governance)'
+
+  - capability: foundry-agent-resiliency
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: GA long-running resiliency; Claude case-agent resume across redeployment remains untested.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-hosted-agent
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-deploy-own-code
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-hosted, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The platform supplies
+      resiliency for long-running hosted agents. Applying it to the planned reconciliation scenario is inferred
+      and requires a restart test. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Long-running resiliency'
+
+  - capability: foundry-memory-snapshots
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Preview runtime snapshots; pre-loaded corpus demo only, distinct from the Memory Store service.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-hosted-agent
+    - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-deploy-own-code
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-hosted, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The research lists
+      memory snapshots as a preview hosted runtime feature with inferred Claude applicability. This update imports
+      that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Memory snapshots'
+
+  - capability: foundry-routines
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: conflict
+      hosted_on_anthropic: conflict
+    qualifier:
+      both: Learn GA versus SDK docstring preview. Schedule, timer, GitHub and Teams triggers; runtime approval
+        must precede payment actions.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/routines
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-routines, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Routines are documented
+      with conflicting maturity labels. Claude invocation through the hosted runtime is inferred; no trigger
+      or approval test is claimed. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.6: Routines (schedule, timer, GitHub and Teams triggers)'
+
+  - capability: foundry-memory-stores
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: missing
+    qualifier:
+      both: Preview service requires Azure OpenAI chat and embedding deployments; demonstrate as a GPT control
+        beside Claude, with retention TTL.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-memory
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Memory stores
+      and the memory-search tool require Azure OpenAI models. This does not describe the Claude client-side memory
+      tool or Agent SDK sessions. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Memory stores and memory search tool'
+
+  - capability: foundry-voice-cascaded-claude
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: GA self-deployed cascaded voice path explicitly supports Anthropic Claude in Foundry. Managed realtime
+        voice is a separate model path.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/configure-voice-agent
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-voice, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The voice-agent
+      configuration documentation names Anthropic Claude models in Foundry for cascaded voice. The workshop hotline
+      implementation is still designed. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Voice agents (managed realtime, or self-deployed cascaded)'
+
+  - capability: foundry-external-agents
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: GA external agent registration; OTel gen_ai.agent.id identifies the Claude app. Registration alone
+        does not evaluate it.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.6 / 5.7; footnotes l-external, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6 / 5.7): External
+      agents can run on any host and register through OpenTelemetry identity. Claude agents can supply traces
+      independently of their model hosting option. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.6: External agents'
+
+  - capability: foundry-publish-m365-agent365
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Microsoft365/Teams publication and Agent365 have mixed GA/preview surfaces. Claude applicability
+        inferred; facilitator tenant only.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://devblogs.microsoft.com/foundry/build-trusted-autonomous-agents-for-your-team-with-microsoft-foundry/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes w-autonomous, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The research includes
+      publication and Agent365 as a tenant demonstration, with no attendee-ready Claude publishing proof. This
+      update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Publish to Microsoft 365 / Teams; Agent 365'
+
+  - capability: foundry-autopilot-agents
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Frontier preview; autonomous-agent tenant access required. Claude applicability inferred; facilitator
+        demo only.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://devblogs.microsoft.com/foundry/build-trusted-autonomous-agents-for-your-team-with-microsoft-foundry/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes w-autonomous
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Autopilot is a
+      Frontier preview. The committee-secretary scenario is a proposed demo, not a deployed Claude solution.
+      This update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Autopilot (autonomous) agents'
+
+  - capability: foundry-copilot-harness
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: not_documented
+      hosted_on_anthropic: not_documented
+    qualifier:
+      both: Microsoft Copilot harness preview; Claude compatibility unknown. Facilitator tenant demo only.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://devblogs.microsoft.com/foundry/build-trusted-autonomous-agents-for-your-team-with-microsoft-foundry/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes w-autonomous, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The research leaves
+      Claude support unknown for this hosted harness preview. This update imports that audit; it is not a new
+      live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Microsoft Copilot harness'
+
+  - capability: entra-agent-id
+    area: secure-and-govern
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Model-independent agent identity; blueprints/sponsors have GA/preview surfaces. Hosted runtimes need
+        Foundry User at account scope.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/hosted_agents/rbac_util.py#L93-L132
+    - https://github.com/emilielundblad/ignite26-many-domain-agents/tree/d2abdc2e5951a511223a6075d50a2fb94483ecdf
+    source_pin: Upgrade research 2026-12-14, section 5.6 / 5.8; footnotes l-rbac, s-ap-rbac, p-thr1001
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6 / 5.8): The identity
+      and RBAC references separate the agent principal from its model deployment. Validate scope and maker/checker
+      separation; identity is not a model inference feature. This update imports that audit; it is not a new
+      live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.6: Entra Agent ID for Foundry agents'
+    - '5.8: Entra Agent ID, blueprints and sponsors; RBAC (hosted runtimes need Foundry User at account scope)'
+
+  - capability: aca-sandboxes
+    area: secure-and-govern
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: ACA Sandboxes GA since2026-09-23; ACA Express is a related deployment path. Claude-generated code
+        integration inferred, with deny-by-default egress.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/container-apps/sandboxes-overview
+    - https://techcommunity.microsoft.com/blog/appsonazureblog/azure-container-apps-sandboxes-now-generally-available/4559125
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-aca, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The sandbox service
+      is GA and model-agnostic. The workshop proposes microVM isolation for generated quant code, but has not
+      run that Claude scenario. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.6: Azure Container Apps Sandboxes (plus ACA Express)'
+
+  - capability: foundry-developer-tooling
+    area: foundry-agent-service
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Dev Pack, azd ai agent and Foundry Toolkit GA; Foundry MCP Server preview. Setup surface, not an
+        extra executed notebook.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://devblogs.microsoft.com/foundry/the-foundry-dev-pack-is-here-build-foundry-agents-your-way/
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/install-cli-foundry-extensions
+    - https://github.com/Azure/azure-dev/releases
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.6 / 5.10; footnotes w-devpack, l-azd-ext, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6 / 5.10): The Dev
+      Pack and CLI extensions provide agent/project/toolbox/skills tooling; the research distinguishes the preview
+      MCP server from GA developer packaging. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.6: Foundry MCP Server; Dev Pack; Foundry Toolkit'
+    - '5.10: Foundry Dev Pack; `azd ai agent`; Foundry Toolkit for VS Code'
+
+  - capability: foundry-agent-observability
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: OTel GenAI conventions through App Insights Agents; mixed GA/preview. Claude external-agent traces
+        supported.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/observability/microsoft_opentelemetry_distro.py#L49-L71
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-external, s-af-otel, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): External-agent
+      registration and telemetry samples connect model-independent OTel traces to Foundry observability. Prompt
+      capture must be explicitly governed. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.7: Unified agent observability (OTel GenAI semantic conventions → App Insights Agents)'
+
+  - capability: foundry-agent-insights
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: GA SDK2.11; Claude target via traces, GPT-5+ judge required. Treat cost and data movement as separate
+        prerequisites.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/agent_insights/sample_agent_insights_on_demand.py#L81-L144
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/agent_insights/agent_insights_util.py#L33-L200
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-eval, s-ap-insights, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Agent Insights
+      evaluates Claude external-agent traces but requires a GPT-5-or-later judge. Claude is the target, not the
+      supported judge deployment. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.7: Agent Insights'
+
+  - capability: foundry-cloud-evaluations
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Claude outputs/targets supported; Azure OpenAI GPT judge. Built-in and quality rubric GA; safety/task
+        rubrics preview; multi-turn maturity conflicts; scheduled/continuous rules vary.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_evaluations_builtin_with_inline_data.py#L59-L159
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_rubric_evaluator_manual.py#L106-L308
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_multiturn_conversation_evaluation.py#L68-L151
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-eval, s-ap-evals, s-ap-changelog
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research covers
+      built-in, rubric, multi-turn and scheduled/continuous cloud evaluation paths. Separate target support from
+      judge eligibility and preserve the mixed maturity labels. This update imports that audit; it is not a new
+      live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.7: Cloud evaluations: built-in; rubric (quality GA, safety and task preview); multi-turn (GA vs preview
+      conflict); scheduled and continuous rules'
+
+  - capability: foundry-human-annotation
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Preview annotation for Foundry agents only; checker sign-off demo. External-agent parity is not established.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-eval, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Human annotation
+      is a preview restricted to Foundry agents; the research does not establish current Claude workflow execution.
+      This update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.7: Human annotation'
+
+  - capability: foundry-audio-evaluators
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Announced voice evaluation; gpt-realtime judge required. Claude cascaded voice can be a target, not
+        the audio judge.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-audio-conversations
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-audio-eval
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The audio evaluation
+      reference uses gpt-realtime for conversation judging. Applying it to the Claude hotline is proposed extension
+      work. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.7: Audio evaluators for voice agents'
+
+  - capability: foundry-ai-red-teaming
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: Cloud agent target and local callback; scheduled runs preview. Claude callback integration inferred.
+        Redteam environment requires compatible Python.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/evaluations/sample_redteam_evaluations.py#L69-L216
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/evaluation/foundry_evals/evaluate_with_rubric_sample.py#L51-L131
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/evaluation/red_teaming/red_team_agent_sample.py#L77-L138
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/05-end-to-end/purview_agent/sample_purview_agent.py#L179-L215
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes s-ap-redteam, s-af-evals, l-eval
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research identifies
+      cloud and callback red-team routes with Claude as an inferred target. The dedicated lab must validate adversarial
+      results, not just callback connectivity. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.7: AI red teaming (cloud agent target; local callback)'
+
+  - capability: foundry-agent-optimizer
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: conflict
+      hosted_on_anthropic: conflict
+    qualifier:
+      both: Book of News GA versus Learn limited preview. GPT5.x/DeepSeek optimizer; hosted Claude target inferred.
+        Includes insights/skills/voice optimization variants.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation
+    - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights
+    - https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview
+    - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/CHANGELOG.md
+    - https://pypi.org/project/azure-ai-projects/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-eval, s-ap-changelog, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Optimizer maturity
+      conflicts across sources. The optimizer is not Claude; using a hosted Claude agent as its target is inferred
+      and needs a held-out regression gate. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.7: Agent optimizer (plus optimize-from-insights, skill optimization, voice instructions)'
+
+  - capability: assert-acs-release-gates
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: OSS callable-target tests and scorecards; separate governance environment because assert-ai and current
+        Foundry SDKs conflict.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://github.com/microsoft/ignite26-LAB661/tree/d0dddf1f52204c080f101b34573298ae54fb4ce4
+    - https://github.com/microsoft/agent-governance-toolkit/tree/4545eb1422064064acc067721d857727a13c3a65
+    - https://github.com/responsibleai/agent-hooks/tree/b8f4440b95539e0d2fd71c8875426ad5a86bbb5e
+    - https://github.com/responsibleai/ASSERT/tree/45da4c56768436dd255cd0a0fe8bb7cf7d7e466c
+    - https://github.com/microsoft/ignite26-LAB663/tree/f5b60e97fe37af255c82d6bb057747f48a6a76b3
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes p-gov, p-lab663
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): ASSERT and ACS
+      provide test/scorecard building blocks for a callable Claude target. The research recommends a separate
+      environment and a held-out release gate. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.7: ASSERT and ACS CI gates'
+
+  - capability: azure-monitor-pii-redaction
+    area: evaluate-observe-improve
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Preview redaction for captured prompts/traces; model-independent. Prefer not collecting sensitive
+        content in the first place.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://github.com/microsoft/agent-framework/blob/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/observability/microsoft_opentelemetry_distro.py#L49-L71
+    - https://github.com/microsoft/ignite26-LAB663/tree/f5b60e97fe37af255c82d6bb057747f48a6a76b3
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.7; footnotes s-af-otel, p-lab663, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research lists
+      Azure Monitor PII redaction as a demo control for trace content, not proof that all Claude telemetry is
+      redacted. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: demo
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.7: PII redaction in Azure Monitor'
+
+  - capability: azure-policy-approved-agents
+    area: secure-and-govern
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: Model policies GA; tools and agent-kind policies preview. Anthropic allow-list; workshop uses isolated
+        Audit scope only.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://github.com/emilielundblad/ignite26-many-domain-agents/tree/d2abdc2e5951a511223a6075d50a2fb94483ecdf
+    - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.8; footnotes p-thr1001, l-rbac, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Policy samples
+      govern approved model, tool and agent-kind inventory. Applying those policies to Claude is inferred; policy
+      assignment is separate from runtime approval. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.8: Azure Policy for approved models, tools and agent kinds (Anthropic allow-list)'
+
+  - capability: foundry-hosted-agent-rai-config
+    area: secure-and-govern
+    status:
+      hosted_on_azure: preview
+      hosted_on_anthropic: preview
+    qualifier:
+      both: Hosted-agent runtime rai_config preview; Claude wiring inferred. Demonstrate fail-open risk with
+        an application policy gate. No Claude deployment filter.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    source_pin: Upgrade research 2026-12-14, section 5.8; footnotes l-guardrails, l-claude
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Hosted-agent policies
+      can screen runtime input/output separately from model deployment. The research calls out preview status
+      and fail-open risk; direct Claude inference remains unfiltered by this control. This update imports that
+      audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.8: Updated Guardrails; hosted-agent `rai_config`'
+
+  - capability: acs-agent-hooks
+    area: secure-and-govern
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: OSS Agent Control Specification and agent-hooks; managed agent controls require sign-up. Enforce
+        host-side approval, hardship handoff and PII withholding.
+    scope: foundry-platform
+    verification_method: inferred
+    source_urls:
+    - https://github.com/microsoft/ignite26-LAB661/tree/d0dddf1f52204c080f101b34573298ae54fb4ce4
+    - https://github.com/microsoft/agent-governance-toolkit/tree/4545eb1422064064acc067721d857727a13c3a65
+    - https://github.com/responsibleai/agent-hooks/tree/b8f4440b95539e0d2fd71c8875426ad5a86bbb5e
+    - https://github.com/responsibleai/ASSERT/tree/45da4c56768436dd255cd0a0fe8bb7cf7d7e466c
+    source_pin: Upgrade research 2026-12-14, section 5.8; footnotes p-gov
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Host-side policy
+      and hook examples can wrap a Claude callable, but that composition remains inferred until the runtime-policy
+      lab proves each deny/approval case. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.8: Agent Control Specification and agent-hooks; Foundry "agent controls"'
+
+  - capability: azure-ai-gateway-claude
+    area: secure-and-govern
+    status:
+      hosted_on_azure: partial
+      hosted_on_anthropic: partial
+    qualifier:
+      both: AI Gateway GA; Anthropic Messages backend and llm-token-limit / llm-emit-token-metric on APIM v2
+        tiers. MCP gateway features have separate maturity.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/api-management/unified-model-api
+    - https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities
+    - https://techcommunity.microsoft.com/blog/IntegrationsonAzureBlog/azure-ai-gateway-is-now-generally-available-ship-faster-stay-in-control/4572644
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/connected-models
+    - https://learn.microsoft.com/azure/foundry/agents/how-to/ai-gateway
+    source_pin: Upgrade research 2026-12-14, section 5.8; footnotes l-apim, l-connected
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): The gateway supports
+      Anthropic through the Messages route on v2 tiers, with token-limit and token-metric policies. This is the
+      proposed control for the Claude Foundry-cost-control gap. This update imports that audit; it is not a new
+      live probe.'
+    workshop_treatment: extension
+    owner: kapil-dhanger
+    next_review: 2027-03-14
+    research_refs:
+    - '5.8: Azure AI Gateway GA; APIM Unified Model API (Anthropic Messages backend); `llm-token-limit` and `llm-emit-token-metric`
+      on v2 tiers; MCP through your own gateway'
+
+  - capability: foundry-model-router-messages
+    area: operate-and-cost
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: preview
+    qualifier:
+      hosted_on_azure: Claude routing does not target v2 or Data Zone deployments.
+      hosted_on_anthropic: Messages preview with model=auto; v1 Global Standard deployments in the same Foundry
+        resource only. Responses GA does not imply Claude support.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis
+    - https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-agents
+    source_pin: Upgrade research 2026-12-14, section 5.2 / 5.9; footnotes l-router
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.2 / 5.9): Learn documents
+      the preview Messages route for Claude. It selects only Anthropic-hosted Global Standard Claude deployments
+      within the resource; a Data Zone router cannot route to Claude. This update imports that audit; it is not
+      a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.2: Messages API with model router'
+    - '5.9: Model router (Responses GA; Messages preview; without a deployment; with AI Gateway; with your own
+      deployments)'
+
+  - capability: foundry-cost-controls
+    area: operate-and-cost
+    status:
+      hosted_on_azure: missing
+      hosted_on_anthropic: missing
+    qualifier:
+      both: Foundry cost controls preview explicitly excludes Claude and DeepSeek. Use CCU monitoring plus application
+        budgets or eligible AI Gateway token limits.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/concepts/cost-controls
+    - https://learn.microsoft.com/azure/api-management/unified-model-api
+    - https://learn.microsoft.com/azure/api-management/genai-gateway-capabilities
+    - https://techcommunity.microsoft.com/blog/IntegrationsonAzureBlog/azure-ai-gateway-is-now-generally-available-ship-faster-stay-in-control/4572644
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    source_pin: Upgrade research 2026-12-14, section 4.3 / 5.9; footnotes l-cost, l-apim, l-billing
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.3 / 5.9): Learn states
+      that models from other providers, such as Claude and DeepSeek, are not supported by the preview cost-control
+      service. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.9: Foundry Cost Control / FinOps (REST `2026-11-15-preview`)'
+
+  - capability: foundry-cost-management
+    area: operate-and-cost
+    status:
+      hosted_on_azure: native
+      hosted_on_anthropic: native
+    qualifier:
+      both: Cost Management tracks Claude CCU at $0.01/CCU; Foundry Monitor and resource tags support attribution,
+        not a hard per-case budget.
+    scope: foundry-platform
+    verification_method: fetched
+    source_urls:
+    - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    - https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/
+    - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    source_pin: Upgrade research 2026-12-14, section 5.9; footnotes l-billing, w-foundry-whatsnew
+    last_verified: 2026-12-14
+    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.9): Claude Foundry
+      usage is billed in CCU and can be tracked in Azure Cost Management. Workshop cost-per-case measurements
+      still need application token and trace data. This update imports that audit; it is not a new live probe.'
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-28
+    research_refs:
+    - '5.9: Cost Management by CCU; Foundry Monitor tab'

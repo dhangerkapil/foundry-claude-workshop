@@ -147,19 +147,33 @@ character of this area, and it is why notebook 36 is gated.
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**5 tracked capabilities in this area.**
+**19 tracked capabilities in this area.**
 
-On Hosted on Azure: 4 native, 1 partial.
+On Hosted on Azure: 6 native, 6 partial, 2 preview, 1 custom work, 1 conflicting sources, 2 not documented, 1 missing.
 
-3 of these behave differently depending on hosting type: `foundry-hosted-agent-code-deployment`, `foundry-prompt-agents-claude`, `foundry-responses-api-claude`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
+3 of these behave differently depending on hosting type: `foundry-expanded-messages-responses`, `foundry-prompt-agents-claude`, `foundry-responses-api-claude`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
+| `foundry-agent-resiliency` | Custom work | Custom work | extension<br>(self-paced extension) | GA long-running resiliency; Claude case-agent resume across redeployment remains untested. |
+| `foundry-autopilot-agents` | Preview | Preview | demo<br>(shown, not run by learners) | Frontier preview; autonomous-agent tenant access required. Claude applicability inferred; facilitator demo only. |
+| `foundry-coding-agent-skill` | Native | Native | demo<br>(shown, not run by learners) | GA Microsoft Foundry skill in the Dev Pack; Claude Code is a documented host. Facilitator setup demo. |
+| `foundry-copilot-harness` | Not documented | Not documented | demo<br>(shown, not run by learners) | Microsoft Copilot harness preview; Claude compatibility unknown. Facilitator tenant demo only. |
+| `foundry-developer-tooling` | Partial | Partial | core<br>(taught in the main path) | Dev Pack, azd ai agent and Foundry Toolkit GA; Foundry MCP Server preview. Setup surface, not an extra executed notebook. |
+| `foundry-expanded-messages-responses` | Partial | Not documented | core<br>(taught in the main path) | Expanded API support is an announcement, not universal Claude Responses parity. Current agents and legacy assistants still differ; T9 re-probe required. |
 | `foundry-hosted-agent-claude-agent-sdk` | Native | Native | gated<br>(has a prerequisite or caveat) | works; four separate silent failure modes on the way there |
-| `foundry-hosted-agent-code-deployment` | Native | Missing | gated<br>(has a prerequisite or caveat) | **Azure:** create_version_from_code + remote_build; ~5-12 min per deploy **Anthropic:** no equivalent - Anthropic does not host your container |
+| `foundry-hosted-agent-code-deployment` | Native | Native | core<br>(taught in the main path) | GA hosted code deployment, azd ai agent and registry/Toolkit routes. The agent runtime is in Foundry; the called Claude deployment independently chooses model hosting. The recorded live probe used Azure-hosted Claude only. |
+| `foundry-hosted-agent-egress` | Partial | Partial | core<br>(taught in the main path) | Base egress controls GA; transform rules, secret headers and Azure Policy governance preview. Claude wiring inferred; prove Audit then Enforced behavior. |
+| `foundry-memory-snapshots` | Preview | Preview | demo<br>(shown, not run by learners) | Preview runtime snapshots; pre-loaded corpus demo only, distinct from the Memory Store service. |
+| `foundry-memory-stores` | Missing | Missing | extension<br>(self-paced extension) | Preview service requires Azure OpenAI chat and embedding deployments; demonstrate as a GPT control beside Claude, with retention TTL. |
 | `foundry-prompt-agents-claude` | Native | Not documented | core<br>(taught in the main path) | **Azure:** confirmed live with function calling, code interpreter and web search **Anthropic:** no Anthropic-infrastructure deployment was available to probe |
+| `foundry-publish-m365-agent365` | Partial | Partial | demo<br>(shown, not run by learners) | Microsoft365/Teams publication and Agent365 have mixed GA/preview surfaces. Claude applicability inferred; facilitator tenant only. |
 | `foundry-responses-api-claude` | Partial | Not documented | core<br>(taught in the main path) | **Azure:** the v1 /agents surface accepts Claude; the legacy /assistants surface rejects it **Anthropic:** no Anthropic-infrastructure deployment was available to probe |
-| `foundry-toolbox-over-mcp` | Native | Native | extension<br>(self-paced extension) | reachable from any MCP client, including a Claude-backed hosted agent |
+| `foundry-routines` | Conflicting sources | Conflicting sources | core<br>(taught in the main path) | Learn GA versus SDK docstring preview. Schedule, timer, GitHub and Teams triggers; runtime approval must precede payment actions. |
+| `foundry-toolbox-over-mcp` | Native | Native | core<br>(taught in the main path) | GA versioned MCP endpoint; promote the default_version explicitly with toolboxes.update. Runtime approval is still a separate control. |
+| `foundry-voice-cascaded-claude` | Native | Native | extension<br>(self-paced extension) | GA self-deployed cascaded voice path explicitly supports Anthropic Claude in Foundry. Managed realtime voice is a separate model path. |
+| `langgraph-foundry-hosting` | Partial | Partial | extension<br>(self-paced extension) | AzureAIAnthropicChatModel is documented; hosted LangGraph credit-memo adaptation is an extension, not a validated notebook. |
+| `playwright-workspaces-browser-automation` | Not documented | Not documented | demo<br>(shown, not run by learners) | Remote Playwright MCP and browser automation have mixed maturity. Claude MCP integration inferred; Foundry BrowserAutomationTool support unknown. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 
@@ -215,6 +229,8 @@ prompt. Notebook 36 is gated at 55 minutes and needs additional RBAC - read its 
 | Notebook | What it covers |
 | --- | --- |
 | [`36-hosted-claude-agent.ipynb`](../09-foundry-agent-service/36-hosted-claude-agent.ipynb) | Hosted agents: bring your own Claude runtime |
+
+Also mapped to this area but not built: module 37, 38, 39, 40.
 
 **Total: 3 notebook(s), about 100 minutes.** Run them in order; each assumes the previous one's setup.
 

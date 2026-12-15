@@ -195,23 +195,27 @@ unsupported:
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**17 tracked capabilities in this area.**
+**19 tracked capabilities in this area.**
 
-On Hosted on Azure: 5 native, 4 partial, 2 conflicting sources, 4 not documented, 2 missing.
+On Hosted on Azure: 7 native, 4 partial, 2 conflicting sources, 4 not documented, 2 missing.
+
+1 of these behave differently depending on hosting type: `claude-opus-5-5-fast`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
 | `auth-entra-id` | Native | Native | core<br>(taught in the main path) | supported on all four paths; the workshop is Entra-only by decision |
 | `auth-rbac-roles` | Native | Native | core<br>(taught in the main path) | inference, deployment and hosted-agent actions need different roles and scopes |
 | `ccu-billing` | Native | Native | core<br>(taught in the main path) | $0.01 per CCU fixed; MACC-eligible; arrears only |
+| `claude-5-5-models` | Native | Native | core<br>(taught in the main path) | Opus, Sonnet and Haiku 5.5 are GA on both hosting types; confirm region/SKU availability and actual model.version. Names use 5-5 in deployment examples. |
 | `claude-code-default-deployments` | Conflicting sources | Conflicting sources | core<br>(taught in the main path) | current sample defaults can name models unavailable on the selected hosting version |
+| `claude-opus-5-5-fast` | Native | Missing | core<br>(taught in the main path) | **Azure:** Separate GA deployment claude-opus-5-5-fast; retires 2027-01-15. Optional, not the default role. **Anthropic:** This Foundry fast deployment is unavailable; do not confuse it with the direct Anthropic fast-mode API. |
 | `fine-tuning` | Not documented | Not documented | excluded<br>(deliberately out of scope) | no Claude fine-tuning path found on any primary source |
 | `foundry-base-url-examples` | Conflicting sources | Conflicting sources | gated<br>(has a prerequisite or caveat) | canonical /anthropic base URL versus one /models/anthropic Agent Framework example |
 | `inference-geo-parameter` | Missing | Missing | core<br>(taught in the main path) | parameter unsupported; US Data Zone Standard is the deployment-level equivalent |
 | `marketplace-terms-attestation` | Native | Native | core<br>(taught in the main path) | first deployment accepts Anthropic commercial terms; IaC can auto-sign |
 | `private-networking` | Not documented | Not documented | gated<br>(has a prerequisite or caveat) | generic Foundry networking guidance is not Claude-specific evidence |
 | `provisioned-throughput` | Not documented | Not documented | excluded<br>(deliberately out of scope) | only Global Standard and Data Zone Standard are documented |
-| `quota-limits` | Partial | Partial | core<br>(taught in the main path) | subscription-scoped pool; tier-dependent; Free Trial is zero |
+| `quota-limits` | Partial | Partial | core<br>(taught in the main path) | The 5.x pay-as-you-go default is 40 RPM / 40K ITPM / 8K OTPM; region, hosting version and subscription tier still constrain availability. |
 | `rate-limit-headers` | Missing | Missing | core<br>(taught in the main path) | anthropic-ratelimit-* headers not returned |
 | `region-availability` | Partial | Partial | core<br>(taught in the main path) | **Azure:** 9 regions **Anthropic:** eastus2 and swedencentral only |
 | `sovereign-cloud` | Not documented | Not documented | excluded<br>(deliberately out of scope) | no Claude-specific source |

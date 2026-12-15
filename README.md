@@ -69,7 +69,7 @@ maintained compatibility matrix.
 ## Workshop scope and boundaries
 
 It will not tell you Claude on Foundry is a drop-in replacement for Claude on
-Anthropic. It is not. Of the 100 capabilities tracked, a substantial number are
+Anthropic. It is not. Among the capabilities tracked, a substantial number are
 degraded or absent on Azure-hosted deployments, and some of those are
 load-bearing for real designs. The matrix names them.
 
@@ -79,18 +79,22 @@ The workshop is maintained as a living resource. Current coverage is measured by
 <!-- BEGIN GENERATED: completeness -->
 | | Count |
 | --- | ---: |
-| Capabilities documented in the matrix | 100 of 100 |
-| Capabilities exercised in a runnable notebook | 66 of 100 |
-| Modules built, with notebooks you can run | 13 of 24 |
-| Modules specified but not yet built | 11 |
-| Matrix rows verified by a live probe rather than by reading docs | 6 |
+| Capabilities documented in the matrix | 161 of 161 |
+| Capabilities exercised in a runnable notebook | 69 of 161 |
+| Modules built, with notebooks you can run | 13 of 39 |
+| Modules specified but not yet built | 26 |
+| Legacy module IDs re-homed or covered elsewhere | 11 |
+| Matrix rows verified by a live probe rather than by reading docs | 3 |
 <!-- END GENERATED: completeness -->
 
-So: **the compatibility matrix is complete, the notebooks are not.** 34
-capabilities are described in prose without a cell you can run, and the Agent
-Framework, RAG, MCP, observability and capstone modules are specified rather
-than written. The coverage script prints both numbers on every run precisely so
-the larger one cannot be quoted as if it were the smaller one.
+The matrix includes planned capabilities as well as the shipped material.
+**Designed modules are not runnable labs.** The generated counts above separate
+documented coverage from notebook coverage; the catalog reserves future notebook
+names without publishing them. See the [planned pillar folders](docs/README.md#planned-pillar-folders)
+for the Ignite additions and their prerequisites.
+
+Legacy module IDs are counted separately. Re-homed modules and topics covered
+by another built module do not represent duplicate future notebooks.
 
 Nothing here is production guidance. These are PoC and MVP patterns intended to
 be reviewed by your own architecture and risk functions before they go anywhere
@@ -115,7 +119,7 @@ near a customer system.
 |-- 09-foundry-agent-service/   3 notebooks - agents registered inside Foundry
 |-- docs/
 |   |-- README.md               Concept index - read before you run
-|   |-- 01..11-*.md             11 capability deep dives
+|   |-- 01..15-*.md             15 capability deep dives
 |   |-- compatibility.md        What works, what does not, and how we know
 |   |-- governance/             Residency, data handling, responsible AI, threat model
 |   |-- facilitator/            Running this as a workshop
@@ -147,6 +151,10 @@ One notebook folder per capability, named after the deep dive that explains it, 
 The Claude Agent SDK and Foundry Agent Service are separated because they are genuinely different surfaces, not different topics. `08-claude-agent-sdk/` still points `ANTHROPIC_BASE_URL` at the same inference endpoint the first seven folders use - it is a harness on your laptop. `09-foundry-agent-service/` calls the Foundry *project* endpoint instead, and leaves persistent agent resources behind. Hosted compute is charged only during active sessions, including its warm timeout, and then deprovisions; Code Interpreter has separate session billing. It is the only folder with a cleanup ownership obligation: see [docs/delivery/cleanup.md](docs/delivery/cleanup.md).
 
 <!-- END GENERATED: structure -->
+
+The [planned pillar folders](docs/README.md#planned-pillar-folders) extend this
+published structure. Their READMEs describe the scenarios and SDKs; notebooks
+will appear only after implementation and validation.
 
 ## Key concepts in 60 seconds
 

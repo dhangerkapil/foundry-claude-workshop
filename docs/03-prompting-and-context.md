@@ -136,11 +136,11 @@ On Hosted on Azure: 3 native, 2 preview, 1 missing.
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
 | `cache-diagnostics` | Missing | Missing | excluded<br>(deliberately out of scope) | Claude API only |
-| `compaction` | Preview | Preview | extension<br>(self-paced extension) | beta header compact-2026-01-12 |
-| `context-editing` | Preview | Preview | extension<br>(self-paced extension) | beta header context-management-2025-06-27 |
+| `compaction` | Preview | Preview | core<br>(taught in the main path) | Beta on both hosting types; long-running Claude lab is designed. Include compaction usage when measuring total token cost. |
+| `context-editing` | Preview | Preview | core<br>(taught in the main path) | Beta on both hosting types; distinct from server-side compaction. |
 | `memory-tool` | Native | Native | extension<br>(self-paced extension) | memory_20250818; client-side persistence under /memories |
 | `prompt-cache-invalidation` | Native | Native | core<br>(taught in the main path) | behavioural; teach the invalidation table |
-| `prompt-caching` | Native | Native | core<br>(taught in the main path) | 5m and 1h TTL; automatic and explicit breakpoints; workspace-level isolation |
+| `prompt-caching` | Native | Native | core<br>(taught in the main path) | Automatic caching, 5-minute and 1-hour TTL; minimum cacheable prompt is 512 tokens on the 5.5 models. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 

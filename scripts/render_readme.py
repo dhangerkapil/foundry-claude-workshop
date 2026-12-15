@@ -254,7 +254,11 @@ def render_completeness(catalog: dict, matrix: dict) -> str:
     corpus = check_coverage._notebook_corpus()
     exercised = sum(any(term in corpus for term in check_coverage._terms(row["capability"]))
                     for row in capabilities)
-    built = sum(lab.get("state") == "built" for lab in catalog["labs"])
+    # Re-homed and covered legacy IDs are references, not extra deliverables.
+    modules = [lab for lab in catalog["labs"]
+               if not (lab.get("planned_in") or lab.get("covered_by"))]
+    legacy = len(catalog["labs"]) - len(modules)
+    built = sum(lab.get("state") == "built" for lab in modules)
     probed = sum(row.get("verification_method") == "probed" for row in capabilities)
     total = len(capabilities)
     return "\n".join([
@@ -263,8 +267,9 @@ def render_completeness(catalog: dict, matrix: dict) -> str:
         "| --- | ---: |",
         f"| Capabilities documented in the matrix | {total} of {total} |",
         f"| Capabilities exercised in a runnable notebook | {exercised} of {total} |",
-        f"| Modules built, with notebooks you can run | {built} of {len(catalog['labs'])} |",
-        f"| Modules specified but not yet built | {len(catalog['labs']) - built} |",
+        f"| Modules built, with notebooks you can run | {built} of {len(modules)} |",
+        f"| Modules specified but not yet built | {len(modules) - built} |",
+        f"| Legacy module IDs re-homed or covered elsewhere | {legacy} |",
         f"| Matrix rows verified by a live probe rather than by reading docs | {probed} |",
         end_marker("completeness"),
     ])

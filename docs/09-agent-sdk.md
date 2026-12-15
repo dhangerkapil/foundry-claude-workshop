@@ -185,7 +185,7 @@ On Hosted on Azure: 20 native.
 | `agent-sdk-subagents` | Native | Native | core<br>(taught in the main path) | programmatic AgentDefinition, filesystem agents and built-in general-purpose |
 | `agent-sdk-system-prompt-output-style` | Native | Native | core<br>(taught in the main path) | system_prompt string, preset or file; output_format for structured responses |
 | `agent-sdk-todo-tracking` | Native | Native | demo<br>(shown, not run by learners) | task-tracking tools opt in through allowed_tools; task budget available |
-| `claude-agent-sdk-on-foundry` | Native | Native | core<br>(taught in the main path) | CLAUDE_CODE_USE_FOUNDRY=1; Python and TypeScript only |
+| `claude-agent-sdk-on-foundry` | Native | Native | core<br>(taught in the main path) | Native Entra route: CLAUDE_CODE_USE_FOUNDRY=1, ANTHROPIC_FOUNDRY_RESOURCE and explicit ANTHROPIC_DEFAULT_*_MODEL pins; no static-token recipe. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 

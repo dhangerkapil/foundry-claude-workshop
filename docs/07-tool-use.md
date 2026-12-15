@@ -144,23 +144,29 @@ for the Toolbox-over-MCP route.
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**15 tracked capabilities in this area.**
+**21 tracked capabilities in this area.**
 
-On Hosted on Azure: 6 native, 1 partial, 1 preview, 1 conflicting sources, 6 missing.
+On Hosted on Azure: 8 native, 1 partial, 1 preview, 2 custom work, 2 conflicting sources, 1 not documented, 6 missing.
 
 5 of these behave differently depending on hosting type: `agent-skills-api`, `code-execution`, `programmatic-tool-calling`, `web-fetch`, `web-search`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
 | `advisor-tool` | Missing | Missing | excluded<br>(deliberately out of scope) | not supported on Foundry |
-| `agent-skills-api` | Missing | Preview | extension<br>(self-paced extension) | **Azure:** observed 500, not the documented 400 **Anthropic:** beta; /skills endpoint |
+| `agent-skills-api` | Missing | Preview | extension<br>(self-paced extension) | Anthropic Agent Skills API is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. Historical HTTP 500 receipt retained below; API attribution needs reconciliation. |
+| `azure-connector-namespace` | Custom work | Custom work | extension<br>(self-paced extension) | Connector Namespace GA; BYO images preview. Claude MCP client wiring is inferred, not validated. |
 | `bash-tool` | Native | Native | extension<br>(self-paced extension) | bash_20250124; client executes a persistent shell session |
+| `claude-async-tools` | Native | Native | core<br>(taught in the main path) | Client-managed asynchronous tools; version-specific shape must be checked before notebook refresh. |
+| `claude-client-computer-use` | Native | Native | excluded<br>(deliberately out of scope) | Anthropic client-executed computer-use tool on 5.x; distinct from Foundry computer use and newer unavailable toolset bundles. |
 | `claude-managed-agents` | Missing | Missing | excluded<br>(deliberately out of scope) | separate Anthropic hosted-agent product |
-| `code-execution` | Missing | Native | extension<br>(self-paced extension) | **Azure:** 400 Bad Request by design |
+| `code-execution` | Missing | Native | extension<br>(self-paced extension) | Anthropic server-side code execution is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `computer-use-and-browser-use-toolsets` | Missing | Missing | excluded<br>(deliberately out of scope) | computer_toolset_20260801 and browser_toolset_20260801 unavailable; legacy beta computer-use versions remain |
+| `foundry-skills-over-mcp` | Conflicting sources | Conflicting sources | core<br>(taught in the main path) | Skills CRUD is GA in SDK 2.12 (.skills); Learn still says preview. Claude consumption through the MCP extension is inferred; shell skills are OpenAI-only. |
+| `foundry-toolbox-tool-search` | Not documented | Not documented | core<br>(taught in the main path) | Toolbox search is GA on Learn; current Claude behavior needs a probe. The August zero-match case ended the run. |
 | `mcp-connector-messages-api` | Preview | Preview | extension<br>(self-paced extension) | beta header mcp-client-2025-11-20; remote HTTP/SSE servers only |
 | `parallel-tool-use` | Native | Native | core<br>(taught in the main path) | multiple tool_use blocks in one assistant turn; application chooses execution order |
-| `programmatic-tool-calling` | Missing | Native | extension<br>(self-paced extension) | **Azure:** 400 by design |
+| `partner-managed-mcp` | Custom work | Custom work | extension<br>(self-paced extension) | Snowflake, MongoDB, Databricks Genie, Cosmos DB and Oracle managed MCP; mixed GA/preview and service-specific entitlements. |
+| `programmatic-tool-calling` | Missing | Native | extension<br>(self-paced extension) | programmatic tool calling is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `text-editor-tool` | Native | Native | extension<br>(self-paced extension) | text_editor_20250728 for Claude 4+; client executes view/create/str_replace/insert |
 | `tool-choice-control` | Native | Native | core<br>(taught in the main path) | tool_choice controls auto, any, none or a named tool where supported |
 | `tool-search` | Native | Native | extension<br>(self-paced extension) | **Azure:** tool_search_tool_bm25_20251119 and tool_search_tool_regex_20251119, plus legacy aliases |
@@ -208,6 +214,8 @@ The deliverable is that loop, working, with the approval gate demonstrably in th
 | [`23-parallel-and-tool-choice.ipynb`](../06-tool-use/23-parallel-and-tool-choice.ipynb) | Parallel tool use and tool choice for fraud triage |
 | [`24-approval-before-action.ipynb`](../06-tool-use/24-approval-before-action.ipynb) | Approval before action for fraud tools |
 | [`25-tool-errors-and-limits.ipynb`](../06-tool-use/25-tool-errors-and-limits.ipynb) | Tool errors and turn ceilings |
+
+Also mapped to this area but not built: module 15, 26, 27, 28.
 
 **Total: 4 notebook(s), about 105 minutes.** Run them in order; each assumes the previous one's setup.
 

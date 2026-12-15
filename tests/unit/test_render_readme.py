@@ -58,3 +58,21 @@ def test_completeness_counts_are_calculated_for_new_data(monkeypatch) -> None:
     assert "| Modules built, with notebooks you can run | 1 of 3 |" in block
     assert "| Modules specified but not yet built | 2 |" in block
     assert "rather than by reading docs | 1 |" in block
+
+
+def test_completeness_separates_legacy_references_from_remaining_work(monkeypatch) -> None:
+    monkeypatch.setattr(renderer.check_coverage, "_notebook_corpus", lambda: "")
+    catalog = {"labs": [
+        {"id": "01", "state": "built"},
+        {"id": "02", "state": "designed"},
+        {"id": "03", "state": "drafted"},
+        {"id": "04", "state": "gated"},
+        {"id": "05", "state": "designed", "planned_in": ["02", "03"]},
+        {"id": "06", "state": "designed", "covered_by": "01"},
+    ]}
+
+    block = renderer.render_completeness(catalog, {"capabilities": []})
+
+    assert "| Modules built, with notebooks you can run | 1 of 4 |" in block
+    assert "| Modules specified but not yet built | 3 |" in block
+    assert "| Legacy module IDs re-homed or covered elsewhere | 2 |" in block

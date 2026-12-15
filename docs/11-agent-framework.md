@@ -113,15 +113,19 @@ So it is demonstrated on a recorded golden path. Note also that the sample ships
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**3 tracked capabilities in this area.**
+**7 tracked capabilities in this area.**
 
-On Hosted on Azure: 3 preview.
+On Hosted on Azure: 2 partial, 3 preview, 2 custom work.
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `agent-framework-anthropic-provider` | Preview | Preview | core<br>(taught in the main path) | agent-framework-anthropic; prerelease only, no stable release |
+| `a2a-orchestration` | Partial | Partial | extension<br>(self-paced extension) | A2A v1 tool GA; Agent Framework A2AAgent beta; hosted passthrough preview. Claude KYC delegation inferred. |
+| `agent-framework-anthropic-provider` | Preview | Preview | core<br>(taught in the main path) | Core framework 1.27 and foundry 2.0 are GA; the Claude AnthropicFoundryClient adapter remains beta (1.0.0b261112). Pin subpackages exactly. |
 | `agent-framework-claude-agent` | Preview | Preview | extension<br>(self-paced extension) | agent-framework-claude; wraps the Claude Agent SDK; requires the Claude Code CLI |
-| `agent-framework-purview-middleware` | Preview | Preview | demo<br>(shown, not run by learners) | agent-framework-purview; beta; heavy tenant prerequisites |
+| `agent-framework-core` | Partial | Partial | core<br>(taught in the main path) | Framework1.27 and foundry2.0 GA; orchestration and declarative packages are distinct from the beta Claude adapter. |
+| `agent-framework-harness` | Custom work | Custom work | core<br>(taught in the main path) | create_harness_agent with skills is stable since1.12; Claude research-assistant adaptation needs a probe. |
+| `agent-framework-purview-middleware` | Preview | Preview | demo<br>(shown, not run by learners) | Beta middleware; Claude wiring inferred. Facilitator tenant needs licensing, integrated-app registration, active DLP policy and admin-consented permissions. |
+| `agent-framework-workflows` | Custom work | Custom work | core<br>(taught in the main path) | GA sequential, concurrent, handoff, group chat, Magentic, HITL request_info and checkpoints. Claude composition inferred. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 
@@ -152,7 +156,7 @@ Agent Service.
 <!-- Regenerate with: python scripts/render_concepts.py
      Sources: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**No notebooks yet.** Modules 09 and 10 cover this area but are still `designed`, not `built` - see [the lab catalog](../config/lab-catalog.yaml). This document is the material that exists today; do not plan a delivery around a notebook that is not here.
+**No notebooks yet.** Modules 09 and 10 and 33 and 34 and 35 and 36 cover this area but are still `designed`, not `built` - see [the lab catalog](../config/lab-catalog.yaml). This document is the material that exists today; do not plan a delivery around a notebook that is not here.
 
 <!-- END GENERATED: notebooks -->
 
