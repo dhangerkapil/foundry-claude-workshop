@@ -106,25 +106,13 @@ class RunLedger:
     refusals: list[str] = field(default_factory=list)
 
 
-def build_middleware(ledger: RunLedger, *, projected_output: int = 600) -> list[Any]:
-    """Return ``[agent, chat, function]`` middleware bound to ``ledger``."""
-    from agent_framework import (
-        AgentResponse,
-        Message,
-        MiddlewareFailure,
-        agent_middleware,
-        chat_middleware,
-        function_middleware,
-    )
+def budget_chat_middleware(ledger: RunLedger, *, projected_output: int = 600) -> Any:
+    """Chat middleware: check ``ledger.guard`` before every model call, record usage after.
 
-    @agent_middleware
-    async def refuse_credit_decisions(context, call_next):
-        last = context.messages[-1].text if context.messages else ""
-        if DECISION_PATTERN.search(last or ""):
-            ledger.refusals.append(last)
-            context.result = AgentResponse(messages=[Message("assistant", [DECISION_REFUSAL])])
-            return  # short-circuit: the model is never called
-        await call_next()
+    Raises ``MiddlewareFailure`` (fail closed) when the projected cost would pass
+    the ceiling, so the request is never sent.
+    """
+    from agent_framework import MiddlewareFailure, chat_middleware
 
     @chat_middleware
     async def enforce_budget(context, call_next):
@@ -148,6 +136,29 @@ def build_middleware(ledger: RunLedger, *, projected_output: int = 600) -> list[
             "output_tokens": usage.get("output_token_count") or 0,
             "seconds": round(time.perf_counter() - started, 2),
         })
+
+    return enforce_budget
+
+
+def build_middleware(ledger: RunLedger, *, projected_output: int = 600) -> list[Any]:
+    """Return ``[agent, chat, function]`` middleware bound to ``ledger``."""
+    from agent_framework import (
+        AgentResponse,
+        Message,
+        agent_middleware,
+        function_middleware,
+    )
+
+    @agent_middleware
+    async def refuse_credit_decisions(context, call_next):
+        last = context.messages[-1].text if context.messages else ""
+        if DECISION_PATTERN.search(last or ""):
+            ledger.refusals.append(last)
+            context.result = AgentResponse(messages=[Message("assistant", [DECISION_REFUSAL])])
+            return  # short-circuit: the model is never called
+        await call_next()
+
+    enforce_budget = budget_chat_middleware(ledger, projected_output=projected_output)
 
     @function_middleware
     async def audit_tool_calls(context, call_next):
