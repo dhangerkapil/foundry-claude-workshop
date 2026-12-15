@@ -31,7 +31,7 @@ example scenarios, data, and teaching narrative are original to this repository.
 
 | Local path | Upstream source | Licence | Nature of adaptation |
 | --- | --- | --- | --- |
-| _(none yet)_ | | | |
+| `src/fsi_workshop/research_harness.py`, `13-agent-framework-and-workflows/skills/concentration-risk/`, notebook 47 | `microsoft/agent-framework`, `python/samples/02-agents/harness/build_your_own_claw/claw_step03_scaling_capabilities.py` and `skills/risk-scoring/` (`SKILL.md`, `references/risk-bands.md`, `scripts/risk_score.py`), SHA `b9385bb774ec1d3a19d736606c38618cc4c75f21` | MIT (Microsoft Corporation) | `create_harness_agent` with file skills and an approval-required action tool; HHI score and bands reused. Rewritten for a wealth desk: no skill scripts, web search, shell, memory or background agents; the action tool only records a proposal for the advisor |
 
 When a hosted-agent implementation is added it will adapt
 `microsoft-foundry/foundry-samples` `samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk`
