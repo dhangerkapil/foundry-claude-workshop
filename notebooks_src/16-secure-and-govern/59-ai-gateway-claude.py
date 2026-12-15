@@ -122,9 +122,9 @@ for o in bank:
 #%% md
 ## Step 4: govern MCP tool calls
 
-The payments MCP server exposes read and write tools. The gateway allows only the read-only ones. The policy first checks the JSON-RPC envelope (version `2.0` and a string method), then refuses a `tools/call` without a tool name with HTTP 400 and a call to any tool outside the allow-list with HTTP 403, before it reaches the server. A body that is not JSON gets a JSON-RPC parse error. Every refusal is a JSON-RPC error that carries the request's `id`, so an MCP client can match it to its call. The Python mirror applies the same checks in the same order; the policy's C# expressions are not executed in this workshop.
+The payments MCP server exposes read and write tools. The gateway allows only the read-only ones. The policy first checks the JSON-RPC envelope (version `2.0` and a string method), then refuses a `tools/call` without a tool name with HTTP 400 and a call to any tool outside the allow-list with HTTP 403, before it reaches the server. Text that is not JSON gets a JSON-RPC parse error (-32700); valid JSON that is not a request object, such as `[]`, is an invalid request (-32600). Every refusal is a JSON-RPC error that carries the request's `id`, so an MCP client can match it to its call. The Python mirror applies the same checks in the same order; the policy's C# expressions are not executed in this workshop.
 
-Expected output: `tools/list`, `get_payment` and `list_exceptions` allowed; `release_payment` denied with HTTP 403 `tool_not_allowed` and `"id": 4`; the call without a tool name denied with HTTP 400; the wrong JSON-RPC version and the empty body denied with HTTP 400 `malformed_jsonrpc`.
+Expected output: `tools/list`, `get_payment` and `list_exceptions` allowed; `release_payment` denied with HTTP 403 `tool_not_allowed` and `"id": 4`; the call without a tool name denied with HTTP 400; the wrong JSON-RPC version, the empty object and the raw body `[]` denied with HTTP 400 `malformed_jsonrpc` (-32600); the truncated raw body denied with HTTP 400 `malformed_json` (-32700).
 
 #%% code
 ALLOWED = ["get_payment", "list_exceptions"]
@@ -146,6 +146,10 @@ for c in calls:
         status, err = gw.mcp_denial(c, why)
         line += f"  -> HTTP {status} {json.dumps(err)}"
     print(line)
+for raw in ("[]", '{"jsonrpc": "2.0", "method"'):  # raw request text, as the gateway reads it
+    decision, why = gw.mcp_decision(raw, ALLOWED)
+    status, err = gw.mcp_denial(raw, why)
+    print(f"{raw!r:<30} {decision:<6} {why}  -> HTTP {status} {json.dumps(err)}")
 
 #%% md
 ## Step 5: one Claude request and its token metric

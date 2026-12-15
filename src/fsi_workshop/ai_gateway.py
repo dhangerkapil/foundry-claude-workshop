@@ -191,7 +191,7 @@ def policy_agent_quotas(policy_xml_root: Any) -> dict[str, int]:
 
 # Shared by the generated MCP policy and its Python mirror: reason -> (HTTP status, JSON-RPC code, message).
 MCP_DENIALS = {
-    "malformed_json": (400, -32700, "request body is not a JSON object"),
+    "malformed_json": (400, -32700, "request body is not valid JSON"),
     "malformed_jsonrpc": (400, -32600, "invalid JSON-RPC 2.0 request"),
     "missing_tool_name": (400, -32602, "tools/call needs a string params.name"),
     "tool_not_allowed": (403, -32001, "tool not allowed by gateway policy"),
@@ -204,8 +204,11 @@ def mcp_allowlist_policy(allowed_tools: list[str]) -> str:
     The `mcp-verdict` expression applies the same ordered checks as `mcp_decision`:
     a JSON-RPC 2.0 envelope with a string method first, then `tools/call` with a
     string tool name on the allow-list. Other well-formed requests (`tools/list`,
-    `initialize`, notifications) pass. A body that is not a JSON object fails the
-    parse and is answered in `on-error` with a JSON-RPC parse error. Every denial
+    `initialize`, notifications) pass. The body is read as a `JToken`, so text that
+    is not JSON (or no body) fails the parse and is answered in `on-error` with a
+    JSON-RPC parse error (-32700), while valid JSON that is not a request object
+    (for example `[]`) is an invalid request (-32600), as JSON-RPC 2.0 section 5
+    specifies. Every denial
     echoes the request's string or integer `id`, or null when there is none. The
     C# expressions are not executed by this workshop; `mcp_decision` and
     `mcp_denial` mirror them.
@@ -217,8 +220,10 @@ def mcp_allowlist_policy(allowed_tools: list[str]) -> str:
             raise ValueError(f"not a plain tool name: {t!r}")
     names = ", ".join(f'"{t}"' for t in allowed_tools)
     verdict = f"""@{{
-        var rpc = (JObject)context.Variables["rpc"];
-        if (rpc == null) {{ return "malformed_json"; }}
+        var tok = context.Variables["rpc"] as JToken;
+        if (tok == null || tok.Type == JTokenType.None) {{ return "malformed_json"; }}
+        var rpc = tok as JObject;
+        if (rpc == null) {{ return "malformed_jsonrpc"; }}
         var v = rpc["jsonrpc"];
         if (v == null || v.Type != JTokenType.String || (string)v != "2.0") {{ return "malformed_jsonrpc"; }}
         var m = rpc["method"];
@@ -246,7 +251,7 @@ def mcp_allowlist_policy(allowed_tools: list[str]) -> str:
     return f"""<policies>
   <inbound>
     <base />
-    <set-variable name="rpc" value={quoteattr("@(context.Request.Body.As<JObject>(preserveContent: true))")} />
+    <set-variable name="rpc" value={quoteattr("@(context.Request.Body.As<JToken>(preserveContent: true))")} />
     <set-variable name="mcp-verdict" value={quoteattr(verdict)} />
     <choose>
       <when condition={quoteattr(f'@({verdict_var} != "allow")')}>
@@ -265,7 +270,7 @@ def mcp_allowlist_policy(allowed_tools: list[str]) -> str:
     <choose>
       <when condition={quoteattr('@(!context.Variables.ContainsKey("rpc"))')}>
         <return-response>
-          <set-status code="400" reason="Not a JSON object" />
+          <set-status code="400" reason="Not valid JSON" />
           <set-header name="Content-Type" exists-action="override"><value>application/json</value></set-header>
           <set-body>{{"jsonrpc":"2.0","id":null,"error":{{"code":{parse_code},"message":"{parse_msg}"}}}}</set-body>
         </return-response>
@@ -275,11 +280,33 @@ def mcp_allowlist_policy(allowed_tools: list[str]) -> str:
 </policies>"""
 
 
+def _read_body(body: Any) -> tuple[bool, Any]:
+    """Mirror of `Body.As<JToken>`: (parsed, value).
+
+    `str`/`bytes` are the raw request text and are parsed; `None` means no body (a parse
+    failure, like an empty body); any other value is an already-parsed JSON value.
+    """
+    if body is None:
+        return False, None
+    if isinstance(body, (str, bytes, bytearray)):
+        try:
+            return True, json.loads(body)
+        except ValueError:
+            return False, None
+    return True, body
+
+
 def mcp_decision(body: Any, allowed_tools: list[str]) -> tuple[str, str]:
-    """Local mirror of the policy's `mcp-verdict`: ('allow'|'deny', reason), same checks in the same order."""
-    if not isinstance(body, dict):
+    """Local mirror of the policy's `mcp-verdict`: ('allow'|'deny', reason), same checks in the same order.
+
+    `body` is the raw request text (`str`/`bytes`), `None` for no body, or an already-parsed JSON value.
+    Text that is not JSON is `malformed_json` (-32700); valid JSON that is not a JSON-RPC 2.0
+    request object, such as `[]`, is `malformed_jsonrpc` (-32600).
+    """
+    parsed, body = _read_body(body)
+    if not parsed:
         return "deny", "malformed_json"
-    if body.get("jsonrpc") != "2.0" or not isinstance(body.get("method"), str):
+    if not isinstance(body, dict) or body.get("jsonrpc") != "2.0" or not isinstance(body.get("method"), str):
         return "deny", "malformed_jsonrpc"
     if body["method"] != "tools/call":
         return "allow", "not_a_tool_call"
@@ -293,6 +320,7 @@ def mcp_decision(body: Any, allowed_tools: list[str]) -> tuple[str, str]:
 def mcp_denial(body: Any, reason: str) -> tuple[int, dict[str, Any]]:
     """Local mirror of the policy's denial: (HTTP status, JSON-RPC error response echoing the request id)."""
     status, code, message = MCP_DENIALS[reason]
+    body = _read_body(body)[1]
     rid = body.get("id") if isinstance(body, dict) else None
     if isinstance(rid, bool) or not isinstance(rid, (str, int)):
         rid = None

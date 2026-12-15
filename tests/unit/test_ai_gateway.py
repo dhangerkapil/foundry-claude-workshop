@@ -145,6 +145,19 @@ def test_mcp_policy_checks_envelope_before_tool_branch():
     assert '"code":-32700' in on_error.getElementsByTagName("set-body")[0].firstChild.data
 
 
+def test_mcp_policy_separates_parse_errors_from_invalid_requests():
+    """F144: the body is read as a JToken, so only unparseable text reaches the -32700 on-error path;
+    valid JSON that is not an object is classified as malformed_jsonrpc (-32600) in the verdict."""
+    doc = _mcp_doc()
+    sets = {v.getAttribute("name"): v.getAttribute("value") for v in doc.getElementsByTagName("set-variable")}
+    assert "Body.As<JToken>(preserveContent: true)" in sets["rpc"] and "As<JObject>" not in sets["rpc"]
+    expr = sets["mcp-verdict"]
+    parse = expr.index('return "malformed_json"')
+    not_object = expr.index('if (rpc == null) { return "malformed_jsonrpc"; }')
+    assert parse < expr.index("tok as JObject") < not_object < expr.index('!= "2.0"')
+    assert g.MCP_DENIALS["malformed_json"][1] == -32700 and g.MCP_DENIALS["malformed_jsonrpc"][1] == -32600
+
+
 def test_mcp_policy_denial_echoes_request_id():
     """F125: the denial body is built with the request's id (null only when it has none)."""
     body = _mcp_doc().getElementsByTagName("inbound")[0].getElementsByTagName("set-body")[0].firstChild.data
@@ -163,7 +176,16 @@ def test_mcp_policy_denial_echoes_request_id():
     ({"jsonrpc": "2.0", "method": 7}, ("deny", "malformed_jsonrpc")),
     ({}, ("deny", "malformed_jsonrpc")),
     ("not json", ("deny", "malformed_json")),
+    ('{"jsonrpc": "2.0", "method"', ("deny", "malformed_json")),
+    (b"", ("deny", "malformed_json")),
     (None, ("deny", "malformed_json")),
+    # F144: valid JSON that is not a request object is an invalid request (-32600), not a parse error.
+    ("[]", ("deny", "malformed_jsonrpc")),
+    ("[1]", ("deny", "malformed_jsonrpc")),
+    ("null", ("deny", "malformed_jsonrpc")),
+    ('"tools/call"', ("deny", "malformed_jsonrpc")),
+    ([], ("deny", "malformed_jsonrpc")),
+    ('{"jsonrpc": "2.0", "method": "tools/call", "params": {"name": "get_payment"}}', ("allow", "allow_listed")),
 ])
 def test_mcp_decision_fails_closed(body, expected):
     assert g.mcp_decision(body, ["get_payment", "list_exceptions"]) == expected
@@ -175,6 +197,8 @@ def test_mcp_decision_fails_closed(body, expected):
     ({"jsonrpc": "1.0", "id": True, "method": "tools/call"}, "malformed_jsonrpc", 400, None),
     ({}, "malformed_jsonrpc", 400, None),
     (None, "malformed_json", 400, None),
+    ("[]", "malformed_jsonrpc", 400, None),
+    ('{"jsonrpc": "2.0", "id": 9, "method": 1}', "malformed_jsonrpc", 400, 9),
 ])
 def test_mcp_denial_is_a_valid_jsonrpc_error(body, reason, status, rid):
     types = pytest.importorskip("mcp.types")
