@@ -9,6 +9,12 @@
   `sample_model_evaluation.py` at `e5345c9da5382ac718401360bd48bda350e3e3c3`)
 - **Judge:** `fsiws-gpt-judge`, a new gpt-5.5 (`2026-04-24`) Global Standard deployment
   with capacity 10, created additively for T9 (Claude cannot be the judge)
+- **Request budget:** the model targets carry `max_completion_tokens` (128 for
+  Claude, 256 for the GPT control). The `azure_ai_agent` target has no
+  output-cap field in `azure-ai-projects` 2.12.0 (only `name`, `version`,
+  `tool_descriptions` and `tools`), and neither does `PromptAgentDefinition`, so
+  the agent run is bounded only by the two-question dataset. No run reached a
+  target.
 - **Raw receipt:** `.artifacts/t9/p09-eval-targets/` (gitignored)
 
 One evaluation (`builtin.coherence`, judge `fsiws-gpt-judge`, data mapping

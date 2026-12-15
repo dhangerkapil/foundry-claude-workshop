@@ -60,3 +60,15 @@ The block happened before the container ran, so Claude never saw the prompt.
 `fsiws-t9-rai-default` stays deployed for inspection; see
 [cleanup.md](../delivery/cleanup.md). Notebook 49 (T18) owns the teaching version
 of the negative test.
+
+## Request budget
+
+Cap added after the run. The 08:31 to 08:42 calls sent only `input`. The probe's
+`invoke()` now sends `max_output_tokens` (default 256) and records it with the
+echoed value. A check at 10:09 that sent `max_output_tokens` 16 to
+`fsiws-t9-rai-default` returned HTTP 200 with the full count from 1 to 60, no
+echoed limit and no `incomplete_details`. The hosted agent endpoint accepts the
+parameter but does not apply it to the container's model calls. The enforced
+bounds sit inside the container
+([`main.py`](../../src/hosted_agents/fsi-claude-hosted/main.py)): `max_tokens`
+2048 on each Claude call and `FSI_MAX_TOOL_TURNS` (default 8) tool turns.

@@ -227,12 +227,18 @@ issues:
       The project's linked storage has public network access disabled and no
       private endpoint. See docs/probes/2026-12-15-skills-create.md.
     workaround: >
-      Attach one of the skills already present in the project rather than
-      creating a new one. provision_foundry_agents.py falls back to
-      FALLBACK_SKILLS automatically and prints that it has done so. The stuck
-      skills are inert and cannot be removed - see docs/delivery/cleanup.md.
-      Notebook 39 is published with an explicit blocked-live limitation (lead
-      decision Q25); a project whose storage the service can reach is the fix.
+      There is no automatic recovery. When the create fails,
+      provision_foundry_agents.py stops with PROVISION FAILED and exit code 2,
+      and no other skill is substituted. For the current failure (the 403, or a
+      skill stuck in Creating) the SkillProvisioningError message names the
+      prerequisite: the service must be able to write the package to the
+      project's linked storage (network access, plus Storage Blob Data
+      Contributor for the project managed identity). The only route is a project
+      whose linked storage meets that prerequisite. The bounded additive project
+      tried on 2026-12-15 failed with the same 403, so no live skill create has
+      succeeded in the validation environment. Notebook 39 is published with an
+      explicit blocked-live limitation (lead decision Q25). The stuck skills are
+      inert and cannot be removed - see docs/delivery/cleanup.md.
     review_note: >-
       The September 500 is historical. On the GA path the failure is now a
       specific package-storage 403 caused by the project's storage networking,

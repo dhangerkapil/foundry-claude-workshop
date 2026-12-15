@@ -195,8 +195,11 @@ while `list_versions` stays empty and the skill sits in state `Creating`. Every
 later attempt on that name returns `conflict` instead of repeating the 500, so
 the original cause is easy to lose.
 
-The provisioning script therefore falls back to a domain skill that already exists
-in the project. This lab shows the real state rather than a happy path.
+The provisioning script does not substitute another skill. When the create
+fails, `provision_foundry_agents.py` stops with `PROVISION FAILED` and the
+service error; for a storage 403 or a skill stuck in `Creating` it also names
+the storage prerequisite. No toolbox is built on a stand-in. This lab shows the
+real state rather than a happy path.
 
 #%% code
 print("skills in project:")

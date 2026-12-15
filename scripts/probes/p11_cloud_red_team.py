@@ -4,6 +4,8 @@ Targets the Claude Haiku 5.5 prompt agent from probe 9 (``fsiws-t9-eval-target``
 with one risk category, one attack strategy and one turn, using the Foundry
 cloud red-team route (an evaluation taxonomy plus an ``azure_ai_red_team`` run).
 The service generates and scores the attacks; Claude is only the target.
+``AzureAIAgentTarget`` has no output-cap field in azure-ai-projects 2.12, so the
+category, strategy and turn limits are the budget.
 
 Request shapes follow the MIT Azure SDK sample ``sample_redteam_evaluations.py``
 at commit e5345c9da5382ac718401360bd48bda350e3e3c3 (independently rewritten, no

@@ -6,6 +6,11 @@ submits ``azure_ai_target_completions`` runs whose targets are a Claude Haiku
 target as a control. Two synthetic questions per run; results are polled to a
 terminal state and the output items are kept in ``.artifacts/t9/``.
 
+Budget: the model targets set ``max_completion_tokens``. The ``azure_ai_agent``
+target has no output-cap field in azure-ai-projects 2.12 (nor does
+``PromptAgentDefinition``), so the agent run is bounded by the two-question
+dataset.
+
 Request shapes follow the MIT Azure SDK samples ``sample_agent_evaluation.py``
 and ``sample_model_evaluation.py`` at commit
 e5345c9da5382ac718401360bd48bda350e3e3c3 (independently rewritten, no teardown).

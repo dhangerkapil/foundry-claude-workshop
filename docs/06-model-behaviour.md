@@ -142,7 +142,7 @@ On Hosted on Azure: 4 native, 3 partial, 3 preview, 1 conflicting sources, 1 mis
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `adaptive-thinking` | Native | Native | core<br>(taught in the main path) | Adaptive thinking is the default on the 5.5 family. Turning it off is model-specific on Hosted on Azure (probed 2026-12-15) - Haiku 5.5 accepts disabled, Sonnet 5.5 needs between_tools, Opus 5.5 cannot turn it off. |
+| `adaptive-thinking` | Native | Native | core<br>(taught in the main path) | Adaptive thinking is the default on the 5.5 family. Turning it off is model-specific on Hosted on Azure (probed 2026-12-15) - Haiku 5.5 accepts disabled, Sonnet 5.5 needs between_tools, and Opus 5.5 returned 400 for both (Anthropic's table lists no off value for it). |
 | `claude-message-threads` | Preview | Preview | core<br>(taught in the main path) | Beta message threads; planned long-running conversation lab. |
 | `claude-mid-conversation-system` | Conflicting sources | Native | core<br>(taught in the main path) | role: system within conversation history; availability documented, maturity differs (Learn beta). |
 | `claude-per-message-effort` | Preview | Preview | core<br>(taught in the main path) | Beta per-message effort; distinct from GA request-level output_config.effort. |

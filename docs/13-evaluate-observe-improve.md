@@ -49,7 +49,7 @@ On Hosted on Azure: 1 native, 4 partial, 2 preview, 2 custom work, 1 conflicting
 | `foundry-ai-red-teaming` | Custom work | Custom work | core<br>(taught in the main path) | Cloud agent target and local callback; scheduled runs preview. Claude callback integration inferred. Redteam environment requires compatible Python. |
 | `foundry-audio-evaluators` | Partial | Partial | extension<br>(self-paced extension) | Announced voice evaluation; gpt-realtime judge required. Claude cascaded voice can be a target, not the audio judge. |
 | `foundry-cloud-evaluations` | Partial | Partial | core<br>(taught in the main path) | Claude outputs/targets supported; Azure OpenAI GPT judge. Built-in and quality rubric GA; safety/task rubrics preview; multi-turn maturity conflicts; scheduled/continuous rules vary. |
-| `foundry-external-agents` | Native | Native | core<br>(taught in the main path) | GA external agent registration; OTel gen_ai.agent.id identifies the Claude app. Registration alone does not evaluate it. |
+| `foundry-external-agents` | Native | Native | core<br>(taught in the main path) | GA external agent registration; OTel gen_ai.agent.id identifies the Claude app on the Agent Framework invoke_agent span, not on the AnthropicFoundryClient chat span (probed locally). Registration alone does not evaluate it. |
 | `foundry-human-annotation` | Preview | Preview | demo<br>(shown, not run by learners) | Preview annotation for Foundry agents only; checker sign-off demo. External-agent parity is not established. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).

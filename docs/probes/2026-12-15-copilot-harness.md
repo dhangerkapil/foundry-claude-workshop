@@ -8,6 +8,10 @@
 - **SDK:** `azure-ai-projects` 2.12.0, `PromptAgentDefinition(harness=MicrosoftCopilotHarness())`
   with `MicrosoftCopilotToolsetPreview(default_config=MicrosoftCopilotToolsetDefaultConfig(enabled=False))`,
   so no shell, filesystem, web or sub-agent tool would have been enabled
+- **Request budget:** the script invokes a created agent through the shared
+  `invoke_agent` helper, which now sends `max_output_tokens` 256 and
+  `max_tool_calls` 4 (cap added after the run). Creation failed, so no invocation
+  ran in either version.
 - **Raw receipt:** `.artifacts/t9/p06-copilot-harness/` (gitignored)
 
 | Agent | Model | Create result |

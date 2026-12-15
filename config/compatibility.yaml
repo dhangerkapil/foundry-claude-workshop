@@ -665,8 +665,8 @@ capabilities:
       hosted_on_anthropic: native
     qualifier:
       both: Adaptive thinking is the default on the 5.5 family. Turning it off is model-specific on Hosted on
-        Azure (probed 2026-12-15) - Haiku 5.5 accepts disabled, Sonnet 5.5 needs between_tools, Opus 5.5 cannot
-        turn it off.
+        Azure (probed 2026-12-15) - Haiku 5.5 accepts disabled, Sonnet 5.5 needs between_tools, and Opus 5.5
+        returned 400 for both (Anthropic's table lists no off value for it).
     scope: claude-model-api
     verification_method: probed
     source_urls:
@@ -681,10 +681,12 @@ capabilities:
     live_verified: 2026-12-15
     live_deployments: Haiku, Sonnet and Opus 5.5 Hosted on Azure over raw HTTPS (2026-12-15); claude-sonnet-5
       and claude-opus-5 with anthropic SDK 1.0.0 (2026-08-30)
-    live_evidence: 'T9 probe 3 (2026-12-15, Hosted on Azure, anthropic-version 2026-10-21): omitting thinking
-      or sending adaptive returned 200 on Haiku 5.5, Sonnet 5.5 and Opus 5.5. disabled returned 200 on Haiku and
-      400 on Sonnet ("send between_tools instead") and Opus ("not supported"); between_tools returned 200 on Sonnet
-      and 400 on Haiku. Matches Anthropic''s per-model table; see docs/probes/2026-12-15-thinking-modes.md. Historical
+    live_evidence: 'T9 probe 3 (2026-12-15, Hosted on Azure, anthropic-version 2026-10-21): adaptive returned
+      200 on Haiku 5.5, Sonnet 5.5 and Opus 5.5; omitting thinking returned 200 on Haiku and Sonnet (not sent to
+      Opus; Anthropic documents adaptive as its default). disabled returned 200 on Haiku and 400 on Sonnet ("send
+      between_tools instead") and Opus ("not supported"); between_tools returned 200 on Sonnet and 400 on Haiku and
+      Opus ("not supported"; the single Opus call was added after review). Matches Anthropic''s per-model table;
+      see docs/probes/2026-12-15-thinking-modes.md. Historical
       2026-08-30 note on claude-sonnet-5 and claude-opus-5: `thinking: {type: "adaptive"}` returns HTTP 200 and is
       NON-DETERMINISTIC. Identical input on consecutive runs produced a response whose first content block was a
       `thinking` block on one run and a `text` block on the next. Any code that does `response.content[0].text`
@@ -1402,7 +1404,7 @@ capabilities:
     area: foundry-agent-service
     status: {hosted_on_azure: native, hosted_on_anthropic: not_documented}
     qualifier:
-      hosted_on_azure: "confirmed live with function calling, code interpreter, web search, toolbox MCP and A2A tools; the memory-search tool does not work for Claude"
+      hosted_on_azure: "confirmed live with function calling, code interpreter, web search, toolbox MCP and A2A tools; the memory-search tool was never called by Haiku 5.5 (2 runs) or Sonnet 5.5 (1 run) on 2026-12-15"
       hosted_on_anthropic: "no Anthropic-infrastructure deployment was available to probe"
     scope: foundry-platform
     verification_method: probed
@@ -1421,12 +1423,15 @@ capabilities:
       toolbox-tool-search-ends-run.
     live_verified: 2026-12-15
     live_evidence: >-
-      T9 probe 5 (2026-12-15, Claude Haiku 5.5 prompt agents, azure-ai-projects 2.12.0): a toolbox
+      T9 probe 5 (2026-12-15, Claude Haiku 5.5 prompt agents plus one Sonnet 5.5 memory run,
+      azure-ai-projects 2.12.0): a toolbox
       bound as an mcp tool through a UserEntraToken project connection listed tools, searched and ran
       code interpreter (answer 5545, completed); the GA a2a tool called a second Claude agent with
       incoming A2A enabled and returned its reply (completed); a memory_search_preview tool on the
-      same store a GPT control agent recalls from produced no memory_search_call for Claude, which
-      answered that it could not search memory. Browser automation was not probed (no Azure
+      same store a GPT control agent recalls from produced no memory_search_call for Claude Haiku 5.5
+      (two runs) or Sonnet 5.5 (one run), and each answered that it could not search memory. The
+      first Haiku run said its tools only let it save or delete memories. Opus 5.5 was not probed
+      with that tool. Browser automation was not probed (no Azure
       Playwright workspace; provider not registered). The Microsoft Copilot harness returned 403 not
       enabled for this subscription. See docs/probes/2026-12-15-prompt-agent-tools.md and
       docs/probes/2026-12-15-copilot-harness.md.
@@ -3697,7 +3702,8 @@ capabilities:
       hosted_on_anthropic: missing
     qualifier:
       both: Preview service requires Azure OpenAI chat and embedding deployments; demonstrate as a GPT control
-        beside Claude, with retention TTL. The memory-search tool gave a Claude prompt agent no search call (probed).
+        beside Claude, with retention TTL. The memory-search tool gave Claude Haiku 5.5 and Sonnet 5.5 prompt
+        agents no search call (probed, 3 runs; Opus 5.5 not probed).
     scope: foundry-platform
     verification_method: probed
     source_urls:
@@ -3711,10 +3717,13 @@ capabilities:
     live_evidence: >-
       T9 probe 5 (2026-12-15): a new store with a GPT chat model and an embedding model extracted one
       synthetic preference, and search_memories returned it. A GPT prompt agent with
-      memory_search_preview on that store emitted memory_search_call and answered from the memory. A
-      Claude Haiku 5.5 prompt agent with the identical tool emitted no memory_search_call in two runs
-      and answered that its tools could not search memory. Direct memory API calls plus client-side
-      Claude (the notebook 51 design) are unaffected. See docs/probes/2026-12-15-prompt-agent-tools.md.
+      memory_search_preview on that store emitted memory_search_call and answered from the memory.
+      Claude Haiku 5.5 (two runs) and Sonnet 5.5 (one run) prompt agents with the identical tool
+      emitted no memory_search_call and answered that they could not search memory. The first Haiku
+      run said its tools only let it save or delete memories, so the next probe should capture the
+      tool definitions the model receives. Opus 5.5 was not probed. Direct memory API calls plus
+      client-side Claude (the notebook 51 design) are unaffected. See
+      docs/probes/2026-12-15-prompt-agent-tools.md.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -3752,8 +3761,9 @@ capabilities:
       hosted_on_azure: native
       hosted_on_anthropic: native
     qualifier:
-      both: GA external agent registration; OTel gen_ai.agent.id identifies the Claude app. Registration alone
-        does not evaluate it.
+      both: GA external agent registration; OTel gen_ai.agent.id identifies the Claude app on the Agent
+        Framework invoke_agent span, not on the AnthropicFoundryClient chat span (probed locally). Registration
+        alone does not evaluate it.
     scope: foundry-platform
     verification_method: fetched
     source_urls:

@@ -1,8 +1,10 @@
 """Probe 5: Claude prompt agents with toolbox, A2A, memory-search and browser tools.
 
 Each sub-probe creates (or reuses) its own ``fsiws-t9-*`` prompt agent on the
-Haiku 5.5 deployment, invokes it once or twice with a bounded synthetic prompt,
-and keeps the raw Responses output in ``.artifacts/t9/``.
+Haiku 5.5 deployment (``memory --role sonnet`` uses Sonnet 5.5), invokes it once
+or twice with a bounded synthetic prompt, and keeps the raw Responses output in
+``.artifacts/t9/``. Every invocation sends the output-token and tool-call
+ceilings from ``_common.invoke_agent``.
 
 * ``toolbox``: an MCP tool bound to an existing workshop toolbox (code
   interpreter plus tool search) through a new user-token project connection.
@@ -21,6 +23,7 @@ Usage::
     python scripts/probes/p05_prompt_agent_tools.py toolbox --toolbox fsiws-t7-tool-search
     python scripts/probes/p05_prompt_agent_tools.py a2a
     python scripts/probes/p05_prompt_agent_tools.py memory --chat-model fsiws-gpt-judge
+    python scripts/probes/p05_prompt_agent_tools.py memory --role sonnet --control-model ""
 """
 
 from __future__ import annotations
@@ -203,16 +206,18 @@ def memory(args: argparse.Namespace, client: Any) -> dict[str, Any]:
                                    search_options=MemorySearchOptions(max_memories=3))
     instructions = ("Search memory before answering questions about the analyst's preferences. "
                     "Answer in one short sentence.")
+    # The original Haiku agent keeps its name; other Claude roles get their own agent.
+    suffix = "t9-memory-agent" if args.role == ROLE else f"t9-memory-agent-{args.role}"
     version = create_prompt_agent(
-        "t9-memory-agent", model_role=ROLE, client=client, tools=[tool],
+        suffix, model_role=args.role, client=client, tools=[tool],
         instructions=instructions,
         description="T9 probe: Claude prompt agent with the memory-search tool.",
     )
-    name = agent_name("t9-memory-agent")
+    name = agent_name(suffix)
     result: dict[str, Any] = {
         "store": store_name, "store_action": store_action, "chat_model": args.chat_model,
         "embedding_model": embedding, "store_definition": _plain(store.definition),
-        "update": update, "direct_search": direct,
+        "update": update, "direct_search": direct, "claude_role": args.role,
         "agent": name, "agent_version": str(version.version),
         "claude_invoke": invoke_agent(client, name, question),
     }
@@ -252,12 +257,14 @@ def main() -> int:
     mem = sub.add_parser("memory")
     mem.add_argument("--chat-model", default="fsiws-gpt-judge")
     mem.add_argument("--embedding-model", default="")
+    mem.add_argument("--role", default=ROLE, help="Claude role for the memory agent")
     mem.add_argument("--control-model", default="fsiws-gpt-judge",
                      help="GPT deployment for a control agent with the same tool; empty to skip")
     args = parser.parse_args()
 
     handlers = {"toolbox": toolbox, "a2a": a2a, "memory": memory}
-    receipt: dict[str, Any] = {"probe": f"p05-{args.probe}", "at": utc_now(), "role": ROLE}
+    receipt: dict[str, Any] = {"probe": f"p05-{args.probe}", "at": utc_now(),
+                               "role": getattr(args, "role", ROLE)}
     with project_client() as client:
         try:
             receipt["result"] = handlers[args.probe](args, client)
@@ -278,7 +285,8 @@ def _summary(receipt: dict[str, Any]) -> str:
             lines.append(f"  {key}: {value['status']} {value.get('http_status') or ''} "
                          f"model={value.get('model')} text={value['output_text']!r:.160} "
                          f"error={str(value.get('error'))[:300]} "
-                         f"usage={(value.get('usage') or {}).get('total_tokens')}")
+                         f"usage={(value.get('usage') or {}).get('total_tokens')} "
+                         f"limits={value.get('echoed_limits')} limit_reached={value.get('limit_reached')}")
             lines.extend(f"      step {step}"[:400] for step in value.get("tool_steps", []))
         elif key in {"agent_card_status", "store_action", "agent_version", "caller_version"}:
             lines.append(f"  {key}: {value}")

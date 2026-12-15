@@ -214,43 +214,63 @@ def ensure_project_connection(name: str, properties: dict[str, Any], *,
     return {"action": action, "readback": readback.json()}
 
 
-def invoke_agent(client: Any, agent_name: str, prompt: str, *, attempts: int = 3) -> dict[str, Any]:
+# Ceilings for every prompt-agent probe call. They are sent on each request,
+# echoed back by the service in `response.created`, and kept in the receipt.
+AGENT_MAX_OUTPUT_TOKENS = 256
+AGENT_MAX_TOOL_CALLS = 4
+
+
+def agent_request(prompt: str, *, max_output_tokens: int = AGENT_MAX_OUTPUT_TOKENS,
+                  max_tool_calls: int = AGENT_MAX_TOOL_CALLS) -> dict[str, Any]:
+    """Build the streamed Responses request for an agent-bound client, with ceilings."""
+    if not 1 <= max_output_tokens <= 1024 or not 1 <= max_tool_calls <= 8:
+        raise ValueError("Probe calls need a small output-token and tool-call ceiling")
+    return {"input": prompt, "stream": True, "max_output_tokens": max_output_tokens,
+            "max_tool_calls": max_tool_calls}
+
+
+def invoke_agent(client: Any, agent_name: str, prompt: str, *, attempts: int = 3,
+                 max_output_tokens: int = AGENT_MAX_OUTPUT_TOKENS,
+                 max_tool_calls: int = AGENT_MAX_TOOL_CALLS) -> dict[str, Any]:
     """Invoke an agent once through its streamed Responses endpoint.
 
     Streaming keeps every completed output item (tool listing, tool calls and
     their results) even when the service ends the run with an error, so the
-    receipt shows which step failed.
+    receipt shows which step failed. A run stopped by a ceiling is reported as
+    ``limit_reached`` rather than as an answer.
     """
-    import openai
-
+    request = agent_request(prompt, max_output_tokens=max_output_tokens,
+                            max_tool_calls=max_tool_calls)
     outcome: dict[str, Any] = {}
     for attempt in range(1, attempts + 1):
         started = time.monotonic()
         items: list[dict[str, Any]] = []
         final: dict[str, Any] = {}
+        created: dict[str, Any] = {}
         try:
             with client.get_openai_client(agent_name=agent_name) as oai:
-                stream = oai.with_options(max_retries=0, timeout=300).responses.create(
-                    input=prompt, stream=True)
+                stream = oai.with_options(max_retries=0, timeout=300).responses.create(**request)
                 for event in stream:
                     data = event.model_dump(mode="json", warnings=False)
-                    if data.get("type") == "response.output_item.done":
+                    if data.get("type") == "response.created":
+                        created = data.get("response") or {}
+                    elif data.get("type") == "response.output_item.done":
                         items.append(data.get("item") or {})
                     elif data.get("type") in {"response.completed", "response.failed",
                                               "response.incomplete"}:
                         final = data.get("response") or {}
-        except openai.APIStatusError as exc:
-            outcome = {"status": "http_error", "http_status": exc.status_code,
-                       "error": exc.body if exc.body is not None else str(exc),
-                       "request_ids": request_ids(exc.response.headers)}
-        except openai.APIError as exc:
-            outcome = {"status": "stream_error", "error": {"message": str(exc), "code": exc.code}}
+        except Exception as exc:  # noqa: BLE001 - only OpenAI client errors are handled
+            outcome = _api_error(exc)
         else:
+            reason = (final.get("incomplete_details") or {}).get("reason")
             outcome = {"status": final.get("status"), "model": final.get("model"),
                        "usage": final.get("usage"), "error": final.get("error"),
-                       "incomplete_details": final.get("incomplete_details")}
+                       "incomplete_details": final.get("incomplete_details"),
+                       "limit_reached": reason if final.get("status") == "incomplete" else None}
         outcome.update(
             attempt=attempt, elapsed_s=round(time.monotonic() - started, 2),
+            limits={"max_output_tokens": max_output_tokens, "max_tool_calls": max_tool_calls},
+            echoed_limits={key: created.get(key) for key in ("max_output_tokens", "max_tool_calls")},
             output_types=[item.get("type") for item in items],
             tool_steps=[_tool_step(item) for item in items if item.get("type") != "message"],
             output_text=" ".join(
@@ -263,6 +283,19 @@ def invoke_agent(client: Any, agent_name: str, prompt: str, *, attempts: int = 3
             continue
         return outcome
     return outcome
+
+
+def _api_error(exc: Exception) -> dict[str, Any]:
+    """Summarise an OpenAI client error; re-raise anything else."""
+    import openai
+
+    if isinstance(exc, openai.APIStatusError):
+        return {"status": "http_error", "http_status": exc.status_code,
+                "error": exc.body if exc.body is not None else str(exc),
+                "request_ids": request_ids(exc.response.headers)}
+    if isinstance(exc, openai.APIError):
+        return {"status": "stream_error", "error": {"message": str(exc), "code": exc.code}}
+    raise exc
 
 
 def _tool_step(item: dict[str, Any]) -> dict[str, Any]:

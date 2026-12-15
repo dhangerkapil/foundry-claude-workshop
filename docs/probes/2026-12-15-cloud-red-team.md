@@ -8,6 +8,9 @@
   `e5345c9da5382ac718401360bd48bda350e3e3c3`)
 - **Target:** `fsiws-t9-eval-target`, a Claude Haiku 5.5 prompt agent
   (`AzureAIAgentTarget`, no tools)
+- **Request budget:** `AzureAIAgentTarget` and `PromptAgentDefinition` have no
+  output-cap field in `azure-ai-projects` 2.12.0. The run is bounded by one risk
+  category, one attack strategy and one turn. No attack reached the target.
 - **Raw receipt:** `.artifacts/t9/p11-cloud-red-team/` (gitignored)
 
 | Step | Observed |

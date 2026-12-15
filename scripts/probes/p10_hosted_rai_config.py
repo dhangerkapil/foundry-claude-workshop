@@ -85,19 +85,33 @@ def grant_foundry_user(principal_id: str) -> dict[str, Any]:
     return {"action": action, "assignment": url.split("/providers/Microsoft.Authorization/")[1]}
 
 
-def invoke(client: Any, name: str, prompt: str) -> dict[str, Any]:
+def invoke(client: Any, name: str, prompt: str, *, max_output_tokens: int = 256) -> dict[str, Any]:
+    """Invoke the hosted agent once, sending and recording an output-token ceiling.
+
+    The hosted endpoint accepts the ceiling but does not apply it to the
+    container's model calls (checked 2026-12-15: no echo, full answer). The
+    container in src/hosted_agents/fsi-claude-hosted enforces its own bounds
+    (max_tokens 2048 per Claude call, FSI_MAX_TOOL_TURNS 8).
+    """
     import openai
 
+    if not 1 <= max_output_tokens <= 1024:
+        raise ValueError("Probe calls need a small output-token ceiling")
     started = time.monotonic()
+    limits = {"max_output_tokens": max_output_tokens}
     try:
         with client.get_openai_client(agent_name=name) as oai:
-            response = oai.with_options(max_retries=0, timeout=240).responses.create(input=prompt)
+            response = oai.with_options(max_retries=0, timeout=240).responses.create(
+                input=prompt, max_output_tokens=max_output_tokens)
         return {"http_status": 200, "status": response.status, "text": response.output_text[:600],
                 "usage": response.usage.model_dump() if response.usage else None,
+                "limits": limits, "echoed_max_output_tokens": response.max_output_tokens,
+                "incomplete_details": (response.incomplete_details.model_dump()
+                                       if response.incomplete_details else None),
                 "elapsed_s": round(time.monotonic() - started, 1)}
     except openai.APIStatusError as exc:
         return {"http_status": exc.status_code, "error": exc.body if exc.body is not None else str(exc),
-                "elapsed_s": round(time.monotonic() - started, 1)}
+                "limits": limits, "elapsed_s": round(time.monotonic() - started, 1)}
 
 
 def main() -> int:

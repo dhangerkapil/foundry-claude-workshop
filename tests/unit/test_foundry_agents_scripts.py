@@ -71,6 +71,17 @@ def test_skill_uses_current_name_without_beta_wait(monkeypatch):
     assert "wait_seconds" not in calls[0][1]
 
 
+def test_skill_create_failure_propagates_without_a_substitute_skill(monkeypatch):
+    from fsi_workshop.foundry_agents import SkillProvisioningError
+
+    def forbidden(name, **kwargs):
+        raise SkillProvisioningError("upload was forbidden (403)")
+
+    monkeypatch.setattr(provision, "create_skill", forbidden)
+    with pytest.raises(SkillProvisioningError, match="403"):
+        provision.provision_skill(object())
+
+
 def test_prompt_definitions_store_configured_connection(monkeypatch):
     connection = "authenticated-toolbox-connection"
     connection_id = "synthetic-toolbox-connection-id"
