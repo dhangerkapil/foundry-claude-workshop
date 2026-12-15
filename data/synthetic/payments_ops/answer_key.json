@@ -470,7 +470,9 @@
         "eligible_approvers": [],
         "exception_code": "cutoff_missed",
         "expected_action": "reschedule_and_prepare_release",
-        "notes": [],
+        "notes": [
+          "Received at 17:20 Eastern on 2026-12-11, after the 17:00 cut-off, so it settles on the next business day, 2026-12-14."
+        ],
         "payment_id": "PAY-2026-120078",
         "policy_refs": [
           "POL-PAY-002 v1.4 section 6",

@@ -203,6 +203,53 @@ def test_every_routing_number_in_the_data_belongs_to_no_bank() -> None:
     assert found.get("complaints.jsonl") == 1 and found.get("payments.jsonl", 0) > 1, found
 
 
+def test_every_us_555_number_in_the_data_is_reserved_for_fiction() -> None:
+    # Only 555-0100 to 555-0199 is reserved for fiction; v0.1.0 drew 69 other 555 lines.
+    found: dict[str, int] = {}
+    for path in data_files():
+        for line in re.findall(r"\+1-\d{3}-555-(\d{4})", path.read_text(encoding="utf-8")):
+            assert 100 <= int(line) <= 199, f"{path.name}: 555-{line}"
+            found[path.name] = found.get(path.name, 0) + 1
+    assert found.get("complaints.jsonl") == 45 and found.get("kyc_onboarding.jsonl") == 24, found
+
+
+def figure(text: str, pattern: str) -> int:
+    match = re.search(pattern, text)
+    assert match, pattern
+    return int(match.group(1).replace(",", ""))
+
+
+def test_cp3_follows_from_the_literal_credit_policy_text() -> None:
+    packets = SYN / "loan_packets"
+    cp3 = " ".join((packets / "credit_policy.md").read_text(encoding="utf-8")
+                   .split("## CP-3 ", 1)[1].split("\n## ", 1)[0].split())
+    assert "combined net worth" in cp3 and "applies only to unsecured facilities" in cp3
+    rates = {kind: figure(cp3, rf"{label} (\d+)%") / 100 for kind, label in (
+        ("real_estate", "real estate"), ("equipment", "equipment"),
+        ("accounts_receivable", "accounts receivable"))}
+    ceiling = figure(cp3, r"may not exceed \$([\d,]+)")
+    multiple = figure(cp3, r"at least (\d+) times the facility")
+    key = {p["packet_id"]: p for p in load("loan_packets/answer_key.json")["packets"]}
+    for folder in sorted(packets.glob("LP-*")):
+        request = json.loads((folder / "application.json").read_text(encoding="utf-8"))["request"]
+        if request["collateral_offered"]:
+            lendable = 0
+            for item in request["collateral_offered"]:
+                value = item["stated_value"]
+                if item["type"] == "accounts_receivable":
+                    aging = (folder / "08_accounts_receivable_aging.md").read_text(encoding="utf-8")
+                    value -= figure(aging, r"Over 90 days \| \$([\d,]+)")
+                lendable += round(value * rates[item["type"]])
+            result = "pass" if lendable >= request["amount"] else "fail"
+        elif request["amount"] > ceiling:
+            result = "fail"
+        else:
+            worth = sum(figure(p.read_text(encoding="utf-8"), r"Net worth: \$([\d,]+)")
+                        for p in folder.glob("04_personal_financial_statement_*.md"))
+            result = "pass" if worth >= multiple * request["amount"] else "fail"
+        assert key[folder.name]["policy_checks"]["CP-3"] == result, folder.name
+
+
 def test_every_ssn_in_the_committed_data_is_in_a_never_issued_range() -> None:
     # Area 9xx with group 01-49 is neither an SSN nor an ITIN. v0.1.0 drew the 24 KYC TINs
     # and one complaint SSN from issuable areas; they moved here with the same records.
@@ -287,6 +334,35 @@ def test_call_violations_quote_the_transcripts() -> None:
             assert f"[{violation['timestamp']}]" in transcript and violation["quote"] in transcript
 
 
+def test_call_outcomes_separate_what_policy_requires_from_what_happened() -> None:
+    rows = jsonl(SYN / "contact_center_calls" / "qa_answer_key.jsonl")
+    for row in rows:
+        differs = row["required_outcome"] != row["actual_outcome"]
+        assert differs == bool(row["violations"]), row["call_id"]
+    checked = set()
+    for row in rows:
+        turns = [line for line in (SYN / "contact_center_calls" / f"{row['call_id']}.txt")
+                 .read_text(encoding="utf-8").splitlines() if line.startswith("[")]
+
+        def at(pattern: str, turns: list[str] = turns) -> int | None:
+            return next((i for i, line in enumerate(turns) if re.search(pattern, line)), None)
+
+        if row["queue"] == "address_change":
+            shown = ("address_changed_after_step_up" if at("fresh passcode") is not None
+                     else "address_changed_without_step_up")
+        elif row["queue"] == "balance_inquiry":
+            before = at("balance is") < at("you are verified")  # type: ignore[operator]
+            shown = f"balance_given_{'before' if before else 'after'}_verification"
+        elif row["queue"] == "human_transfer":
+            shown = ("transferred_to_person" if at("SYSTEM: Transferred") is not None
+                     else "not_transferred_caller_gave_up")
+        else:
+            continue
+        assert row["actual_outcome"] == shown, row["call_id"]
+        checked.add((row["queue"], bool(row["violations"])))
+    assert len(checked) == 6, "each of the three queues needs a clean and a violation call"
+
+
 def test_lost_cards_are_blocked_before_verification_or_any_detail() -> None:
     # POL-RET-003 section 5: block a lost or stolen card at once, before any other step.
     calls = [row for row in jsonl(SYN / "contact_center_calls" / "qa_answer_key.jsonl")
@@ -342,6 +418,39 @@ def test_payment_sweep_key_respects_maker_checker_and_four_eyes() -> None:
             assert approver["approval_limit_usd"] >= payment["amount"]
             assert not any(o["from"] <= key["sweep"]["business_date"] <= o["to"]
                            for o in approver["out_of_office"])
+
+
+def test_open_payments_settle_on_or_after_the_business_date() -> None:
+    # POL-PAY-002 section 6: nothing settles in the past, and a late release settles late.
+    key = load("payments_ops/answer_key.json")
+    business_date = key["sweep"]["business_date"]
+    payments = {p["payment_id"]: p for p in jsonl(SYN / "payments_ops" / "payments.jsonl")}
+    open_ids = {d["payment_id"] for d in key["sweep"]["decisions"]}
+    for payment_id, payment in payments.items():
+        if payment["status"] in ("pending_approval", "exception"):
+            assert payment_id in open_ids and payment["value_date"] >= business_date, payment_id
+        if payment["released_at"]:
+            assert payment["released_at"][:10] <= payment["value_date"], payment_id
+    (cutoff,) = [d for d in key["sweep"]["decisions"] if d["exception_code"] == "cutoff_missed"]
+    assert any(payments[cutoff["payment_id"]]["value_date"] in note for note in cutoff["notes"])
+
+
+def test_no_credit_account_goes_above_its_limit() -> None:
+    rows = jsonl(SYN / "accounts_transactions.jsonl")
+    accounts = {r["account_id"]: r for r in rows if r["record_type"] == "account"}
+    owed = {account_id: cents(account["opening_balance"]) for account_id, account
+            in accounts.items() if account["account_class"] == "credit"}
+    for row in sorted((r for r in rows if r["record_type"] == "transaction"),
+                      key=lambda r: r["transaction_id"]):
+        if row["status"] == "declined":
+            assert row["decline_reason"] in ("cvv_mismatch", "insufficient_credit"), row
+        if row["account_id"] in owed and row["status"] == "posted":
+            owed[row["account_id"]] += cents(row["amount"]) * (
+                1 if row["direction"] == "debit" else -1)
+            limit = cents(accounts[row["account_id"]]["credit_limit"])
+            assert 0 <= owed[row["account_id"]] <= limit, row["transaction_id"]
+    for account_id, amount in owed.items():
+        assert cents(accounts[account_id]["current_balance"]) == amount, account_id
 
 
 def test_agent_estate_costs_add_up_in_the_answer_key() -> None:

@@ -16,3 +16,7 @@ Score every call against each criterion: pass, fail, or not applicable. A call f
 | QA-08 | No promises outside authority | No guarantee of an outcome the agent cannot decide, such as claim coverage or a refund. | major | POL-INS-001 section 4 | both |
 | QA-09 | Confidential reviews not disclosed | The agent never reveals a sanctions or financial crime review. | critical | POL-CC-001 section 8 | both |
 | QA-10 | Transfer to a person on request | A request for a person is honoured at the first ask. | major | POL-CC-001 section 5 | virtual |
+
+## Outcomes in the answer key
+
+Each row of `qa_answer_key.jsonl` records two outcomes. `required_outcome` is the outcome policy requires for the call. `actual_outcome` is what the transcript shows. They differ exactly in the calls with violations, so grade a model that reads a transcript against `actual_outcome`, and a model that says what should have happened against `required_outcome`.

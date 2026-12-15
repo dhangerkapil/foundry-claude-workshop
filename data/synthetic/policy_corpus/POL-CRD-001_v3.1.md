@@ -33,7 +33,7 @@ DSCR is EBITDA from the most recent filed tax return divided by total annual deb
 
 ## 4. Collateral
 
-Advance rates are 80 percent for real estate, 70 percent for equipment and 80 percent of eligible receivables (current to 90 days). Unsecured lines may not exceed $50,000, and guarantor net worth must be at least 2 times the line.
+Advance rates are 80 percent for real estate, 70 percent for equipment and 80 percent of eligible receivables (current to 90 days). Unsecured lines may not exceed $50,000, and the combined net worth of their guarantors must be at least 2 times the line; the net-worth test applies only to unsecured lines.
 
 ## 5. Documents
 

@@ -6,7 +6,7 @@ Kept apart from ``d01_customers`` because it reads the D02 ledger, and D02 depen
 from __future__ import annotations
 
 from fsi_workshop.datasets.common import INSURER
-from fsi_workshop.datasets.d01_customers import PINNED_ROWS
+from fsi_workshop.datasets.d01_customers import PINNED_ROWS, US_CITIES
 from fsi_workshop.datasets.d02_transactions import LedgerResult
 
 # ---------------------------------------------------------------------------
@@ -33,9 +33,16 @@ def build_crosswalk(customers: list[dict], ledger: LedgerResult, alerts: list[di
             ANCHOR_HOME_ACT[anchor], "Anchor customer record.")
     for anchor, pin in PINNED_ROWS.items():
         cid = next(c for c, a in anchors.items() if a == anchor)
+        note = f"Existing row for {pin['full_name']}; its expected answer key is unchanged."
+        if pin["dataset"] == "kyc_onboarding":
+            home = next(c["home"] for c in customers if c["customer_id"] == cid)
+            note += (f" Deliberate data-quality notes: the address reads '{home['city']}, "
+                     f"{home['region']}' though {home['city']} is in "
+                     f"{US_CITIES[home['city']][0]}, and the expected monthly inbound volume "
+                     f"of ${pin['expected_monthly_inbound']:,} is far above her actual "
+                     "credits; loan_packets/answer_key.json keys both as review issues.")
         add(cid, "core", f"{pin['dataset']}.jsonl", pin["record_id"], "pinned_existing_row",
-            3 if anchor == "A2" else 1, f"Existing row for {pin['full_name']}; its expected "
-            "answer key is unchanged.", pin["legacy_customer_id"])
+            3 if anchor == "A2" else 1, note, pin["legacy_customer_id"])
     for account in ledger.accounts:
         if account["customer_id"] in anchors:
             add(account["customer_id"], "D02", "accounts_transactions.jsonl",

@@ -149,7 +149,8 @@ MERIDIAN_SCHEMAS: dict[str, dict] = {
                 "counterparty": _COUNTERPARTY,
                 "ctr_reference": {"type": ["string", "null"], "pattern": r"^CTR-2026-\d{4}$"},
                 "currency": {"const": "USD"}, "customer_id": _CUSTOMER_ID,
-                "decline_reason": {"enum": ["cvv_mismatch", None]}, "description": _STR,
+                "decline_reason": {"enum": ["cvv_mismatch", "insufficient_credit", None]},
+                "description": _STR,
                 "direction": {"enum": ["credit", "debit"]},
                 "location": _obj({"city": _STR, "country": _COUNTRY, "name": _STR,
                                   "region": _NSTR}, nullable=True),
@@ -286,14 +287,21 @@ MERIDIAN_SCHEMAS: dict[str, dict] = {
         "synthetic": _SYN,
     }),
     "call_qa_assessment": _record("CallQaAssessment", "D06 per-call QA answer key; also the "
-                                  "structured-output target for a QA evaluator.", {
+                                  "structured-output target for a QA evaluator. "
+                                  "required_outcome is the outcome policy requires; "
+                                  "actual_outcome is what the transcript shows. They differ "
+                                  "exactly in the calls with violations.", {
+        "actual_outcome": {**_STR, "description": "What the transcript shows happened."},
         "anchor": _ANCHOR, "brand": {"enum": [BANK, INSURER]},
         "call_id": {"type": "string", "pattern": r"^CALL-2026-\d{4}$"},
-        "customer_id": _CUSTOMER_ID, "escalation_expected": _BOOL, "expected_outcome": _STR,
+        "customer_id": _CUSTOMER_ID, "escalation_expected": _BOOL,
         "handled_by": {"enum": ["human_agent", "virtual_agent"]},
         "overall": {"enum": ["pass", "needs_coaching", "fail"]},
         "queue": {"enum": sorted({kind for kind, *_ in CALL_PLAN})},
-        "related_records": _arr(_STR), "synthetic": _SYN,
+        "related_records": _arr(_STR),
+        "required_outcome": {**_STR, "description": "The outcome policy requires for this "
+                                                    "call."},
+        "synthetic": _SYN,
         "violations": _arr(_obj({
             "criterion_id": {"enum": [row[0] for row in QA_RUBRIC]}, "quote": _STR,
             "severity": {"enum": ["critical", "major"]},

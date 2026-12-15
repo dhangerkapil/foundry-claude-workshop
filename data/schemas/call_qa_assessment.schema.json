@@ -1,8 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "D06 per-call QA answer key; also the structured-output target for a QA evaluator.",
+  "description": "D06 per-call QA answer key; also the structured-output target for a QA evaluator. required_outcome is the outcome policy requires; actual_outcome is what the transcript shows. They differ exactly in the calls with violations.",
   "properties": {
+    "actual_outcome": {
+      "description": "What the transcript shows happened.",
+      "minLength": 1,
+      "type": "string"
+    },
     "anchor": {
       "enum": [
         "A1",
@@ -29,10 +34,6 @@
     },
     "escalation_expected": {
       "type": "boolean"
-    },
-    "expected_outcome": {
-      "minLength": 1,
-      "type": "string"
     },
     "handled_by": {
       "enum": [
@@ -69,6 +70,11 @@
         "type": "string"
       },
       "type": "array"
+    },
+    "required_outcome": {
+      "description": "The outcome policy requires for this call.",
+      "minLength": 1,
+      "type": "string"
     },
     "synthetic": {
       "const": true
@@ -118,16 +124,17 @@
     }
   },
   "required": [
+    "actual_outcome",
     "anchor",
     "brand",
     "call_id",
     "customer_id",
     "escalation_expected",
-    "expected_outcome",
     "handled_by",
     "overall",
     "queue",
     "related_records",
+    "required_outcome",
     "synthetic",
     "violations"
   ],

@@ -599,23 +599,54 @@ def _choose_aml_subjects(rng: random.Random, customers: list[dict],
     return chosen
 
 
+def _settle_credit(account: dict, posted: list[dict], base: int) -> tuple[int, int]:
+    """Opening amount owed (in cents) and the net movement for a credit product.
+
+    The amount owed never passes the credit limit: a background purchase or draw is
+    declined when it would leave too little room for the seeded and bank-initiated debits
+    still to come. The opening amount owed rises only as far as a payment needs to keep it
+    from going negative; an overpayment beyond that leaves a credit balance (bulk mode).
+    """
+    limit = cents(account["credit_limit"])
+    values = [cents(row["amount"]) for row in posted]
+    optional = [row["direction"] == "debit" and row["_tag"] is None
+                and row["channel"] in ("card_purchase", "loc_draw") for row in posted]
+    reserve = [0] * (len(posted) + 1)  # room the debits that must post still need
+    for i in range(len(posted) - 1, -1, -1):
+        must = posted[i]["direction"] == "debit" and not optional[i]
+        reserve[i] = reserve[i + 1] + (values[i] if must else 0)
+    opening = base
+    for _ in range(20):  # each round raises the opening amount, so this settles quickly
+        owed, lowest, peak, declined = opening, opening, opening, []
+        for i, row in enumerate(posted):
+            if row["direction"] == "debit":
+                if optional[i] and owed + values[i] + reserve[i + 1] > limit:
+                    declined.append(row)
+                    continue
+                owed += values[i]
+            else:
+                owed -= values[i]
+            lowest, peak = min(lowest, owed), max(peak, owed)
+        if lowest >= 0 or opening + reserve[0] >= limit:
+            break
+        opening = min(limit - reserve[0], opening - lowest)
+    if peak > limit:
+        raise RuntimeError(f"{account['account_id']}: seeded postings pass the credit limit")
+    for row in declined:
+        row["status"], row["decline_reason"] = "declined", "insufficient_credit"
+    return opening, owed - opening
+
+
 def _finalize_ledger(rng: random.Random, accounts: list[dict], ledger: _Ledger) -> list[dict]:
-    """Order and number the transactions, then derive balances that never go negative."""
+    """Order and number the transactions, then derive balances. Deposit accounts never go
+    negative, and a credit product's amount owed stays between zero and its limit."""
     ledger.drafts.sort(key=lambda r: (r["booked_at"], r["account_id"], r["_order"]))
     for index, row in enumerate(ledger.drafts, start=1):
         row["transaction_id"] = f"TXN-26-{index:06d}"
-    by_id = {a["account_id"]: a for a in accounts}
-    running = {a["account_id"]: 0 for a in accounts}
-    lowest = dict(running)
+    posted: dict[str, list[dict]] = {a["account_id"]: [] for a in accounts}
     for row in ledger.drafts:
-        if row["status"] != "posted":
-            continue
-        account = by_id[row["account_id"]]
-        sign = 1 if row["direction"] == "credit" else -1
-        if account["account_class"] == "credit":
-            sign = -sign  # credit products carry the amount owed
-        running[row["account_id"]] += sign * cents(row["amount"])
-        lowest[row["account_id"]] = min(lowest[row["account_id"]], running[row["account_id"]])
+        if row["status"] == "posted":
+            posted[row["account_id"]].append(row)
     rows = []
     for account in accounts:
         if account["account_class"] == "deposit":
@@ -623,8 +654,17 @@ def _finalize_ledger(rng: random.Random, accounts: list[dict], ledger: _Ledger) 
                           "joint_checking", "savings") else rng.uniform(20000, 180000))
         else:
             base = cents(rng.uniform(0, 0.3) * account["credit_limit"])
-        opening = max(base, -lowest[account["account_id"]] + cents(rng.uniform(250, 2500)))
-        current = opening + running[account["account_id"]]
+        # Drawn for every account so the draws stay in step; only deposit accounts use it.
+        cushion = cents(rng.uniform(250, 2500))
+        if account["account_class"] == "deposit":
+            running = lowest = 0
+            for row in posted[account["account_id"]]:
+                running += cents(row["amount"]) * (1 if row["direction"] == "credit" else -1)
+                lowest = min(lowest, running)
+            opening = max(base, -lowest + cushion)
+        else:
+            opening, running = _settle_credit(account, posted[account["account_id"]], base)
+        current = opening + running
         rows.append({
             "account_class": account["account_class"], "account_id": account["account_id"],
             "as_of": D02_AS_OF, "brand": BANK, "card": account["card"],

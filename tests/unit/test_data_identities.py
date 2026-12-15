@@ -115,3 +115,37 @@ def test_callers_give_the_same_identity_on_every_call() -> None:
             assert identity == (customer["date_of_birth"],
                                 customer["identifiers"]["tax_id_masked"][-4:]), path.name
     assert len(seen) > 1
+
+
+def test_a4_kyc_quirks_are_keyed_for_reviewers() -> None:
+    # KYC-2026-4001 stays byte-identical, so its two quirks are deliberate and keyed.
+    narrative = next(r["narrative"] for r in jsonl(SYN / "kyc_onboarding.jsonl")
+                     if r["application_id"] == "KYC-2026-4001")
+    a4 = next(c for c in jsonl(SYN / "meridian_customers.jsonl") if c["anchor"] == "A4")
+    assert "Des Moines, NJ" in narrative
+    assert (a4["home"]["city"], a4["home"]["region"]) == ("Des Moines", "NJ")
+    match = re.search(r"inbound volume\s+approximately \$([\d,]+)", narrative)
+    assert match
+    expected = int(match.group(1).replace(",", ""))
+    rows = jsonl(SYN / "accounts_transactions.jsonl")
+    account = next(r["account_id"] for r in rows if r["record_type"] == "account"
+                   and r["customer_id"] == a4["customer_id"]
+                   and r["product"] == "business_checking")
+    october = sum(r["amount"] for r in rows if r["record_type"] == "transaction"
+                  and r["account_id"] == account and r["status"] == "posted"
+                  and r["direction"] == "credit" and r["booked_at"].startswith("2026-10"))
+    revenue = json.loads((SYN / "loan_packets" / "LP-2026-0002" / "application.json")
+                         .read_text(encoding="utf-8"))["stated_financials"]["annual_revenue"]
+    key = json.loads((SYN / "loan_packets" / "answer_key.json").read_text(encoding="utf-8"))
+    packet = next(p for p in key["packets"] if p["packet_id"] == "LP-2026-0002")
+    notes = [i["detail"] for i in packet["issues"] if i["type"] == "data_quality_observation"]
+    assert len(notes) == 2 and "observation" not in packet["blocking_items"]
+    assert any("Des Moines, NJ" in note and "is in IA" in note for note in notes)
+    assert any(f"${expected:,}" in note and f"${october:,.2f}" in note
+               and f"${revenue:,}" in note for note in notes)
+    link = next(r for r in jsonl(SYN / "crosswalk.jsonl") if r["record_id"] == "KYC-2026-4001")
+    readme = " ".join((SYN / "README.md").read_text(encoding="utf-8").split())
+    for text in (link["note"], readme):
+        assert "Des Moines, NJ" in text and f"${expected:,}" in text
+    assert round(expected / october) == 5 and "about five times" in readme
+    assert f"${revenue:,}" in readme

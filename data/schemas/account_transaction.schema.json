@@ -298,6 +298,7 @@
         "decline_reason": {
           "enum": [
             "cvv_mismatch",
+            "insufficient_credit",
             null
           ]
         },

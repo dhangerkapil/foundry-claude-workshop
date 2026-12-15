@@ -164,8 +164,9 @@ POLICIES: list[tuple[str, str, str, str, str, str, str, list[str], list[tuple[st
           "least 1.25x."),
          ("Collateral", "Advance rates are 80 percent for real estate, 70 percent for "
                         "equipment and 80 percent of eligible receivables (current to 90 "
-                        "days). Unsecured lines may not exceed $50,000, and guarantor net "
-                        "worth must be at least 2 times the line."),
+                        "days). Unsecured lines may not exceed $50,000, and the combined net "
+                        "worth of their guarantors must be at least 2 times the line; the "
+                        "net-worth test applies only to unsecured lines."),
          ("Documents", "The bank statement period must have ended no more than 60 days "
                        "before review, and each personal financial statement must be signed "
                        "within 90 days."),
@@ -516,7 +517,7 @@ GOLDEN_QA: list[tuple[str, str, str, str, str, list[dict], list[dict], str | Non
     ("GQ-36", "credit_officer", "multi_hop", "A guarantor's income includes a disability "
      "benefit. Can the underwriter discount it, and what net worth does a $40,000 unsecured "
      "line need?", "Count it like any other verified income. An unsecured line up to $50,000 "
-     "needs guarantor net worth of at least 2 times the line, so $80,000.",
+     "needs combined guarantor net worth of at least 2 times the line, so $80,000.",
      _c("POL-CRD-002", "2.4", "3") + _c("POL-CRD-001", "3.1", "4"), [], None, []),
     ("GQ-37", "auditor", "multi_hop", "A $12,000 wire to a new payee is a potential sanctions "
      "match. Who can clear it, and what is needed after that?", "Only Financial Crime "

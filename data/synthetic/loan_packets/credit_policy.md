@@ -21,12 +21,14 @@ filed tax return the DSCR cannot be evaluated and the packet goes back for docum
 
 ## CP-3 Collateral and unsecured limits
 
-Lendable value is the appraised or stated value times the advance rate: real estate
-80%, equipment 70%, and accounts receivable
+A secured facility (one with collateral offered) passes when its total lendable value
+covers the requested amount. Lendable value is the appraised or stated value times the
+advance rate: real estate 80%, equipment 70%, and accounts receivable
 80% of eligible receivables (current to 90 days only).
-Total lendable value must cover the requested amount. An unsecured facility may not
-exceed $50,000, and guarantor net worth must be at least
-2 times the facility.
+
+An unsecured facility (no collateral offered) may not exceed $50,000, and the combined net
+worth of all its guarantors, as their personal financial statements show, must be at
+least 2 times the facility. The net-worth test applies only to unsecured facilities.
 
 ## CP-4 Required and current documents
 

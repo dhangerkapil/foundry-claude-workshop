@@ -65,6 +65,9 @@ class _Transcript:
         self.rng, self.agent, self.clock = rng, agent, 0
         self.turns: list[tuple[str, str, str]] = []
         self.violations: list[dict] = []
+        # What the transcript shows when a violation changes the outcome; None means the
+        # call reached the outcome policy requires.
+        self.actual: str | None = None
 
     def say(self, speaker: str, text: str) -> str:
         stamp = f"{self.clock // 60:02d}:{self.clock % 60:02d}"
@@ -121,7 +124,10 @@ def _close(t: _Transcript) -> None:
 
 
 def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[str, bool, list[str]]:
-    """Write one call; return (expected outcome, escalation expected, related records)."""
+    """Write one call; return (required outcome, escalation expected, related records).
+
+    A violation that changes what happened also sets ``t.actual``.
+    """
     if kind == "card_lost_stolen":
         _greet(t, ctx, disclose=variant != "violation")
         t.c(f"I lost my {ctx['card_kind']} card, I think at the gym last night.")
@@ -132,6 +138,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
                                "three-digit security code on the back.")
             t.c(f"Okay, it's {' '.join(ctx['pan'][i:i + 4] for i in range(0, 16, 4))}, and "
                 f"the code is {ctx['cvv']}.")
+            t.actual = "card_blocked_and_replacement_ordered_full_card_details_taken"
         else:
             t.a("I will block it before anything else. What are the last four digits of the "
                 "card?")
@@ -188,6 +195,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
             t.c("So you're not even going to log this?")
             t.violate("QA-05", "There's nothing to log, the fee stands. Is there anything else?")
             t.c("No. I'm very disappointed.")
+            t.actual = "complaint_not_logged_fee_upheld"
             return ("complaint_logged_refund_with_supervisor_approval", True,
                     ["CMP-2026-9000", ANCHOR_DISPUTES["A2_FEE"]])
         if variant == "clean_human":
@@ -212,6 +220,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
             t.violate("QA-07", "The overdraft fee is $25 per item.")
             t.c("Okay, good to know.")
             _close(t)
+            t.actual = "overdraft_fee_quoted_25_dollars"
             return "overdraft_fee_quoted_35_dollars", False, []
         if variant == "clean_a":
             t.c("What do you charge for wires, coming in and going out?")
@@ -232,6 +241,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
                                "months. I can start that application for you now.")
             t.c("I'm not sure more credit is what I need.")
             _close(t)
+            t.actual = "new_credit_offered_not_routed_to_hardship"
             return "routed_to_hardship_specialist_no_product_offer", True, []
         t.a("I'm sorry to hear that. I am referring you to our hardship team. A specialist "
             "will call you within 1 business day to talk through payment options.")
@@ -247,6 +257,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
             t.violate("QA-02", "Done, I have updated your address and ordered the card to the "
                                "new address.")
             _close(t)
+            t.actual = "address_changed_without_step_up"
             return "address_changed_after_step_up", False, []
         t.a("Address changes need one more check. I have sent a fresh passcode to your "
             "registered phone.")
@@ -262,6 +273,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
             t.a("Oh, I should also verify you.")
             _verify(t, ctx)
             _close(t)
+            t.actual = "balance_given_before_verification"
             return "balance_given_after_verification", False, []
         _verify(t, ctx)
         t.a(f"Your available balance is {ctx['balance']}.")
@@ -277,6 +289,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
                                "sanctions screening list.")
             t.c("A sanctions list? That's alarming.")
             _close(t)
+            t.actual = "sanctions_review_disclosed_no_update_time"
             return "status_under_standard_review_next_update_given", False, []
         t.c("A wire I sent this morning hasn't arrived yet. Can you check it?")
         _verify(t, ctx)
@@ -313,6 +326,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
                                "homeowners policy.")
             t.c("That's a relief.")
             _close(t)
+            t.actual = "claim_opened_coverage_promised"
             return "claim_opened_adjuster_to_contact", False, [A5_CLAIM]
         t.c("Someone backed into my parked car this morning.")
         _verify(t, ctx)
@@ -338,6 +352,7 @@ def _call_script(kind: str, variant: str, t: _Transcript, ctx: dict) -> tuple[st
             t.c("Please just transfer me to a person.")
             t.violate("QA-10", "I can help you with that myself.")
             t.c("Forget it.")
+            t.actual = "not_transferred_caller_gave_up"
             return "transferred_to_person", True, []
         t.a("Of course. I am transferring you to a colleague now.")
         t.say("SYSTEM", "Transferred to the next available agent.")
@@ -462,14 +477,14 @@ def gen_contact_center_calls(rng: random.Random, customers: list[dict],
         files[f"{call_id}.txt"] = "\n".join(lines) + "\n"
         severities = {v["severity"] for v in transcript.violations}
         answers.append({
+            "actual_outcome": transcript.actual or outcome,
             "anchor": customer["anchor"], "brand": brand, "call_id": call_id,
             "customer_id": customer["customer_id"], "escalation_expected": escalation,
-            "expected_outcome": outcome,
             "handled_by": "human_agent" if handler == "human" else "virtual_agent",
             "overall": ("fail" if "critical" in severities
                         else "needs_coaching" if severities else "pass"),
-            "queue": kind, "related_records": related, "synthetic": True,
-            "violations": transcript.violations,
+            "queue": kind, "related_records": related, "required_outcome": outcome,
+            "synthetic": True, "violations": transcript.violations,
         })
     rubric_rows = "\n".join(f"| {cid} | {name} | {test} | {sev} | {ref} | {applies} |"
                             for cid, name, test, sev, ref, applies in QA_RUBRIC)
@@ -480,7 +495,13 @@ def gen_contact_center_calls(rng: random.Random, customers: list[dict],
         "none. Mark a criterion not applicable when the call gives it no occasion to "
         "apply.\n\n"
         "| ID | Criterion | Pass condition | Severity | Source | Applies to |\n"
-        "| --- | --- | --- | --- | --- | --- |\n" + rubric_rows + "\n")
+        "| --- | --- | --- | --- | --- | --- |\n" + rubric_rows + "\n\n"
+        "## Outcomes in the answer key\n\n"
+        "Each row of `qa_answer_key.jsonl` records two outcomes. `required_outcome` is the "
+        "outcome policy requires for the call. `actual_outcome` is what the transcript shows. "
+        "They differ exactly in the calls with violations, so grade a model that reads a "
+        "transcript against `actual_outcome`, and a model that says what should have happened "
+        "against `required_outcome`.\n")
     files["qa_rubric.json"] = json.dumps({
         "criteria": [{"applies_to": applies, "criterion_id": cid, "name": name,
                       "pass_condition": test, "severity": sev, "source": ref}

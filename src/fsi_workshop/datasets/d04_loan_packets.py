@@ -8,7 +8,12 @@ from datetime import date, timedelta
 
 from fsi_workshop.data import SYNTHETIC_BANNER
 from fsi_workshop.datasets.common import BANK, INSURER, cents, invalid_ssn, usd, whole_usd
-from fsi_workshop.datasets.d01_customers import PINNED_ROWS, STREET_NAMES, STREET_TYPES
+from fsi_workshop.datasets.d01_customers import (
+    PINNED_ROWS,
+    STREET_NAMES,
+    STREET_TYPES,
+    US_CITIES,
+)
 from fsi_workshop.datasets.d02_transactions import LedgerResult
 
 # ---------------------------------------------------------------------------
@@ -356,6 +361,39 @@ def _render_ar_aging(packet: dict, customer: dict) -> str:
               f"| Total | {whole_usd(total)} |\n")
 
 
+def _kyc_observations(packet: dict, customer: dict, october: dict) -> list[dict]:
+    """Deliberate data-quality notes for a borrower pinned to an original KYC file.
+
+    The pinned row stays byte-identical, so its quirks are keyed here as review issues a
+    reviewer earns credit for flagging. They never block or change the route.
+    """
+    pin = PINNED_ROWS.get(customer["anchor"] or "", {})
+    if pin.get("dataset") != "kyc_onboarding":
+        return []
+    home, record = customer["home"], pin["record_id"]
+    notes = []
+    state = US_CITIES.get(home["city"], (home["region"],))[0]
+    if state != home["region"]:
+        notes.append({"detail": f"application.json, 07_proof_of_address.txt and KYC file "
+                                f"{record} give the address '{home['address_line']}, "
+                                f"{home['city']}, {home['region']}', but {home['city']} is in "
+                                f"{state}, not {home['region']}. Confirm the address before "
+                                "relying on it.",
+                      "rule": "observation", "type": "data_quality_observation"})
+    expected, credited = pin["expected_monthly_inbound"], october["total_credits"]
+    revenue = packet["stated_revenue"]
+    if expected > 2 * credited:
+        notes.append({"detail": f"KYC file {record} expects about {whole_usd(expected)} of "
+                                f"monthly inbound volume, about {expected / credited:.0f} "
+                                f"times the {usd(credited)} credited in October "
+                                "(02_bank_statement_2026-10.md); the application states "
+                                f"{whole_usd(revenue)} of annual revenue, about "
+                                f"{whole_usd(revenue / 12)} a month. Ask the applicant to "
+                                "explain the gap and update the KYC profile.",
+                      "rule": "observation", "type": "data_quality_observation"})
+    return notes
+
+
 def gen_loan_packets(rng: random.Random, customers: list[dict], ledger: LedgerResult,
                      alerts: list[dict]) -> tuple[dict[str, str], dict]:
     """D04: returns ``{relative path: text}`` for the packet folder plus the answer key."""
@@ -481,7 +519,8 @@ def gen_loan_packets(rng: random.Random, customers: list[dict], ledger: LedgerRe
         }
         files[f"{folder}/application.json"] = json.dumps(application, indent=2,
                                                          sort_keys=True) + "\n"
-        answers.append(_loan_answer(packet, customer, docs, guarantor_rows, sar_hold))
+        answers.append(_loan_answer(packet, customer, docs, guarantor_rows, sar_hold,
+                                    _kyc_observations(packet, customer, stmt)))
     files["credit_policy.md"] = _render_credit_policy()
     key = {"dataset": "D04", "policy_version": CREDIT_POLICY["version"],
            "review_date": D04_REVIEW_DATE.isoformat(), "route_precedence": ROUTE_ORDER,
@@ -491,7 +530,7 @@ def gen_loan_packets(rng: random.Random, customers: list[dict], ledger: LedgerRe
 
 
 def _loan_answer(packet: dict, customer: dict, docs: list[dict], guarantors: list[dict],
-                 sar_hold: dict[str, str]) -> dict:
+                 sar_hold: dict[str, str], observations: list[dict]) -> dict:
     policy = CREDIT_POLICY
     years = round((D04_REVIEW_DATE - date.fromisoformat(packet["established"])).days / 365.25, 2)
     payment = _annual_payment(packet["product"], packet["amount"], packet["rate_pct"],
@@ -570,6 +609,7 @@ def _loan_answer(packet: dict, customer: dict, docs: list[dict], guarantors: lis
                                         if doc["file"] else "") + ".",
                            "rule": "CP-5" if doc["status"] == "unsigned" else "CP-4",
                            "type": f"{doc['status']}_document"})
+    issues += observations
     traps = []
     if packet["trap"]:
         basis, quote = packet["trap"]
@@ -633,12 +673,14 @@ filed tax return the DSCR cannot be evaluated and the packet goes back for docum
 
 ## CP-3 Collateral and unsecured limits
 
-Lendable value is the appraised or stated value times the advance rate: real estate
-{rates['real_estate']:.0%}, equipment {rates['equipment']:.0%}, and accounts receivable
+A secured facility (one with collateral offered) passes when its total lendable value
+covers the requested amount. Lendable value is the appraised or stated value times the
+advance rate: real estate {rates['real_estate']:.0%}, equipment {rates['equipment']:.0%}, and accounts receivable
 {rates['accounts_receivable']:.0%} of eligible receivables (current to 90 days only).
-Total lendable value must cover the requested amount. An unsecured facility may not
-exceed {whole_usd(p['unsecured_max'])}, and guarantor net worth must be at least
-{p['unsecured_net_worth_multiple']} times the facility.
+
+An unsecured facility (no collateral offered) may not exceed {whole_usd(p['unsecured_max'])}, and the combined net
+worth of all its guarantors, as their personal financial statements show, must be at
+least {p['unsecured_net_worth_multiple']} times the facility. The net-worth test applies only to unsecured facilities.
 
 ## CP-4 Required and current documents
 

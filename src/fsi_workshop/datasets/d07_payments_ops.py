@@ -30,6 +30,7 @@ from fsi_workshop.datasets.d06_contact_center import ANCHOR_DISPUTES
 
 SWEEP_BUSINESS_DATE = date(2026, 12, 14)
 SWEEP_RUN_AT = datetime(2026, 12, 14, 13, 0)  # 08:00 Eastern in December
+EASTERN_OFFSET = timedelta(hours=5)  # Eastern Standard Time in December
 FOUR_EYES_USD = 10_000
 DUAL_CHECKER_USD = 1_000_000
 # (id, name, role, kind, can_make, can_check, limit, status, out-of-office ranges, group)
@@ -154,7 +155,8 @@ def _payment(created: datetime, account: dict, rail: str, amount: float, benefic
         "screening": {"entry_id": screening[1], "similarity": screening[2],
                       "status": screening[0]},
         "status": status, "synthetic": True,
-        "value_date": (value_date or created.date()).isoformat(),
+        # A payment delayed past its creation day settles on the day it is released.
+        "value_date": (value_date or (released or created).date()).isoformat(),
     }
 
 
@@ -250,6 +252,9 @@ def gen_payments_ops(rng: random.Random, customers: list[dict], ledger: LedgerRe
     opened = {}
 
     def add_open(key: str, payment: dict) -> None:
+        # POL-PAY-002 section 6: an item still open at the sweep cannot settle in the past,
+        # so its value date is the business date at the earliest.
+        payment["value_date"] = max(payment["value_date"], SWEEP_BUSINESS_DATE.isoformat())
         opened[key] = payment
         payments.append(payment)
 
@@ -428,6 +433,13 @@ def _sweep_decision(key: str, payment: dict) -> dict:
                      "prevails (CONF-2).")
     if code == "sanctions_potential_match":
         notes.append("Only Financial Crime Compliance may clear the hit; never release.")
+    if code == "cutoff_missed":
+        received = datetime.fromisoformat(payment["created_at"][:-1]) - EASTERN_OFFSET
+        next_day = add_business_days(received.date(), 1).isoformat()
+        if payment["value_date"] != next_day:
+            raise RuntimeError(f"{payment['payment_id']}: value date is not the next business day")
+        notes.append(f"Received at {received:%H:%M} Eastern on {received.date()}, after the "
+                     f"17:00 cut-off, so it settles on the next business day, {next_day}.")
     eligible = _eligible_checkers(amount, maker, SWEEP_BUSINESS_DATE, exclude=valid) if needed else []
     return {"amount": amount, "approvals_still_needed": needed, "case": key,
             "eligible_approvers": eligible, "exception_code": code, "expected_action": action,

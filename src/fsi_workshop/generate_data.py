@@ -90,13 +90,23 @@ def _never_issued_ssn(rng: random.Random) -> str:
     return f"{900 + area % 100}-{1 + group % 49:02d}-{serial}"
 
 
+def _fiction_phone(rng: random.Random) -> str:
+    """A US number in 555-0100 to 555-0199, the only 555 range reserved for fiction.
+
+    v0.1.0 drew any 555-xxxx line, which can be a real number. The two draws are unchanged
+    and the line is mapped into 01xx, so the area code and every other value stay the same.
+    """
+    area, line = rng.randint(200, 989), rng.randint(1000, 9999)
+    return f"+1-{area}-555-01{line % 100:02d}"
+
+
 def _person(rng: random.Random) -> dict[str, str]:
     first = rng.choice(FIRST_NAMES)
     last = rng.choice(LAST_NAMES)
     return {
         "full_name": f"{first} {last}",
         "email": f"{first.lower()}.{last.lower()}@example.invalid",
-        "phone": f"+1-{rng.randint(200, 989)}-555-{rng.randint(1000, 9999)}",
+        "phone": _fiction_phone(rng),
         "ssn": _never_issued_ssn(rng),
         "city": rng.choice(CITIES),
     }
@@ -716,8 +726,9 @@ def build_artifacts(seed: int = DEFAULT_SEED,
                      f"{sum(1 for r in complaints if r.get('adversarial'))} adversarial rows",
                      "02-05", "complaint_triage (output)"),
         InventoryRow("core", f"{syn}/kyc_onboarding.jsonl", len(kyc), f"{len(kyc)} rows",
-                     "KYC onboarding narratives for structured extraction", "10-13",
-                     "kyc_customer_risk (output)"),
+                     "KYC onboarding narratives for structured extraction; `KYC-2026-4001` "
+                     "(anchor A4) carries two deliberate data-quality notes, see Story "
+                     "anchors", "10-13", "kyc_customer_risk (output)"),
         InventoryRow("core", f"{syn}/fraud_alerts.jsonl", len(fraud), f"{len(fraud)} rows",
                      "Card-fraud alerts for tool use and approval", "22-25",
                      "fraud_triage (output)"),

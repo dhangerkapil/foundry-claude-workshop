@@ -38,6 +38,7 @@ Specifically:
 
 - Every full card number is a test number payment processors publish (4111 1111 1111 1111, 4012 8888 8888 1881 or 5555 5555 5555 4444); other card numbers appear masked or as their last four digits. Every bank routing number passes the ABA checksum under a prefix that is no Federal Reserve, thrift or electronic prefix, so no bank holds it. In v0.1.0 two complaints carried random Luhn-valid card numbers and one carried a real bank's routing number; they moved to test card numbers and to 131000021 (prefix 13) with the same records and answers.
 - Social Security numbers and TINs use a range that is never issued: area 9xx with group 01-49. In v0.1.0 the complaint and KYC files held 25 US-format numbers in issuable ranges (24 KYC TINs and one complaint narrative). They moved to the never-issued range with the same records and answers: each keeps its last four digits, and nothing else in those files changed.
+- US phone numbers in every dataset use 555-0100 to 555-0199, the only 555 range reserved for fiction. In v0.1.0 the complaint and KYC files held 69 numbers on other 555 lines; they moved into that range with the same records and answers, keeping their area codes.
 - Email addresses use the `.invalid` top-level domain, which is reserved and cannot route to a real mailbox.
 - Names, addresses, and account identifiers are randomly generated and do not correspond to real individuals.
 - Transaction amounts, merchant names and dates in the fraud alerts are plausible but synthetic.
@@ -51,7 +52,7 @@ The Meridian datasets (D01-D08) go further and use only values that cannot belon
 - The look-alike watch list uses invented names, invented programs and the user-assigned jurisdiction codes XA-XF. No real sanctioned person or entity appears.
 - The brands (Meridian Financial Group, Meridian Bank N.A., Meridian Insurance Co. and Meridian Wealth & Markets) are fictional, and every document and record is tagged SYNTHETIC.
 
-`tests/unit/test_generate_data.py` checks these rules, including the SSN range, the card numbers and the routing numbers in every committed data file, and `tests/unit/test_data_determinism.py` fails if a committed file differs from the generator output. `tests/unit/test_data_identities.py` checks that each person keeps one identity across datasets, and `tests/unit/test_data_aml_evidence.py` recomputes every AML alert figure from the full ledger and resolves the visible fields each fact cites. The inventory of every dataset is in [`data/synthetic/README.md`](../../data/synthetic/README.md).
+`tests/unit/test_generate_data.py` checks these rules, including the SSN range, the card numbers, the routing numbers and the phone numbers in every committed data file, and `tests/unit/test_data_determinism.py` fails if a committed file differs from the generator output. `tests/unit/test_data_identities.py` checks that each person keeps one identity across datasets, and `tests/unit/test_data_aml_evidence.py` recomputes every AML alert figure from the full ledger and resolves the visible fields each fact cites. The inventory of every dataset is in [`data/synthetic/README.md`](../../data/synthetic/README.md).
 
 Because the data is Public and synthetic, a data leak from this repository is not a customer data incident. It remains a security issue if the leak involves credentials. See `.github/SECURITY.md`.
 

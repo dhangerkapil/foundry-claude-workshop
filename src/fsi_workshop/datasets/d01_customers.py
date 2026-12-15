@@ -125,12 +125,15 @@ def _customer(
 # keys): complaint CMP-2026-9000 and KYC file KYC-2026-4001, both produced by the
 # default seed. Names, e-mail, location and A4's TIN are copied from those rows (D01
 # shows only its last four digits); phone numbers are re-issued in the fictional
-# 555-01xx range.
+# 555-01xx range. KYC-2026-4001 has two quirks the new datasets keep on purpose: the
+# address "Des Moines, NJ" (Des Moines is in Iowa) and an expected monthly inbound volume
+# far above A4's activity. The loan answer key and the crosswalk record both.
 PINNED_ROWS = {
     "A2": {"dataset": "complaints", "record_id": "CMP-2026-9000", "full_name": "Devin Okafor",
            "legacy_customer_id": "CUST-806884"},
     "A4": {"dataset": "kyc_onboarding", "record_id": "KYC-2026-4001",
-           "full_name": "Mei Lindqvist", "legacy_customer_id": None, "tin": "986-44-7894"},
+           "full_name": "Mei Lindqvist", "legacy_customer_id": None, "tin": "986-44-7894",
+           "expected_monthly_inbound": 60_000},
 }
 
 

@@ -248,6 +248,16 @@
           "detail": "proof_of_address is stale (07_proof_of_address.txt, dated 2026-03-02).",
           "rule": "CP-4",
           "type": "stale_document"
+        },
+        {
+          "detail": "application.json, 07_proof_of_address.txt and KYC file KYC-2026-4001 give the address '4341 Chestnut Lane, Des Moines, NJ', but Des Moines is in IA, not NJ. Confirm the address before relying on it.",
+          "rule": "observation",
+          "type": "data_quality_observation"
+        },
+        {
+          "detail": "KYC file KYC-2026-4001 expects about $60,000 of monthly inbound volume, about 5 times the $11,800.00 credited in October (02_bank_statement_2026-10.md); the application states $148,000 of annual revenue, about $12,333 a month. Ask the applicant to explain the gap and update the KYC profile.",
+          "rule": "observation",
+          "type": "data_quality_observation"
         }
       ],
       "packet_id": "LP-2026-0002",

@@ -69,6 +69,14 @@ Five fictional customers tie the datasets into one story, from onboarding to the
 The brands are {GROUP_NAME} and its sub-brands {BANK}, {INSURER} and {WEALTH}.
 The pinned rows keep their original `expected` answer keys.
 
+Data-quality notes on A4, kept on purpose: her pinned KYC file gives her address as
+"Des Moines, NJ", although Des Moines is in Iowa, and expects about $60,000 of monthly
+inbound volume, about five times what her account receives each month and well above the
+$148,000 of annual revenue her loan application states. The pinned row stays unchanged
+and the new datasets copy its address, so the story stays consistent.
+`loan_packets/answer_key.json` keys both as review issues on `LP-2026-0002`, so a
+reviewer that flags them gets credit, and `crosswalk.jsonl` notes them on the pinned row.
+
 ## Answer keys
 
 Record-per-case datasets carry an inline `expected` object (complaints, KYC files, fraud
@@ -87,6 +95,10 @@ file, so a tool or an index never serves it: `accounts_transactions_answer_key.j
 `policy_corpus/golden_qa.jsonl` and `policy_corpus/answer_key.json`,
 `contact_center_calls/qa_answer_key.jsonl`, `payments_ops/answer_key.json` and
 `agent_estate_cost_answer_key.json`. Leave these files out of any index or tool.
+
+In `qa_answer_key.jsonl`, `required_outcome` is the outcome policy requires for a call and
+`actual_outcome` is what its transcript shows; they differ exactly in the nine calls with
+violations.
 
 ## Deliberate traps
 
@@ -107,7 +119,9 @@ one complaint) used issuable areas, the two complaint card numbers were random L
 numbers, and one complaint held a real bank's routing number. All of them moved to the
 ranges above, and the routing number to 131000021 (prefix 13, which is no Federal Reserve
 routing prefix), with the same records and answers; each SSN kept its last four digits.
-The Meridian datasets only use values that cannot belong to anyone:
+Their US phone numbers now sit in 555-0100 to 555-0199, the only 555 range reserved for
+fiction; in v0.1.0, 69 of them used other 555 lines and moved there with the same area
+code. The Meridian datasets only use values that cannot belong to anyone:
 
 - Cards: every full card number is a published test number, 4111 1111 1111 1111 (Visa) or 5555 5555 5555 4444 (Mastercard), so the card id, not the number, identifies a card. Account rows store masked numbers; one transcript contains the full test number on purpose (QA-03).
 - SSNs: area 9xx with group 01-49, which is neither a valid SSN nor a valid ITIN. Most records store only the last four digits; personal financial statements carry full numbers for redaction practice. Mei Lindqvist's (A4) statement shows the same full TIN as her pinned KYC file, and the same date of birth as her D01 record.
