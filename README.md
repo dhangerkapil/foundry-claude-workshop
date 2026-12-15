@@ -331,7 +331,7 @@ The Claude Agent SDK, then agents registered in Foundry itself. 7 notebooks, abo
 
 ### Phase 10 - Hosted and voice agents
 
-Designed pillar; publish each notebook only after its implementation and live validation. 4 notebooks, about 3.8 hours.
+Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Live run pending (T24). 4 notebooks, about 3.8 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |

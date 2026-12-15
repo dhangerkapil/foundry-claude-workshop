@@ -227,7 +227,7 @@ folders:
     overview:
       group: agents
       description: 'S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation.
-        Designed; no notebooks published yet.'
+        Source published; live run pending (T24).'
   15-evaluate-observe-improve/:
     blurb: evaluate, observe and improve
     sdk: azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation
@@ -320,7 +320,7 @@ phases:
   - '35'
   - '36'
 - title: Phase 10 - Hosted and voice agents
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Live run pending (T24).
   modules:
   - '37'
   - '38'

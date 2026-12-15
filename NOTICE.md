@@ -33,11 +33,11 @@ example scenarios, data, and teaching narrative are original to this repository.
 | --- | --- | --- | --- |
 | `src/fsi_workshop/research_harness.py`, `13-agent-framework-and-workflows/skills/concentration-risk/`, notebook 47 | `microsoft/agent-framework`, `python/samples/02-agents/harness/build_your_own_claw/claw_step03_scaling_capabilities.py` and `python/samples/02-agents/harness/build_your_own_claw/skills/risk-scoring/` (its SKILL.md, references/risk-bands.md and scripts/risk_score.py files upstream, adapted rather than vendored: <https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/harness/build_your_own_claw/skills/risk-scoring>), SHA `b9385bb774ec1d3a19d736606c38618cc4c75f21` | MIT (Microsoft Corporation) | `create_harness_agent` with file skills and an approval-required action tool; HHI score and bands reused. Rewritten for a wealth desk: no skill scripts, web search, shell, memory or background agents; the action tool only records a proposal for the advisor |
 
-When a hosted-agent implementation is added it will adapt
-`microsoft-foundry/foundry-samples` `samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk`
-(MIT). That row must be filled in at the same commit that adds the code, and
-the upstream `ANTHROPIC_MODEL` default must be overridden - the sample pins an
-Anthropic-hosted-only model that returns an error on a Hosted-on-Azure resource.
+The notebook 36 runtime in `src/hosted_agents/fsi-claude-agent-sdk/` adapts
+`microsoft-foundry/foundry-samples`,
+`samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk`,
+revision `ccdca55ace2625801e60eb3ecc9f699895aa6f19` (MIT). Its model environment
+variables select configured Foundry deployments.
 
 ## Data
 
