@@ -92,7 +92,7 @@ assert not [f for f in identity if f["severity"] == "violation"], "fix identity 
 #%% md
 ## Step 2: identity gaps across the agent estate
 
-Every agent in production needs its own Entra Agent ID, a named owner and an accountable sponsor, a model-inventory record, and models from the approved inventory. D08 lists 26 agents across Meridian's business lines.
+Every deployed agent needs its own Entra Agent ID, a named owner and an accountable sponsor, a model-inventory record, and models from the approved inventory. D08 lists 26 agents across Meridian's business lines.
 
 Expected output: `missing_entra_agent_id` AGT-007 and AGT-022; `missing_owner_or_sponsor` AGT-021 and AGT-023; `not_in_model_inventory` AGT-015 and AGT-023; and six agents using a model outside the inventory.
 

@@ -197,7 +197,7 @@ for build in (lambda: gw.messages_route_policy(agent_quotas=bank_quotas, tokens_
 #%% md
 ## Why this works
 
-The gateway is the only place where every Claude request passes one point that the business owns: identity (each agent's validated Entra token in, managed identity to Foundry, no keys in agents), quantity (a token quota per agent) and visibility (token metric per business unit and model). Change one design choice and see what breaks: an agent that calls Foundry directly keeps working and spends without limit, so the routing rule (every production agent behind the gateway) matters as much as the policy itself.
+The gateway is the only place where every Claude request passes one point that the business owns: identity (each agent's validated Entra token in, managed identity to Foundry, no keys in agents), quantity (a token quota per agent) and visibility (token metric per business unit and model). Change one design choice and see what breaks: an agent that calls Foundry directly keeps working and spends without limit, so the routing rule (every deployed agent behind the gateway) matters as much as the policy itself.
 
 ## Security and responsible-AI checkpoint
 
