@@ -58,7 +58,7 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 | Hosted agents with code deploy and `azd ai agent` | GA | Core | 36, 49 *(planned)* |
 | Network egress controls | GA; some parts preview | Core | 49 *(planned)* |
 | Routines (schedule and triggers) | GA on Learn; preview in the SDK | Core | 50 *(planned)* |
-| External agents | GA | Core | 53 *(planned)* |
+| External agents | GA | Core | 53 |
 | Memory stores (need Azure OpenAI models) | Preview | Extension | 51 *(planned)* |
 | Voice agents with cascaded Claude | GA | Extension | 52 *(planned)* |
 | Publish to Microsoft 365 and Teams; Autopilot agents | GA / preview | Demo | |
@@ -67,11 +67,11 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
-| Unified agent observability with OpenTelemetry GenAI conventions | Preview and GA mix | Core | 53 *(planned)* |
-| Agent Insights (the judge must be GPT-5 or later) | GA | Core | 53 *(planned)* |
-| Cloud evaluations: rubric and multi-turn | Mixed | Core | 54 *(planned)* |
-| AI red teaming with a cloud agent target | Available | Core | 55 *(planned)* |
-| Agent optimizer | Disputed status | Extension | 56 *(planned)* |
+| Unified agent observability with OpenTelemetry GenAI conventions | Preview and GA mix | Core | 53 |
+| Agent Insights (the judge must be GPT-5.5 or later) | GA | Core | 53 |
+| Cloud evaluations: rubric and multi-turn | Mixed | Core | 54 |
+| AI red teaming with a cloud agent target | Available | Core | 55 |
+| Agent optimizer | Disputed status | Extension | 56 |
 
 ## Secure and govern (pillar 8)
 
