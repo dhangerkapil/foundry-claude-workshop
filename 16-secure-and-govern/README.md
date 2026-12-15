@@ -1,6 +1,6 @@
 # Secure and govern
 
-This pillar is **designed**. Its notebook names are reserved in the [lab catalog](../config/lab-catalog.yaml); implementations and live validation are still pending. There are no runnable notebooks in this folder yet.
+This pillar is **designed**. Notebook specs for 57, 58 and 59 are in [`notebooks_src/16-secure-and-govern/`](../notebooks_src/16-secure-and-govern/), with facilitator run sheets in [docs/facilitator/run-sheets](../docs/facilitator/run-sheets/). They are published here as `.ipynb` once each has a recorded live run against the workshop project; until then this folder has no runnable notebooks. Notebook 59 is a facilitator demo: no APIM v2 or AI Gateway was provisioned, so its gateway policies are checked locally only.
 
 | | |
 | --- | --- |
@@ -36,8 +36,8 @@ These filenames are reservations, not download links. Catalog durations are esti
 | Reserved notebook | Planned outcome | Delivery |
 | --- | --- | --- |
 | `57-runtime-policy-acs-hooks.ipynb` | A policy manifest and hook enforcement receipt for synthetic payment operations. | Core |
-| `58-agent-identity-model-governance.ipynb` | An agent-identity evidence pack and an Audit-only approved-model policy result. | Core |
-| `59-ai-gateway-claude.ipynb` | An APIM policy comparison for Claude token limits, metrics and MCP governance. | Extension |
+| `58-agent-identity-approved-models.ipynb` | An agent-identity evidence pack and an Audit-only approved-model policy result. | Core |
+| `59-ai-gateway-claude.ipynb` | APIM policies for Claude token limits, metrics and MCP governance, checked locally. | Extension (facilitator demo) |
 
 ## Notebooks
 

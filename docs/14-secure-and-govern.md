@@ -1,7 +1,9 @@
 # 14 - Secure and govern
 
-**Status:** designed. The pillar README and catalog reserve the learning path;
-the new notebooks have not been built or live-validated.
+**Status:** designed. Notebook specs 57, 58 and 59 exist in
+`notebooks_src/16-secure-and-govern/`; they stay `designed` in the catalog until
+each has a recorded live run against the workshop project. Notebook 59 is a
+facilitator demo: no APIM v2 or AI Gateway was provisioned.
 **Read first:** [Safety and evaluation](08-safety-and-evaluation.md) and
 [Microsoft Agent Framework](11-agent-framework.md).
 
@@ -30,6 +32,25 @@ resource group and Audit effect. The gateway extension covers Anthropic Messages
 on supported APIM v2 tiers, including token limits and metrics. Purview remains
 a facilitator-tenant demo with licensing, consent and a functioning DLP policy
 as prerequisites.
+
+The three labs apply this in order:
+
+- **57, runtime policy as code.** A payment-control manifest runs in Agent
+  Control Specification (Linux x86_64: WSL or the devcontainer) and in a Python
+  reference evaluator, and both must agree case by case. A transfer over
+  $10,000 without a separate checker, or a checker who made the same payment,
+  is denied before the tool runs.
+- **58, identity and approved models.** The payments agent has its own identity
+  and no checker rights; estate gaps (no Entra Agent ID, no owner, not in the
+  model inventory) are listed by agent id. The built-in approved-models policy
+  is assigned with the Audit effect at a dedicated `fsiws-gov-rg` only, and a
+  local mirror of its rule shows why a publisher allow-list is not version
+  approval.
+- **59, the gateway.** Each agent's USD budget becomes an `llm-token-limit`
+  token quota; the gateway would throttle two over-budget agents but cannot
+  stop two others that call Foundry directly. An MCP allow-list keeps payment
+  write tools out of reach. The policy XML is checked locally, not on a live
+  gateway.
 
 ## Capabilities in this area
 
@@ -74,11 +95,13 @@ evidence, their cost bounds and their facilitator run sheets.
 
 ### Prerequisites and cost ceiling
 
-Use Entra identities, a Claude deployment and the separate governance
-environment. The ACS wheel requires Linux x86_64. Policy demonstrations require
-assignment rights in the dedicated demo resource group; the optional gateway
-exercise requires a supported APIM v2 or AI Gateway instance. Set token and
-resource budgets before provisioning. No measured ceiling is claimed yet.
+Use Entra identities, a Claude Haiku 5.5 deployment and, for notebook 57, the
+separate governance environment (the ACS wheel requires Linux x86_64). Notebook
+58 step 4 needs Resource Policy Contributor on a dedicated `fsiws-gov-rg`;
+without it the learner reads the facilitator's assignment. Notebook 59 needs no
+gateway. Each notebook enforces its Claude spend with `BudgetGuard` before the
+request: USD 0.05 (57), 0.02 (58) and 0.01 (59). The policy assignment and its
+resource group have no running cost.
 
 ### Data classification
 
@@ -88,9 +111,11 @@ IDs, tenant identifiers, credentials or real account information.
 
 ### Minimum live path and safe stop point
 
-No new live path is published yet. The first checkpoint will be a denied
-synthetic tool request with evidence that the tool did not run. Stop before
-expanding policy scope or granting additional privileges.
+Notebook 57: stop after the denied over-limit transfer and the parity table,
+which show the tool did not run. Notebook 58: stop after step 3, with identity,
+estate and approved-model findings. Notebook 59: stop after step 4, with quota
+outcomes, chargeback and both policies. Never expand policy scope beyond the
+dedicated group or switch Audit to Deny.
 
 ### Knowledge check
 

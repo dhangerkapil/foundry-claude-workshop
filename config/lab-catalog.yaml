@@ -1184,7 +1184,7 @@ labs:
     concept_doc: docs/14-secure-and-govern.md
     requires_extras: ["foundry"]
     notebooks:
-    - 58-agent-identity-model-governance.ipynb
+    - 58-agent-identity-approved-models.ipynb
     tier: core
     duration_min: 60
     duration_estimate: true
