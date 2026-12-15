@@ -80,9 +80,7 @@ This run uses the template drafter (no model). Watch the final state: the workfl
 Expected output: `IDLE_WITH_PENDING_REQUESTS`, the request id `review-AML-2026-5001`, grounding `ok`, and a checkpoint id.
 
 #%% code
-import shutil
-ckpt_dir = REPO_ROOT / wf.CHECKPOINT_DIR / "template"
-shutil.rmtree(ckpt_dir, ignore_errors=True)  # start this demo from an empty folder
+ckpt_dir = wf.fresh_checkpoint_dir("template")  # a new, empty folder for this run; nothing is deleted
 storage = wf.checkpoint_storage(ckpt_dir)
 first = await wf.build_workflow(storage=storage).run(ALERT)
 [pending] = first.get_request_info_events()
@@ -118,8 +116,7 @@ from fsi_workshop.budget import BudgetGuard
 client, model = af_claude.foundry_chat_client("small")
 ledger = af_claude.RunLedger(guard=BudgetGuard(max_usd=0.03, max_requests=3, label="46"), spec=model)
 drafter = wf.sar_agent(client, ledger)
-live_dir = REPO_ROOT / wf.CHECKPOINT_DIR / "claude"
-shutil.rmtree(live_dir, ignore_errors=True)
+live_dir = wf.fresh_checkpoint_dir("claude")
 live_storage = wf.checkpoint_storage(live_dir)
 run = await wf.build_workflow(agent=drafter, storage=live_storage).run(ALERT)
 [request] = run.get_request_info_events()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
 
@@ -64,3 +65,11 @@ def test_pause_checkpoint_and_resume_in_a_new_instance(tmp_path) -> None:
     [outcome] = asyncio.run(scenario())
     assert outcome.status == "released_to_case_file"
     assert outcome.decision.reviewer_level == "bsa_officer"
+
+
+def test_fresh_checkpoint_dir_is_new_and_empty(tmp_path: Path) -> None:
+    first = wf.fresh_checkpoint_dir("template", base=tmp_path)
+    second = wf.fresh_checkpoint_dir("template", base=tmp_path)
+    assert first != second
+    assert first.is_dir() and not any(first.iterdir())
+    assert first.name.startswith("template-")

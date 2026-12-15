@@ -294,6 +294,22 @@ def build_workflow(*, agent: Any | None = None, storage: Any | None = None) -> A
     )
 
 
+def fresh_checkpoint_dir(label: str, base: Path | None = None) -> Path:
+    """A new, empty checkpoint folder for one run: ``<base>/<label>-<UTC stamp>``.
+
+    Each run gets its own folder instead of clearing an old one, so the no-delete
+    policy holds and earlier checkpoints stay available to inspect. Remove
+    ``.artifacts/46-aml-sar/`` by hand when done (docs/delivery/cleanup.md).
+    """
+    from datetime import UTC, datetime
+
+    root = base or repo_root() / CHECKPOINT_DIR
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    path = root / f"{label}-{stamp}"
+    path.mkdir(parents=True, exist_ok=False)
+    return path
+
+
 def checkpoint_storage(path: Path | None = None) -> Any:
     from agent_framework import FileCheckpointStorage
 

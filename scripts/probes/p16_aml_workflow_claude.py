@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import shutil
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,8 +35,7 @@ async def main(role: str) -> dict:
     client, spec = af_claude.foundry_chat_client(role)
     ledger = af_claude.RunLedger(guard=BudgetGuard(max_usd=0.03, max_requests=3, label="46"), spec=spec)
     drafter = wf.sar_agent(client, ledger)
-    ckpt = ROOT / wf.CHECKPOINT_DIR / "probe"
-    shutil.rmtree(ckpt, ignore_errors=True)
+    ckpt = wf.fresh_checkpoint_dir("probe")
     storage = wf.checkpoint_storage(ckpt)
     alert = wf.AlertRef("AML-2026-5001")
     step("run to analyst review")
