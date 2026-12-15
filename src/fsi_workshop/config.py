@@ -73,15 +73,33 @@ class ModelSpec(BaseModel):
     cache_read_cost_per_mtok: float = 0.0
 
     # Long-context tier: when one request's prompt (input + cache tokens) exceeds
-    # this many tokens, the long-context rates apply to the whole request. Leave
-    # the rates at 0 when the price list publishes none; the base rates are used.
+    # this many tokens, the long-context rates apply to the whole request. A
+    # threshold requires its input and output rates (validated below): a budget
+    # check must never fall back to the cheaper base tier. The cache rates are
+    # optional; when 0 they scale with the input-rate ratio.
     long_context_threshold_tokens: int | None = None
     long_context_input_cost_per_mtok: float = 0.0
     long_context_output_cost_per_mtok: float = 0.0
+    long_context_cache_write_cost_per_mtok: float = 0.0
+    long_context_cache_read_cost_per_mtok: float = 0.0
 
     cache_min_tokens: int | None = None
     thinking_modes: list[str] = Field(default_factory=list)
     rejects_sampling: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _long_context_rates_complete(self) -> ModelSpec:
+        if self.long_context_threshold_tokens and (
+            self.long_context_input_cost_per_mtok <= 0
+            or self.long_context_output_cost_per_mtok <= 0
+        ):
+            raise ValueError(
+                f"model {self.deployment!r} sets long_context_threshold_tokens but "
+                "not both long_context_input_cost_per_mtok and "
+                "long_context_output_cost_per_mtok; cost estimates above the "
+                "threshold would use the cheaper base rates"
+            )
+        return self
 
     def supports_thinking(self, mode: str) -> bool:
         return mode in self.thinking_modes

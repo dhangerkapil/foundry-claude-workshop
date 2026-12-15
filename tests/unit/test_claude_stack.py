@@ -19,9 +19,20 @@ def example_config(monkeypatch):
     monkeypatch.setenv("FSI_WORKSHOP_MODELS_CONFIG", str(EXAMPLE.resolve()))
     for name in ("ANTHROPIC_FOUNDRY_AUTH_TOKEN", "ANTHROPIC_FOUNDRY_API_KEY"):
         monkeypatch.delenv(name, raising=False)
+    _no_tenant_check(monkeypatch)
     get_config.cache_clear()
     yield get_config()[1]
     get_config.cache_clear()
+
+
+def _no_tenant_check(monkeypatch) -> None:
+    """Keep agent_sdk_env tests independent of the developer's own az profile.
+
+    get_config() loads .env (which may set AZURE_TENANT_ID), so point the CLI
+    profile at a folder with no azureProfile.json: the default tenant is unknown.
+    """
+    monkeypatch.setenv("AZURE_CONFIG_DIR", str(Path(__file__).parent / "no-az-profile-here"))
+    monkeypatch.delenv(auth.AGENT_SDK_AZURE_CONFIG_DIR_VAR, raising=False)
 
 
 # ---- config ---------------------------------------------------------------
@@ -51,6 +62,11 @@ def test_example_prices_match_the_5_5_price_list() -> None:
     small = cfg.role("small")
     assert (small.input_cost_per_mtok, small.output_cost_per_mtok) == (0.10, 0.50)
     assert small.long_context_threshold_tokens == 100_000
+    assert (small.long_context_input_cost_per_mtok, small.long_context_output_cost_per_mtok) == (0.50, 2.50)
+    assert (small.long_context_cache_write_cost_per_mtok, small.long_context_cache_read_cost_per_mtok) == (0.625, 0.05)
+    # Cache hits on Opus and Sonnet 5.5 are 0.05x base input, not the usual 0.1x.
+    assert cfg.role("opus").cache_read_cost_per_mtok == 0.20
+    assert cfg.role("sonnet").cache_read_cost_per_mtok == 0.10
 
 
 def test_is_downgraded_is_gone_from_the_contract() -> None:
@@ -69,15 +85,18 @@ def test_anthropic_version_accepts_only_known_versions() -> None:
 
 
 def _haiku(**extra) -> ModelSpec:
-    return ModelSpec(
-        deployment="claude-haiku-5-5",
-        input_cost_per_mtok=0.10,
-        output_cost_per_mtok=0.50,
-        cache_write_cost_per_mtok=0.125,
-        cache_read_cost_per_mtok=0.01,
-        long_context_threshold_tokens=100_000,
-        **extra,
-    )
+    fields = {
+        "deployment": "claude-haiku-5-5",
+        "input_cost_per_mtok": 0.10,
+        "output_cost_per_mtok": 0.50,
+        "cache_write_cost_per_mtok": 0.125,
+        "cache_read_cost_per_mtok": 0.01,
+        "long_context_threshold_tokens": 100_000,
+        "long_context_input_cost_per_mtok": 0.20,
+        "long_context_output_cost_per_mtok": 1.0,
+    }
+    fields.update(extra)
+    return ModelSpec(**fields)
 
 
 def test_base_rates_apply_below_the_long_context_threshold() -> None:
@@ -92,13 +111,32 @@ def test_long_context_tier_reprices_the_whole_request() -> None:
 
 
 def test_long_context_counts_cached_prompt_tokens_and_scales_cache_rates() -> None:
-    spec = _haiku(long_context_input_cost_per_mtok=0.20)
+    # No explicit long-context cache rates: they scale with the input ratio (2x).
+    spec = _haiku()
     usd = estimate_usd(spec, 1_000, 0, cache_read_tokens=120_000)
     assert usd == pytest.approx(1_000 / 1e6 * 0.20 + 120_000 / 1e6 * 0.02)
 
 
-def test_unset_long_context_rates_fall_back_to_base_rates() -> None:
-    assert estimate_usd(_haiku(), 200_000, 0) == pytest.approx(0.02)
+def test_threshold_without_long_context_rates_is_rejected() -> None:
+    # A budget check must never silently fall back to the cheaper base tier.
+    with pytest.raises(ValidationError, match="long_context"):
+        ModelSpec(deployment="h", input_cost_per_mtok=0.10, output_cost_per_mtok=0.50,
+                  long_context_threshold_tokens=100_000)
+    with pytest.raises(ValidationError, match="long_context"):
+        _haiku(long_context_output_cost_per_mtok=0.0)
+
+
+def test_example_haiku_long_context_estimate_and_budget_guard(example_config) -> None:
+    from fsi_workshop.budget import BudgetExceeded, BudgetGuard
+
+    small = example_config.role("small")
+    usd = estimate_usd(small, 200_000, 1_000)
+    assert usd == pytest.approx(200_000 / 1e6 * 0.50 + 1_000 / 1e6 * 2.50)  # $0.1025
+    explicit = estimate_usd(small, 1_000, 0, cache_write_tokens=50_000, cache_read_tokens=60_000)
+    assert explicit == pytest.approx(1_000 / 1e6 * 0.50 + 50_000 / 1e6 * 0.625 + 60_000 / 1e6 * 0.05)
+    # The guard sees the long-context price: $0.1025 does not fit under $0.025.
+    with pytest.raises(BudgetExceeded):
+        BudgetGuard(max_usd=0.025).check_before_request(small, 200_000, 1_000)
 
 
 def test_data_zone_adds_ten_percent() -> None:
@@ -134,7 +172,8 @@ def test_clients_pin_anthropic_version_only_when_configured(monkeypatch) -> None
 
     clients.build_client(FoundrySpec(resource="kd"))
     assert "default_headers" not in captured
-    assert captured["resource"] == "kd"
+    assert captured["base_url"] == "https://kd.services.ai.azure.com/anthropic/"
+    assert "resource" not in captured
     assert captured["azure_ad_token_provider"]() == "tok:https://ai.azure.com/.default"
 
     captured.clear()
@@ -188,6 +227,7 @@ def test_agent_sdk_env_set_process_removes_static_token_vars(example_config, mon
 
 
 def test_agent_sdk_env_uses_base_url_when_no_resource(monkeypatch, tmp_path) -> None:
+    _no_tenant_check(monkeypatch)
     text = EXAMPLE.read_text(encoding="utf-8").replace(
         "  resource: your-foundry-resource\n", "  resource: \"\"\n"
     )
@@ -201,3 +241,87 @@ def test_agent_sdk_env_uses_base_url_when_no_resource(monkeypatch, tmp_path) -> 
         get_config.cache_clear()
     assert "ANTHROPIC_FOUNDRY_RESOURCE" not in env
     assert env["ANTHROPIC_FOUNDRY_BASE_URL"].endswith("/anthropic")
+
+
+def test_agent_sdk_env_removes_inherited_foundry_auth_token(example_config, monkeypatch) -> None:
+    import os
+
+    assert "ANTHROPIC_FOUNDRY_AUTH_TOKEN" in auth.AGENT_SDK_FORBIDDEN_VARS
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_AUTH_TOKEN", "inherited-static-token")
+    env = auth.agent_sdk_env(set_process=True)
+    assert "ANTHROPIC_FOUNDRY_AUTH_TOKEN" not in os.environ
+    assert "ANTHROPIC_FOUNDRY_AUTH_TOKEN" not in env
+
+
+def test_base_url_mode_clears_inherited_resource(monkeypatch, tmp_path) -> None:
+    import os
+
+    _no_tenant_check(monkeypatch)
+    text = EXAMPLE.read_text(encoding="utf-8").replace(
+        "  resource: your-foundry-resource\n", "  resource: \"\"\n"
+    )
+    path = tmp_path / "models.yaml"
+    path.write_text(text, encoding="utf-8")
+    monkeypatch.setenv("FSI_WORKSHOP_MODELS_CONFIG", str(path))
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_RESOURCE", "inherited-resource")
+    get_config.cache_clear()
+    try:
+        auth.agent_sdk_env(set_process=True)
+    finally:
+        get_config.cache_clear()
+    assert os.environ["ANTHROPIC_FOUNDRY_BASE_URL"].endswith("/anthropic")
+    assert "ANTHROPIC_FOUNDRY_RESOURCE" not in os.environ
+
+
+def _profile(folder: Path, tenant: str) -> Path:
+    import json
+
+    folder.mkdir(parents=True, exist_ok=True)
+    body = {"subscriptions": [{"id": "s1", "tenantId": "other", "isDefault": False},
+                              {"id": "s2", "tenantId": tenant, "isDefault": True}]}
+    # az writes this file with a UTF-8 BOM.
+    (folder / "azureProfile.json").write_text(json.dumps(body), encoding="utf-8-sig")
+    return folder
+
+
+def test_cli_default_tenant_reads_the_profile(tmp_path) -> None:
+    assert auth.cli_default_tenant(str(_profile(tmp_path / "p", "t-1"))) == "t-1"
+    assert auth.cli_default_tenant(str(tmp_path / "missing")) is None
+
+
+def test_agent_sdk_env_refuses_a_cli_default_in_another_tenant(example_config, monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("AZURE_CONFIG_DIR", str(_profile(tmp_path / "cli", "home-tenant")))
+    monkeypatch.setenv("AZURE_TENANT_ID", "resource-tenant")
+    for name in ("AZURE_CLIENT_SECRET", "AZURE_CLIENT_CERTIFICATE_PATH", "AZURE_FEDERATED_TOKEN_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(RuntimeError, match="az login --tenant"):
+        auth.agent_sdk_env()
+    # Opting out is explicit.
+    auth.agent_sdk_env(check_tenant=False)
+
+
+def test_agent_sdk_env_forwards_a_dedicated_cli_profile(example_config, monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("AZURE_CONFIG_DIR", str(_profile(tmp_path / "cli", "home-tenant")))
+    dedicated = _profile(tmp_path / "sdk", "resource-tenant")
+    monkeypatch.setenv("AZURE_TENANT_ID", "Resource-Tenant")
+    monkeypatch.setenv(auth.AGENT_SDK_AZURE_CONFIG_DIR_VAR, str(dedicated))
+    env = auth.agent_sdk_env()
+    assert env["AZURE_CONFIG_DIR"] == str(dedicated)
+
+
+def test_agent_sdk_env_skips_tenant_check_for_service_principals(example_config, monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("AZURE_CONFIG_DIR", str(_profile(tmp_path / "cli", "home-tenant")))
+    monkeypatch.setenv("AZURE_TENANT_ID", "resource-tenant")
+    monkeypatch.setenv("AZURE_FEDERATED_TOKEN_FILE", str(tmp_path / "token"))
+    auth.agent_sdk_env()
+
+
+def test_resource_config_ignores_ambient_locators(monkeypatch) -> None:
+    # Real SDK constructor: an exported base URL or resource must not conflict
+    # with, or redirect, a resource-only workshop config.
+    monkeypatch.setattr(clients, "token_provider", lambda scope: (lambda: "tok"))
+    monkeypatch.delenv("ANTHROPIC_FOUNDRY_API_KEY", raising=False)
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_BASE_URL", "https://elsewhere.example/anthropic")
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_RESOURCE", "elsewhere")
+    client = clients.build_client(FoundrySpec(resource="kd"))
+    assert str(client.base_url) == "https://kd.services.ai.azure.com/anthropic/"

@@ -78,7 +78,10 @@ log = logging.getLogger("fsi-claude-agent-sdk")
 # request with an auth error.
 PROJECT_ENDPOINT = os.environ["FOUNDRY_PROJECT_ENDPOINT"]
 RESOURCE = urlparse(PROJECT_ENDPOINT).netloc.split(".")[0]
-if not os.environ.get("ANTHROPIC_FOUNDRY_BASE_URL"):
+# The runtime treats the two locators as mutually exclusive: keep exactly one.
+if os.environ.get("ANTHROPIC_FOUNDRY_BASE_URL"):
+    os.environ.pop("ANTHROPIC_FOUNDRY_RESOURCE", None)
+else:
     os.environ.setdefault("ANTHROPIC_FOUNDRY_RESOURCE", RESOURCE)
 os.environ.setdefault("CLAUDE_CODE_USE_FOUNDRY", "1")
 # Pin every tier the harness may ask for to a deployment that exists. Override in
@@ -86,9 +89,11 @@ os.environ.setdefault("CLAUDE_CODE_USE_FOUNDRY", "1")
 os.environ.setdefault("ANTHROPIC_DEFAULT_OPUS_MODEL", "claude-opus-5-5")
 os.environ.setdefault("ANTHROPIC_DEFAULT_SONNET_MODEL", "claude-sonnet-5-5")
 os.environ.setdefault("ANTHROPIC_DEFAULT_HAIKU_MODEL", "claude-haiku-5-5")
-# Static-token variables from the old setup override native Foundry mode.
+# Static-token variables from the old setup override native Foundry mode. The
+# runtime reads ANTHROPIC_FOUNDRY_AUTH_TOKEN before the managed identity.
 for _stale in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
-               "ANTHROPIC_FOUNDRY_API_KEY", "ANTHROPIC_SMALL_FAST_MODEL"):
+               "ANTHROPIC_FOUNDRY_API_KEY", "ANTHROPIC_FOUNDRY_AUTH_TOKEN",
+               "ANTHROPIC_SMALL_FAST_MODEL"):
     os.environ.pop(_stale, None)
 
 MODEL = os.environ["ANTHROPIC_MODEL"]

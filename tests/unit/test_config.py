@@ -18,7 +18,7 @@ def test_load_models_config_accepts_example_contract() -> None:
     assert isinstance(cfg, ModelsConfig)
     assert cfg.role("sonnet").deployment == "claude-sonnet-5-5"
     assert cfg.role("sonnet").cache_write_cost_per_mtok == pytest.approx(2.50)
-    assert cfg.role("sonnet").cache_read_cost_per_mtok == pytest.approx(0.20)
+    assert cfg.role("sonnet").cache_read_cost_per_mtok == pytest.approx(0.10)
     assert cfg.capacity.max_pool_utilisation == pytest.approx(0.75)
 
 

@@ -44,10 +44,14 @@ DEFAULT_TIMEOUT_SECONDS = 120.0
 
 
 def _locator_kwargs(foundry: FoundrySpec) -> dict[str, str]:
-    """Choose exactly one locator, preferring the explicit base URL."""
-    if foundry.base_url:
-        return {"base_url": foundry.base_url.rstrip("/") + "/"}
-    return {"resource": foundry.resource}
+    """Always pass an explicit ``base_url`` (derived from the resource if needed).
+
+    Passing ``resource=`` alone is not enough: the SDK then still reads an
+    ambient ``ANTHROPIC_FOUNDRY_BASE_URL`` and raises ``base_url and resource are
+    mutually exclusive`` (or, worse, sends traffic elsewhere). An explicit
+    ``base_url`` argument wins over both environment variables.
+    """
+    return {"base_url": foundry.anthropic_base_url + "/"}
 
 
 def _header_kwargs(foundry: FoundrySpec, kwargs: dict[str, Any]) -> dict[str, Any]:

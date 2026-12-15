@@ -56,7 +56,7 @@ def estimate_usd(
     Prompt caching has three distinct rates, and collapsing them hides the
     lesson. A 5-minute cache *write* is billed above the base input rate
     (1.25x on the current Anthropic price list) while a cache *read* is billed
-    far below it (0.1x). So a cached prefix that is written and never read again
+    far below it (0.1x on most models, 0.05x on Opus and Sonnet 5.5). So a cached prefix that is written and never read again
     costs more than not caching at all - which is exactly what happens when a
     prompt sits below the model's minimum cacheable length, or when changing
     ``output_config.effort`` invalidates the blocks.
@@ -67,7 +67,8 @@ def estimate_usd(
 
     Two price modifiers come from the model spec: a long-context tier (above
     ``long_context_threshold_tokens`` of prompt, the whole request is billed at
-    the long-context rates, and cache rates scale with the input rate) and a
+    the long-context rates; cache rates use their own long-context values or
+    scale with the input rate) and a
     Data Zone uplift (``data_zone: true`` adds ``data_zone_uplift``, 10% by
     default, to the total).
     """
@@ -81,13 +82,12 @@ def estimate_usd(
         and prompt_tokens > spec.long_context_threshold_tokens
     ):
         # The tier reprices the whole request, not just the tokens above the line.
-        if spec.long_context_input_cost_per_mtok:
-            scale = spec.long_context_input_cost_per_mtok / input_rate if input_rate else 1.0
-            input_rate = spec.long_context_input_cost_per_mtok
-            write_rate *= scale
-            read_rate *= scale
-        if spec.long_context_output_cost_per_mtok:
-            output_rate = spec.long_context_output_cost_per_mtok
+        # ModelSpec guarantees both rates exist whenever a threshold is set.
+        scale = spec.long_context_input_cost_per_mtok / input_rate if input_rate else 1.0
+        input_rate = spec.long_context_input_cost_per_mtok
+        output_rate = spec.long_context_output_cost_per_mtok
+        write_rate = spec.long_context_cache_write_cost_per_mtok or write_rate * scale
+        read_rate = spec.long_context_cache_read_cost_per_mtok or read_rate * scale
     usd = (
         input_tokens / 1_000_000 * input_rate
         + output_tokens / 1_000_000 * output_rate

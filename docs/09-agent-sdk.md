@@ -38,12 +38,32 @@ ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5     # the sonnet role's deploym
 ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5       # the small role's deployment
 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 # deliberately unset: ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_API_KEY,
-# ANTHROPIC_FOUNDRY_API_KEY, ANTHROPIC_SMALL_FAST_MODEL
+# ANTHROPIC_FOUNDRY_API_KEY, ANTHROPIC_FOUNDRY_AUTH_TOKEN, ANTHROPIC_SMALL_FAST_MODEL
 ```
 
-`ANTHROPIC_BASE_URL`, a static `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_SMALL_FAST_MODEL` belong
-to the older setup and override native mode when present; `agent_sdk_env(set_process=True)`
-removes them from the Agent SDK process.
+`ANTHROPIC_BASE_URL`, a static `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_FOUNDRY_AUTH_TOKEN` and
+`ANTHROPIC_SMALL_FAST_MODEL` belong to the older setup and override native mode when present
+(the runtime reads `ANTHROPIC_FOUNDRY_AUTH_TOKEN` before it builds its refreshing credential);
+`agent_sdk_env(set_process=True)` removes them, and the unused locator, from the Agent SDK
+process.
+
+**The native runtime cannot pin a tenant.** Its Azure CLI credential asks `az` for a token in
+the CLI profile's *default* tenant and ignores `AZURE_TENANT_ID` (the Python clients pin it; the
+native runtime has no option for it). If your CLI default is another tenant, the first agent
+turn fails with `400 Token tenant ... does not match resource tenant`, so `agent_sdk_env()`
+checks the profile first and stops with the remedy. Two fixes:
+
+- `az login --tenant <AZURE_TENANT_ID>`, which makes that tenant your CLI default; or
+- keep your everyday default and give the Agent SDK its own CLI profile:
+  `AZURE_CONFIG_DIR=<folder> az login --tenant <AZURE_TENANT_ID>`, then set
+  `WORKSHOP_AGENT_SDK_AZURE_CONFIG_DIR=<folder>`. `agent_sdk_env()` passes it to the Agent SDK
+  process as `AZURE_CONFIG_DIR`.
+
+A service principal or workload identity (`AZURE_CLIENT_SECRET`, a certificate or a federated
+token) does honour `AZURE_TENANT_ID`, and managed identity in a hosted agent has a single
+tenant, so neither needs this. Also keep `setting_sources` explicit: an `env` block in your own
+`~/.claude/settings.json` is applied on top of this environment when user settings load, and
+the lab helpers pass `setting_sources=[]` or `["project"]` for that reason.
 
 **Model pinning is mandatory.** Set `ANTHROPIC_DEFAULT_OPUS_MODEL`,
 `ANTHROPIC_DEFAULT_SONNET_MODEL` and `ANTHROPIC_DEFAULT_HAIKU_MODEL` to your actual deployment
