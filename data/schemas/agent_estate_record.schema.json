@@ -134,15 +134,13 @@
             "type": "boolean"
           },
           "deployment": {
-            "enum": [
-              "claude-haiku-4-5",
-              "claude-haiku-5-5",
-              "claude-opus-5",
-              "claude-opus-5-5",
-              "claude-sonnet-5-5",
-              "gpt-5.4",
-              "text-embedding-3-large"
-            ]
+            "description": "The deployment name the agent calls. Approved deployments are named after their model.",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$",
+            "type": "string"
+          },
+          "in_approved_ai_inventory": {
+            "description": "Whether the deployment is listed in the approved AI inventory (POL-GRP-002 section 4).",
+            "type": "boolean"
           },
           "input_tokens": {
             "minimum": 0,
@@ -151,6 +149,16 @@
           "input_usd_per_mtok": {
             "minimum": 0,
             "type": "number"
+          },
+          "model": {
+            "description": "The model behind the deployment: 5.5-or-later models only.",
+            "enum": [
+              "claude-haiku-5-5",
+              "claude-opus-5-5",
+              "claude-sonnet-5-5",
+              "gpt-5.5",
+              "text-embedding-3-large"
+            ]
           },
           "output_tokens": {
             "minimum": 0,
@@ -164,13 +172,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "retirement_date": {
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "share_of_calls": {
             "exclusiveMinimum": 0,
             "maximum": 1,
@@ -181,12 +182,13 @@
           "cost_usd",
           "covered_by_foundry_cost_control",
           "deployment",
+          "in_approved_ai_inventory",
           "input_tokens",
           "input_usd_per_mtok",
+          "model",
           "output_tokens",
           "output_usd_per_mtok",
           "provider",
-          "retirement_date",
           "share_of_calls"
         ],
         "type": "object"

@@ -1,13 +1,13 @@
 {
   "cost_by_business_unit": {
-    "Meridian Bank N.A.": 709.06,
-    "Meridian Financial Group": 839.87,
-    "Meridian Insurance Co.": 37.62,
+    "Meridian Bank N.A.": 635.61,
+    "Meridian Financial Group": 730.87,
+    "Meridian Insurance Co.": 33.01,
     "Meridian Wealth & Markets": 510.0
   },
   "cost_control_gap": {
-    "claude_spend_not_covered_usd": 1996.97,
-    "share_of_total_pct": 95.3
+    "claude_spend_not_covered_usd": 1809.91,
+    "share_of_total_pct": 94.8
   },
   "dataset": "D08",
   "evidence_pack": {
@@ -72,18 +72,20 @@
       "AGT-015",
       "AGT-023"
     ],
-    "retiring_model_before_horizon": [
-      "AGT-021",
-      "AGT-023"
-    ],
     "tier_1_without_required_hitl": [
       "AGT-024"
+    ],
+    "unapproved_deployment": [
+      "AGT-021",
+      "AGT-023"
     ]
   },
   "month": "2026-11",
   "notes": [
     "Prices are illustrative list prices from the December 2026 research snapshot; verify current pricing before quoting them.",
-    "Foundry Cost Control budgets in preview do not cover Claude usage, so Claude spend needs its own tracking (the cost-control gap)."
+    "The workshop records no canonical gpt-5.5 price, so D08 prices gpt-5.5 at USD 1.25 input and USD 10.00 output per million tokens as a placeholder.",
+    "Foundry Cost Control budgets in preview do not cover Claude usage, so Claude spend needs its own tracking (the cost-control gap).",
+    "unapproved_deployment: AGT-021 (web-faq-haiku, claude-haiku-5-5) and AGT-023 (mkt-copy-haiku, claude-haiku-5-5) call an approved model through a deployment that is not in the approved AI inventory (POL-GRP-002 section 4)."
   ],
   "over_budget": [
     "AGT-006",
@@ -91,11 +93,16 @@
     "AGT-021",
     "AGT-022"
   ],
-  "retirement_horizon": "2027-06-30",
   "router_candidates": [
     {
       "agent_id": "AGT-013",
       "estimated_monthly_saving_usd": 91.78,
+      "from": "claude-opus-5-5",
+      "to": "claude-sonnet-5-5"
+    },
+    {
+      "agent_id": "AGT-022",
+      "estimated_monthly_saving_usd": 218.0,
       "from": "claude-opus-5-5",
       "to": "claude-sonnet-5-5"
     }
@@ -117,8 +124,8 @@
   ],
   "totals": {
     "cases": 139594,
-    "claude_cost_usd": 1996.97,
-    "cost_usd": 2096.55,
+    "claude_cost_usd": 1809.91,
+    "cost_usd": 1909.49,
     "non_claude_cost_usd": 99.58
   }
 }

@@ -388,9 +388,16 @@ MERIDIAN_SCHEMAS: dict[str, dict] = {
         "model_inventory_id": {"type": ["string", "null"], "pattern": r"^MRM-2026-\d{3}$"},
         "models": _arr(_obj({
             "covered_by_foundry_cost_control": _BOOL, "cost_usd": _MONEY,
-            "deployment": {"enum": sorted(MODEL_PRICES)}, "input_tokens": _INT,
-            "input_usd_per_mtok": _MONEY, "output_tokens": _INT, "output_usd_per_mtok": _MONEY,
-            "provider": _STR, "retirement_date": _NDATE,
+            "deployment": {"type": "string", "pattern": r"^[a-z0-9][a-z0-9.-]*$",
+                           "description": "The deployment name the agent calls. Approved "
+                           "deployments are named after their model."},
+            "in_approved_ai_inventory": {**_BOOL, "description": "Whether the deployment is "
+                                         "listed in the approved AI inventory (POL-GRP-002 "
+                                         "section 4)."},
+            "input_tokens": _INT, "input_usd_per_mtok": _MONEY,
+            "model": {"enum": sorted(MODEL_PRICES), "description": "The model behind the "
+                      "deployment: 5.5-or-later models only."},
+            "output_tokens": _INT, "output_usd_per_mtok": _MONEY, "provider": _STR,
             "share_of_calls": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}),
             minItems=1),
         "name": {"type": "string", "pattern": r"^[a-z0-9-]+$"},

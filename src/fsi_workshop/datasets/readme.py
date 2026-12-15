@@ -106,8 +106,13 @@ violations.
 - Policy corpus: five conflicts between current policies and three superseded versions that must not be cited.
 - Contact-centre calls: ten QA violations in nine calls.
 - Payments: open items that test every approval rule (including the $10,000 boundary), a historical four-eyes breach and a rate-limited sweep run.
-- Agent estate: missing owners, unregistered agent identities, a tier 1 agent without required human review, retiring models and the Claude cost-control gap.
+- Agent estate: missing owners, unregistered agent identities, a tier 1 agent without required human review, two agents that call an approved model through deployments outside the approved AI inventory, and the Claude cost-control gap.
 - Complaints: four adversarial rows, two prompt injections and two with PII in the narrative.
+
+The agent estate uses only 5.5-or-later models: Claude Opus, Sonnet and Haiku 5.5, gpt-5.5
+and text-embedding-3-large. Its Claude rates match `docs/delivery/cost-model.md` and its
+embedding rate matches `config/models.example.yaml`. The workshop records no canonical
+gpt-5.5 price, so the gpt-5.5 lines use a placeholder rate, labelled in the answer key.
 
 ## Identifiers: realistic shapes, fictional values
 

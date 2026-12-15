@@ -15,18 +15,28 @@ from fsi_workshop.datasets.common import BANK, GROUP_NAME, INSURER, STAFF_DOMAIN
 # ---------------------------------------------------------------------------
 
 D08_MONTH = "2026-11"
-D08_RETIREMENT_HORIZON = "2027-06-30"
-# Illustrative list prices in USD per million tokens (input, output), from the workshop
-# research snapshot of December 2026. Verify current pricing before quoting any figure.
+# Illustrative list prices in USD per million tokens (input, output). Only 5.5-or-later
+# models appear (override O5). The Claude 5.5 rates are the list prices in
+# docs/delivery/cost-model.md and the embedding rate is the one in
+# config/models.example.yaml. The repo records no canonical gpt-5.5 price, so gpt-5.5 keeps
+# D08's earlier illustrative GPT control-model rate as a placeholder. Verify current pricing
+# before quoting any figure.
 MODEL_PRICES = {
     "claude-opus-5-5": (4.00, 20.00), "claude-sonnet-5-5": (2.00, 10.00),
-    "claude-haiku-5-5": (0.10, 0.50), "claude-opus-5": (5.00, 25.00),
-    "claude-haiku-4-5": (1.00, 5.00), "gpt-5.4": (1.25, 10.00),
+    "claude-haiku-5-5": (0.10, 0.50), "gpt-5.5": (1.25, 10.00),
     "text-embedding-3-large": (0.13, 0.00),
 }
-MODEL_RETIREMENT = {"claude-haiku-4-5": "2027-02-22"}
+GPT_PLACEHOLDER_PRICE_MODELS = ("gpt-5.5",)
 # Embedding deployments read input only; they never generate output tokens.
 EMBEDDING_MODELS = {"text-embedding-3-large"}
+# The approved AI inventory (POL-GRP-002 section 4) lists one deployment per approved model,
+# named after the model as in config/models.example.yaml.
+APPROVED_DEPLOYMENTS = frozenset(MODEL_PRICES)
+# Deployments that business teams created outside that inventory: the model behind each is
+# approved, the deployment is not. Keyed by (agent id, model).
+UNREGISTERED_DEPLOYMENTS = {("AGT-021", "claude-haiku-5-5"): "web-faq-haiku",
+                            ("AGT-023", "claude-haiku-5-5"): "mkt-copy-haiku"}
+UNREGISTERED_DEPLOYMENT_POLICY = "POL-GRP-002 section 4"
 ESTATE_STAFF = ["Oriane Castell", "Bastian Rook", "Delphine Ashgrove", "Matthias Penhale",
                 "Noor Halvorsen", "Callista Brennan", "Sabine Thackeray", "Ravi Montague",
                 "Elodie Fairchild", "Tobin Wexley"]
@@ -34,7 +44,8 @@ SPONSORS = {BANK: "Head of Retail and Commercial Banking", INSURER: "Chief Under
             WEALTH: "Head of Wealth & Markets", GROUP_NAME: "Chief Operating Officer"}
 # (id, name, display name, unit, scenario, pattern, hosting, stage, tier, hitl, gateway,
 #  models and call shares, cases a month, input and output tokens per case, budget USD,
-#  case unit, deliberate gaps)
+#  case unit, deliberate gaps). The budgets of AGT-021, AGT-022 and AGT-023 moved with
+#  their models' prices when they moved to 5.5 models, so their budget outcomes hold.
 AGENT_ESTATE = [
     ("AGT-001", "complaint-triage", "Complaint triage assistant", BANK, "S01", "single_agent",
      "foundry_prompt_agent", "live", "tier_2", "required", "ai_gateway",
@@ -45,7 +56,7 @@ AGENT_ESTATE = [
      900, 9000, 1400, 80, "onboarding file", set()),
     ("AGT-003", "loan-packet-intake", "Loan packet intake reviewer", BANK, "S03", "workflow",
      "agent_framework_app", "pilot", "tier_1", "required", "ai_gateway",
-     [("claude-sonnet-5-5", 0.8), ("gpt-5.4", 0.2)], 320, 30000, 2500, 120, "loan packet",
+     [("claude-sonnet-5-5", 0.8), ("gpt-5.5", 0.2)], 320, 30000, 2500, 120, "loan packet",
      set()),
     ("AGT-004", "credit-memo-drafter", "Credit memo drafter", BANK, "S04", "skills_agent",
      "hosted_agent", "pilot", "tier_1", "required", "ai_gateway", [("claude-opus-5-5", 1.0)],
@@ -65,7 +76,7 @@ AGENT_ESTATE = [
      set()),
     ("AGT-009", "policy-qa", "Policy and procedure Q&A", GROUP_NAME, "S09", "knowledge_agent",
      "foundry_prompt_agent", "live", "tier_3", "none", "ai_gateway",
-     [("claude-sonnet-5-5", 0.7), ("gpt-5.4", 0.1), ("text-embedding-3-large", 0.2)], 15000,
+     [("claude-sonnet-5-5", 0.7), ("gpt-5.5", 0.1), ("text-embedding-3-large", 0.2)], 15000,
      6000, 500, 260, "question", set()),
     ("AGT-010", "reg-change-monitor", "Regulatory change monitor", GROUP_NAME, "S10",
      "routine", "hosted_agent", "pilot", "tier_2", "required", "ai_gateway",
@@ -103,21 +114,21 @@ AGENT_ESTATE = [
      "workflow", "agent_framework_app", "pilot", "tier_2", "required", "ai_gateway",
      [("claude-sonnet-5-5", 1.0)], 12, 120000, 15000, 10, "evidence pack", set()),
     ("AGT-021", "legacy-faq-bot", "Legacy website FAQ bot", BANK, "S08", "single_agent",
-     "external_agent", "live", "tier_3", "none", "direct", [("claude-haiku-4-5", 1.0)],
-     30000, 1500, 200, 60, "chat", {"no_owner"}),
+     "external_agent", "live", "tier_3", "none", "direct", [("claude-haiku-5-5", 1.0)],
+     30000, 1500, 200, 6, "chat", {"no_owner"}),
     ("AGT-022", "analyst-claude-code", "Analyst Claude Code workspace", GROUP_NAME, "S13",
      "coding_agent", "external_agent", "live", "tier_3", "required", "direct",
-     [("claude-opus-5", 1.0)], 2400, 25000, 4000, 400, "session", {"no_entra_id"}),
+     [("claude-opus-5-5", 1.0)], 2400, 25000, 4000, 320, "session", {"no_entra_id"}),
     ("AGT-023", "marketing-copy-assistant", "Insurance marketing copy assistant", INSURER,
      "S12", "single_agent", "external_agent", "live", "tier_3", "required", "direct",
-     [("claude-haiku-4-5", 1.0)], 800, 2000, 900, 10, "draft",
+     [("claude-haiku-5-5", 1.0)], 800, 2000, 900, 1, "draft",
      {"no_owner", "not_in_inventory"}),
     ("AGT-024", "collections-outreach-drafter", "Collections outreach drafter", BANK, "S01",
      "single_agent", "foundry_prompt_agent", "live", "tier_1", "none", "ai_gateway",
      [("claude-sonnet-5-5", 1.0)], 5200, 2200, 600, 60, "outreach letter", {"eval_failed"}),
     ("AGT-025", "eval-judge", "Evaluation judge (control model)", GROUP_NAME, "S20",
      "control_model", "foundry_evaluation", "live", "tier_3", "none", "ai_gateway",
-     [("gpt-5.4", 1.0)], 9000, 4000, 300, 90, "evaluation", set()),
+     [("gpt-5.5", 1.0)], 9000, 4000, 300, 90, "evaluation", set()),
     ("AGT-026", "kb-embeddings-indexer", "Knowledge base embeddings indexer", GROUP_NAME, "S09",
      "control_model", "foundry_iq", "live", "tier_3", "none", "ai_gateway",
      [("text-embedding-3-large", 1.0)], 24, 2_000_000, 0, 10, "index run", set()),
@@ -133,23 +144,25 @@ def gen_agent_estate(rng: random.Random) -> list[dict]:
         in_case = round(in_tok * rng.uniform(0.9, 1.1))
         out_case = round(out_tok * rng.uniform(0.9, 1.1))
         lines, total_in, total_out, total_cost = [], 0, 0, 0
-        for deployment, share in models:
-            price_in, price_out = MODEL_PRICES[deployment]
+        for model, share in models:
+            price_in, price_out = MODEL_PRICES[model]
+            deployment = UNREGISTERED_DEPLOYMENTS.get((agent_id, model), model)
             tokens_in = round(cases * in_case * share)
-            tokens_out = 0 if deployment in EMBEDDING_MODELS else round(cases * out_case * share)
+            tokens_out = 0 if model in EMBEDDING_MODELS else round(cases * out_case * share)
             cost = cents(tokens_in / 1e6 * price_in + tokens_out / 1e6 * price_out)
             total_in += tokens_in
             total_out += tokens_out
             total_cost += cost
-            claude = deployment.startswith("claude-")
+            claude = model.startswith("claude-")
             lines.append({
                 "covered_by_foundry_cost_control": not claude, "cost_usd": cost / 100,
-                "deployment": deployment, "input_tokens": tokens_in,
-                "input_usd_per_mtok": price_in, "output_tokens": tokens_out,
-                "output_usd_per_mtok": price_out,
+                "deployment": deployment,
+                "in_approved_ai_inventory": deployment in APPROVED_DEPLOYMENTS,
+                "input_tokens": tokens_in, "input_usd_per_mtok": price_in, "model": model,
+                "output_tokens": tokens_out, "output_usd_per_mtok": price_out,
                 "provider": ("Anthropic (Claude in Microsoft Foundry)" if claude
                              else "Azure OpenAI in Microsoft Foundry"),
-                "retirement_date": MODEL_RETIREMENT.get(deployment), "share_of_calls": share,
+                "share_of_calls": share,
             })
         owner_name = rng.choice(ESTATE_STAFF)
         eval_status = ("missing" if "eval_missing" in gaps
@@ -196,12 +209,20 @@ def build_d08_answer_key(rows: list[dict]) -> dict:
     router = []
     for row in rows:
         for line in row["models"]:
-            if line["deployment"] == "claude-opus-5-5" and row["risk_tier"] != "tier_1":
+            if line["model"] == "claude-opus-5-5" and row["risk_tier"] != "tier_1":
                 cheaper = cents(line["input_tokens"] / 1e6 * sonnet_in
                                  + line["output_tokens"] / 1e6 * sonnet_out)
                 router.append({"agent_id": row["agent_id"], "estimated_monthly_saving_usd":
                                (cents(line["cost_usd"]) - cheaper) / 100,
                                "from": "claude-opus-5-5", "to": "claude-sonnet-5-5"})
+    unregistered = [f"{row['agent_id']} ({line['deployment']}, {line['model']})"
+                    for row in rows for line in row["models"]
+                    if not line["in_approved_ai_inventory"]]
+    unregistered_text = (", ".join(unregistered[:-1]) + " and " + unregistered[-1]
+                         if len(unregistered) > 1 else "".join(unregistered))
+    placeholder = "; ".join(f"{model} at USD {MODEL_PRICES[model][0]:.2f} input and USD "
+                            f"{MODEL_PRICES[model][1]:.2f} output per million tokens"
+                            for model in GPT_PLACEHOLDER_PRICE_MODELS)
 
     def ids(predicate: Callable[[dict], object]) -> list[str]:
         return [r["agent_id"] for r in rows if predicate(r)]
@@ -213,8 +234,14 @@ def build_d08_answer_key(rows: list[dict]) -> dict:
         "dataset": "D08", "month": D08_MONTH,
         "notes": ["Prices are illustrative list prices from the December 2026 research "
                   "snapshot; verify current pricing before quoting them.",
+                  "The workshop records no canonical gpt-5.5 price, so D08 prices "
+                  f"{placeholder} as a placeholder.",
                   "Foundry Cost Control budgets in preview do not cover Claude usage, so "
-                  "Claude spend needs its own tracking (the cost-control gap)."],
+                  "Claude spend needs its own tracking (the cost-control gap).",
+                  f"unapproved_deployment: {unregistered_text} "
+                  f"{'call' if len(unregistered) > 1 else 'calls'} an approved model "
+                  "through a deployment that is not in the approved AI inventory "
+                  f"({UNREGISTERED_DEPLOYMENT_POLICY})."],
         "cost_by_business_unit": {k: v / 100 for k, v in sorted(by_unit.items())},
         "cost_control_gap": {"claude_spend_not_covered_usd": claude / 100,
                              "share_of_total_pct": round(claude / total * 100, 1)},
@@ -226,14 +253,12 @@ def build_d08_answer_key(rows: list[dict]) -> dict:
             "missing_entra_agent_id": ids(lambda r: not r["entra_agent_id_registered"]),
             "missing_owner": ids(lambda r: r["owner"] is None),
             "not_in_model_inventory": ids(lambda r: r["model_inventory_id"] is None),
-            "retiring_model_before_horizon": ids(lambda r: any(
-                m["retirement_date"] and m["retirement_date"] <= D08_RETIREMENT_HORIZON
-                for m in r["models"])),
             "tier_1_without_required_hitl": ids(lambda r: r["risk_tier"] == "tier_1"
                                                 and r["hitl"] != "required"),
+            "unapproved_deployment": ids(lambda r: any(
+                not m["in_approved_ai_inventory"] for m in r["models"])),
         },
         "over_budget": ids(lambda r: r["usage"]["cost_usd"] > r["budget"]["monthly_usd"]),
-        "retirement_horizon": D08_RETIREMENT_HORIZON,
         "router_candidates": router,
         "synthetic": True,
         "top_cost_per_case": [{"agent_id": r["agent_id"],
