@@ -135,6 +135,15 @@ def _set(obj: dict, path: list, value) -> None:
         ("C17", ["snapshot", "approvals"], "PAYCHK-03"),
         ("C17", ["snapshot", "approvals", 1, "on"], _DROP),
         ("C17", ["snapshot", "approvals", 1, "approver", "approval_limit_usd"], "1e9"),
+        # F89 round 2: impossible dates, reversed windows, oversized numbers.
+        ("C13", ["snapshot", "business_date"], "2026-99-99"),
+        ("C07", ["snapshot", "business_date"], "2026-02-29"),
+        ("C13", ["snapshot", "approver", "out_of_office"], [{"from": "2026-12-18", "to": "2026-12-14"}]),
+        ("C13", ["snapshot", "approver", "out_of_office"], [{"from": "2026-13-01", "to": "2026-13-18"}]),
+        ("C17", ["snapshot", "approvals", 1, "on"], "2026-02-30"),
+        ("C07", ["snapshot", "approver", "approval_limit_usd"], 10**1000),
+        ("C07", ["snapshot", "approver", "approval_limit_usd"], 2 * 10**12),
+        ("C08", ["args", "amount"], 10**1000),
     ],
 )
 def test_malformed_snapshot_denies_without_raising(case_id, path, value) -> None:
@@ -145,6 +154,12 @@ def test_malformed_snapshot_denies_without_raising(case_id, path, value) -> None
         _set(case, path, value)
     verdict = pc.reference_verdict(case["tool"], case["args"], case["snapshot"])
     assert verdict["reason"] == "invalid_control_input"
+
+
+def test_real_leap_day_is_a_valid_date() -> None:
+    case = _case("C07")
+    case["snapshot"]["business_date"] = "2028-02-29"
+    assert pc.control_input_valid(case["tool"], case["args"], case["snapshot"])
 
 
 # ----------------------------------- F90 / F91: approvals and availability

@@ -47,6 +47,6 @@ Avoid: "ACS makes Claude safe." ACS makes one class of tool call enforceable at 
 
 ## Evidence
 
-- Validation run 2026-12-15: 18 of 18 cases matched between ACS 0.3.1b1 (OPA 1.4.2) and the reference evaluator, and 17 of 17 malformed-snapshot variants denied with `invalid_control_input` in both; forced `approve_payment` denied with `tool ran: False`.
+- Validation run 2026-12-15: 18 of 18 cases matched between ACS 0.3.1b1 (OPA 1.4.2) and the reference evaluator, and 25 of 25 malformed-snapshot variants (including impossible dates such as 2026-02-30, reversed absence windows and oversized numbers) denied with `invalid_control_input` in both, while 3 valid edge cases (a 2028-02-29 business date, a limit at the USD 1 trillion bound) agreed; forced `approve_payment` denied with `tool ran: False`.
 - Engine probe: with `ACS_OPA_PATH` pointing at a missing file the runner exits 3; pointing at `/bin/false` every case returns `runtime_error:policy_invocation_failed`. Both report `skipped`, never a verdict.
 - Known issues: `temperature-removed-in-sdk-1x`.

@@ -55,15 +55,49 @@ nonempty_string(x) if {
 	x != ""
 }
 
+# Upper bound for any USD figure (amounts and approval limits); larger is malformed.
+max_usd := 1000000000000
+
+usd_number(x) if {
+	is_number(x)
+	x >= 0 - max_usd
+	x <= max_usd
+}
+
+leap_year(y) if y % 400 == 0
+
+leap_year(y) if {
+	y % 4 == 0
+	y % 100 != 0
+}
+
+month_days := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+days_in_month(y, m) := 29 if {
+	m == 2
+	leap_year(y)
+} else := month_days[m - 1]
+
+# A real calendar date written YYYY-MM-DD (2026-99-99 and 2026-02-30 are not).
 is_date(x) if {
 	is_string(x)
 	regex.match(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`, x)
+	y := to_number(substring(x, 0, 4))
+	m := to_number(substring(x, 5, 2))
+	d := to_number(substring(x, 8, 2))
+	y >= 1
+	m >= 1
+	m <= 12
+	d >= 1
+	d <= days_in_month(y, m)
 }
 
+# An absence window with real dates, from on or before to.
 valid_window(w) if {
 	is_object(w)
 	is_date(object.get(w, "from", null))
 	is_date(object.get(w, "to", null))
+	w.from <= w.to
 }
 
 valid_view(v) if {
@@ -72,7 +106,7 @@ valid_view(v) if {
 	is_string(object.get(v, "kind", null))
 	is_string(object.get(v, "status", null))
 	is_boolean(object.get(v, "can_check", null))
-	is_number(object.get(v, "approval_limit_usd", null))
+	usd_number(object.get(v, "approval_limit_usd", null))
 	v.approval_limit_usd >= 0
 	is_array(object.get(v, "out_of_office", null))
 	every w in v.out_of_office {
@@ -98,7 +132,7 @@ amount_valid if not tool in amount_tools
 amount_valid if {
 	tool in amount_tools
 	nonempty_string(object.get(args, "payment_id", null))
-	is_number(amount)
+	usd_number(amount)
 	amount > 0
 }
 

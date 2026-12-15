@@ -193,7 +193,7 @@ print("sha256:", signed["sha256"])
 
 Remove the actor kind from a case and evaluate it again. The policy must fail closed. The broken case goes to its own file (`failure-injection-cases.json`), so `cases.json` keeps the full table the receipt describes.
 
-Expected error: `deny (invalid_control_input)` from both engines. If you see `allow`, the policy is failing open and must not ship. Try others: remove `maker_id`, set the checker's `approval_limit_usd` to a string, or set `amount` to `True`; each must deny the same way.
+Expected error: `deny (invalid_control_input)` from both engines. If you see `allow`, the policy is failing open and must not ship. Try others: remove `maker_id`, set the checker's `approval_limit_usd` to a string, set `amount` to `True`, set `business_date` to `2026-02-30`, or reverse an `out_of_office` window; each must deny the same way.
 
 #%% code
 broken = json.loads(json.dumps(cases[0]))
@@ -224,7 +224,7 @@ The control sits in the host, not in the prompt. Claude proposes a tool call; th
 
 ## Security and responsible-AI checkpoint
 
-- The policy is fail-closed: a missing or malformed field the rules read (actor, maker, business date, checker row, recorded approvals, payment id, a positive numeric amount) denies with `invalid_control_input` in both engines. An engine that cannot run reports `skipped`, never a verdict, and no tool runs.
+- The policy is fail-closed: a missing or malformed field the rules read (actor, maker, business date, checker row, recorded approvals, payment id, a positive numeric amount), an impossible calendar date, a reversed absence window or a USD figure above 1 trillion denies with `invalid_control_input` in both engines. An engine that cannot run reports `skipped`, never a verdict, and no tool runs.
 - The host binds every model request to the tools it offered and the selected payment before the policy sees it; recorded approvals are re-validated by the policy, not trusted because they say `approved`.
 - Denied tool results are returned to Claude as errors with a reason code only, not the policy text, so the model cannot learn which wording would slip through.
 - ACS here runs in enforce mode. Evaluate-only mode is useful for a first rollout, but it does not block.

@@ -26,6 +26,7 @@ receipts. Nothing here creates or deletes Azure resources.
 
 from __future__ import annotations
 
+import datetime as _dt
 import hashlib
 import json
 import math
@@ -49,6 +50,9 @@ _AMOUNT_TOOLS = {"prepare_release_request", "approve_payment", "release_payment"
 # checked on it; D07's out-of-office window for PAYCHK-04 covers it.
 BUSINESS_DATE = "2026-12-15"
 _DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+# Upper bound for any USD figure in a snapshot or tool call (amounts and approval
+# limits). Larger values are malformed input, not a very senior checker.
+MAX_USD = 1_000_000_000_000
 ARTIFACT_DIR = Path(".artifacts") / "57-runtime-policy"
 
 
@@ -176,11 +180,32 @@ def _nonempty_str(value: Any) -> bool:
 
 
 def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    """A finite JSON number within [-MAX_USD, MAX_USD]; never raises (no float() on huge ints)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    if isinstance(value, float) and not math.isfinite(value):
+        return False
+    return -MAX_USD <= value <= MAX_USD
 
 
 def _is_date(value: Any) -> bool:
-    return isinstance(value, str) and _DATE.match(value) is not None
+    """A real calendar date written YYYY-MM-DD (2026-99-99 and 2026-02-30 are not)."""
+    if not (isinstance(value, str) and _DATE.match(value)):
+        return False
+    try:
+        _dt.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _valid_window(window: Any) -> bool:
+    return (
+        isinstance(window, dict)
+        and _is_date(window.get("from"))
+        and _is_date(window.get("to"))
+        and window["from"] <= window["to"]
+    )
 
 
 def _valid_view(view: Any) -> bool:
@@ -195,7 +220,7 @@ def _valid_view(view: Any) -> bool:
         and _is_number(view.get("approval_limit_usd"))
         and view["approval_limit_usd"] >= 0
         and isinstance(windows, list)
-        and all(isinstance(w, dict) and _is_date(w.get("from")) and _is_date(w.get("to")) for w in windows)
+        and all(_valid_window(w) for w in windows)
     )
 
 
