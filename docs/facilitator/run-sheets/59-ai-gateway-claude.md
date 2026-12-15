@@ -42,4 +42,4 @@ Avoid: "The gateway stops all overspend." It only sees traffic routed through it
 - Local: the helper's quota outcomes, cost-control gap and chargeback match the D08 answer key exactly; both policies parse as well-formed XML; unit tests in `tests/unit/test_ai_gateway.py` cover the fail-closed guards.
 - Not validated: the policies have not been imported into an APIM v2 tier or AI Gateway. Attribute names follow the Learn pages for `llm-token-limit`, `llm-emit-token-metric` and `authentication-managed-identity`, but a live import may surface schema or expression differences.
 - T9 probe 12 (2026-12-15) found no API Management instance in the validation subscription; none was created for this lab.
-- Live Claude step: pending a live run on kd-proj (record date, model, tokens and cost here when it runs).
+- Live Claude step: pending a live run on the workshop Foundry project (record date, model, tokens and cost here when it runs).
