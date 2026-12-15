@@ -3774,7 +3774,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6 / 5.7): External
       agents can run on any host and register through OpenTelemetry identity. Claude agents can supply traces
-      independently of their model hosting option. This update imports that audit; it is not a new live probe.'
+      independently of their model hosting option. This update imports that audit; it is not a new live probe. T19 notebook 53 created an external registration in J445, but its Claude answer was truncated; the whole live run is pending (T24). See docs/probes/evaluate-observe-improve.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       T9 probe 13 (2026-12-15, local in-memory exporter only): an Agent Framework Agent with an
@@ -3966,7 +3966,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): External-agent
       registration and telemetry samples connect model-independent OTel traces to Foundry observability. Prompt
-      capture must be explicitly governed. This update imports that audit; it is not a new live probe.'
+      capture must be explicitly governed. This update imports that audit; it is not a new live probe. T19 corrected Microsoft distro and explicit Entra exporter wiring; trace ingestion live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3979,7 +3979,7 @@ capabilities:
       hosted_on_azure: partial
       hosted_on_anthropic: partial
     qualifier:
-      both: GA SDK2.11; Claude target via traces, GPT-5+ judge required. Treat cost and data movement as separate
+      both: GA SDK2.11; Claude target via traces, Workshop GPT-5.5+ judge required. Treat cost and data movement as separate
         prerequisites.
     scope: foundry-platform
     verification_method: fetched
@@ -3995,7 +3995,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Agent Insights
       evaluates Claude external-agent traces but requires a GPT-5-or-later judge. Claude is the target, not the
-      supported judge deployment. This update imports that audit; it is not a new live probe.'
+      supported judge deployment. This update imports that audit; it is not a new live probe. T19 has no completed Agent Insights result; live run pending (T24). Workshop judge selection now requires GPT-5.5 or later under O5. See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4026,7 +4026,7 @@ capabilities:
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research covers
       built-in, rubric, multi-turn and scheduled/continuous cloud evaluation paths. Separate target support from
       judge eligibility and preserve the mixed maturity labels. This update imports that audit; it is not a new
-      live probe.'
+      live probe. T19 retains the storage 403 evidence; corrected local SDK evaluation live run pending (T24), without a claim of cloud support. See docs/probes/evaluate-observe-improve.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       Not probed (T9 probe 9, 2026-12-15): an evaluation with a GPT judge accepted
@@ -4114,7 +4114,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research identifies
       cloud and callback red-team routes with Claude as an inferred target. The dedicated lab must validate adversarial
-      results, not just callback connectivity. This update imports that audit; it is not a new live probe.'
+      results, not just callback connectivity. This update imports that audit; it is not a new live probe. T19 retains the storage 403 evidence; local callback scored-attack live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       Not probed (T9 probe 11, 2026-12-15): the evaluation (red_team scenario,
@@ -4150,7 +4150,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Optimizer maturity
       conflicts across sources. The optimizer is not Claude; using a hosted Claude agent as its target is inferred
-      and needs a held-out regression gate. This update imports that audit; it is not a new live probe.'
+      and needs a held-out regression gate. This update imports that audit; it is not a new live probe. T19 optimizer provenance remains unverified and blocks candidate release; live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -4177,7 +4177,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): ASSERT and ACS
       provide test/scorecard building blocks for a callable Claude target. The research recommends a separate
-      environment and a held-out release gate. This update imports that audit; it is not a new live probe.'
+      environment and a held-out release gate. This update imports that audit; it is not a new live probe. T19 J403 verified the real governance-runtime control preflight only; held-out notebook 56 live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14

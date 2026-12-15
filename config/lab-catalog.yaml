@@ -230,14 +230,13 @@ folders:
         Designed; no notebooks published yet.'
   15-evaluate-observe-improve/:
     blurb: evaluate, observe and improve
-    sdk: azure-ai-projects, azure-monitor-opentelemetry, azure-ai-evaluation
+    sdk: azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation
     runs_where: Your machine and Foundry evaluation services; telemetry and judge usage charges
     area: evaluate-observe-improve
     concept_doc: docs/13-evaluate-observe-improve.md
     overview:
       group: agents
-      description: 'S20/S01/S19: Model-risk evidence, complaints and suitability review. Designed; no notebooks
-        published yet.'
+      description: 'S20/S01/S19: Model-risk evidence, complaints and suitability review. Live run pending (T24).'
   16-secure-and-govern/:
     blurb: secure and govern
     sdk: anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment
@@ -329,7 +328,7 @@ phases:
   - '39'
   - '40'
 - title: Phase 11 - Evaluate, observe and improve
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision. Live run pending (T24).
   modules:
   - '41'
   - '42'
@@ -1100,7 +1099,7 @@ labs:
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S20: Agent-estate observability and model-risk evidence'
     deliverable: An end-to-end trace and external-agent registration with a qualified Insights result.
     teaches:
@@ -1118,9 +1117,9 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S01/S19: Complaint handling and suitability review'
-    deliverable: A multi-turn evaluation report with a custom FSI rubric and a separate GPT judge.
+    deliverable: A local multi-turn quality and aggregate FSI adherence report with a GPT judge; cloud rubric and conversation evaluation remain unverified.
     teaches:
     - Built-in and custom cloud evaluators
     - Held-out conversations, failure review and accountable approval
@@ -1136,9 +1135,9 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S20: Adversarial assurance of the agent estate'
-    deliverable: A documented local-callback and cloud-target red-team assessment over synthetic cases.
+    deliverable: A local-callback red-team assessment over synthetic cases, with a separate unverified cloud-target extension.
     teaches:
     - Local callback versus cloud agent target
     - Attack evidence, mitigations and residual-risk review
@@ -1154,9 +1153,9 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: extension
-    state: designed
+    state: built
     fsi_scenario: 'S06/S20: AML release approval and model-risk evidence'
-    deliverable: An optimizer candidate comparison that passes a held-out ASSERT/ACS gate before approval.
+    deliverable: A held-out ASSERT/ACS decision packet that remains on hold without optimizer provenance and evidence-bound human approval.
     teaches:
     - Optimizer candidates and independent evaluation data
     - A separate governance environment and human release authority

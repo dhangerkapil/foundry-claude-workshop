@@ -35,6 +35,7 @@ foundry = ["azure-ai-projects>=2.12,<3", "requests>=2.34,<3"]
 search = ["azure-search-documents>=12.1,<13"]
 content = ["azure-ai-contentunderstanding>=1.1,<2"]
 telemetry = [
+    "microsoft-opentelemetry>=1.6,<2",
     "azure-monitor-opentelemetry>=1.8.12,<2",
     "opentelemetry-instrumentation-anthropic>=0.63.1,<0.65",
 ]

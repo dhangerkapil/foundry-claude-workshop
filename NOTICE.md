@@ -58,3 +58,16 @@ Capability claims in `docs/compatibility/` cite primary Microsoft Learn and
 Anthropic documentation by URL and retrieval date rather than reproducing the
 source text, except for short factual error strings returned by the live API,
 which are reproduced verbatim so learners can match them against what they see.
+
+## Evaluation and observability lab adaptations (T19)
+
+Attribution records source reuse; it does not claim live service support.
+
+| Local path | Upstream path and revision | Licence | Adaptation |
+| --- | --- | --- | --- |
+| `src/fsi_workshop/tracing_lab.py`, notebook 53 | `Azure/azure-sdk-for-python`, `sdk/ai/azure-ai-projects/samples/agents/sample_external_agents_crud.py`, `sdk/ai/azure-ai-projects/samples/agent_insights/sample_agent_insights_on_demand.py` and `agent_insights_util.py`, SHA `e5345c9da5382ac718401360bd48bda350e3e3c3` | MIT (Microsoft Corporation) | External-agent registration, disabled monitor and on-demand Insights pattern; real synthetic Claude trace, no fictional seed traces or deletion code |
+| `src/fsi_workshop/tracing_lab.py`, notebook 53 | `microsoft/agent-framework`, `python/samples/02-agents/observability/microsoft_opentelemetry_distro.py`, SHA `b9385bb774ec1d3a19d736606c38618cc4c75f21` | MIT (Microsoft Corporation) | Microsoft OpenTelemetry setup; Entra exporter and explicitly disabled automatic content capture |
+| `src/fsi_workshop/evaluation_lab.py`, notebook 54 | `Azure/azure-sdk-for-python`, `sdk/ai/azure-ai-projects/samples/evaluations/sample_evaluations_builtin_with_inline_data.py`, `sample_multiturn_conversation_evaluation.py` and `sample_rubric_evaluator_manual.py`, SHA `e5345c9da5382ac718401360bd48bda350e3e3c3` | MIT (Microsoft Corporation) | Built-in, safety-rubric and conversation-level request construction; original Meridian complaints scenario and durable receipts |
+| `src/fsi_workshop/redteam_lab.py`, notebook 55 | `Azure/azure-sdk-for-python`, `sdk/ai/azure-ai-projects/samples/evaluations/sample_redteam_evaluations.py`, SHA `e5345c9da5382ac718401360bd48bda350e3e3c3`; `microsoft/agent-framework`, `python/samples/05-end-to-end/evaluation/red_teaming/red_team_agent_sample.py`, SHA `b9385bb774ec1d3a19d736606c38618cc4c75f21` | MIT (Microsoft Corporation) | Cloud target and local callback API patterns; bounded original Claude callback, untrusted-role validation and retained error evidence |
+| `src/fsi_workshop/release_gate_lab.py`, notebook 56 | `microsoft/ignite26-LAB663`, `src/lab.py`, SHA `f5b60e97fe37af255c82d6bb057747f48a6a76b3` | MIT (Microsoft Corporation) | Atomic state receipts and complete per-case quality comparison; optimizer request fields independently checked against the installed SDK |
+| `governance/release_gate/`, notebook 56 | `microsoft/ignite26-LAB661`, `src/policy/guard_demo.py`, SHA `d0dddf1f52204c080f101b34573298ae54fb4ce4`; `responsibleai/ASSERT`, `assert_ai/integrations/acs/guard.py`, SHA `45da4c56768436dd255cd0a0fe8bb7cf7d7e466c` | MIT (Microsoft Corporation) | Callable `guard_target` enforcement and explicit `AgentControlBlocked` handling; release Rego policy, held-out split and approval-digest checks are original |

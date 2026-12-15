@@ -289,3 +289,29 @@ Delete by the names step 1 printed, one at a time. Do not write a loop over a
 prefix - in a project that also held 60 agents belonging to someone else, a
 prefix that looked safe when you typed it is the failure mode this whole page
 exists to prevent.
+
+## Evaluation and observability inventory (53-56)
+
+The facilitator owns retention of these exact naming patterns. Inventory is not
+proof that a cloud object was created; consult the private operation receipt and
+its status. Existing telemetry connections and judge deployments are reused
+read-only and must not be retired as part of these labs.
+
+| Artifact | Name or naming rule | Retention and cost notes |
+| --- | --- | --- |
+| External agent and versions | `fsiws-trace-<20-hex-run-id>` | Notebook 53 registration receipt under `.artifacts/evaluate/` holds the exact name, ID and version |
+| Insights monitor and run | Monitor attached to that exact external agent; returned run and operation IDs | Monitor is disabled; one on-demand run. Resume from saved IDs; do not submit again after an uncertain timeout |
+| Telemetry | Trace ID in the connected Application Insights resource | Retention/ingestion can continue billing; the shared connection is not changed |
+| Dedicated telemetry fallback | `fsiws-appi` and its additive project connection, only if created | Record exact resource/workspace/connection IDs privately before use; retain for inspection. No existing resource is replaced |
+| Cloud safety rubric | `fsiws-eval54-safety-<run>` and its version | Present only when notebook 54's cloud mode creates it; local evaluators do not create a project rubric |
+| Cloud evaluation definitions and runs | `fsiws-eval54-<label>-<run>` and `<definition-name>-run` | Exact IDs retained in `.artifacts/nb54/`; service-managed judge billing is separate from the Claude guard |
+| Cloud red-team target | `fsiws-redteam55-agent-<run>` and its version | No tools; retain exact version for the assessed target |
+| Cloud red-team taxonomy, evaluation and run | `fsiws-redteam55-taxonomy-<run>`, `fsiws-redteam55-eval-<run>`, `fsiws-redteam55-run-<run>` | Only cloud mode creates these; `.artifacts/nb55/` records the IDs and any pre-target storage failure |
+| Local callback scan | `fsiws-redteam55-local-<run>`; `.artifacts/nb55/` | Local output with raw generated attacks; no portal upload. Retain diagnostic failures separately from scored refusals |
+| Optimizer inputs and operation | `fsiws-release56-<run>` agent; `-train` dataset and `-rubric` evaluator; returned optimizer job ID | `.artifacts/56-release-gate/` records exact versions and submission intent. Held-out cases are never uploaded to training |
+| Local release comparison | `.artifacts/56-release-gate/local/` | Authored proposal is explicitly distinguished from optimizer output; absence of optimizer provenance permanently holds this comparison |
+| Local evidence | `.artifacts/evaluate/`, `.artifacts/nb54/`, `.artifacts/nb55/`, `.artifacts/56-release-gate/` | Synthetic outputs, request/operation IDs and human review packet remain gitignored; local cleanup is an explicit owner action |
+
+Cloud evaluation and red-team probes in the validation tenant failed at project
+storage before target invocation. Their earlier probe resources are tracked in
+their own rows; these lab patterns must not be mistaken for completed runs.

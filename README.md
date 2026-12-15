@@ -80,9 +80,9 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 162 of 162 |
-| Capabilities exercised in a runnable notebook | 69 of 162 |
-| Modules built, with notebooks you can run | 13 of 39 |
-| Modules specified but not yet built | 26 |
+| Capabilities exercised in a runnable notebook | 74 of 162 |
+| Modules built, with notebooks you can run | 17 of 39 |
+| Modules specified but not yet built | 22 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
 | Matrix rows verified by a live probe rather than by reading docs | 16 |
 <!-- END GENERATED: completeness -->
@@ -107,32 +107,33 @@ near a customer system.
 
 ```
 .
-|-- 00-setup/                   Environment, auth and the preflight check
-|-- 01-messages-api/            5 notebooks - what you are running, and how to call it
-|-- 02-prompting-and-context/   4 notebooks - prompt contracts, caching order, long context
-|-- 03-structured-outputs/      4 notebooks - JSON you can hand to a downstream system
-|-- 04-documents-and-citations/ 4 notebooks - images, PDFs and native citations
-|-- 05-model-behaviour/         4 notebooks - thinking, streaming, caching, token limits
-|-- 06-tool-use/                4 notebooks - tool loops with a human approval gate
-|-- 07-safety-and-evaluation/   4 notebooks - injection, PII, grounding, refusals
-|-- 08-claude-agent-sdk/        4 notebooks - the Claude Code harness as a library
-|-- 09-foundry-agent-service/   3 notebooks - agents registered inside Foundry
+|-- 00-setup/                    Environment, auth and the preflight check
+|-- 01-messages-api/             5 notebooks - what you are running, and how to call it
+|-- 02-prompting-and-context/    4 notebooks - prompt contracts, caching order, long context
+|-- 03-structured-outputs/       4 notebooks - JSON you can hand to a downstream system
+|-- 04-documents-and-citations/  4 notebooks - images, PDFs and native citations
+|-- 05-model-behaviour/          4 notebooks - thinking, streaming, caching, token limits
+|-- 06-tool-use/                 4 notebooks - tool loops with a human approval gate
+|-- 07-safety-and-evaluation/    4 notebooks - injection, PII, grounding, refusals
+|-- 08-claude-agent-sdk/         4 notebooks - the Claude Code harness as a library
+|-- 09-foundry-agent-service/    3 notebooks - agents registered inside Foundry
+|-- 15-evaluate-observe-improve/ 4 notebooks - evaluate, observe and improve
 |-- docs/
-|   |-- README.md               Concept index - read before you run
-|   |-- 01..15-*.md             15 capability deep dives
-|   |-- compatibility.md        What works, what does not, and how we know
-|   |-- governance/             Residency, data handling, responsible AI, threat model
-|   |-- facilitator/            Running this as a workshop
-|   `-- delivery/               Cost model, cleanup, lab tenant setup
-|-- src/fsi_workshop/           Shared helpers every notebook imports
-|-- data/                       Synthetic example datasets and JSON schemas
-|-- config/                     Capability matrix, lab catalogue, known issues
-|-- notebooks_src/              Notebook sources - edit these, not the .ipynb
-|-- scripts/                    Build, render and validation tooling
-`-- tests/                      Contract tests that keep docs and source aligned
+|   |-- README.md                Concept index - read before you run
+|   |-- 01..15-*.md              15 capability deep dives
+|   |-- compatibility.md         What works, what does not, and how we know
+|   |-- governance/              Residency, data handling, responsible AI, threat model
+|   |-- facilitator/             Running this as a workshop
+|   `-- delivery/                Cost model, cleanup, lab tenant setup
+|-- src/fsi_workshop/            Shared helpers every notebook imports
+|-- data/                        Synthetic example datasets and JSON schemas
+|-- config/                      Capability matrix, lab catalogue, known issues
+|-- notebooks_src/               Notebook sources - edit these, not the .ipynb
+|-- scripts/                     Build, render and validation tooling
+`-- tests/                       Contract tests that keep docs and source aligned
 ```
 
-One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `36` across the whole repository, so the number alone tells you the running order.
+One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `56` across the whole repository, so the number alone tells you the running order.
 
 **Which SDK does each folder use?**
 
@@ -147,6 +148,7 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `07-safety-and-evaluation/` | `anthropic` | Your machine, against the Foundry inference endpoint |
 | `08-claude-agent-sdk/` | `claude-agent-sdk` | Your machine, but through the Claude Code harness |
 | `09-foundry-agent-service/` | `azure-ai-projects` | **Inside Foundry** - persistent resources; usage-based charges |
+| `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
 
 The Claude Agent SDK and Foundry Agent Service are separated because they are genuinely different surfaces, not different topics. `08-claude-agent-sdk/` still points `ANTHROPIC_BASE_URL` at the same inference endpoint the first seven folders use - it is a harness on your laptop. `09-foundry-agent-service/` calls the Foundry *project* endpoint instead, and leaves persistent agent resources behind. Hosted compute is charged only during active sessions, including its warm timeout, and then deprovisions; Code Interpreter has separate session billing. It is the only folder with a cleanup ownership obligation: see [docs/delivery/cleanup.md](docs/delivery/cleanup.md).
 
@@ -323,7 +325,18 @@ The Claude Agent SDK, then agents registered in Foundry itself. 7 notebooks, abo
 | [`35-toolbox-and-skills.ipynb`](09-foundry-agent-service/35-toolbox-and-skills.ipynb) | Toolbox and Skills for Claude agents | Grounded fraud pattern lookup |
 | [`36-hosted-claude-agent.ipynb`](09-foundry-agent-service/36-hosted-claude-agent.ipynb) | Hosted agents: bring your own Claude runtime | Surveillance analyst assistant on a managed identity |
 
-**Total: 36 notebooks, about 14.8 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+### Phase 11 - Evaluate, observe and improve
+
+Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision. Live run pending (T24). 4 notebooks, about 3.8 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`53-claude-tracing-insights.ipynb`](15-evaluate-observe-improve/53-claude-tracing-insights.ipynb) | Trace Claude and inspect Agent Insights | S20: Agent-estate observability and model-risk evidence |
+| [`54-cloud-fsi-evaluations.ipynb`](15-evaluate-observe-improve/54-cloud-fsi-evaluations.ipynb) | Evaluate Claude responses with a GPT judge | S01/S19: Complaint handling and suitability review |
+| [`55-red-team-claude.ipynb`](15-evaluate-observe-improve/55-red-team-claude.ipynb) | Red-team a Claude complaint agent | S20: Adversarial assurance of the agent estate |
+| [`56-release-gate.ipynb`](15-evaluate-observe-improve/56-release-gate.ipynb) | Release gate: optimizer candidates and a held-out set | S06/S20: AML release approval and model-risk evidence |
+
+**Total: 40 notebooks, about 18.6 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 
