@@ -141,6 +141,15 @@ def test_deployed_tiers_need_successful_provisioning() -> None:
     assert result["RA-F03"]["status"] != "PASS"
 
 
+def test_regional_models_use_top_level_model_metadata() -> None:
+    # Models-List shape differs from deployments: no properties wrapper or name.
+    model_list = [{"kind": "AIServices", "skuName": "GlobalStandard", "model": {
+        "format": "Anthropic", "name": "claude-sonnet-5-5", "version": "2"}}]
+    assert rows({"models": model_list})["RA-F02"]["status"] == "PASS"
+    model_list[0]["model"] = {"format": "OpenAI", "name": "unrelated-model"}
+    assert rows({"models": model_list})["RA-F02"]["status"] == "FAIL"
+
+
 def test_deployment_name_does_not_prove_a_claude_tier() -> None:
     values = deployments()
     for row in values:

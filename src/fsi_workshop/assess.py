@@ -307,7 +307,7 @@ class AuditClient:
             self.calls.append(entry)
             try:
                 if self._http is None:
-                    import httpx
+                    import httpx2 as httpx
 
                     self._http = httpx.Client(timeout=20, follow_redirects=False, trust_env=False)
                 response = self._http.request(operation.method, url,
@@ -410,8 +410,14 @@ def _properties(value: dict[str, Any]) -> dict[str, Any]:
 
 
 def _claude(deployments: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [d for d in deployments if str(_properties(d).get("model", {}).get("format", "")).lower() == "anthropic"
-            or "claude" in str(_properties(d).get("model", {}).get("name", "")).lower()]
+    result = []
+    for item in deployments:
+        # Deployments wrap model in properties; regional Models-List does not.
+        model = _properties(item).get("model") or item.get("model") or {}
+        if isinstance(model, dict) and (str(model.get("format", "")).lower() == "anthropic"
+                                       or "claude" in str(model.get("name", "")).lower()):
+            result.append(item)
+    return result
 
 
 def evaluate(client: AuditClient, profile: str = "workshop") -> list[dict[str, Any]]:
@@ -508,7 +514,7 @@ def evaluate(client: AuditClient, profile: str = "workshop") -> list[dict[str, A
             and _properties(r).get("roleDefinitionId", "").lower().endswith("/" + FOUNDRY_USER)
             and _properties(r).get("scope", "").lower() == client.target.account_path.lower()
             and not _properties(r).get("condition") for r in data[0]) for principal in principals)
-        add(check, "PASS" if match else "FAIL" if check == "RA-I03" else "MANUAL", "Direct, unconditional Foundry User assignment at account scope found for each assessed identity." if match else "Direct account-scope Foundry User grant not established. Check the intended identity, groups, inheritance, conditions and runtime identity separately.", sources)
+        add(check, "PASS" if match else "MANUAL", "Direct, unconditional Foundry User assignment at account scope found for each assessed identity." if match else "Direct account-scope Foundry User grant not established. Check project scope, groups, inheritance, conditions and runtime identity separately.", sources)
     data = fetch("RA-I04", ("agents",))
     if data is not None:
         add("RA-I04", "MANUAL", f"Project agents inventoried: {len(data[0])}. Entra Agent ID and sponsor ownership require an IAM review; no directory-wide scan performed.", ("agents",))

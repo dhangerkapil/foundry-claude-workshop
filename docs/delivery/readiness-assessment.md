@@ -4,42 +4,11 @@
 the workshop. It does not change Azure resources or automatically approve
 workshop tasks.
 
-## Implementation plan and acceptance evidence (T14)
-
-The implementation follows research section 8.7 and the approved upgrade plan.
-
-| Requirement | Deliverable | Acceptance check |
-|---|---|---|
-| All 32 RA checks | `src/fsi_workshop/assess.py` | Exactly the research check IDs; missing evidence never passes |
-| Read-only, no default inference | Closed operation registry and one HTTP boundary | Contract tests reject writes, arbitrary hosts, redirects and unsafe continuation links |
-| Privacy and audit | Local JSON export | No response bodies, access tokens or raw resource identifiers; every attempted API request recorded |
-| Workshop and regulated profiles; dry run | `assess` CLI subcommand | Dry run needs no sign-in, credentials or network; regulated posture gaps fail |
-| Task and ZT references | Existing catalog `checks` and `zt_refs` | Every RA check mapped; workshop-specific checks do not invent ZT equivalents |
-| Board import | Versioned `workshopImport` envelope | All task statuses remain `not-reviewed`; notes at most 1,000 characters |
-| Live evidence | Redacted export linked from the review | One run against the mapped account and project, with limitations retained |
-
-Implementation sequence: define the guarded request registry and evaluators;
-integrate the command and importer envelope; test adverse and recorded responses;
-run the repository gates and a bounded read-only live assessment; request review
-with the export and exact test results. No resource provisioning is part of T14.
-
-### Recorded offline validation checkpoint, 2026-12-15
-
-| Check | Recorded result |
-|---|---|
-| T14 focused tests, job J358 | 105 passed in 5.64 seconds |
-| Focused Ruff check | Clean |
-| CLI dry run with `--smoke` | 32 `SKIP`, zero API calls; no inference |
-| Actual board importer with the generated export | Accepted six pillars; no incoming task status remained after readiness parsing |
-| Broad tests on clean HEAD `87a2f5f` plus the T14 changes | 787 passed, 3 failed, 4 skipped. Two failures concern T17 `rmtree` calls; the third is a missing `openai` package in the chosen test environment. These are not reported as a green full-suite result. |
-| Repository Ruff | Two S318 findings in T20 code; the repository-wide check is not clean. |
-| Generated content and links | All three render checks, notebook build check and notebook lint passed; 571 links checked successfully. |
-| Live assessment | Pending. These offline results do not establish Azure service behavior or complete T14 acceptance. |
-
 ## Run the assessment
 
 Run from this repository's configured Python environment and signed-in Azure
-CLI. Select the tenant and subscription explicitly; the assessment uses
+CLI. Use the repository's locked installation, which includes the required
+`httpx2` transport. Select the tenant and subscription explicitly; the assessment uses
 `AzureCliCredential` to select the subscription and never changes the CLI's
 default subscription. Azure CLI rejects a combined tenant/subscription token
 request, so the assessment checks the returned token's `tid` claim locally
@@ -95,8 +64,9 @@ omitting `--workspace-id` leaves the trace query manual. Without
 RBAC check enumerates agent versions in the named project and reads each hosted
 version's `instance_identity.principal_id`. It checks for a direct,
 unconditional Foundry User grant at the account scope for every observed
-runtime identity. An observed hosted version without that grant is a `FAIL`;
-groups, inherited roles and conditional assignments still need IAM review.
+runtime identity. When that direct grant is not established, the result is
+`MANUAL`: project-scoped grants, groups, inherited roles and conditional
+assignments may still provide access and need IAM review.
 When a complete inventory contains no hosted versions, `RA-I03` and `RA-N03`
 are `SKIP`. Unavailable or incomplete inventory is not treated as an empty one.
 
@@ -202,8 +172,10 @@ Before sharing:
    `.env` files, or console logs containing identifiers to the sharing copy.
    Share it using your approved channel. The command does not send it for you.
 
-No live validation receipt is asserted by this guide. A review must link the
-actual redacted export and record its date, observed results and limitations.
+Live validation is pending. Offline checks establish the export and request
+guards, but do not prove behavior in your Azure environment. Keep a dated,
+reviewed assessment export with its observed results and limitations before
+using it to plan a workshop.
 
 ## Interpret results
 

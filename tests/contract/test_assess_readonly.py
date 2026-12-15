@@ -61,6 +61,52 @@ def client(*responses: Response | Exception, smoke: bool = False) -> tuple[asses
                               token_provider=lambda _: "SYNTHETIC_TOKEN"), http
 
 
+def test_default_httpx2_transport_is_bounded_authenticated_audited_and_never_follows_redirects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx2
+
+    real_client = httpx2.Client
+    constructors: list[dict[str, Any]] = []
+    requests: list[httpx2.Request] = []
+    created: list[httpx2.Client] = []
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(302, headers={"Location": "https://evil.invalid/steal"},
+                               json={"detail": "Synthetic redirect fixture"})
+
+    def make_client(**kwargs: Any) -> httpx2.Client:
+        constructors.append(kwargs.copy())
+        transport = httpx2.MockTransport(handle)
+        instance = real_client(transport=transport, **kwargs)
+        created.append(instance)
+        return instance
+
+    monkeypatch.setattr(httpx2, "Client", make_client)
+    audit = assess.AuditClient(target(), token_provider=lambda _: "SYNTHETIC_BEARER_TOKEN")
+    try:
+        outcome = audit.read("account")
+        assert constructors == [{"timeout": 20, "follow_redirects": False, "trust_env": False}]
+        assert created[0].follow_redirects is False
+        assert created[0].trust_env is False
+        assert created[0].timeout.read == 20
+        assert outcome.status == "ERROR"
+        assert len(requests) == 1
+        assert requests[0].method == "GET"
+        assert str(requests[0].url) == audit.registry["account"].url
+        assert requests[0].headers["Authorization"] == "Bearer SYNTHETIC_BEARER_TOKEN"
+        calls = [entry for entry in audit.calls if entry["operation"] != "authentication"]
+        assert len(calls) == 1
+        assert calls[0]["operation"] == "account"
+        assert calls[0]["method"] == "GET"
+        assert calls[0]["httpStatus"] == 302
+        assert "SYNTHETIC_BEARER_TOKEN" not in json.dumps(audit.calls)
+    finally:
+        audit.close()
+    assert created[0].is_closed
+
+
 def test_default_registry_is_get_or_fixed_aggregate_query_only() -> None:
     registry = assess.operations(target(), "eastus2")
     assert registry
