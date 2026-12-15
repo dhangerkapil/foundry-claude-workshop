@@ -856,6 +856,36 @@ def _resource_from_base_url(base_url: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+def cmd_assess(args: argparse.Namespace) -> int:
+    """Read configuration metadata and save a locally reviewed board import."""
+    from fsi_workshop.assess import Target, run_assessment, write_report
+
+    load_env()
+    endpoint = os.getenv("FOUNDRY_PROJECT_ENDPOINT", "").rstrip("/")
+    values = {
+        "subscription": args.subscription or os.getenv("AZURE_SUBSCRIPTION_ID", ""),
+        "tenant": args.tenant or os.getenv("AZURE_TENANT_ID", ""),
+        "resource_group": args.resource_group or os.getenv("AZURE_RESOURCE_GROUP", ""),
+        "account": args.account or os.getenv("ANTHROPIC_FOUNDRY_RESOURCE", ""),
+        "project": args.project or (endpoint.rsplit("/", 1)[-1] if "/projects/" in endpoint else ""),
+    }
+    try:
+        target = Target(**values, principal_id=args.principal_id, search=args.search,
+                        search_index=args.search_index, vault=args.vault,
+                        workspace=args.workspace, workspace_id=args.workspace_id)
+        report = run_assessment(target, profile=args.profile, dry_run=args.dry_run,
+                                smoke=args.smoke, root=repo_root(), auth_timeout=args.auth_timeout)
+        write_report(report, Path(args.json_out))
+    except ValueError as exc:
+        console.print(f"Assessment configuration error: {escape(str(exc))}")
+        return 2
+    counts = report["summary"]
+    console.print("Readiness observations: " + ", ".join(f"{n} {s}" for s, n in counts.items()))
+    console.print(f"Local redacted export: {escape(str(args.json_out))}")
+    console.print("Review MANUAL, WARN and suggestions before accepting any board task.")
+    return 1 if counts["FAIL"] or counts["ERROR"] or report.get("smoke", {}).get("status") == "ERROR" else 0
+
+
 def cmd_validate_config(args: argparse.Namespace) -> int:
     """Offline validation: no network, no quota consumed."""
     load_env()
@@ -1031,6 +1061,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"fsi-workshop {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("assess", help="Read-only readiness assessment; no default inference.")
+    for flag in ("subscription", "tenant", "resource-group", "account", "project",
+                 "principal-id", "search", "search-index", "vault", "workspace", "workspace-id"):
+        p.add_argument("--" + flag, default="")
+    p.add_argument("--profile", choices=("workshop", "regulated"), default="workshop")
+    p.add_argument("--dry-run", action="store_true", help="No credentials or network; emit SKIP checks.")
+    p.add_argument("--smoke", action="store_true", help="Opt into one billable Haiku call, at most 16 output tokens.")
+    p.add_argument("--json-out", default="agentic-readiness.json")
+    p.add_argument("--auth-timeout", type=int, default=60,
+                   help="Azure CLI credential timeout in seconds (1-900).")
+    p.set_defaults(func=cmd_assess)
 
     p = sub.add_parser("preflight", help="Full environment gate (makes one model call).")
     p.add_argument("--class-size", type=int, default=1,
