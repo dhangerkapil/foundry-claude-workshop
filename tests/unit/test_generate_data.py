@@ -5,7 +5,9 @@ from pathlib import Path
 
 import jsonschema
 import pytest
+import yaml
 
+from fsi_workshop.agent_governance import estate_identity_gaps
 from fsi_workshop.data import data_dir
 from fsi_workshop.generate_data import (
     MERIDIAN_SCHEMAS,
@@ -461,9 +463,44 @@ def test_agent_estate_costs_add_up_in_the_answer_key() -> None:
         for kind in ("input_tokens", "output_tokens"):
             assert sum(m[kind] for m in row["models"]) == row["usage"][kind], row["agent_id"]
         for line in row["models"]:
-            if line["deployment"].startswith("text-embedding"):
+            if line["model"].startswith("text-embedding"):
                 assert line["output_tokens"] == 0, f"{row['agent_id']}: embeddings emit no output"
     assert sum(cents(r["usage"]["cost_usd"]) for r in rows) == cents(key["totals"]["cost_usd"])
     claude = sum(cents(m["cost_usd"]) for r in rows for m in r["models"]
-                 if m["deployment"].startswith("claude-"))
+                 if m["model"].startswith("claude-"))
     assert claude == cents(key["cost_control_gap"]["claude_spend_not_covered_usd"])
+
+
+def test_agent_estate_uses_only_5_5_or_later_models() -> None:
+    """Override O5: the estate, its key and schema name 5.5-or-later models only, priced as
+    the model config prices them, and the unapproved-deployment finding is keyed."""
+    allowed = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "gpt-5.5",
+               "text-embedding-3-large"}
+    model_token = re.compile(r"\b(?:claude-[a-z]+(?:-\d+)+(?:-[a-z]+)*|gpt-\d[\w.]*(?:-[a-z0-9]+)*"
+                             r"|text-embedding-[a-z0-9-]+|o\d(?:-[a-z]+)?)\b")
+    rows = jsonl(SYN / "agent_estate_cost.jsonl")
+    key = load("agent_estate_cost_answer_key.json")
+    schema_path = DATA / "schemas" / "agent_estate_record.schema.json"
+    for path in (SYN / "agent_estate_cost.jsonl", SYN / "agent_estate_cost_answer_key.json",
+                 schema_path):
+        found = {token.rstrip(".") for token in model_token.findall(path.read_text("utf-8"))}
+        assert found <= allowed, (path.name, sorted(found - allowed))
+    assert {m["model"] for r in rows for m in r["models"]} == allowed
+    line_schema = json.loads(schema_path.read_text("utf-8"))["properties"]["models"]["items"]
+    assert set(line_schema["properties"]["model"]["enum"]) == allowed
+
+    config = yaml.safe_load((DATA.parent / "config" / "models.example.yaml").read_text("utf-8"))
+    configured = {spec["model_id"]: (spec["input_cost_per_mtok"],
+                                     spec.get("output_cost_per_mtok", 0.0))
+                  for spec in config["models"].values()}
+    priced = {m["model"]: (m["input_usd_per_mtok"], m["output_usd_per_mtok"])
+              for r in rows for m in r["models"]}
+    assert {model: priced[model] for model in configured} == configured
+    assert set(priced) - set(configured) == {"gpt-5.5"}
+    assert any("gpt-5.5" in note and "placeholder" in note for note in key["notes"])
+
+    unapproved = [r["agent_id"] for r in rows
+                  if any(not m["in_approved_ai_inventory"] for m in r["models"])]
+    assert unapproved == key["governance_gaps"]["unapproved_deployment"]
+    assert unapproved == estate_identity_gaps(rows)["unapproved_model"]
+    assert unapproved, "the estate must keep one approved-inventory finding"
