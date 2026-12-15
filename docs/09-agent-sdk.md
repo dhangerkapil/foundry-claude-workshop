@@ -49,7 +49,7 @@ the SDK's internals is only a fallback. Container logs from notebook 36 confirm 
 what actually runs.
 
 That matters twice: it removes a Node prerequisite from locked-down attendee laptops, and it
-means `pip install` pulls roughly a quarter of a gigabyte. On venue wifi with twenty attendees,
+means the SDK install pulls roughly a quarter of a gigabyte. On venue wifi with twenty attendees,
 that is worth pre-staging.
 
 ---
@@ -250,7 +250,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 **Prerequisites**
 
 - 00-setup and 01 complete: `.venv` created, Entra login working, config resolving.
-- **The `agent-sdk` extra installed**: the complete workshop command is `pip install -e ".[dev,notebooks,agent-sdk,agents]"`.
+- **The `agent-sdk` extra installed**: the complete workshop command is `uv sync --locked --python 3.13 --all-extras`.
   This is the one prerequisite no other track has, and it is a large download -
   the wheel carries a bundled `claude` binary of about 239 MB. The reference run
   used `claude_agent_sdk` **0.2.144**. A separate `npm install -g

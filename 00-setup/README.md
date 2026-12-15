@@ -67,8 +67,10 @@ platform, not merely discouraged by this repository.
 
 | Requirement | How to check |
 | --- | --- |
-| Python 3.10 or later | `py -3 --version` on Windows, `python3 --version` elsewhere |
+| Python 3.13 recommended; 3.11–3.14 supported | `uv python find 3.13` |
+| uv 0.13.13 | `uv --version`; [installation guide](https://docs.astral.sh/uv/getting-started/installation/) |
 | Azure CLI 2.60 or later | `az version` |
+| Azure Developer CLI and Foundry extension, for hosted labs | `azd version`; `azd ext list` |
 | An Azure subscription that is not a Free Trial | preflight checks this for you |
 | A role granting inference on the Foundry account | preflight checks this for you |
 | Two Claude deployments | preflight checks this for you |
@@ -181,44 +183,56 @@ call happens. Preflight catches this for you.
 ### Step 1 - Create the environment
 
 ```powershell
-py -3 -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 ```
 
 On macOS or Linux:
 
 ```bash
-python3 -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 ```
 
-**Install all four extras, not just `dev`.** They are not interchangeable and
-each one is load-bearing:
+The sync command creates `.venv` and installs the exact versions in `uv.lock`.
+Select that environment as both the VS Code interpreter and notebook kernel.
+The `dev` dependency group is included by default; `--all-extras` adds every
+workshop SDK supported by your Python version:
 
-| Extra | Gives you | Without it |
+| Group or extra | Gives you | Used for |
 | --- | --- | --- |
-| `dev` | pytest, ruff, mypy | gates and tests do not run |
-| `notebooks` | jupyter, ipykernel | **you cannot open a single lab** - every lab in this workshop is a notebook |
-| `agent-sdk` | `claude-agent-sdk` | notebooks 30 to 33 and the SDK-based hosted-agent comparison in notebook 36 fail with `ModuleNotFoundError` |
-| `agents` | `azure-ai-projects` and its HTTP runtime dependency | notebooks 34 to 36 and the facilitator provisioning scripts fail with `ModuleNotFoundError` |
+| `dev` group | pytest, ruff, mypy and audit tooling | Offline quality gates |
+| `notebooks` | ipykernel, nbclient and nbformat | VS Code notebook kernel and automated execution |
+| `agent-sdk` | `claude-agent-sdk` | Agent SDK notebooks and the hosted-agent comparison |
+| `foundry` | `azure-ai-projects` and requests | Foundry Agent Service and provisioning scripts |
+| `search`, `content` | Search and Content Understanding SDKs | Knowledge and document labs |
+| `telemetry`, `eval` | Tracing and evaluation SDKs | Observability and evaluation labs |
+| `agent-framework`, `hosting` | Exactly pinned framework sub-packages and hosting SDKs | Framework and hosted-agent labs |
+| `redteam` | Evaluation red teaming dependencies | Red teaming on Python 3.11–3.13; omitted on 3.14 |
 
-`agent-framework` is deliberately **not** in that list. It is a prerelease group
-pinned on a separate compatibility branch, and the standalone Agent Framework
-modules are roadmap material rather than shipped notebooks. Install it only if
-you are developing those modules.
+The Agent Framework meta-package is excluded; the lock selects the individual
+packages the labs need. Governance tooling has a
+[separate environment](../governance/README.md) because its OpenAI dependency
+conflicts with the Foundry SDK. Do not install it into the workshop `.venv`.
 
 Expect `agent-sdk` to be slow: it downloads about **240 MB**, almost all of it a
 bundled Claude Code binary (`claude_agent_sdk/_bundled/claude.exe` on Windows,
 239 MB). That is also why you do not need Node installed for that track. Run
 this install before the workshop starts, not during it.
 
-REJECTED: folding `notebooks` into the base dependencies so the command is
-shorter. Jupyter pulls a large tree, and the `src/fsi_workshop` package is
-importable and testable without it - CI installs `dev` alone and stays fast.
-The cost of keeping them separate is that the setup instruction has to be
-explicit, which is what the table above is for.
+For a corporate package mirror or a machine without uv, use the
+[hashed pip fallback](../requirements/README.md). It installs the same exported
+lock rather than resolving fresh dependency versions. The notebook tooling is
+kept separate from the core CLI; VS Code provides the notebook interface, so
+the heavy Jupyter meta-package is unnecessary.
+
+For hosted labs, install the Foundry extension once:
+
+```text
+azd ext install microsoft.foundry
+```
 
 ### Step 2 - Sign in
 

@@ -167,24 +167,26 @@ Longer versions of each, with evidence: [docs/README.md](docs/README.md).
 
 ## Getting started
 
-**Prerequisites:** Python 3.10+, Azure CLI, a Foundry resource with at least one
+**Prerequisites:** Python 3.13 recommended (3.11–3.14 supported),
+[uv 0.13.13](https://docs.astral.sh/uv/getting-started/installation/), Azure CLI, a Foundry resource with at least one
 Claude deployment, and an Entra identity holding a Foundry inference role.
 
 ### Option A - Dev container
 
 Open the repository in VS Code and choose **Reopen in Container**. The
-[.devcontainer](.devcontainer/devcontainer.json) definition installs Python,
-the Azure CLI and every dependency. You still need `az login`.
+[.devcontainer](.devcontainer/devcontainer.json) definition installs Python 3.13,
+Azure CLI with Bicep, azd with the Foundry extension, Node 22, and the locked
+workshop dependencies. You still need `az login`.
 
 ### Option B - Local setup
 
 ```bash
 git clone <this-repo> && cd foundry-claude-workshop
 
-python -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 # Windows:      .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 
 cp .env.example .env                                # then edit
 cp config/models.example.yaml config/models.yaml    # then edit
@@ -192,6 +194,13 @@ cp config/models.example.yaml config/models.yaml    # then edit
 az login
 python -m fsi_workshop.cli preflight
 ```
+
+Select `.venv` as the Python interpreter and notebook kernel in VS Code.
+The `dev` dependency group is included by default; `--all-extras` installs the
+notebook and lab SDKs. Red teaming requires Python 3.11–3.13 and is skipped on
+3.14. Governance tools use the separate [governance environment](governance/README.md).
+If your package mirror requires pip, use the
+[hashed requirements fallback](requirements/README.md).
 
 ### Verify before you start
 

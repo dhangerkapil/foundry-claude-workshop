@@ -9,16 +9,16 @@ What to do after the workshop.
 The workshop environment may have been a shared tenant. For self-paced work, you need your own setup.
 
 1. Clone the repo: `git clone https://github.com/dhangerkapil/foundry-claude-workshop.git`
-2. Create and **activate** a virtual environment, then install all four extras:
+2. Install [uv 0.13.13](https://docs.astral.sh/uv/getting-started/installation/), sync the locked environment, then **activate** it:
 
    ```bash
-   py -3 -m venv .venv
+   uv sync --locked --python 3.13 --all-extras
+   python -S scripts/check_pth.py --venv .venv
    .venv\Scripts\activate       # Windows
    # source .venv/bin/activate  # macOS/Linux
-   pip install -e ".[dev,notebooks,agent-sdk,agents]"
    ```
 
-   All three extras matter: `notebooks` provides Jupyter (every lab is a notebook) and `agent-sdk` provides `claude-agent-sdk` for the four-notebook Agent SDK track. Installing without activating puts the packages somewhere other than the environment you will run from.
+   Python 3.13 runs the full workshop. Python 3.11–3.14 is supported, with red teaming omitted on 3.14. The default `dev` group supplies checks; `--all-extras` adds the notebook kernel and lab SDKs. Select `.venv` as the VS Code interpreter and notebook kernel. Package-mirror users can use the [hashed pip fallback](../requirements/README.md).
 3. Configure your own Foundry resource. You need a Foundry resource with `claude-opus-5` or `claude-sonnet-5` deployed and an Entra role assignment (`Cognitive Services User` minimum) on your account.
 4. Copy `.env.example` to `.env` and set **either** `ANTHROPIC_FOUNDRY_BASE_URL` to `https://<your-resource>.services.ai.azure.com/anthropic` **or** `ANTHROPIC_FOUNDRY_RESOURCE` to the bare resource name. They are mutually exclusive - setting both raises `ValueError: base_url and resource are mutually exclusive`. The Foundry Agent Service notebooks also need `FOUNDRY_PROJECT_ENDPOINT`.
 5. Run `fsi-workshop preflight` to confirm everything works.

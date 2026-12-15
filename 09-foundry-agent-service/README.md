@@ -19,10 +19,11 @@ Claude models registered as agents **inside Microsoft Foundry**, rather than cal
 Complete [00-setup](../00-setup/README.md) and get a green `python -m fsi_workshop.cli preflight`.
 
 Notebook 36 imports both SDKs. If you did not use the complete setup command,
-install this folder's dependencies before continuing:
+sync the workshop environment, including `foundry` and `agent-sdk`, before continuing:
 
 ```powershell
-pip install -e ".[notebooks,agent-sdk,agents]"
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 ```
 
 These notebooks assume the earlier folders. Numbering is global across the repository, so run in number order.

@@ -16,17 +16,17 @@ Operational runbook for whoever delivers this workshop. Read the whole document 
 
 ### T-7 days
 
-- [ ] Send learners the prerequisites list (Python 3.11+, VS Code or equivalent, Azure CLI, Git, a browser with access to the Azure portal).
+- [ ] Send learners the prerequisites list (Python 3.13 recommended, uv 0.13.13, VS Code or equivalent, Azure CLI, Git, a browser with access to the Azure portal). Python 3.11–3.14 is supported; red teaming requires a version below 3.14.
 - [ ] Send the repo link: https://github.com/dhangerkapil/foundry-claude-workshop.
-- [ ] Ask learners to create a virtual environment, **activate it**, and install all four extras before the event, so install time does not eat into lab time:
+- [ ] Ask learners to sync the locked workshop environment and **activate it** before the event, so install time does not eat into lab time:
 
   ```
-  py -3 -m venv .venv
+  uv sync --locked --python 3.13 --all-extras
+  python -S scripts/check_pth.py --venv .venv
   .venv\Scripts\activate       # Windows; source .venv/bin/activate on macOS/Linux
-  pip install -e ".[dev,notebooks,agent-sdk,agents]"
   ```
 
-  **All three extras.** `dev` alone installs no Jupyter, and every lab in this workshop is a notebook, so a learner who installs `[dev]` arrives unable to open any of the 36 notebooks - which costs exactly the time this step is meant to save. Installing without activating puts the packages in the wrong interpreter, which looks identical to not installing at all.
+  The default `dev` group contains checks; `--all-extras` also installs the notebook kernel and lab SDKs. Have learners select `.venv` as the VS Code interpreter and notebook kernel. For corporate mirrors, send the [hashed pip fallback](../../requirements/README.md).
 - [ ] Warn learners that `agent-sdk` pulls a **240 MB** download: `claude-agent-sdk` ships a bundled Claude Code binary (`_bundled/claude.exe` on Windows, 239 MB of the total). On venue wifi, thirty people fetching that simultaneously is its own outage. This is the single strongest reason the install happens at T-7 and not at T-0.
 - [ ] Confirm captions will be available (Teams auto-captions, Zoom captions, or a CART operator).
 

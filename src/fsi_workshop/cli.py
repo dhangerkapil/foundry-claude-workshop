@@ -26,7 +26,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -68,7 +68,7 @@ INFERENCE_ROLES = {
 MAX_DEPLOYMENTS_PER_RESOURCE = 32
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     PASS = "PASS"  # noqa: S105 - status label, not a credential.
     FAIL = "FAIL"
     WARN = "WARN"

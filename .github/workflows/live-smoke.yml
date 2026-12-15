@@ -18,7 +18,9 @@ on:
 
 permissions:
   contents: read
-  id-token: write
+
+env:
+  PYTHONNOUSERSITE: "1"
 
 # The reference resource has zero spare quota; never let two smoke runs collide.
 concurrency:
@@ -27,29 +29,49 @@ concurrency:
 
 jobs:
   live-smoke:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Configure this environment's deployment branch policy to allow main only.
+    # The OIDC federation subject must also name this environment.
+    environment: live-smoke
+    permissions:
+      contents: read
+      id-token: write
     env:
       AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       FSI_WORKSHOP_LIVE: "1"
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v6
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          python-version: "3.11"
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.13.13"
+
+      - name: Install the locked package
+        run: uv sync --locked
+
+      - name: Reject unreviewed startup hooks before Azure sign-in
+        run: python -S scripts/check_pth.py --venv .venv
+
+      - name: Activate the checked environment
+        run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Azure login with OIDC
-        uses: azure/login@v2
+        uses: azure/login@8216e11d8cd9b42fe925c852af8e76311ff067ac # v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Install package with dev extras
-        run: python -m pip install -e ".[dev]"
 
       - name: Prepare models config
         env:

@@ -7,53 +7,57 @@ name = "fsi-workshop"
 version = "0.1.0"
 description = "Claude on Microsoft Foundry immersion workshop"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11,<3.15"
 license = { file = "LICENSE" }
 authors = [{ name = "Claude on Foundry Workshop maintainers" }]
 keywords = ["claude", "anthropic", "microsoft-foundry", "agent-sdk", "workshop"]
 
 # Runtime floor for every executable lab in the core path.
-# `anthropic>=1.0` is required: the structured-output parameter moved from
-# `output_format` to `output_config.format`, and pre-1.0 clients raise TypeError
-# on the current kwarg. See docs/compatibility/known-conflicts.md.
+# The lock records the reviewed versions; use uv sync --locked to reproduce them.
 dependencies = [
-    "anthropic>=1.0.0,<2.0.0",
-    "azure-identity>=1.19.0,<2.0.0",
-    "pydantic>=2.7,<3.0",
-    "pydantic-settings>=2.3,<3.0",
-    "python-dotenv>=1.0,<2.0",
-    "PyYAML>=6.0,<7.0",
-    "rich>=13.7,<15.0",
-    "httpx>=0.27,<1.0",
-    "jsonschema>=4.22,<5.0",
+    "anthropic>=2.18,<3",
+    "azure-identity>=1.27,<2",
+    "pydantic>=2.12,<3",
+    "python-dotenv>=1.2,<2",
+    "PyYAML>=6.0.3,<7",
+    "rich>=15,<16",
+    "jsonschema>=4.26,<5",
 ]
 
 [project.optional-dependencies]
 notebooks = [
-    "jupyter>=1.0",
-    "ipykernel>=6.29",
-    "notebook>=7.2",
-    # scripts/run_notebooks.py imports these two directly. They arrive
-    # transitively via `jupyter`, but a direct import deserves a direct
-    # declaration - otherwise a slimmer jupyter release silently breaks the
-    # notebook execution gate.
-    "nbformat>=5.10",
-    "nbclient>=0.10",
+    "ipykernel>=7.4",
+    "nbformat>=5.11",
+    "nbclient>=0.11",
+    "httpx>=0.28,<1",
 ]
-search = ["azure-search-documents>=11.5.0", "openai>=1.40"]
+foundry = ["azure-ai-projects>=2.12,<3", "requests>=2.34,<3"]
+search = ["azure-search-documents>=12.1,<13"]
+content = ["azure-ai-contentunderstanding>=1.1,<2"]
 telemetry = [
-    "azure-monitor-opentelemetry>=1.6.0",
-    "opentelemetry-sdk>=1.26.0",
-    "opentelemetry-instrumentation-httpx>=0.47b0",
+    "azure-monitor-opentelemetry>=1.8.12,<2",
+    "opentelemetry-instrumentation-anthropic>=0.63.1,<0.65",
 ]
-agents = [
-    "azure-ai-projects>=2.5.0,<3.0.0",
-    "requests>=2.32.0,<3.0.0",
+# Pin sub-packages; the agent-framework meta-package is deliberately absent.
+agent-framework = [
+    "agent-framework-core==1.27.0",
+    "agent-framework-foundry==2.0.0",
+    "agent-framework-orchestrations==1.4.2",
+    "agent-framework-anthropic==1.0.0b261112",
+    "agent-framework-claude==1.0.0b261112",
+    "mcp>=2.2,<3",
 ]
-# PRERELEASE DEPENDENCY GROUP - not part of the v0.1 core path.
-# Pinned exactly and upgrade-tested on a scheduled compatibility branch.
-agent-framework = ["agent-framework-anthropic", "agent-framework"]
-agent-sdk = ["claude-agent-sdk>=0.1.0"]
+agent-sdk = ["claude-agent-sdk>=0.2.190,<0.3"]
+hosting = [
+    "agent-framework-foundry-hosting==1.0.0b261208",
+    "azure-ai-agentserver-core>=2.3.0,<2.4",
+    "azure-ai-agentserver-responses>=2.4.0,<2.5",
+    "azure-ai-agentserver-invocations>=1.3.0,<1.4",
+]
+eval = ["azure-ai-evaluation>=1.18.12,<2"]
+redteam = ["azure-ai-evaluation[redteam]>=1.18.12,<2; python_version < '3.14'"]
+
+[dependency-groups]
 dev = [
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
@@ -61,7 +65,28 @@ dev = [
     "mypy>=1.11",
     "types-PyYAML",
     "types-jsonschema",
+    "pip-audit>=2.9",
 ]
+
+[tool.uv]
+required-version = "==0.13.13"
+# Fixed bootstrap cutoff; Dependabot applies a seven-day cooldown to updates.
+exclude-newer = "2026-12-14T00:00:00Z"
+constraint-dependencies = [
+    "agent-framework!=1.26.1,!=1.26.2",
+    "durabletask!=1.4.1,!=1.4.2,!=1.4.3",
+    "litellm!=1.82.7,!=1.82.8,!=1.107.0",
+    "claude-agent-sdk>=0.2.121",
+    "mcp>=2.2,<3",
+]
+
+[[tool.uv.dependency-metadata]]
+# PyRIT's legacy sdist stalls during setuptools metadata discovery on this host.
+# Verified setup.py declares no install_requires; PyPI requires_dist is null.
+# Source SHA256: 9665b2545d73ea0b4e0c9897cc6575df8ae7dc3946a82ac9d62db2f147139a9c.
+name = "ecoji"
+version = "0.1.1"
+requires-dist = []
 
 [project.scripts]
 fsi-workshop = "fsi_workshop.cli:main"
@@ -71,7 +96,7 @@ packages = ["src/fsi_workshop"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 src = ["src", "tests"]
 # notebooks_src holds notebook SPECS, not modules. A spec interleaves `#%% md`
 # markers with raw markdown, so it is not parseable Python and ruff reports
@@ -113,7 +138,7 @@ markers = [
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 packages = ["fsi_workshop"]
 mypy_path = "src"
 ignore_missing_imports = true

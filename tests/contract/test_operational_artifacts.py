@@ -14,7 +14,7 @@ import datetime as dt
 import json
 import re
 import shlex
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -372,6 +372,8 @@ class _InstallExtras:
     explicit: set[str]
     all_extras: bool = False
     excluded: set[str] | None = None
+    groups: set[str] = field(default_factory=set)
+    line: int = 1
 
     def includes(self, extra: str) -> bool:
         return extra not in (self.excluded or set()) and (
@@ -379,51 +381,91 @@ class _InstallExtras:
         )
 
 
+def _option_values(tokens: list[str], *options: str) -> set[str]:
+    found: set[str] = set()
+    for index, token in enumerate(tokens):
+        option, _, value = token.partition("=")
+        if option not in options:
+            continue
+        if not value:
+            assert index + 1 < len(tokens), f"missing value after {option!r}"
+            value = tokens[index + 1]
+        found.add(value)
+    return found
+
+
 def _project_install_extras(text: str) -> list[_InstallExtras]:
     """Parse project install commands without executing any shell content."""
     installs: list[_InstallExtras] = []
+    hashed_workshop = False
+    previous_end = 0
     for match in _INSTALL_RE.finditer(text):
+        # A fallback in one code block must not bless a broken example elsewhere.
+        between = text[previous_end:match.start()]
+        if "```" in between or "~~~" in between:
+            hashed_workshop = False
+        previous_end = match.end()
         tokens = shlex.split(match["arguments"])
+        line = text.count("\n", 0, match.start()) + 1
+
         if match["tool"].startswith("pip"):
+            exports = _option_values(tokens, "-r", "--requirement")
+            if exports:
+                hashed_workshop = (
+                    "--require-hashes" in tokens
+                    and exports == {"requirements/workshop.txt"}
+                )
+                if hashed_workshop:
+                    installs.append(_InstallExtras(set(), True, groups={"dev"}, line=line))
             for token in tokens:
                 project = re.fullmatch(r"\.(?:\[([a-z0-9,-]+)\])?", token)
                 if project:
-                    installs.append(_InstallExtras(set(filter(None, (project[1] or "").split(",")))))
+                    if "--no-deps" in tokens and hashed_workshop:
+                        # The preceding export was already checked as a complete install.
+                        continue
+                    installs.append(_InstallExtras(
+                        set() if "--no-deps" in tokens
+                        else set(filter(None, (project[1] or "").split(","))), line=line
+                    ))
             continue
-        explicit: set[str] = set()
-        excluded: set[str] = set()
-        for index, token in enumerate(tokens):
-            option, _, value = token.partition("=")
-            if option not in {"--extra", "--no-extra"}:
-                continue
-            if not value:
-                assert index + 1 < len(tokens), f"missing extra in {match[0]!r}"
-                value = tokens[index + 1]
-            assert re.fullmatch(r"[a-z0-9-]+", value), f"invalid extra in {match[0]!r}"
-            (explicit if option == "--extra" else excluded).add(value)
-        installs.append(_InstallExtras(explicit, "--all-extras" in tokens, excluded))
+        # Governance is a separate project, and CI's dependency-only sync does
+        # not purport to install the root workshop for an attendee.
+        if _option_values(tokens, "--project", "--directory") - {".", "./"} or "--no-install-project" in tokens:
+            continue
+        explicit = _option_values(tokens, "--extra")
+        excluded = _option_values(tokens, "--no-extra")
+        assert all(re.fullmatch(r"[a-z0-9-]+", value) for value in explicit | excluded)
+        groups = _option_values(tokens, "--group", "--only-group")
+        if not ({"--no-default-groups", "--no-dev"} & set(tokens)) and not _option_values(tokens, "--only-group"):
+            groups.add("dev")
+        if "--all-groups" in tokens:
+            groups.add("dev")
+        groups -= _option_values(tokens, "--no-group")
+        installs.append(_InstallExtras(explicit, "--all-extras" in tokens, excluded, groups, line))
     return installs
 
 
 @pytest.mark.parametrize("command", [
-    'pip install -e ".[dev,notebooks,agent-sdk,agents]"',
-    "python -m pip install --no-cache-dir -e '.[dev,notebooks,agent-sdk,agents]'",
-    "uv pip install --editable .[dev,notebooks,agent-sdk,agents]",
-    "uv sync --locked --extra dev --extra notebooks --extra agent-sdk --extra agents",
-    "uv sync --extra=dev --extra='notebooks' --extra=agent-sdk --extra=agents",
+    'pip install -e ".[notebooks,agent-sdk,foundry]"',
+    "python -m pip install --no-cache-dir -e '.[notebooks,agent-sdk,foundry]'",
+    "uv pip install --editable .[notebooks,agent-sdk,foundry]",
+    "uv sync --locked --group dev --extra notebooks --extra agent-sdk --extra foundry",
+    "uv sync --group=dev --extra='notebooks' --extra=agent-sdk --extra=foundry",
     "uv sync --all-extras",
 ])
 def test_install_parser_accepts_pip_and_uv_workshop_extras(command: str) -> None:
     installs = _project_install_extras(command)
     assert len(installs) == 1
-    assert all(installs[0].includes(extra) for extra in ("dev", "notebooks", "agent-sdk", "agents"))
+    assert all(installs[0].includes(extra) for extra in ("notebooks", "agent-sdk", "foundry"))
 
 
 @pytest.mark.parametrize("command", [
-    "pip install -e '.[dev,agents]'",
+    "pip install -e '.[foundry]'",
     "pip install -e .",
+    "pip install --no-deps -e .",
+    "pip install --no-deps -e '.[notebooks,foundry]'",
     "uv sync",
-    "uv sync --extra dev --extra agents",
+    "uv sync --group dev --extra foundry",
     "uv sync --all-extras --no-extra notebooks",
     "uv sync --all-extras --no-extra=notebooks",
 ])
@@ -435,12 +477,56 @@ def test_install_parser_does_not_invent_missing_notebook_dependencies(command: s
 
 def test_install_parser_keeps_chained_commands_separate() -> None:
     installs = _project_install_extras(
-        "pip install --upgrade pip && uv sync --extra notebooks; uv sync --extra dev"
+        "pip install --upgrade pip && uv sync --extra notebooks; uv sync --group dev"
     )
     assert len(installs) == 2
     assert installs[0].includes("notebooks") and not installs[0].includes("dev")
-    assert installs[1].includes("dev") and not installs[1].includes("notebooks")
+    assert "dev" in installs[1].groups and not installs[1].includes("notebooks")
     assert not _project_install_extras("pip install pytest; pip uninstall fsi-workshop")
+
+
+@pytest.mark.parametrize("command, has_dev", [
+    ("uv sync --all-extras", True),
+    ("uv sync --all-extras --no-dev", False),
+    ("uv sync --all-extras --no-default-groups", False),
+    ("uv sync --all-extras --no-default-groups --group dev", True),
+    ("uv sync --all-extras --no-group dev", False),
+    ("pip install -e '.[notebooks,foundry]'", False),
+])
+def test_install_parser_distinguishes_dev_group_from_extras(command: str, has_dev: bool) -> None:
+    install = _project_install_extras(command)[0]
+    assert ("dev" in install.groups) is has_dev
+    assert "dev" not in install.explicit
+
+
+def test_install_parser_accepts_paired_hashed_workshop_fallback() -> None:
+    installs = _project_install_extras(
+        "```sh\npython -m pip install --require-hashes -r requirements/workshop.txt\n"
+        "python -m pip install --no-deps -e .\n```"
+    )
+    assert len(installs) == 1
+    assert installs[0].includes("notebooks") and installs[0].includes("foundry")
+    assert "dev" in installs[0].groups
+
+
+@pytest.mark.parametrize("first", [
+    "pip install -r requirements/workshop.txt",
+    "pip install --require-hashes -r requirements/core.txt",
+    "pip install --require-hashes -r requirements/workshop.txt\n```\n```sh",
+])
+def test_install_parser_does_not_bless_incomplete_pip_fallback(first: str) -> None:
+    installs = _project_install_extras(first + "\npip install --no-deps -e .")
+    assert not installs[-1].includes("notebooks")
+
+
+@pytest.mark.parametrize("command", [
+    "uv sync --project governance --locked",
+    "uv sync --project=governance --locked",
+    "uv sync --directory governance --locked",
+    "uv sync --locked --no-install-project",
+])
+def test_install_parser_does_not_confuse_isolated_projects_with_workshop(command: str) -> None:
+    assert not _project_install_extras(command)
 
 
 def test_devcontainer_installs_the_complete_workshop() -> None:
@@ -449,9 +535,10 @@ def test_devcontainer_installs_the_complete_workshop() -> None:
     command = config["postCreateCommand"]
     installs = _project_install_extras(command)
     assert installs, "devcontainer postCreateCommand does not install the project"
-    required = {"dev", "notebooks", "agent-sdk", "agents"}
-    assert any(all(extras.includes(extra) for extra in required) for extras in installs), (
-        f"devcontainer must install all required extras: {sorted(required)}"
+    required = {"notebooks", "agent-sdk", "foundry"}
+    assert any("dev" in extras.groups and all(extras.includes(extra) for extra in required)
+               for extras in installs), (
+        f"devcontainer must install dev group and required extras: {sorted(required)}"
     )
     assert "|| true" not in command, "devcontainer must not hide a failed dependency install"
 
@@ -459,23 +546,15 @@ def test_devcontainer_installs_the_complete_workshop() -> None:
 def test_documented_install_commands_include_the_notebooks_extra() -> None:
     """Every documented install must be able to open a notebook.
 
-    Found by walking the workshop as an attendee: 00-setup, the facilitator
-    pre-event checklist and the take-home guide all said
-    `pip install -e ".[dev]"`. The `dev` extra is pytest/ruff/mypy - no Jupyter.
-    Every lab in this workshop is a notebook, so following the setup lab
-    literally left a learner unable to open notebooks 02-05, and the facilitator guide
-    pushed that same command out before the event to "save lab time".
-
-    The extras are a real packaging boundary and CI genuinely installs `dev`
-    alone, so the fix is not to merge them - it is to make sure no *human-facing
-    instruction* omits `notebooks`.
+    Development tools do not supply the notebook kernel. Check whole examples
+    so the hashed export plus no-deps editable fallback is recognized together.
     """
     offenders: list[str] = []
     for path in iter_markdown():
-        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for extras in _project_install_extras(line):
-                if not extras.includes("notebooks"):
-                    offenders.append(f"{path.as_posix()}:{lineno}  {line.strip()}")
+        text = path.read_text(encoding="utf-8")
+        for extras in _project_install_extras(text):
+            if not extras.includes("notebooks"):
+                offenders.append(f"{path.as_posix()}:{extras.line}")
 
     if offenders:
         joined = "\n".join(offenders)
@@ -486,17 +565,17 @@ def test_documented_install_commands_include_the_notebooks_extra() -> None:
         raise AssertionError(msg)
 
 
-def test_full_workshop_installs_include_the_agents_extra() -> None:
+def test_full_workshop_installs_include_the_foundry_extra() -> None:
     """A documented full install must support the Foundry Agent Service labs."""
     offenders: list[str] = []
     for path in iter_markdown():
-        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for extras in _project_install_extras(line):
-                if extras.includes("dev") and not extras.includes("agents"):
-                    offenders.append(f"{path.as_posix()}:{lineno}  {line.strip()}")
+        text = path.read_text(encoding="utf-8")
+        for extras in _project_install_extras(text):
+            if "dev" in extras.groups and not extras.includes("foundry"):
+                offenders.append(f"{path.as_posix()}:{extras.line}")
 
     assert not offenders, (
-        "these full-workshop installs include 'dev' but omit the 'agents' extra, "
+        "these full-workshop installs include the dev group but omit the foundry extra, "
         "so the Foundry Agent Service labs fail on a clean environment:\n"
         + "\n".join(offenders)
     )

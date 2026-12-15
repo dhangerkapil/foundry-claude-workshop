@@ -514,7 +514,7 @@ labs:
 
   - id: "22"
     concept_doc: docs/10-foundry-agent-service.md
-    requires_extras: ["agents"]
+    requires_extras: ["foundry"]
     title: Claude agents in Foundry Agent Service
     track: foundry-agent-service
     path: 09-foundry-agent-service/
@@ -536,7 +536,7 @@ labs:
 
   - id: "23"
     concept_doc: docs/10-foundry-agent-service.md
-    requires_extras: ["agents"]
+    requires_extras: ["foundry"]
     title: Toolbox and Skills for Claude agents
     track: foundry-agent-service
     path: 09-foundry-agent-service/
@@ -558,7 +558,7 @@ labs:
 
   - id: "24"
     concept_doc: docs/10-foundry-agent-service.md
-    requires_extras: ["agents"]
+    requires_extras: ["foundry"]
     title: Hosted agents - bring your own Claude runtime
     track: foundry-agent-service
     path: 09-foundry-agent-service/

@@ -10,10 +10,12 @@ The harness behind Claude Code, used as a library. It brings its own loop, tools
 
 **Read the deep dive first.** A notebook that runs is not the same as a notebook you understand.
 
-**Extra install.** These notebooks need a package the base install does not pull in:
+**Workshop install.** These notebooks need the `agent-sdk` extra. The complete
+setup command includes it and retains the dependencies for later labs:
 
 ```bash
-pip install -e ".[notebooks,agent-sdk]"
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 ```
 
 Without it they fail with `ModuleNotFoundError: claude_agent_sdk`, which looks like a broken notebook but is a missing dependency.

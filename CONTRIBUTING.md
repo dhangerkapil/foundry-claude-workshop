@@ -98,7 +98,7 @@ control the learning-path grouping, while catalog lab order controls the noteboo
 
 For a published module, set `concept_doc` to its concept document's repository-relative
 path, matching that module's compatibility area. `requires_extras` is optional: when
-present it is a list of optional-dependency names from `pyproject.toml`, such as `agents`
+present it is a list of optional-dependency names from `pyproject.toml`, such as `foundry`
 or `agent-sdk`. An empty list means no additional lab-specific extras; it does not remove
 the notebook tooling required by the workshop environment.
 
@@ -203,21 +203,26 @@ for that folder (`docs/NN-*.md`). A pull request that skips any item will not be
 
 ## Development environment setup
 
-The repo targets Python 3.11 or later. Use a virtual environment.
+Use Python 3.13 for the full workshop. The supported range is 3.11–3.14;
+red teaming is available only below 3.14. Install
+[uv 0.13.13](https://docs.astral.sh/uv/getting-started/installation/) first, then sync the
+checked-in lock:
 
 ```
-py -3 -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 .venv\Scripts\activate      # Windows
 # source .venv/bin/activate  # macOS / Linux
-
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 ```
 
-`[dev]` gives you linting, testing and the preflight CLI. Add `notebooks` and
-`agent-sdk` too: `scripts/run_notebooks.py` shells out to Jupyter, and the
-Agent SDK notebook specs import `claude_agent_sdk`, so a `[dev]`-only
-environment can run the offline gates but cannot execute the notebooks it is
-gating. After installation, run:
+The `dev` dependency group is included by default and supplies linting, testing
+and audit tools. `--all-extras` includes the notebook kernel and every lab SDK
+supported by the selected Python version. Select `.venv` as the VS Code
+interpreter and notebook kernel. The `notebooks` extra supplies `nbclient` for
+`scripts/run_notebooks.py`; it does not install the Jupyter meta-package.
+Use the [hashed pip fallback](requirements/README.md) behind a package mirror,
+and keep the [governance environment](governance/README.md) separate from this one.
+After installation, run:
 
 ```
 fsi-workshop preflight
