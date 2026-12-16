@@ -316,12 +316,17 @@ def checkpoint_storage(path: Path | None = None) -> Any:
     return FileCheckpointStorage(path or repo_root() / CHECKPOINT_DIR, allowed_checkpoint_types=CHECKPOINT_TYPES)
 
 
-def sar_agent(client: Any, ledger: Any, *, max_tokens: int = 500) -> Any:
-    """A tool-free Claude agent for the narrative, with the budget chat middleware."""
+def sar_agent(client: Any, ledger: Any, *, answer_tokens: int = 500) -> Any:
+    """A tool-free Claude agent for the narrative, with the budget chat middleware.
+
+    Thinking is turned off where the model allows it, and the cap leaves room
+    for any thinking it can still emit (``fsi_workshop.thinking``).
+    """
     from agent_framework import Agent
 
-    from fsi_workshop.af_claude import budget_chat_middleware
+    from fsi_workshop.af_claude import budget_chat_middleware, claude_chat_options
 
+    options = claude_chat_options(ledger.spec, answer_tokens)
     return Agent(client, SAR_INSTRUCTIONS, name="meridian-sar-drafter",
-                 default_options={"max_tokens": max_tokens},
-                 middleware=[budget_chat_middleware(ledger, projected_output=max_tokens)])
+                 default_options=options,
+                 middleware=[budget_chat_middleware(ledger, projected_output=options["max_tokens"])])

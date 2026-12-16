@@ -287,6 +287,7 @@ def review_case(case: DurableCase, memory: Mapping[str, Any], *, guard: Any) -> 
     from fsi_workshop.clients import build_client
     from fsi_workshop.config import get_config
     from fsi_workshop.lab_notebook_helpers import text_from
+    from fsi_workshop.thinking import output_cap, thinking_off
 
     _, models = get_config()
     model = models.role("small")
@@ -294,13 +295,17 @@ def review_case(case: DurableCase, memory: Mapping[str, Any], *, guard: Any) -> 
               "model": model.deployment}
     prompt = "Prepare a short human-review draft from this JSON:\n" + _canonical(inputs)
 
+    # Thinking off where the model allows it; the cap leaves room for any
+    # thinking it can still emit, and the guard checks that same cap.
+    cap = output_cap(model, 650)
+
     def action() -> Mapping[str, Any]:
         guard.check_before_request(model, projected_input=len(prompt) + len(CASE_REVIEW_SYSTEM),
-                                   projected_output=650)
+                                   projected_output=cap)
         with build_client(max_retries=0) as client:
             message = client.messages.create(
-                model=model.deployment, max_tokens=650, system=CASE_REVIEW_SYSTEM,
-                messages=[{"role": "user", "content": prompt}],
+                model=model.deployment, max_tokens=cap, system=CASE_REVIEW_SYSTEM,
+                messages=[{"role": "user", "content": prompt}], **thinking_off(model),
             )
         usage = guard.record(model, message.usage)
         text = text_from(message)

@@ -39,7 +39,9 @@ print(f"repo root: {REPO_ROOT}")
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.data import load_dataset
+from fsi_workshop.prompt_checks import normalise_complaint_batch
 from fsi_workshop.telemetry import timed
+from fsi_workshop.thinking import output_cap, thinking_off
 
 client, model, cfg = workshop_client("small")
 rows = load_dataset("complaints")[:10]
@@ -146,11 +148,13 @@ The improved prompt includes a tie-breaker: if a fee is disputed because it shou
 
 To keep the live notebook under the budget ceiling, each prompt handles the same ten complaints in one call. The important comparison is still per complaint.
 
+Both responses must contain one complete result for every input ID, with no duplicates or unknown IDs. The full normalized results are printed before scoring. A malformed or incomplete batch fails the response contract; disagreement with the analyst key remains a valid observation.
+
 #%% code
 def batch_block(rows: list[dict]) -> str:
     return "\n\n".join(complaint_block(row) for row in rows)
 
-def call_batch(prompt: str, label: str, max_tokens: int = 3500) -> tuple[list[dict], object, float]:
+def call_batch(prompt: str, label: str, max_tokens: int = output_cap(model, 3500)) -> tuple[list[dict], object, float]:
     system = prompt + """
 
 For this batch, return one compact JSON object with field `results`, an array with one object per complaint.
@@ -169,29 +173,23 @@ Return only the JSON object.
         system=system,
         messages=[{"role": "user", "content": batch_block(rows)}],
     ).input_tokens
-    guard.check_before_request(model, projected_input=counted, projected_output=1200)
+    guard.check_before_request(model, projected_input=counted, projected_output=max_tokens)
     with timed() as t:
         msg = client.messages.create(
             model=model.deployment,
             max_tokens=max_tokens,
+            **thinking_off(model),
             system=system,
             messages=[{"role": "user", "content": batch_block(rows)}],
         )
     guard.record(model, msg.usage)
     text = "".join(b.text for b in msg.content if b.type == "text")
-    if msg.stop_reason == "max_tokens":
-        raise RuntimeError(f"{label} truncated at max_tokens; raise max_tokens before scoring")
+    if msg.stop_reason != "end_turn":
+        raise RuntimeError(f"{label} incomplete response: stop_reason={msg.stop_reason}; do not score")
     parsed = parse_json_block(text)
-    normalised = []
-    for item in parsed.get("results", []):
-        normalised.append({
-            "complaint_id": item.get("complaint_id", item.get("id")),
-            "category": item.get("category", item.get("c")),
-            "severity": item.get("severity", item.get("s")),
-            "regulatory_flags": item.get("regulatory_flags", item.get("f")),
-            "requires_human_review": item.get("requires_human_review", item.get("h")),
-            "reportable": item.get("reportable", item.get("r")),
-        })
+    normalised = normalise_complaint_batch(parsed, [row["complaint_id"] for row in rows])
+    print(f"\n=== {label} full normalized response: {len(normalised)} complaints ===")
+    print(json.dumps({"results": normalised}, indent=2, sort_keys=True))
     return normalised, msg, t["ms"]
 
 before_results, before_msg, before_ms = call_batch(MEDIOCRE_PROMPT, "BEFORE")
@@ -203,11 +201,7 @@ def result_for(results: list[dict], complaint_id: str, label: str) -> dict:
         None,
     )
     if result is None:
-        print(
-            f"{label} omitted {complaint_id}. That is a prompt-contract failure, "
-            "not a notebook crash."
-        )
-        return {"complaint_id": complaint_id}
+        raise ValueError(f"{label} omitted {complaint_id}; cannot compare an incomplete batch")
     return result
 
 before_first = result_for(before_results, row["complaint_id"], "BEFORE")
@@ -232,13 +226,14 @@ This is deliberately named agreement, not accuracy. The answer key is one analys
 
 #%% code
 def score(results: list[dict], label: str) -> dict:
-    by_id = {r.get("complaint_id"): r for r in results}
+    validated = normalise_complaint_batch({"results": results}, [row["complaint_id"] for row in rows])
+    by_id = {r["complaint_id"]: r for r in validated}
     category_hits = 0
     severity_hits = 0
     review_hits = 0
     records = []
     for row in rows:
-        result = by_id.get(row["complaint_id"], {})
+        result = by_id[row["complaint_id"]]
         expected = row["expected"]
         cat_ok = result.get("category") == expected.get("category")
         sev_ok = result.get("severity") == expected.get("severity")

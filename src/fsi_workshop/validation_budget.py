@@ -9,13 +9,20 @@ This covers direct Messages requests, including raw requests made through
 reservation; this module does not claim to intercept them.
 
 Text inputs reserve one token per serialized UTF-8 byte plus 1,024 framing
-tokens. Unsupported media, server tools, compaction and hidden-history requests
-are denied before transmission. Streams keep their full reservation; their
+tokens. Inline base64 images (PNG, JPEG, GIF, WebP) and inline base64 PDFs are
+reserved with a fixed per-image and per-page token bound instead of their
+encoded bytes (see ``IMAGE_TOKEN_BOUND``); URL and file references, other media,
+server tools, compaction and hidden-history requests are denied before
+transmission. The one server tool allowed is tool search (regex or BM25): it
+searches tool definitions already in the body, so its input is reserved once
+per sampling pass (``TOOL_SEARCH_PASSES``). Streams keep their full reservation; their
 usage must be reconciled separately from the notebook's final-message receipt.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import json
 import math
@@ -37,7 +44,28 @@ ENVIRONMENT_VARIABLE = "FSI_WORKSHOP_VALIDATION_BUDGET"
 _T = TypeVar("_T")
 _MODEL = re.compile(r"claude-(?:opus|sonnet|haiku)-(\d+)[.-](\d+)(?:\D|$)")
 _HIDDEN = {"context_management", "task_budget", "container", "mcp_servers", "thread_id"}
+# Upper bounds for inline media. The API downsizes an image so its long edge
+# and pixel count stay under a fixed limit, and bills about (width*height)/750
+# tokens; even the high-resolution limit stays under 5,000 tokens, so 6,400 is
+# a safe ceiling per image. Each PDF page is sent as an image plus its extracted
+# text; the text bound is generous for a page. Pages are counted from the
+# decoded file; a PDF whose pages cannot be counted (object streams) is denied.
+# Underestimates are still caught after the send by ``reconcile``.
+IMAGE_TOKEN_BOUND = 6400
+PDF_PAGE_TEXT_TOKEN_BOUND = 8000
+PDF_MAX_PAGES = 20
+MEDIA_MAX_DECODED_BYTES = 5 * 1024 * 1024
+_IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
+_PDF_PAGE = re.compile(rb"/Type\s*/Page(?![A-Za-z])")
 _UNBOUNDED_TYPES = {"image", "image_url", "file", "base64", "url", "audio", "video"}
+# Tool search is the only server tool with a bounded shape: it searches the
+# definitions already in this body, so every definition it loads is inside the
+# input bound, and it has no per-call fee in the configured rates. The service
+# samples again after each search, so the input bound is reserved once per
+# pass. A turn that needs more passes than this exceeds its hold, and
+# reconcile then stops the attempt instead of hiding the difference.
+_TOOL_SEARCH = re.compile(r"tool_search_tool_(?:regex|bm25)_\d{8}")
+TOOL_SEARCH_PASSES = 4
 _MESSAGE_FIELDS = {"model", "max_tokens", "messages", "system", "tools", "tool_choice",
                    "thinking", "output_config", "stop_sequences", "metadata", "stream",
                    "temperature", "top_p", "top_k"}
@@ -58,8 +86,50 @@ def _finite_nonnegative(value: Any, name: str) -> float:
     return result
 
 
+def _decoded_media(source: Any, allowed: set[str]) -> tuple[bytes, str] | None:
+    """Decoded bytes of a valid inline base64 source, or ``None`` if not one."""
+    if not isinstance(source, dict) or source.get("type") != "base64":
+        return None
+    media_type, data = source.get("media_type"), source.get("data")
+    if media_type not in allowed or not isinstance(data, str) or not data:
+        return None
+    if len(data) > (MEDIA_MAX_DECODED_BYTES * 4) // 3 + 4:
+        raise BudgetExceeded("validation media exceeds the inline size bound")
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise BudgetExceeded("validation media is not valid base64") from exc
+    if not raw or len(raw) > MEDIA_MAX_DECODED_BYTES:
+        raise BudgetExceeded("validation media exceeds the inline size bound")
+    return raw, data
+
+
+def _media_tokens(block: dict[str, Any]) -> tuple[int, int] | None:
+    """(reserved tokens, encoded characters replaced) for a bounded media block."""
+    kind, source = block.get("type"), block.get("source")
+    if kind == "image":
+        decoded = _decoded_media(source, _IMAGE_TYPES)
+        if decoded is None:
+            return None
+        return IMAGE_TOKEN_BOUND, len(decoded[1])
+    if kind == "document":
+        decoded = _decoded_media(source, {"application/pdf"})
+        if decoded is None:
+            return None
+        raw, data = decoded
+        if not raw.startswith(b"%PDF-") or b"/ObjStm" in raw:
+            raise BudgetExceeded("validation cannot count the pages of this PDF")
+        pages = len(_PDF_PAGE.findall(raw))
+        if not 1 <= pages <= PDF_MAX_PAGES:
+            raise BudgetExceeded("validation PDF page count is outside the bound")
+        return pages * (IMAGE_TOKEN_BOUND + PDF_PAGE_TEXT_TOKEN_BOUND), len(data)
+    return None
+
+
 def _text_only(value: Any) -> None:
     if isinstance(value, dict):
+        if _media_tokens(value) is not None:
+            return  # Counted by ``_content_boundable``.
         kind = value.get("type")
         if isinstance(kind, str) and kind in _UNBOUNDED_TYPES:
             raise BudgetExceeded("validation requires a separate bound for media or remote content")
@@ -70,9 +140,11 @@ def _text_only(value: Any) -> None:
             _text_only(child)
 
 
-def _content_boundable(content: Any) -> None:
+def _content_boundable(content: Any) -> tuple[int, int]:
+    """Validate content; return (media tokens, encoded media characters)."""
+    tokens = replaced = 0
     if isinstance(content, str):
-        return
+        return tokens, replaced
     if not isinstance(content, list):
         raise BudgetExceeded("validation requires explicit text content")
     for block in content:
@@ -86,7 +158,12 @@ def _content_boundable(content: Any) -> None:
         if kind == "tool_use" and isinstance(block.get("input"), dict):
             continue  # The complete custom tool arguments are in the envelope.
         if kind in {"tool_result", "search_result"}:
-            _content_boundable(block.get("content", ""))
+            inner = _content_boundable(block.get("content", ""))
+            tokens, replaced = tokens + inner[0], replaced + inner[1]
+            continue
+        media = _media_tokens(block)
+        if media is not None:
+            tokens, replaced = tokens + media[0], replaced + media[1]
             continue
         if kind == "document":
             source = block.get("source")
@@ -94,9 +171,29 @@ def _content_boundable(content: Any) -> None:
                 if source.get("type") == "text" and isinstance(source.get("data"), str):
                     continue
                 if source.get("type") == "content":
-                    _content_boundable(source.get("content"))
+                    inner = _content_boundable(source.get("content"))
+                    tokens, replaced = tokens + inner[0], replaced + inner[1]
                     continue
         raise BudgetExceeded("validation needs a separate bound for this content block")
+    return tokens, replaced
+
+
+def _sampling_passes(tools: Any) -> int:
+    """1 for custom tools only, ``TOOL_SEARCH_PASSES`` with tool search; deny others."""
+    if not isinstance(tools, list):
+        raise BudgetExceeded("validation requires an explicit tools list")
+    passes = 1
+    for tool in tools:
+        if not isinstance(tool, dict):
+            raise BudgetExceeded("validation needs a separate reservation for server tools")
+        kind = tool.get("type", "custom")
+        if kind == "custom":
+            continue
+        if isinstance(kind, str) and _TOOL_SEARCH.fullmatch(kind):
+            passes = TOOL_SEARCH_PASSES
+            continue
+        raise BudgetExceeded("validation needs a separate reservation for server tools")
+    return passes
 
 
 def _payload(request: Any) -> dict[str, Any]:
@@ -173,21 +270,21 @@ class ValidationLedger:
             raise BudgetExceeded("validation refuses unsupported Messages options")
         if not isinstance(body.get("messages"), list) or not body["messages"]:
             raise BudgetExceeded("validation requires the complete nonempty message history")
-        _content_boundable(body.get("system", ""))
+        media_tokens, media_chars = _content_boundable(body.get("system", ""))
         for message in body["messages"]:
             if not isinstance(message, dict):
                 raise BudgetExceeded("validation requires explicit message objects")
-            _content_boundable(message.get("content"))
-        for tool in body.get("tools", []):
-            if not isinstance(tool, dict) or tool.get("type", "custom") != "custom":
-                raise BudgetExceeded("validation needs a separate reservation for server tools")
+            tokens, chars = _content_boundable(message.get("content"))
+            media_tokens, media_chars = media_tokens + tokens, media_chars + chars
+        passes = _sampling_passes(body.get("tools", []))
         _text_only(body)
         output_tokens = _positive_integer(body.get("max_tokens"), "max_tokens")
         try:
             encoded = json.dumps(body, ensure_ascii=False, allow_nan=False, sort_keys=True).encode("utf-8")
         except (TypeError, ValueError) as exc:
             raise BudgetExceeded("validation cannot bound this request body") from exc
-        input_tokens = len(encoded) + 1024
+        # Inline media is reserved at its token bound, not its base64 length.
+        input_tokens = len(encoded) - media_chars + media_tokens + 1024
         if input_tokens > self.max_input_tokens:
             raise BudgetExceeded("validation input bound exceeds the dispatch manifest")
         deployment = body.get("model")
@@ -206,8 +303,8 @@ class ValidationLedger:
                              2 * spec.long_context_input_cost_per_mtok)
             priced = spec.model_copy(update={"cache_write_cost_per_mtok": write_rate,
                                              "long_context_cache_write_cost_per_mtok": long_write})
-            return estimate_usd(priced, 0 if cached else input_tokens, output_tokens,
-                                input_tokens if cached else 0)
+            return estimate_usd(priced, 0 if cached else input_tokens * passes, output_tokens,
+                                input_tokens * passes if cached else 0)
         model = max(candidates, key=projected)
         amount = projected(model)
         with self.lock:
@@ -223,7 +320,9 @@ class ValidationLedger:
                 self.cached_tickets.add(ticket)
             self._write({"event": "reserved", "ticket": ticket, "model": deployment,
                          "pricing_model": model.model_id, "model_version": model.model_version,
-                         "input_bound": input_tokens, "max_tokens": output_tokens,
+                         "input_bound": input_tokens, "input_passes": passes,
+                         "media_tokens": media_tokens,
+                         "max_tokens": output_tokens,
                          "reserved_usd": amount, "accounted_usd": self.accounted_usd,
                          "payload_sha256": hashlib.sha256(encoded).hexdigest()})
             return ticket

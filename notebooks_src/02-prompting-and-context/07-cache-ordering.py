@@ -38,10 +38,17 @@ print(f"repo root: {REPO_ROOT}")
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.telemetry import timed
+from fsi_workshop.thinking import output_cap, thinking_off
 
 client, model, cfg = workshop_client("small")
 doc = (REPO_ROOT / "data" / "synthetic" / "meridian_10k_risk_factors.md").read_text(encoding="utf-8")
 guard = BudgetGuard(max_usd=0.05, max_requests=6, max_turns=6, label="nb07")
+# The 250-token setting truncated all four responses in the dated validation:
+# Haiku 5.5 spent the cap on adaptive thinking that was never requested.
+# Thinking is turned off where the model allows it (thinking_off), and the cap
+# leaves room for a one-sentence answer plus any thinking that cannot be turned
+# off. The guard reserves this full ceiling; dollar and request ceilings are unchanged.
+MAX_TOKENS = output_cap(model, 600)
 print(f"deployment: {model.deployment}")
 print("budget ceiling: $0.05")
 
@@ -84,8 +91,10 @@ Volatile-first pays the cache-write premium twice and gets nothing. It is worse 
 def usage_line(msg) -> str:
     u = msg.usage
     parts = [f"in {u.input_tokens:,}", f"out {u.output_tokens:,}"]
-    write = getattr(u, "cache_creation_input_tokens", 0) or 0
-    read = getattr(u, "cache_read_input_tokens", 0) or 0
+    write = getattr(u, "cache_creation_input_tokens", None)
+    read = getattr(u, "cache_read_input_tokens", None)
+    if type(write) is not int or type(read) is not int or write < 0 or read < 0:
+        raise ValueError("Cache usage is missing or invalid; never interpret it as zero.")
     if write:
         parts.append(f"cache_write {write:,}")
     if read:
@@ -97,6 +106,8 @@ questions = [
     "Which risk in this filing is most likely to affect the next four quarters of earnings? One sentence.",
     "Which risk in this filing would a regulator ask about first? One sentence.",
 ]
+incomplete = []
+cache_observations = []
 
 for ordering in ["stable-first", "volatile-first"]:
     print(f"\n=== {ordering} ===")
@@ -112,20 +123,32 @@ for ordering in ["stable-first", "volatile-first"]:
                 {"type": "text", "text": doc, "cache_control": {"type": "ephemeral"}},
             ]
         projected = client.messages.count_tokens(model=model.deployment, messages=[{"role": "user", "content": content}]).input_tokens
-        guard.check_before_request(model, projected, 250)
+        guard.check_before_request(model, projected, MAX_TOKENS)
         with timed() as t:
             msg = client.messages.create(
                 model=model.deployment,
-                max_tokens=250,
+                max_tokens=MAX_TOKENS,
+                **thinking_off(model),
                 messages=[{"role": "user", "content": content}],
             )
         guard.record(model, msg.usage)
         print(f"call {i}: {usage_line(msg)} | {t['ms']:.0f} ms")
+        answer = "".join(block.text for block in msg.content if block.type == "text")
+        print(f"complete answer: {answer}")
+        if msg.stop_reason != "end_turn" or not answer.strip():
+            incomplete.append(f"{ordering} call {i}")
+        cache_observations.append((ordering, i, msg.usage.cache_read_input_tokens))
         if i == 1:
             time.sleep(1)
 
 print("\nRead cache_read, not wall-clock time. Latency on a shared endpoint is noisy.")
 print(f"\n{guard.summary()}")
+if incomplete:
+    raise RuntimeError(f"Incomplete answers cannot pass cache lesson acceptance: {incomplete}")
+if cache_observations[1][2] == 0:
+    raise ValueError("Stable-first second call did not demonstrate a cache read.")
+if any(read for ordering, _, read in cache_observations if ordering == "volatile-first"):
+    raise ValueError("Volatile-first prefix was already cached; the cold-prefix contrast is unverified.")
 
 #%% md
 ## What this notebook did not cover

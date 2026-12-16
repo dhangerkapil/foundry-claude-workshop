@@ -173,11 +173,14 @@ Expected output: a note of at most 150 words that says the agent identity cannot
 #%% code
 from fsi_workshop.budget import BudgetGuard, estimate_usd
 from fsi_workshop.clients import workshop_client
+from fsi_workshop.thinking import output_cap, thinking_off
 client, model, cfg = workshop_client("small")
 guard = BudgetGuard(max_usd=0.02, max_requests=1, label="58")
 prompt = ag.committee_prompt(identity, estate, policy_summary, inventory_summary)
-guard.check_before_request(model, projected_input=len(prompt) // 3, projected_output=400)
-msg = client.messages.create(model=model.deployment, max_tokens=400, messages=[{"role": "user", "content": prompt}])
+# Thinking off where the model allows it (Haiku 5.5: disabled), and a cap with room for any thinking it can still emit.
+cap = output_cap(model, 400)
+guard.check_before_request(model, projected_input=len(prompt) // 3, projected_output=cap)
+msg = client.messages.create(model=model.deployment, max_tokens=cap, messages=[{"role": "user", "content": prompt}], **thinking_off(model))
 guard.record(model, msg.usage)
 note = "".join(b.text for b in msg.content if b.type == "text")
 print(note)

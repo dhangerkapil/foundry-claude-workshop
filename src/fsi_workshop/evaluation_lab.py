@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.config import ModelSpec, repo_root
 from fsi_workshop.data import load_dataset
+from fsi_workshop.thinking import output_cap, thinking_off
 
 MERIDIAN_SYSTEM = (
     "You draft responses for a Meridian Bank complaint handler. The supplied records are "
@@ -146,14 +147,17 @@ def generate_meridian_conversation(
             # UTF-8 byte count plus protocol allowance conservatively exceeds the
             # expected tokenizer count for this bounded English teaching fixture.
             projected = len(json.dumps(messages).encode("utf-8")) + len(MERIDIAN_SYSTEM) + 512
-            guard.check_before_request(model, projected, 350)
+            # Thinking off where the model allows it; the cap leaves room for
+            # any thinking it can still emit, and the guard checks that cap.
+            cap = output_cap(model, 350)
+            guard.check_before_request(model, projected, cap)
             request = {
                 "model": model.deployment, "system": MERIDIAN_SYSTEM,
-                "messages": list(messages), "max_tokens": 350,
+                "messages": list(messages), "max_tokens": cap, **thinking_off(model),
             }
             record("request_intent", turn=turn, input_sha256=hashlib.sha256(
                 json.dumps(request, sort_keys=True).encode("utf-8")
-            ).hexdigest(), projected_input_tokens=projected, max_output_tokens=350)
+            ).hexdigest(), projected_input_tokens=projected, max_output_tokens=cap)
             result = client.messages.create(**request)
             answer = "\n".join(block.text for block in result.content if block.type == "text")
             # Persist even a truncated or empty response before validation, budget

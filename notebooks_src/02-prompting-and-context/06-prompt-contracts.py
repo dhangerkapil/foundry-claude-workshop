@@ -38,12 +38,16 @@ print(f"repo root: {REPO_ROOT}")
 #%% code
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.clients import workshop_client
+from fsi_workshop.prompt_checks import validate_risk_contract
 from fsi_workshop.telemetry import timed
+from fsi_workshop.thinking import output_cap, thinking_off
 
 client, model, cfg = workshop_client("small")
 DOC_PATH = REPO_ROOT / "data" / "synthetic" / "meridian_10k_risk_factors.md"
 doc = DOC_PATH.read_text(encoding="utf-8")
-MAX_TOKENS = 2600
+# 2600 tokens for the visible answer, plus room for any thinking this model
+# cannot turn off (none on Haiku 5.5; see fsi_workshop.thinking).
+MAX_TOKENS = output_cap(model, 2600)
 guard = BudgetGuard(max_usd=0.05, max_requests=4, max_turns=4, label="nb06")
 print(f"deployment: {model.deployment}")
 print(f"document path: {DOC_PATH.relative_to(REPO_ROOT)}")
@@ -66,13 +70,16 @@ with timed() as t:
     vague = client.messages.create(
         model=model.deployment,
         max_tokens=MAX_TOKENS,
+        **thinking_off(model),
         messages=[{"role": "user", "content": f"{VAGUE_PROMPT}\n\n{doc}"}],
     )
 guard.record(model, vague.usage)
 vague_text = "".join(b.text for b in vague.content if b.type == "text")
 print(f"usage: in {vague.usage.input_tokens:,} out {vague.usage.output_tokens:,} stop={vague.stop_reason} | {t['ms']:.0f} ms")
-print("--- output excerpt ---")
-print(vague_text[:900])
+if vague.stop_reason != "end_turn" or not vague_text.strip():
+    raise RuntimeError("The vague response is incomplete; do not interpret partial analysis.")
+print("--- complete vague response ---")
+print(vague_text)
 
 #%% md
 ## 2. The structured contract
@@ -126,15 +133,19 @@ with timed() as t:
     structured = client.messages.create(
         model=model.deployment,
         max_tokens=MAX_TOKENS,
+        **thinking_off(model),
         system=STRUCTURED_PROMPT,
         messages=[{"role": "user", "content": doc}],
     )
 guard.record(model, structured.usage)
 structured_text = "".join(b.text for b in structured.content if b.type == "text")
 print(f"usage: in {structured.usage.input_tokens:,} out {structured.usage.output_tokens:,} stop={structured.stop_reason} | {t['ms']:.0f} ms")
-if structured.stop_reason == "max_tokens":
-    print("TRUNCATED: raise MAX_TOKENS before interpreting JSON failures.")
+if structured.stop_reason != "end_turn":
+    raise RuntimeError("The structured response is incomplete; do not interpret partial JSON.")
 data = parse_json(structured_text)
+validate_risk_contract(data)
+print("--- complete structured response for evidence review ---")
+print(json.dumps(data, indent=2, ensure_ascii=False))
 print(f"parsed risks: {len(data.get('risks', []))}")
 print(f"not_stated : {data.get('not_stated', [])}")
 
@@ -146,7 +157,7 @@ A plain `quote in doc` check reported 0 of 6 quotes as fabricated in one live ru
 The right lesson is not "do not check citations". The lesson is that a naive citation checker does not fail safe. It fails loud and wrong.
 
 #%% code
-risks = data.get("risks", [])
+risks = validate_risk_contract(data)
 naive_found = 0
 normalised_found = 0
 for r in risks:
@@ -156,11 +167,13 @@ for r in risks:
     naive_found += naive
     normalised_found += normalised
     print(f"[{'VERBATIM' if normalised else 'NOT-FOUND'}] naive={'PASS' if naive else 'FAIL'} normalised={'PASS' if normalised else 'FAIL'} {r.get('id', '?')}")
-    print(f"  quote: {quote[:180]}")
+    print(f"  quote: {quote}")
 
 print(f"\nnaive quote check      : {naive_found}/{len(risks)}")
 print(f"normalised quote check : {normalised_found}/{len(risks)}")
 print(f"\n{guard.summary()}")
+if normalised_found != len(risks):
+    raise ValueError("At least one nonempty quote is unsupported after whitespace normalization.")
 
 #%% md
 ## What this notebook did not cover

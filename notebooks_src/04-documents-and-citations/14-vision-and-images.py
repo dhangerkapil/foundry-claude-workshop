@@ -38,6 +38,7 @@ os.environ.pop("ANTHROPIC_API_KEY", None)
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.lab_notebook_helpers import text_from, write_synthetic_png
 from fsi_workshop.telemetry import timed
+from fsi_workshop.thinking import output_cap, thinking_off
 
 client, model, cfg = workshop_client("small")
 image_b64 = write_synthetic_png(REPO_ROOT / ".artifacts" / "synthetic_claim_chart.png")
@@ -48,7 +49,8 @@ print("wrote synthetic image to .artifacts\\synthetic_claim_chart.png")
 with timed() as t:
     msg = client.messages.create(
         model=model.deployment,
-        max_tokens=250,
+        max_tokens=output_cap(model, 500),
+        **thinking_off(model),
         messages=[{"role": "user", "content": [
             {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": image_b64}},
             {"type": "text", "text": "Describe the visible claim severity chart in one cautious paragraph. Do not infer customer facts."},
@@ -56,7 +58,10 @@ with timed() as t:
     )
 print(f"stop_reason={msg.stop_reason} latency_ms={t['ms']:.0f}")
 print(f"usage input={msg.usage.input_tokens} output={msg.usage.output_tokens}")
-print(text_from(msg))
+answer = text_from(msg)
+print(answer)
+if msg.stop_reason != "end_turn" or not answer.strip():
+    raise RuntimeError(f"Incomplete image description (stop_reason={msg.stop_reason}); do not interpret it.")
 
 #%% md
 ## What this notebook did not cover

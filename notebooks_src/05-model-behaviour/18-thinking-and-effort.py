@@ -51,7 +51,8 @@ from fsi_workshop.clients import workshop_client
 from fsi_workshop.telemetry import timed
 
 client, model, cfg = workshop_client("small")
-guard = BudgetGuard(max_usd=0.08, max_requests=8, label="nb18-thinking")
+# Counts only the effort and per-model requests (five); the three probes above are tiny.
+guard = BudgetGuard(max_usd=0.08, max_requests=5, label="nb18-thinking")
 prompt = (
     "A synthetic card account has three failed ATM withdrawals, one successful "
     "foreign e-commerce charge and a customer travel note for another country. "
@@ -96,54 +97,113 @@ for off_value in ("disabled", "between_tools"):
     except Exception as exc:
         print(f"thinking.type={off_value:<13} accepted=NO  {type(exc).__name__}: {str(exc)[:200]}")
 
+#%% md
+### Effort ladder on the small role
+
+Higher effort means more thinking, and thinking spends `max_tokens`. A cap sized for the answer alone truncates the higher efforts: on 2026-12-16 `effort="max"` stopped at a 4,000-token cap on Haiku 5.5. So each effort gets its own cap. A response that still stops at `max_tokens` is recorded as **truncated** and left out of the comparison: it is a measured result, not a crash, and it is never compared as if it were a complete answer.
+
+The notebook's ceiling is eight requests, and the three probes above have used three. So the ladder runs three efforts (`low`, `high`, `max`) and leaves two requests for the per-model comparison below. `medium` and `xhigh` sit between these points; `xhigh` is documented as equivalent to `max`.
+
 #%% code
-efforts = ["low", "medium", "high", "xhigh", "max"]
+from fsi_workshop.budget import BudgetExceeded
+
+EFFORT_CAPS = {"low": 2000, "high": 8000, "max": 16000}
 rows = []
-for effort in efforts:
+
+
+def run_effort(spec, effort, cap):
+    """One adaptive-thinking request at ``effort``; record it, complete or not."""
+    guard.check_before_request(spec, projected_input=200, projected_output=cap)
+    request = dict(
+        model=spec.deployment,
+        max_tokens=cap,
+        thinking={"type": "adaptive"},
+        output_config={"effort": effort},
+        messages=[{"role": "user", "content": prompt}],
+    )
+    with timed() as t:
+        try:
+            msg = client.messages.create(**request)
+        except Exception as exc:
+            if "RateLimit" not in type(exc).__name__ and "429" not in str(exc):
+                raise
+            wait = re.search(r"wait (\d+) seconds", str(exc))
+            seconds = min(65, int(wait.group(1)) + 2) if wait else 20
+            print(f"rate limit during effort={effort}; waiting {seconds}s and retrying once")
+            time.sleep(seconds)
+            guard.check_before_request(spec, projected_input=200, projected_output=cap)
+            msg = client.messages.create(**request)
+    guard.record(spec, msg.usage)
+    usd = estimate_usd(spec, msg.usage.input_tokens, msg.usage.output_tokens)
+    row = {
+        "model": spec.model_id or spec.deployment,
+        "effort": effort,
+        "max_tokens": cap,
+        "stop_reason": msg.stop_reason,
+        "complete": msg.stop_reason == "end_turn",
+        "thinking_blocks": sum(block.type == "thinking" for block in msg.content),
+        "output_tokens": msg.usage.output_tokens,
+        "latency_ms": round(t["ms"]),
+        "usd": round(usd, 6),
+    }
+    rows.append(row)
+    status = "complete" if row["complete"] else f"TRUNCATED ({msg.stop_reason}): excluded from the comparison"
+    print(f"{row['model']:<18} effort={effort:<6} max_tokens={cap:<6} {status} "
+          f"thinking_blocks={row['thinking_blocks']} output_tokens={row['output_tokens']} "
+          f"latency_ms={row['latency_ms']} cost=${usd:.6f}")
+    return row
+
+
+def record_error(spec, effort, exc):
+    rows.append({"model": spec.model_id or spec.deployment, "effort": effort, "complete": False,
+                 "error": f"{type(exc).__name__}: {str(exc)[:300]}"})
+    print(f"{spec.model_id or spec.deployment:<18} effort={effort:<6} accepted=NO {type(exc).__name__}: {str(exc)[:300]}")
+
+
+for effort, cap in EFFORT_CAPS.items():
     try:
-        guard.check_before_request(model, projected_input=200, projected_output=4000)
-        with timed() as t:
-            try:
-                msg = client.messages.create(
-                    model=model.deployment,
-                    max_tokens=4000,
-                    thinking={"type": "adaptive"},
-                    output_config={"effort": effort},
-                    messages=[{"role": "user", "content": prompt}],
-                )
-            except Exception as exc:
-                if "RateLimit" not in type(exc).__name__ and "429" not in str(exc):
-                    raise
-                wait = re.search(r"wait (\d+) seconds", str(exc))
-                seconds = min(65, int(wait.group(1)) + 2) if wait else 20
-                print(f"rate limit during effort={effort}; waiting {seconds}s and retrying once")
-                time.sleep(seconds)
-                msg = client.messages.create(
-                    model=model.deployment,
-                    max_tokens=4000,
-                    thinking={"type": "adaptive"},
-                    output_config={"effort": effort},
-                    messages=[{"role": "user", "content": prompt}],
-                )
-        guard.record(model, msg.usage)
-        if msg.stop_reason == "max_tokens":
-            raise RuntimeError(
-                f"effort={effort} truncated at max_tokens; the comparison is invalid"
-            )
-        usd = estimate_usd(model, msg.usage.input_tokens, msg.usage.output_tokens)
-        rows.append({"effort": effort, "ok": True, "stop_reason": msg.stop_reason, "output_tokens": msg.usage.output_tokens, "latency_ms": round(t["ms"]), "usd": round(usd, 6)})
-        print(f"effort={effort:<6} accepted=YES stop_reason={msg.stop_reason} output_tokens={msg.usage.output_tokens} latency_ms={t['ms']:.0f} cost=${usd:.6f}")
-    except RuntimeError:
+        run_effort(model, effort, cap)
+    except BudgetExceeded:
         raise
     except Exception as exc:
-        rows.append({"effort": effort, "ok": False, "error": str(exc)[:300]})
-        print(f"effort={effort:<6} accepted=NO error={type(exc).__name__}: {str(exc)[:300]}")
+        record_error(model, effort, exc)
+print(guard.summary())
+
+#%% md
+### Per-model comparison at one effort
+
+The same prompt at `effort="low"`, once on each other configured 5.5 role, next to the small role's `low` row above. Adaptive thinking is the only mode all three models accept (Opus 5.5 cannot turn thinking off), so it is the only like-for-like comparison. A role that is not configured, or that resolves to the same deployment as the small role, is skipped and says so. One request per model is an observation, not a benchmark.
+
+#%% code
+COMPARE_EFFORT, COMPARE_CAP = "low", 1500
+for role in ("sonnet", "opus"):
+    try:
+        spec = cfg.role(role)
+    except KeyError:
+        print(f"role {role!r} is not configured; its per-model row is skipped")
+        continue
+    if spec.deployment == model.deployment:
+        print(f"role {role!r} resolves to the small-role deployment; skipped as a duplicate")
+        continue
+    try:
+        run_effort(spec, COMPARE_EFFORT, COMPARE_CAP)
+    except BudgetExceeded:
+        raise
+    except Exception as exc:
+        record_error(spec, COMPARE_EFFORT, exc)
 print(guard.summary())
 
 #%% code
 print("measured rows")
 for row in rows:
     print(row)
+complete = [row for row in rows if row.get("complete")]
+excluded = [f"{row['model']} effort={row['effort']}" for row in rows if not row.get("complete")]
+print(f"\ncompared: {len(complete)} complete responses; excluded (truncated or rejected): {excluded or 'none'}")
+print(f"\nper model at effort={COMPARE_EFFORT}:")
+for row in complete:
+    if row["effort"] == COMPARE_EFFORT:
+        print(f"  {row['model']:<18} output_tokens={row['output_tokens']:<6} latency_ms={row['latency_ms']:<6} cost=${row['usd']:.6f}")
 print("If token or latency differences are small in this run, say they were small. One run is not a benchmark.")
 
 #%% md

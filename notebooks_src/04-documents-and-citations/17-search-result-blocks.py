@@ -39,6 +39,7 @@ os.environ.pop("ANTHROPIC_API_KEY", None)
 
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.telemetry import timed
+from fsi_workshop.thinking import output_cap, thinking_off
 
 client, model, cfg = workshop_client("small")
 print(f"role 'small' resolves to deployment : {model.deployment}")
@@ -50,22 +51,35 @@ search_block = {
     "title": "Meridian Bancorp synthetic risk excerpt",
     "content": [{"type": "text", "text": "Meridian reports elevated operational risk from legacy core-banking integration and third-party payment processors."}],
 }
+# Citations on a search_result are opt-in: without "citations": {"enabled": true}
+# the model can only cite in prose, and the text blocks carry citations=None.
+cited_block = {**search_block, "citations": {"enabled": True}}
 try:
     with timed() as t:
         msg = client.messages.create(
             model=model.deployment,
-            max_tokens=250,
+            max_tokens=output_cap(model, 500),
+            **thinking_off(model),
             messages=[{"role": "user", "content": [
-                search_block,
+                cited_block,
                 {"type": "text", "text": "Using only the search result, state the main operational risk and cite the source if citations are returned."},
             ]}],
         )
     print(f"search-result block accepted: YES stop_reason={msg.stop_reason} latency_ms={t['ms']:.0f}")
+    native = []
     for block in msg.content:
         print(f"type={block.type}")
         if block.type == "text":
             print(block.text)
-            print(f"citations={getattr(block, 'citations', None)}")
+            cites = getattr(block, "citations", None) or []
+            print(f"citations={cites}")
+            native += [c for c in cites if getattr(c, "type", None) == "search_result_location"]
+    if msg.stop_reason != "end_turn":
+        print(f"CHECK: the answer is incomplete (stop_reason={msg.stop_reason}); do not judge citations on it")
+    elif native:
+        print(f"PASS: {len(native)} native search_result_location citation(s) point back to the search result")
+    else:
+        print("CHECK: no native search_result_location citation was returned; a source named in prose is not a citation")
 except Exception as exc:
     print("search-result block accepted: NO")
     print(f"observed error type: {type(exc).__name__}")
@@ -97,7 +111,8 @@ echoed_text = {
 }
 body = dict(
     model=model.deployment,
-    max_tokens=50,
+    max_tokens=output_cap(model, 50),
+    **thinking_off(model),
     messages=[{"role": "user", "content": [
         search_block, echoed_text, {"type": "text", "text": "Reply OK."},
     ]}],

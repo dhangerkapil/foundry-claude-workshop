@@ -161,6 +161,7 @@ Expected output: a note of at most 120 words that names AGT-021 and AGT-022 as b
 #%% code
 from fsi_workshop.budget import BudgetGuard, estimate_usd
 from fsi_workshop.clients import workshop_client
+from fsi_workshop.thinking import output_cap, thinking_off
 client, model, cfg = workshop_client("small")
 guard = BudgetGuard(max_usd=0.01, max_requests=1, label="59")
 facts = {"throttled_at_gateway": [o["agent_id"] for o in outcomes if o["outcome"] == "throttled"],
@@ -170,8 +171,11 @@ facts = {"throttled_at_gateway": [o["agent_id"] for o in outcomes if o["outcome"
 prompt = ("You advise Meridian's platform board. Using only these facts, write at most 120 words recommending how to "
           "route the remaining agents through the AI Gateway. Say which decisions need a named human owner.\n"
           + json.dumps(facts))
-guard.check_before_request(model, projected_input=len(prompt) // 3, projected_output=250)
-msg = client.messages.create(model=model.deployment, max_tokens=250, messages=[{"role": "user", "content": prompt}])
+# Thinking off where the model allows it (Haiku 5.5: disabled), and a cap with room for any thinking it can still
+# emit. 120 words is about 160 tokens; 400 leaves room for a short preamble without truncating the answer.
+cap = output_cap(model, 400)
+guard.check_before_request(model, projected_input=len(prompt) // 3, projected_output=cap)
+msg = client.messages.create(model=model.deployment, max_tokens=cap, messages=[{"role": "user", "content": prompt}], **thinking_off(model))
 guard.record(model, msg.usage)
 print("".join(b.text for b in msg.content if b.type == "text"))
 print(json.dumps(gw.metric_record(msg.usage, model=model.deployment, business_unit="Meridian Financial Group"), indent=2))

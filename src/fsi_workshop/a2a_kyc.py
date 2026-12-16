@@ -270,15 +270,16 @@ def offline_media_reviewer(profile: dict[str, Any], items: list[dict[str, str]])
                        "summary": f"{len(relevant)} relevant allegation(s); allegations are not findings."})
 
 
-def claude_media_reviewer(client: Any, ledger: Any, *, max_tokens: int = 400) -> MediaReview:
+def claude_media_reviewer(client: Any, ledger: Any, *, answer_tokens: int = 400) -> MediaReview:
     """An async reviewer backed by an Agent Framework agent on Claude, with its own budget middleware."""
     from agent_framework import Agent
 
-    from fsi_workshop.af_claude import budget_chat_middleware
+    from fsi_workshop.af_claude import budget_chat_middleware, claude_chat_options
 
+    options = claude_chat_options(ledger.spec, answer_tokens)
     agent = Agent(client, MEDIA_INSTRUCTIONS, name="meridian-adverse-media",
-                  default_options={"max_tokens": max_tokens},
-                  middleware=[budget_chat_middleware(ledger, projected_output=max_tokens)])
+                  default_options=options,
+                  middleware=[budget_chat_middleware(ledger, projected_output=options["max_tokens"])])
 
     async def review(profile: dict[str, Any], items: list[dict[str, str]]) -> str:
         prompt = json.dumps({"applicant": profile, "media_items": items}, indent=1)
@@ -588,10 +589,12 @@ async def card_lines(run: KycRun) -> list[str]:
     return lines
 
 
-async def build_orchestrator(client: Any, run: KycRun, ledger: Any, *, max_tokens: int = 700) -> Any:
+async def build_orchestrator(client: Any, run: KycRun, ledger: Any, *, answer_tokens: int = 700) -> Any:
     from agent_framework import Agent
 
-    from fsi_workshop.af_claude import budget_chat_middleware
+    from fsi_workshop.af_claude import budget_chat_middleware, claude_chat_options
+
+    options = claude_chat_options(ledger.spec, answer_tokens)
 
     cards = "\n".join(await card_lines(run))
     return Agent(
@@ -600,6 +603,6 @@ async def build_orchestrator(client: Any, run: KycRun, ledger: Any, *, max_token
         + "\nRemote agents (from their agent cards):\n" + cards,
         name="meridian-kyc-orchestrator",
         tools=delegation_tools(run),
-        default_options={"max_tokens": max_tokens},
-        middleware=[budget_chat_middleware(ledger, projected_output=max_tokens)],
+        default_options=options,
+        middleware=[budget_chat_middleware(ledger, projected_output=options["max_tokens"])],
     )

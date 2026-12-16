@@ -32,6 +32,7 @@ from typing import Annotated, Any, Protocol
 from fsi_workshop.auth import FOUNDRY_SCOPE, assert_no_key_credentials, token_provider
 from fsi_workshop.budget import BudgetExceeded, BudgetGuard
 from fsi_workshop.config import ModelSpec, get_config, repo_root
+from fsi_workshop.thinking import output_cap, thinking_off
 
 POLICY_PATH = Path("data/synthetic/loan_packets/credit_policy.md")
 POLICY_ID = "Meridian Small Business Credit Policy v3.1"
@@ -251,9 +252,23 @@ def foundry_chat_client(role: str = "small", *, scope: str = FOUNDRY_SCOPE) -> t
     return client, spec
 
 
-def build_agent(client: Any, ledger: RunLedger, *, max_tokens: int = 600) -> Any:
+def claude_chat_options(spec: ModelSpec, answer_tokens: int) -> dict[str, Any]:
+    """Agent Framework ``default_options`` for a visible answer of ``answer_tokens``.
+
+    Adaptive thinking is on by default on the 5.5 models and spends
+    ``max_tokens``, so the agent sends the model's thinking-off request
+    (``fsi_workshop.thinking``) and a cap with room for any thinking it can still
+    emit. Pass the returned ``max_tokens`` to the budget middleware too, so the
+    reservation is checked at the cap actually sent.
+    """
+    return {"max_tokens": output_cap(spec, answer_tokens), **thinking_off(spec)}
+
+
+def build_agent(client: Any, ledger: RunLedger, *, answer_tokens: int = 600) -> Any:
     """The loan-policy agent: instructions, two tools, three middleware layers."""
     from agent_framework import Agent, tool
+
+    options = claude_chat_options(ledger.spec, answer_tokens)
 
     return Agent(
         client,
@@ -263,8 +278,8 @@ def build_agent(client: Any, ledger: RunLedger, *, max_tokens: int = 600) -> Any
             tool(lookup_policy_section, approval_mode="never_require"),
             tool(compute_dscr, approval_mode="never_require"),
         ],
-        default_options={"max_tokens": max_tokens},
-        middleware=build_middleware(ledger, projected_output=max_tokens),
+        default_options=options,
+        middleware=build_middleware(ledger, projected_output=options["max_tokens"]),
     )
 
 

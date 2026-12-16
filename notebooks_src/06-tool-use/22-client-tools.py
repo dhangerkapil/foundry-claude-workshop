@@ -32,6 +32,7 @@ from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.data import load_dataset
 from fsi_workshop.telemetry import timed
+from fsi_workshop.thinking import output_cap, thinking_off
 
 alerts = load_dataset("fraud_alerts")
 print(f"loaded {len(alerts)} synthetic fraud alerts")
@@ -83,13 +84,17 @@ if not LIVE:
     print("Skipped because the Foundry client is unavailable.")
 else:
     guard = BudgetGuard(max_usd=0.08, max_requests=5, max_turns=5, label="nb22")
+    # Thinking off where the model allows it, and room for whatever thinking remains:
+    # an adaptive thinking block would otherwise spend the answer's output cap.
+    MAX_OUT = output_cap(model, 500)
     messages = [{"role":"user","content":f"Triage {alerts[0]['alert_id']}. Use tools first. Return concise JSON."}]
     for turn in range(5):
         guard.check_turn(turn)
         counted = client.messages.count_tokens(model=model.deployment, messages=messages, tools=TOOLS).input_tokens
-        guard.check_before_request(model, counted, 500)
+        guard.check_before_request(model, counted, MAX_OUT)
         with timed() as t:
-            msg = client.messages.create(model=model.deployment, max_tokens=500, messages=messages, tools=TOOLS)
+            msg = client.messages.create(model=model.deployment, max_tokens=MAX_OUT, messages=messages, tools=TOOLS,
+                                         **thinking_off(model))
         guard.record(model, msg.usage)
         dump_message(f"assistant turn {turn + 1} | {t['ms']:.0f} ms", msg)
         messages.append({"role":"assistant","content":msg.content})
@@ -122,10 +127,12 @@ else:
     ]
     SEARCH_TOOLS = [{"type": "tool_search_tool_regex_20251119", "name": "tool_search_tool_regex"}] + DEFERRED
     ts_guard = BudgetGuard(max_usd=0.03, max_requests=1, max_turns=1, label="nb22-tool-search")
+    TS_MAX_OUT = output_cap(model, 400)
     ts_messages = [{"role": "user", "content": f"Look up fraud alert {alerts[0]['alert_id']}. Find the right tool first."}]
     try:
-        ts_guard.check_before_request(model, 3000, 400)
-        ts_msg = client.messages.create(model=model.deployment, max_tokens=400, messages=ts_messages, tools=SEARCH_TOOLS)
+        ts_guard.check_before_request(model, 3000, TS_MAX_OUT)
+        ts_msg = client.messages.create(model=model.deployment, max_tokens=TS_MAX_OUT, messages=ts_messages,
+                                        tools=SEARCH_TOOLS, **thinking_off(model))
         ts_guard.record(model, ts_msg.usage)
         print("stop_reason:", ts_msg.stop_reason, "| input_tokens:", ts_msg.usage.input_tokens)
         for i, b in enumerate(ts_msg.content):

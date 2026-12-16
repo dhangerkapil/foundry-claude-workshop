@@ -96,6 +96,7 @@ from fsi_workshop.long_running import (
     text_token_bound,
     transcript_token_bound,
 )
+from fsi_workshop.thinking import ADAPTIVE_HEADROOM_TOKENS
 
 client, model, cfg = workshop_client("small")
 guard = BudgetGuard(max_usd=0.20, max_requests=20, label="nb37-long-running")
@@ -149,6 +150,14 @@ Every request of a stateless conversation resends the whole case file. Watch the
 Expected output: three turns, each with roughly 60,000 or more input tokens.
 
 #%% code
+# This lab keeps adaptive thinking on, because effort (which steers thinking) is part of the
+# lesson, so a thinking block can arrive before the answer and spend max_tokens. Each cap is the
+# visible answer plus fsi_workshop.thinking's adaptive headroom, and every reservation below uses
+# the same cap, so the guard is checked at what is actually sent.
+ANSWER_CAP = 800 + ADAPTIVE_HEADROOM_TOKENS
+THREAD_CAP = 400 + ADAPTIVE_HEADROOM_TOKENS
+
+
 def passes_for(messages, max_tokens, compaction):
     # Every iteration the request can bill, each priced on its own prompt size. The first
     # message is the counted case file plus a question; later ones are bounded from characters.
@@ -160,9 +169,9 @@ def ask(messages, label, **kwargs):
     # guarded_call reserves the worst case, holds it while the request is in flight, then
     # records the exact per-iteration cost (or keeps the hold if the outcome is unknown).
     reply = guarded_call(
-        guard, model, passes_for(messages, 800, "context_management" in kwargs),
+        guard, model, passes_for(messages, ANSWER_CAP, "context_management" in kwargs),
         lambda: client.beta.messages.create(
-            model=model.deployment, max_tokens=800, system=SYSTEM, messages=messages, **kwargs
+            model=model.deployment, max_tokens=ANSWER_CAP, system=SYSTEM, messages=messages, **kwargs
         ),
         label, ledger,
     )
@@ -315,7 +324,7 @@ Expected output: two thread turns with input tokens that include the history, al
 
 #%% code
 summary = reply_text(reply)[:1_500]
-thread = client.beta.messages.thread(model=model.deployment, max_tokens=400, system=SYSTEM)
+thread = client.beta.messages.thread(model=model.deployment, max_tokens=THREAD_CAP, system=SYSTEM)
 thread_copy = []  # our own copy: the source of truth, and the size of a possible replay
 for i, question in enumerate([
     "Case summary (unreviewed model-generated draft, not verified by the credit officer):\n" + summary
@@ -327,7 +336,7 @@ for i, question in enumerate([
     # The model reads the whole thread, and a replay re-sends it, so reserve for all of it.
     # AttemptGate counts the replay as a second request if the service dropped the thread.
     turn = guarded_call(
-        guard, model, request_passes(text_token_bound(thread_copy, SYSTEM), 400, compaction=False),
+        guard, model, request_passes(text_token_bound(thread_copy, SYSTEM), THREAD_CAP, compaction=False),
         lambda: thread.send(message), f"thread turn {i + 1}", ledger,
     )
     append_reply(thread_copy, turn)

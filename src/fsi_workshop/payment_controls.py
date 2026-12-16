@@ -540,7 +540,8 @@ def gated_release_desk(
     ``guard`` (a :class:`fsi_workshop.budget.BudgetGuard`) and ``spec`` (the
     model's :class:`~fsi_workshop.config.ModelSpec`) enforce a cost ceiling
     shared across calls: before each request the guard checks the projected
-    cost at ``max_tokens`` output and raises ``BudgetExceeded`` instead of
+    cost at the output cap actually sent (``max_tokens`` plus any thinking
+    headroom the model needs, see ``fsi_workshop.thinking``) and raises ``BudgetExceeded`` instead of
     sending; after it, the real usage is recorded.
     """
     payments, approvers = load_payment_ops()
@@ -562,16 +563,24 @@ def gated_release_desk(
         "Use the tools to act on the payment. If a tool call is denied, do not retry it; "
         "explain the denial and the human next step in two sentences."
     )
+    # With a model spec, thinking is turned off where the model allows it and
+    # the cap leaves room for any thinking it can still emit (fsi_workshop.thinking).
+    cap = max_tokens
+    thinking: dict[str, Any] = {}
+    if spec is not None:
+        from fsi_workshop.thinking import output_cap, thinking_off
+
+        cap, thinking = output_cap(spec, max_tokens), thinking_off(spec)
     for turn in range(max_turns):
-        extra: dict[str, Any] = {}
+        extra: dict[str, Any] = dict(thinking)
         if force_tool and turn == 0:
             extra["tool_choice"] = {"type": "tool", "name": force_tool}
         if guard is not None:
             # Rough prompt size: ~3 characters per token plus tool and system overhead.
             projected_input = len(json.dumps(messages, default=str)) // 3 + 1500
-            guard.check_before_request(spec, projected_input, max_tokens)
+            guard.check_before_request(spec, projected_input, cap)
         response = client.messages.create(
-            model=model, max_tokens=max_tokens, system=system, tools=TOOLS_FOR_CLAUDE, messages=messages, **extra
+            model=model, max_tokens=cap, system=system, tools=TOOLS_FOR_CLAUDE, messages=messages, **extra
         )
         if guard is not None:
             guard.record(spec, response.usage)

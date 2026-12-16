@@ -287,7 +287,7 @@ def audit_middleware(ledger: HarnessLedger) -> Any:
     return audit_tool_calls
 
 
-def build_harness(client: Any, ledger: HarnessLedger, *, max_tokens: int = 700) -> Any:
+def build_harness(client: Any, ledger: HarnessLedger, *, answer_tokens: int = 700) -> Any:
     """``create_harness_agent`` with two skills, five read-only tools and one approval-gated tool.
 
     Everything the harness would add by default that reaches outside this notebook
@@ -297,7 +297,11 @@ def build_harness(client: Any, ledger: HarnessLedger, *, max_tokens: int = 700) 
     """
     from agent_framework import SkillsProvider, create_harness_agent, tool
 
-    from fsi_workshop.af_claude import budget_chat_middleware
+    from fsi_workshop.af_claude import budget_chat_middleware, claude_chat_options
+
+    # Thinking off where the model allows it, and a cap with room for any
+    # thinking it can still emit; the budget middleware checks that same cap.
+    options = claude_chat_options(ledger.spec, answer_tokens)
 
     read_only = [tool(f, approval_mode="never_require")
                  for f in (get_portfolio, score_concentration, check_mandate, get_research_note, get_suitability_rule)]
@@ -312,8 +316,9 @@ def build_harness(client: Any, ledger: HarnessLedger, *, max_tokens: int = 700) 
         disable_todo=True,
         disable_mode=True,
         auto_approval_rules=[SkillsProvider.read_only_tools_auto_approval_rule],
-        max_output_tokens=max_tokens,
-        middleware=[budget_chat_middleware(ledger, projected_output=max_tokens), audit_middleware(ledger)],
+        max_output_tokens=options["max_tokens"],
+        default_options=options,
+        middleware=[budget_chat_middleware(ledger, projected_output=options["max_tokens"]), audit_middleware(ledger)],
     )
 
 

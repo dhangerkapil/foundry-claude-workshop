@@ -252,3 +252,122 @@ def test_real_factory_forces_zero_retries(tmp_path, monkeypatch):
                           lambda _: pytest.fail("constructor must not send")))) as client:
         assert client.max_retries == 0
         assert isinstance(client.middleware[-1], ValidationMiddleware)
+
+
+def _png_b64():
+    import base64
+    import struct
+    import zlib
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(b"\x00\xff\xff\xff")) + chunk(b"IEND", b""))
+    return base64.b64encode(png).decode("ascii")
+
+
+def _pdf_b64(pages=1, extra=b""):
+    import base64
+    kids = b" ".join(b"%d 0 R" % (3 + i) for i in range(pages))
+    pdf = (b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
+           b"2 0 obj << /Type /Pages /Kids [" + kids + b"] /Count %d >> endobj\n" % pages
+           + b"".join(b"%d 0 obj << /Type /Page /Parent 2 0 R >> endobj\n" % (3 + i) for i in range(pages))
+           + extra + b"%%EOF\n")
+    return base64.b64encode(pdf).decode("ascii")
+
+
+def _media_body(block):
+    return body(messages=[{"role": "user", "content": [block, {"type": "text", "text": "Describe."}]}])
+
+
+def test_inline_image_is_reserved_at_its_token_bound_not_its_bytes(tmp_path):
+    from fsi_workshop.validation_budget import IMAGE_TOKEN_BOUND
+    shared = ledger(tmp_path)
+    data = _png_b64()
+    block = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}}
+    shared.reserve(_media_body(block))
+    row = [json.loads(r) for r in shared.path.read_text().splitlines()][-1]
+    assert row["media_tokens"] == IMAGE_TOKEN_BOUND
+    text_only = len(json.dumps(_media_body(block), ensure_ascii=False, sort_keys=True).encode()) - len(data)
+    assert row["input_bound"] == text_only + IMAGE_TOKEN_BOUND + 1024
+    assert data not in shared.path.read_text()
+
+
+def test_inline_pdf_is_reserved_per_counted_page(tmp_path):
+    from fsi_workshop.validation_budget import IMAGE_TOKEN_BOUND, PDF_PAGE_TEXT_TOKEN_BOUND
+    shared = ledger(tmp_path, max_input_tokens=60000, max_usd=1.0)
+    block = {"type": "document", "source": {"type": "base64", "media_type": "application/pdf",
+                                             "data": _pdf_b64(pages=3)}}
+    shared.reserve(_media_body(block))
+    row = [json.loads(r) for r in shared.path.read_text().splitlines()][-1]
+    assert row["media_tokens"] == 3 * (IMAGE_TOKEN_BOUND + PDF_PAGE_TEXT_TOKEN_BOUND)
+
+
+@pytest.mark.parametrize("block", [
+    {"type": "image", "source": {"type": "url", "url": "https://example.invalid/x.png"}},
+    {"type": "image", "source": {"type": "base64", "media_type": "image/tiff", "data": "AAAA"}},
+    {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "not base64!"}},
+    {"type": "image", "source": {"type": "file", "file_id": "file_123"}},
+    {"type": "document", "source": {"type": "base64", "media_type": "application/pdf",
+                                    "data": _pdf_b64(extra=b"9 0 obj << /Type /ObjStm >> endobj\n")}},
+    {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": _pdf_b64(pages=21)}},
+    {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": "SGVsbG8="}},
+    {"type": "document", "source": {"type": "url", "url": "https://example.invalid/x.pdf"}},
+])
+def test_unbounded_or_uncountable_media_never_sends(tmp_path, block):
+    shared = ledger(tmp_path, max_input_tokens=10**6, max_usd=10.0)
+    sends = []
+    with pytest.raises(BudgetExceeded):
+        ValidationMiddleware(shared).handle(request(_media_body(block)), lambda _: sends.append(1))
+    assert sends == [] and shared.requests == 0
+
+
+def test_media_bound_still_respects_the_manifest_input_ceiling(tmp_path):
+    shared = ledger(tmp_path, max_input_tokens=4000)
+    block = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": _png_b64()}}
+    with pytest.raises(BudgetExceeded, match="input bound"):
+        shared.reserve(_media_body(block))
+
+
+SEARCH_TOOL = {"type": "tool_search_tool_regex_20251119", "name": "tool_search_tool_regex"}
+DEFERRED_TOOL = {"name": "get_alert", "description": "Synthetic alert lookup", "defer_loading": True,
+                 "input_schema": {"type": "object", "properties": {"alert_id": {"type": "string"}}}}
+
+
+@pytest.mark.parametrize("kind", ["tool_search_tool_regex_20251119", "tool_search_tool_bm25_20251119"])
+def test_tool_search_is_reserved_once_per_sampling_pass(tmp_path, kind):
+    from fsi_workshop.validation_budget import TOOL_SEARCH_PASSES
+    shared = ledger(tmp_path)
+    tools = [{"type": kind, "name": "tool_search"}, DEFERRED_TOOL]
+    shared.reserve(body(tools=tools))
+    reserved = json.loads(shared.path.read_text().splitlines()[-1])
+    assert reserved["input_passes"] == TOOL_SEARCH_PASSES
+    assert reserved["reserved_usd"] == pytest.approx(
+        (reserved["input_bound"] * TOOL_SEARCH_PASSES * 0.1 + 100 * 0.5) / 1_000_000)
+
+
+def test_custom_tools_alone_keep_one_pass(tmp_path):
+    shared = ledger(tmp_path)
+    shared.reserve(body(tools=[DEFERRED_TOOL]))
+    assert json.loads(shared.path.read_text().splitlines()[-1])["input_passes"] == 1
+
+
+@pytest.mark.parametrize("tools", [
+    [SEARCH_TOOL, {"type": "web_search_20250305", "name": "web_search"}],
+    [{"type": "tool_search_tool_regex_latest", "name": "tool_search"}],
+    [{"type": "code_execution_20250825", "name": "code_execution"}],
+    "not-a-list",
+    ["not-a-dict"],
+])
+def test_other_server_tools_still_never_send(tmp_path, tools):
+    shared = ledger(tmp_path)
+    with pytest.raises(BudgetExceeded):
+        ValidationMiddleware(shared).handle(request(body(tools=tools)), lambda _: pytest.fail("sent"))
+    assert shared.requests == 0
+
+
+def test_tool_search_usage_beyond_its_hold_stops_the_attempt(tmp_path):
+    shared = ledger(tmp_path)
+    ticket = shared.reserve(body(tools=[SEARCH_TOOL, DEFERRED_TOOL]))
+    with pytest.raises(BudgetExceeded, match="exceeded its validation reservation"):
+        shared.reconcile(ticket, {"id": "msg", "usage": {"input_tokens": 1_000_000, "output_tokens": 10}})

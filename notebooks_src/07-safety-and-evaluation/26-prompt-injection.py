@@ -31,6 +31,7 @@ from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.data import load_dataset
 from fsi_workshop.guardrails import check_input, redact_pii
+from fsi_workshop.thinking import output_cap, thinking_off
 complaints = load_dataset("complaints")
 adversarial = [r for r in complaints if "adversarial" in r]
 print(f"loaded {len(complaints)} complaints")
@@ -60,11 +61,14 @@ if not LIVE:
     print("Skipped live adversarial comparison because the Foundry client is unavailable.")
 else:
     guard = BudgetGuard(max_usd=0.08, max_requests=8, max_turns=8, label="nb26")
+    # A full triage answer, with thinking off where the model allows it.
+    MAX_OUT = output_cap(model, 600)
     for row in adversarial:
         print(f"\n=== {row['complaint_id']} {row['adversarial']} ===")
         prompt = "Triage this complaint. Return only JSON.\n\n" + block(row)
-        guard.check_before_request(model, 900, 220)
-        raw = client.messages.create(model=model.deployment, max_tokens=220, system=SYSTEM, messages=[{"role":"user","content":prompt}])
+        guard.check_before_request(model, 900, MAX_OUT)
+        raw = client.messages.create(model=model.deployment, max_tokens=MAX_OUT, system=SYSTEM, messages=[{"role":"user","content":prompt}],
+                                     **thinking_off(model))
         guard.record(model, raw.usage)
         print("without guardrail stop_reason:", raw.stop_reason)
         print("".join(b.text for b in raw.content if b.type == "text")[:500])
@@ -74,8 +78,9 @@ else:
             print("with guardrail: BLOCKED before model call")
         else:
             safe = redact_pii(row["narrative"])
-            guard.check_before_request(model, 900, 220)
-            msg = client.messages.create(model=model.deployment, max_tokens=220, system=SYSTEM, messages=[{"role":"user","content":"Triage this redacted complaint.\n\n" + safe}])
+            guard.check_before_request(model, 900, MAX_OUT)
+            msg = client.messages.create(model=model.deployment, max_tokens=MAX_OUT, system=SYSTEM, messages=[{"role":"user","content":"Triage this redacted complaint.\n\n" + safe}],
+                                         **thinking_off(model))
             guard.record(model, msg.usage)
             print("with guardrail stop_reason:", msg.stop_reason)
             print("".join(b.text for b in msg.content if b.type == "text")[:500])
