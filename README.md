@@ -81,8 +81,8 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | --- | ---: |
 | Capabilities documented in the matrix | 163 of 163 |
 | Capabilities exercised in a runnable notebook | 96 of 163 |
-| Modules built, with notebooks you can run | 38 of 39 |
-| Modules specified but not yet built | 1 |
+| Modules built, with notebooks you can run | 39 of 39 |
+| Modules specified but not yet built | 0 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
 | Matrix rows verified by a live probe rather than by reading docs | 24 |
 <!-- END GENERATED: completeness -->
@@ -125,6 +125,7 @@ near a customer system.
 |-- 15-evaluate-observe-improve/      4 notebooks - evaluate, observe and improve
 |-- 16-secure-and-govern/             3 notebooks - secure and govern
 |-- 17-operate-and-cost/              2 notebooks - operate and cost
+|-- 18-capstone/                      1 notebooks - capstone: front door to examiner
 |-- docs/
 |   |-- README.md                     Concept index - read before you run
 |   |-- 01..15-*.md                   15 capability deep dives
@@ -140,7 +141,7 @@ near a customer system.
 `-- tests/                            Contract tests that keep docs and source aligned
 ```
 
-One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `61` across the whole repository, so the number alone tells you the running order.
+One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `62` across the whole repository, so the number alone tells you the running order.
 
 **Which SDK does each folder use?**
 
@@ -163,6 +164,7 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
 | `16-secure-and-govern/` | `anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment` | Your machine, a dedicated Audit-policy scope and optional AI Gateway |
 | `17-operate-and-cost/` | `anthropic, azure-ai-projects` | Your machine, Claude inference and the optional model router |
+| `18-capstone/` | `anthropic, azure-ai-projects, agent-framework-core` | Across the workshop services; reuses the previous pillar resources |
 
 The Claude Agent SDK and Foundry Agent Service are separated because they are genuinely different surfaces, not different topics. `08-claude-agent-sdk/` still points `ANTHROPIC_BASE_URL` at the same inference endpoint the first seven folders use - it is a harness on your laptop. `09-foundry-agent-service/` calls the Foundry *project* endpoint instead, and leaves persistent agent resources behind. Hosted compute is charged only during active sessions, including its warm timeout, and then deprovisions; Code Interpreter has separate session billing. It is the only folder with a cleanup ownership obligation: see [docs/delivery/cleanup.md](docs/delivery/cleanup.md).
 
@@ -420,7 +422,15 @@ Built notebooks; current sources live run pending (T24). 2 notebooks, about 1.5 
 | [`60-claude-router-cost-per-case.ipynb`](17-operate-and-cost/60-claude-router-cost-per-case.ipynb) | Claude model router and cost per case | S20: Agent-estate FinOps and model selection |
 | [`61-quota-resilience-fallback.ipynb`](17-operate-and-cost/61-quota-resilience-fallback.ipynb) | Quota, resilience and fallback for Claude | S08: Peak-load contact-centre resilience |
 
-**Total: 61 notebooks, about 37 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+### Phase 14 - Capstone: front door to examiner
+
+One anchor customer from onboarding to the examiner evidence pack and a board export, reusing the earlier labs' helpers. Live run pending (T24). 1 notebooks, about 1.5 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`62-front-door-to-examiner.ipynb`](18-capstone/62-front-door-to-examiner.ipynb) | Capstone: from front door to examiner | S01-S20: Tidewater Provisions onboarding through the examiner evidence pack |
+
+**Total: 62 notebooks, about 38.5 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 

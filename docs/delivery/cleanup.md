@@ -406,3 +406,13 @@ submitted no attestation and made no model request; resource cleanup was not nee
 | `.artifacts/t21/router-attempt-20261215/` | Bounded validation probe | Facilitator; retain private quota responses and credential-route receipts locally; no cloud resource remains from this attempt |
 | `.artifacts/executed/17-operate-and-cost/60-claude-router-cost-per-case.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
 | `.artifacts/executed/17-operate-and-cost/61-quota-resilience-fallback.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
+
+### Capstone and final cleanup (62)
+
+Notebook 62 creates no Azure resources, deployments, agents, indexes or budgets. It reuses the earlier labs' helpers and only reports which of their local receipts exist. This is the **final cleanup inventory**: the last notebook's "Finish and clean up" link points here, so walk every section of this page for the labs you ran, then the [recommended routine](#recommended-routine) and [reclaiming quota](#reclaiming-quota-delete-is-not-enough-purge-is).
+
+| Artifact | Created by | Owner / disposition |
+|---|---|---|
+| `.artifacts/62-capstone/examiner-pack.json` | Notebook 62 step 7 | Learner; synthetic evidence pack with section digests, local and gitignored; remove after the debrief |
+| `.artifacts/62-capstone/board-import.json` | Notebook 62 step 8 | Learner; import into the board, then remove; the board's own clear-data control removes the browser copy |
+| `.artifacts/executed/18-capstone/62-front-door-to-examiner.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |

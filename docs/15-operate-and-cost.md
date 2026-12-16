@@ -2,7 +2,8 @@
 
 **Read first:** [Models and hosting](01-models-and-hosting.md) and
 [Model behaviour](06-model-behaviour.md). **Labs:**
-[Operate and cost](../17-operate-and-cost/README.md).
+[Operate and cost](../17-operate-and-cost/README.md) and
+[Capstone](../18-capstone/README.md).
 
 **Status:** both notebooks retain earlier live evidence from 2026-12-15.
 Notebook 60's model-coverage grouping correction and notebook 61's updated
@@ -141,15 +142,26 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 | --- | --- |
 | [`61-quota-resilience-fallback.ipynb`](../17-operate-and-cost/61-quota-resilience-fallback.ipynb) | Quota, resilience and fallback for Claude |
 
-Also mapped to this area but not built: module 20, 21, 50.
+**Capstone: front door to examiner** - 90 min, 1 notebook(s). Example scenario: S01-S20: Tidewater Provisions onboarding through the examiner evidence pack.
 
-**Total: 2 notebook(s), about 90 minutes.** Run them in order; each assumes the previous one's setup.
+| Notebook | What it covers |
+| --- | --- |
+| [`62-front-door-to-examiner.ipynb`](../18-capstone/62-front-door-to-examiner.ipynb) | Capstone: from front door to examiner |
+
+Also mapped to this area but not built: module 20, 21.
+
+**Total: 3 notebook(s), about 180 minutes.** Run them in order; each assumes the previous one's setup.
 
 <!-- END GENERATED: notebooks -->
 
 The [folder guide](../17-operate-and-cost/README.md) describes the two specs and
-their stop points. The [capstone](../18-capstone/README.md) later combines this
-evidence with the rest of Meridian's workflow.
+their stop points. The [capstone](../18-capstone/README.md) (notebook 62) then
+combines this evidence with the rest of Meridian's workflow for one anchor
+customer: it reuses the lab 60 D08 cost-per-case table and the lab 60 request
+helper, reports which earlier labs left traces, evaluations and release-gate
+evidence, and writes an examiner pack with a SHA-256 digest per section plus a
+workshop board import whose statuses stay Not Reviewed. Its two cited Claude
+drafts are live run pending (T24).
 
 ## Running this in practice
 
@@ -192,10 +204,19 @@ Without inference access, stop after step 3 and label it offline rehearsal.
 Both labs add a real unsupported-temperature HTTP 400 probe; no retry or
 fallback is appropriate for that invalid request.
 
+Notebook 62's minimum path is steps 1-5: the onboarding screen, the CP-8 credit
+hold, the payment replay and a grounded SAR draft with two human decisions.
+Without inference access, run steps 1, 2, 4, 7 and 8; the pack then records the
+drafts as not made. Its cost ceiling is USD 0.06 and three requests per learner.
+
 ### Evidence and cleanup
 
 Use the per-notebook [60 run sheet](facilitator/run-sheets/60-claude-router-cost-per-case.md)
-and [61 run sheet](facilitator/run-sheets/61-quota-resilience-fallback.md).
+and [61 run sheet](facilitator/run-sheets/61-quota-resilience-fallback.md),
+and the [62 run sheet](facilitator/run-sheets/62-front-door-to-examiner.md).
+Notebook 62 writes `.artifacts/62-capstone/examiner-pack.json` and
+`board-import.json`; its [final cleanup inventory](delivery/cleanup.md#capstone-and-final-cleanup-62)
+closes the workshop.
 Notebook 60 writes `.artifacts/60-cost-per-case/receipt.json`; notebook 61 writes
 `.artifacts/61-resilience/receipt.json`. Receipts remain gitignored. The
 [cleanup inventory](delivery/cleanup.md) records local evidence; neither lab
