@@ -139,3 +139,33 @@ See the [memory source audit](probes/memory-source-audit.md) and
 The [hosted source audit](probes/hosted-source-audit.md) pins the MIT manifest,
 egress payload and identity samples. [T24 validation](probes/hosted-voice-validation.md)
 tracks notebook execution separately from these source audits.
+
+## Operate and cost primary sources
+
+Accessed 2026-12-15 for notebooks 60-61; quoted claims appear in the [source audit](probes/operate-cost-source-audit.md).
+
+- [Model router APIs](https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-apis)
+- [Model router supported models](https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-models)
+- [Foundry Cost Control](https://learn.microsoft.com/azure/foundry/concepts/cost-controls)
+- [Claude quotas and limits](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-quotas-limits)
+- [Claude billing](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing)
+- [AI Gateway llm-token-limit policy](https://learn.microsoft.com/azure/api-management/llm-token-limit-policy)
+
+## Evaluation, observability and release gates
+
+These primary sources are cited by notebooks 53-56. Exact adapted MIT sample
+paths and revisions appear in [NOTICE](../NOTICE.md); the
+[evidence ledger](probes/evaluate-observe-improve.md) separates source inspection
+from successful live execution and records the cloud-storage prerequisite.
+
+| Topic | Primary source | Why it matters |
+| --- | --- | --- |
+| External-agent registration | https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent | Metadata registration and OpenTelemetry identity; registration is not hosting or evidence of ingestion |
+| Agent Insights | https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights | Separate GPT-5.5-or-later judge and on-demand trace analysis |
+| Azure Monitor log query API | https://learn.microsoft.com/azure/azure-monitor/logs/api/overview | Read-only verification that the exact emitted trace was ingested |
+| Cloud evaluation | https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation | Cloud evaluator and target contracts; local SDK results do not establish this service path |
+| Agent optimizer overview | https://learn.microsoft.com/azure/foundry/agents/concepts/agent-optimizer-overview | Optimizer prerequisites and the maturity claims retained in the compatibility matrix |
+| Claude in Microsoft Foundry | https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models | Claude hosting and feature boundaries for the evaluated target |
+| Pinned optimizer and promotion sample | https://github.com/microsoft/ignite26-LAB663/tree/f5b60e97fe37af255c82d6bb057747f48a6a76b3 | Candidate/evidence state and per-case comparison patterns |
+| Pinned ASSERT/ACS sample | https://github.com/microsoft/ignite26-LAB661/tree/d0dddf1f52204c080f101b34573298ae54fb4ce4 | Callable target policy enforcement in the separate governance environment |
+| Pinned ASSERT ACS integration | https://github.com/responsibleai/ASSERT/tree/45da4c56768436dd255cd0a0fe8bb7cf7d7e466c | Actual guard runtime and explicit blocked-result handling |

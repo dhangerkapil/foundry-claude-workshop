@@ -61,7 +61,7 @@ Bootstrap evidence, 2026-12-14/15 (final acceptance is still pending):
 | Every marker branch in both locks | An OSV batch query covered all 265 distinct exported package/version pins: zero known vulnerabilities. CI's standard audit evaluates Linux/Python 3.13 markers; this additional check covers the other branches. |
 | Generated content and notebook metadata | Isolated candidate: compatibility matrix, 11 concept tables, 11 README files, all 36 notebook builds and 36 code-cell lint checks passed (J109). All 389 relative links across 110 Markdown files passed after fixing a link to untracked research (J110). |
 | Targeted security and packaging checks | Ten CI/startup-hook tests and 34 packaging/parser tests passed in the earlier environment; these supplement the pending full gates. |
-| Repository gates | Isolated candidate: Ruff passed; all 432 unit/contract tests passed (J107); generated-content and link checks above passed. Fresh-environment mypy is still running without a verdict. Final acceptance and independent review remain pending. |
+| Repository gates | During bootstrap, Ruff, the generated-content and link checks, and 432 unit and contract tests passed (J107). No final mypy verdict was recorded for J114. On 2026-12-16, mypy checked 60 source files without errors on Python 3.13 at `2ebf0f0` (J680). See the [validation report](../WORKSHOP-VALIDATION-REPORT.md) for the release checks. |
 
 The standard OSV scans used a temporary localhost forwarder because Python's
 external TLS connections failed on this host. The forwarder sent unmodified

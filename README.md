@@ -11,9 +11,10 @@ analysis, card-fraud alerts, claims review, credit memos, and trade surveillance
 They are concrete examples of patterns that transfer to other industries. Every
 dataset is synthetic.
 
-> **🚧 Status: v0.1. This repository is a living document.** Claude support on
-> Foundry is moving. [The compatibility matrix](docs/compatibility.md) is
-> re-verified on a schedule rather than written once and left to rot.
+> **Version 0.2.0 is a release candidate.** Live validation of the 62 notebooks
+> is pending. Check the [validation report](WORKSHOP-VALIDATION-REPORT.md) for
+> execution evidence and the [compatibility matrix](docs/compatibility.md) for
+> deployment requirements before planning a workshop.
 
 ---
 

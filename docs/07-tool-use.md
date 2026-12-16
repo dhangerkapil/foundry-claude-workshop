@@ -293,13 +293,22 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 ### Prerequisites and cost ceiling
 
+Complete [setup](../00-setup/README.md) and the Messages API labs before running
+tool calls. Use the current role configuration and the per-notebook limits in
+the run sheet; the historical measurements below are reference evidence.
+
 #### Historical validation: notebooks 22-25 (2026-08-30, earlier line-up; re-measure in T24)
+
+The following model, quota and cost figures describe the August validation of
+notebooks 22-25. They are retained as historical evidence, not the current
+deployment inventory or the delivery budget for notebooks 38-40. Use preflight
+and your local model configuration to check today's available deployments.
 
 | Item | Value |
 | --- | --- |
-| Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
-| No deployment | No Haiku deployment exists in the verified environment |
+| Model role in that run | `small`, resolved to `claude-sonnet-5` |
+| Deployments in that run | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
+| Haiku in that run | No Haiku deployment was available for that validation |
 | Per-notebook ceiling | `BudgetGuard(max_usd=0.08)` in each live notebook |
 | Measured cost, all four notebooks | approximately $0.0438 |
 | Measured requests | 12 live model requests |
@@ -322,7 +331,9 @@ If time is short, run notebooks 23 and 24. Notebook 23 teaches the surprising en
 
 Safe stop point is after notebook 24. Notebook 25 is valuable, but it can be assigned as take-home work if the group has already understood that all tool errors and loop ceilings are application responsibilities.
 
-Historical fallback note (2026-08-30; not current deployment guidance): If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has explicitly budgeted for it. The verified environment has 40 RPM / 40,000 ITPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
+If Sonnet quota is exhausted, stop and check the current model configuration and
+delivery budget before choosing a fallback. The historical Opus quota above does
+not establish current capacity; the shared deployment also serves other work.
 
 ### Current tools, MCP and skills labs
 

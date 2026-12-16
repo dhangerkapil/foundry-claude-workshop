@@ -19,23 +19,58 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ## [Unreleased]
 
+No further changes beyond the 0.2.0 candidate below.
+
+---
+
+## [0.2.0] - Unreleased
+
+Prepared on 2026-12-16. Package metadata is 0.2.0. Live validation is pending.
+
+### Added
+
+- 26 further notebooks, bringing the generated workshop inventory to 62. New
+  lessons cover long-running Claude, tools and MCP skills, knowledge and IQ,
+  Agent Framework workflows, hosted and voice agents, evaluation, governance,
+  cost controls and the front-door-to-examiner capstone.
+- A workshop hub and guide, nine-pillar task board, local JSON/CSV import and
+  export, roadmap report and read-only readiness assessment.
+- Meridian synthetic datasets D01–D08, a facilitator run sheet for every lab,
+  customer and facilitator site editions, editable diagrams and a customer deck.
+- Optional direct-Messages validation reservations shared by the client
+  factories, plus immutable execution receipts and a report that distinguishes
+  current execution evidence, incomplete checks and historical observations.
+
 ### Changed
 
-- Remapped the D08 agent estate, schema and answer key to Claude Opus, Sonnet and
-  Haiku 5.5, plus GPT-5.5 for the control/judge role. Prices remain illustrative;
-  the GPT-5.5 price is explicitly a placeholder pending live cost validation.
-  AGT-021 and AGT-023 retain their governance findings as unapproved deployments
-  of approved models. Notebook 58 now reports `unapproved_deployment` and checks
-  the finding against D08's answer key.
+- Current examples and configured model roles use Claude Opus, Sonnet and Haiku
+  5.5; GPT controls and judges require GPT-5.5 or later. Older observations remain
+  explicitly historical.
+- Python environments use locked dependencies, reproducible exports, a separate
+  governance environment and startup-hook inspection before governed imports.
+- D08 and notebook 58 identify unapproved deployments of approved models as
+  `unapproved_deployment`, checked against the synthetic answer key. D08 prices
+  remain illustrative; the GPT-5.5 rate is a placeholder pending live validation.
 
 ### Fixed
 
-- Kept synthetic identifiers in safe test ranges: SSNs use never-issued 9xx
-  areas and groups 01–49 (outside ITIN ranges), full PANs use published payment
-  processor test numbers, the checksum-valid routing number uses the unassigned
-  prefix 13, and phone numbers use the fiction-only 555-0100–555-0199 range.
-  Seeded random draws are preserved so unrelated generated values stay stable.
 - Updated the contributor reference environment to the Claude 5.5 line-up.
+- Hosting detection resolves deployment aliases through actual ARM model,
+  version and SKU evidence. Unknown, mixed and contradictory evidence cannot
+  produce a hosting match or an observed capability claim.
+- Reviewed the exact setuptools 84.2.1 startup-hook variant against its pinned
+  wheel; unfamiliar hook content still fails closed.
+- Kept synthetic identifiers in safe test ranges: never-issued 9xx SSN areas
+  and groups 01–49, published processor test PANs, routing prefix 13 and fictional
+  555-0100–555-0199 telephone numbers. Unrelated seeded values stay stable.
+
+### Validation still required
+
+Before delivery, complete the sequential 62-notebook run, refresh affected
+probes and cost measurements, and reconcile the final resource inventory.
+See the [validation report](WORKSHOP-VALIDATION-REPORT.md) for Python, site,
+dependency and execution checks. Direct Messages budget reservations do not
+automatically cover remote agent loops or CLI subprocesses.
 
 ---
 

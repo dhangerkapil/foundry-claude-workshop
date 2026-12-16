@@ -10,6 +10,6 @@ and response shapes, because the whole point of the workshop is that they can
 reproduce the pattern in their own codebase without this package.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = ["__version__"]

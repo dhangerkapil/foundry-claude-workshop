@@ -1,7 +1,8 @@
 # Cleaning up Foundry artefacts after a delivery
 
-This workshop never deletes anything. Notebooks 34-35 create prompt agents;
-facilitator scripts provision the Toolbox, attempt the Foundry Skill, and deploy
+The workshop notebooks and provisioning scripts never delete anything.
+Notebooks 34-35 create prompt agents; facilitator scripts provision the Toolbox,
+attempt the Foundry Skill, and deploy
 the hosted agents used by notebook 36. Those artefacts remain in the real Foundry
 project for inspection.
 
@@ -39,6 +40,8 @@ thought it only touched their own agents. Deletion stays manual and explicit.
 
 ## What a delivery leaves behind
 
+See the [16 December inventory](#inventory-on-16-december-2026) for the resources actually observed and their retention costs.
+
 After provisioning and one full run of notebooks 34-36 against a project - that is
 `34-claude-agents-in-foundry.ipynb`, `35-toolbox-and-skills.ipynb` and
 `36-hosted-claude-agent.ipynb`:
@@ -57,12 +60,12 @@ After provisioning and one full run of notebooks 34-36 against a project - that 
 | Search service | `fsiws-iq-261214` | T16, created 2026-12-15 in West US, Basic, one replica and partition, Entra-only; **continues hourly billing while provisioned**. Facilitator owns explicit manual removal after retaining evidence. Exact resource ID is in ignored provisioning receipts |
 | Search index / knowledge source / knowledge base | `fsiws-policy-v1` / `fsiws-policy-source-v1` / `fsiws-policy-kb-v1` | Notebooks 41-42 create dedicated objects when absent; synthetic current D05 policies only, minimal extractive mode. Inspect before manually removing these exact objects; never prefix-match shared resources |
 | Content Understanding account | `fsiws-cu-261214` | T16, West US, AIServices S0, Entra-only. Facilitator retains analyzer and usage evidence before manual removal of this exact account |
-| CU model deployments | Historical `fsiws-cu-gpt41mini` / `fsiws-cu-embedding`; current configured GPT 5.5+ deployment if created in T24 | **Retired configuration history:** gpt-4.1-mini version 2025-04-14 GlobalStandard capacity 10 was created by the earlier probe; do not use it for current execution. The embedding is text-embedding-3-large version 1, capacity 1. Current default `fsiws-cu-gpt55` has not been provisioned or validated by T16; record its actual version/capacity if T24 creates it. Token charges and quota are separate from Claude; facilitator owns exact manual removal |
-| CU analyzer | Historical `fsiws_loan_v1`; current default `fsiws_loan_v2` if created in T24 | The earlier probe created v1. Current notebook 43 creates a separate analyzer only after GPT 5.5+ support checks, for Public synthetic D04 packet fields; v2 creation is pending T24. Analysis results have service retention; private operation and usage receipts remain under `.artifacts/knowledge-iq/` |
+| CU model deployments | Historical retired support deployment; embedding deployment; current GPT 5.5+ support deployment | **Checked 2026-12-16:** the retired support deployment was removed by the explicitly authorized retirement operation, with GET 404 confirmed at 11:01:37 UTC. The embedding deployment was present at 10:55:58 UTC (text-embedding-3-large, version 1, capacity 1). The current GPT 5.5+ support deployment was absent at that check. These observations do not establish current CU model support; exact definitions and IDs remain in the private inventory |
+| CU analyzer | Historical loan analyzer; current loan analyzer | **Checked 2026-12-16 11:08:42 UTC:** the historical analyzer was present and the current analyzer absent. Notebook 43 still requires GPT 5.5+ support checks before creating the current analyzer. Analysis results have service retention; exact analyzer IDs and operation receipts remain private |
 | Resource-scope RBAC | Search Service Contributor, Search Index Data Contributor; Cognitive Services User | Three deterministic assignments to the signed-in facilitator, scoped only to the new Search/CU resources. Exact IDs in `.artifacts/knowledge-iq/*role.json`; manually revoke only those IDs if retaining the accounts |
 | Web IQ billing resource | `fsiws-web-iq-261214` | T16, Global, WebIQ.Grounding G3, statistics disabled. Resource creation does not establish runtime entitlement or profile binding. Retain exact private receipt, then facilitator removes only this account when no longer needed |
 | Web IQ application and service principal | `fsiws-web-iq-t16` | Created additively for the app-only profile feasibility probe; exact new IDs in `.artifacts/t16/webiq-identity-receipt.json`. No customer permissions are implied by their existence. Facilitator owns manual removal of only these new objects and any recorded credentials/bindings |
-| Temporary Web IQ Entra application credential | One-hour credential on the dedicated Web IQ app; exact key ID in private probe receipts | Expires **2026-12-15T06:08:11Z**. The facilitator may optionally revoke that exact credential earlier. Do not print or retain its value in public evidence. Expiry does not remove the app, service principal or Web IQ billing resource |
+| Temporary Web IQ Entra application credential | One-hour credential on the dedicated Web IQ app; exact key ID in private probe receipts | **Checked 2026-12-16 11:08:42 UTC:** expired since 2026-12-15T06:08:11Z; credential metadata remains present. No secret was retrieved and no revocation is claimed. Expiry does not remove the app, service principal or Web IQ billing resource |
 
 Knowledge/IQ records are tied to T16's dated receipts. Tenant, subscription,
 principal, billing and application IDs stay out of this public inventory.
@@ -341,7 +344,7 @@ read-only and must not be retired as part of these labs.
 | External agent and versions | `fsiws-trace-<20-hex-run-id>` | Notebook 53 registration receipt under `.artifacts/evaluate/` holds the exact name, ID and version |
 | Insights monitor and run | Monitor attached to that exact external agent; returned run and operation IDs | Monitor is disabled; one on-demand run. Resume from saved IDs; do not submit again after an uncertain timeout |
 | Telemetry | Trace ID in the connected Application Insights resource | Retention/ingestion can continue billing; the shared connection is not changed |
-| Dedicated telemetry fallback | `fsiws-appi` and its additive project connection, only if created | Record exact resource/workspace/connection IDs privately before use; retain for inspection. No existing resource is replaced |
+| Dedicated telemetry fallback | `fsiws-appi` and its additive project connection, absent from the workshop listings on 2026-12-16 | Record exact resource/workspace/connection IDs privately before use; retain for inspection. No existing resource is replaced |
 | Cloud safety rubric | `fsiws-eval54-safety-<run>` and its version | Present only when notebook 54's cloud mode creates it; local evaluators do not create a project rubric |
 | Cloud evaluation definitions and runs | `fsiws-eval54-<label>-<run>` and `<definition-name>-run` | Exact IDs retained in `.artifacts/nb54/`; service-managed judge billing is separate from the Claude guard |
 | Cloud red-team target | `fsiws-redteam55-agent-<run>` and its version | No tools; retain exact version for the assessed target |
@@ -381,6 +384,14 @@ outside this inventory.
 Notebook 50 reuses the new notebook 49 hosted target. Retiring its routine must
 not remove that target or any account-level role assignment used by another lab.
 
+## Agent Framework and workflows inventory (45-48)
+
+| Artifact | Name or naming rule | Retention and cost notes |
+| --- | --- | --- |
+| Notebook 45 agent and session | None in Azure: the `meridian-loan-policy` agent and its `AgentSession` live only in the kernel's memory | Nothing to clean up; Claude tokens are the only cost (see the run sheet) |
+| Notebook 46 workflow checkpoints | `.artifacts/46-aml-sar/{template,claude,probe}-<UTC stamp>/*.json` (FileCheckpointStorage) | Gitignored; holds the synthetic evidence pack and SAR draft. Each run writes a new timestamped subfolder (no code deletes anything); delete the folder by hand after the session. Real SAR material would need access control and a retention rule |
+| Probe receipts | `.artifacts/t17/p15-agent-framework-<timestamp>.json`, `.artifacts/t17/p16-aml-workflow-<timestamp>.json` | Gitignored; carries model, token counts and answers; local cleanup is an explicit owner action |
+
 ### Claude advanced inventory (37)
 
 Notebook 37 creates no Azure resources. Its message threads are held by the Claude service, not by your Foundry project: there is no API to list, read or delete one, and the service removes each thread at most one hour after its last use.
@@ -407,6 +418,17 @@ submitted no attestation and made no model request; resource cleanup was not nee
 | `.artifacts/executed/17-operate-and-cost/60-claude-router-cost-per-case.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
 | `.artifacts/executed/17-operate-and-cost/61-quota-resilience-fallback.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
 
+### Secure and govern inventory (57-58)
+
+Notebook 57 creates no Azure resources. Notebook 58 creates, only with `APPLY_POLICY = True` (or by the facilitator once for the room), one dedicated resource group and one Audit-only policy assignment. Neither has a running cost. Never widen the scope or change the effect to Deny.
+
+| Artifact | Observed state or location | Owner and disposition |
+| --- | --- | --- |
+| `fsiws-approved-models-audit` | Present on 2026-12-16 with effect `Audit` in the dedicated governance group | The facilitator retains the assignment for inspection. Keep the scope limited to this lab. |
+| Dedicated governance group | Present on 2026-12-16 with no ARM resources in its resource list | The facilitator checks the separate policy listing before making any retention decision. |
+| Notebook 57 evidence | `.artifacts/57-runtime-policy/` | Learners keep the local synthetic cases and receipts for the debrief. |
+| Isolated governance environment | `governance/` or the local governance virtual environment | Learners manage their local installation separately from the workshop environment. |
+
 ### Capstone and final cleanup (62)
 
 Notebook 62 creates no Azure resources, deployments, agents, indexes or budgets. It reuses the earlier labs' helpers and only reports which of their local receipts exist. This is the **final cleanup inventory**: the last notebook's "Finish and clean up" link points here, so walk every section of this page for the labs you ran, then the [recommended routine](#recommended-routine) and [reclaiming quota](#reclaiming-quota-delete-is-not-enough-purge-is).
@@ -416,3 +438,41 @@ Notebook 62 creates no Azure resources, deployments, agents, indexes or budgets.
 | `.artifacts/62-capstone/examiner-pack.json` | Notebook 62 step 7 | Learner; synthetic evidence pack with section digests, local and gitignored; remove after the debrief |
 | `.artifacts/62-capstone/board-import.json` | Notebook 62 step 8 | Learner; import into the board, then remove; the board's own clear-data control removes the browser copy |
 | `.artifacts/executed/18-capstone/62-front-door-to-examiner.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
+
+## Inventory on 16 December 2026
+
+The facilitator checked the mapped workshop environment with read-only Azure
+CLI listings and project API reads. All times below are UTC. The group check
+ran from 16:58 to 17:00. It matched the mapped group and one workshop-prefixed
+governance group. The earlier group label in the brief did not match a group.
+The table counts only workshop resources in the shared group. A registration
+does not establish a working service or a running compute session.
+
+| Scope | Observed state | Retention and cost |
+| --- | --- | --- |
+| Mapped group | Six resources present. The Foundry account and project, Search, Web IQ, Content Understanding and a separate router test account. No dedicated telemetry fallback appeared. | Keep the shared account and project. Search continues to incur hourly charges. The facilitator reviews the dedicated resources after delivery. |
+| Governance | Group present with zero resources at 17:00. Separate policy read at 10:55 found one Audit assignment. | Keep the assignment scoped to the lab. An empty resource list does not include policy assignments. |
+| Workshop model roles | Two Opus 5.5 deployments, one Sonnet 5.5 and one Haiku 5.5, all version 2. The GPT-5.5 judge was version 2026-04-24. | These are deployment records. Confirm quota and entitlement before a session. Other shared deployments are outside this count. |
+| Content Understanding and router accounts | Only `text-embedding-3-large` version 1 remained on the former. The current support deployment was absent. The router test account had no deployments. | The earlier support deployment was already absent after its separate retirement check at 11:01. No resource was changed by these listings. |
+| Account access at 10:55 | The Content Understanding, router and shared accounts returned 1, 0 and 33 role assignments respectively. | These counts include shared grants. Use the private assignment IDs to distinguish lab ownership. |
+
+### Project objects and service checks
+
+The project listings at 10:55 included versions. Targeted reads at 11:08
+checked the service objects and identity metadata. The afternoon group
+listings do not refresh these data-plane results.
+
+| Object | Observed state on 16 December | What to retain or check |
+| --- | --- | --- |
+| Agents | 37 matching registrations and 47 versions. All four notebook 34 agents and the notebook 35 agent had version 1. The hosted analyst had versions 1–2 and the hosted SDK agent had versions 1–3. | The external trace agent was present. No matching notebook 49, 52, 55 or 56 agent appeared. Check hosted session meters separately. |
+| Toolboxes | Four registrations and seven versions. The notebook 35 toolbox had versions 1–3. The notebook 38 toolbox had versions 1–2. The notebook 39 and 49 toolboxes were absent. | Registrations have no idle compute charge. Interpreter sessions are billed separately. |
+| Skills | Four registrations and zero readable versions. Fraud and credit registrations were present. The SAR skill was absent. | Retain the failed uploads. A registration alone cannot run a skill. |
+| Memory, routines and connections | Probe memory store present, notebook 51 store absent, no matching routines and two matching project connections. | The connections belonged to the toolbox and A2A probes. No notebook 50 routine appeared. |
+| Search and analyzers | Policy index, knowledge source and knowledge base present. Historical loan analyzer present, current analyzer absent. | Keep the Search assets with their parent service and retain analysis receipts separately. |
+| Web IQ | Billing account, application and service principal present. The temporary credential expired on 2026-12-15 at 06:08:11 UTC. Its metadata remained visible. | Expiry does not remove the identity or billing resource. The check read no secret. |
+
+Exact versions, IDs and ownership receipts stay in the private inventory.
+These listings do not cover every service-managed job, telemetry event,
+storage object or previous session. Reconcile those against the individual
+lab receipts and repeat the inventory after the live run before retiring
+anything.

@@ -21,7 +21,7 @@ repository. Each retains its own licence.
 | `httpx` | Encode | BSD-3-Clause | Direct REST probes used in negative tests |
 | `jsonschema` | Julian Berman | MIT | Structured-output validation |
 | `claude-agent-sdk` | Anthropic | MIT | Agent SDK labs (optional group) |
-| `agent-framework`, `agent-framework-anthropic` | Microsoft | MIT | Agent Framework labs (optional, prerelease) |
+| `agent-framework-core`, `agent-framework-foundry`, `agent-framework-anthropic` | Microsoft | MIT | Agent Framework labs (GA core; the Claude clients are beta) |
 | `agent-framework-a2a` | Microsoft | MIT | Notebook 48 A2A executor and client (beta) |
 | `a2a-sdk` | A2A Project (Linux Foundation) | Apache-2.0 | Notebook 48 A2A server routes, card resolver and types |
 
@@ -100,7 +100,6 @@ gate. Attribution records source reuse, not verified service support.
 | `src/fsi_workshop/case_memory.py`, notebook 51 | `Azure/azure-sdk-for-python`, `sdk/ai/azure-ai-projects/samples/memories/sample_memory_basic.py`, SHA `e5345c9da5382ac718401360bd48bda350e3e3c3` | MIT (Microsoft Corporation) | Separate GPT chat/embedding memory definition, update and search; one-hour TTL and minimized synthetic preference |
 | `src/fsi_workshop/case_memory.py`, notebook 51 | `BethanyJep/Foundry-Agents`, `demo3-run-hosted/src/caldova-ops-runtime/runtime.py`, SHA `bed7bf4caccd89464efe53e3d97358ee4fdd4ccb` | MIT | Durable case and operation-ID pattern; original local single-writer journal that refuses uncertain remote-effect replay |
 | `src/fsi_workshop/voice_lab.py`, notebook 52 | `Azure/azure-sdk-for-python`, `sdk/ai/azure-ai-projects/samples/agents/voice/` files `sample_voice_agent_basic.py`, `sample_voice_agent_with_tools.py`, `sample_voice_agent_realtime_audio_conversation_async.py`, `sample_voice_agent_realtime_function_tool_async.py`, and `voice_sample_util.py`, SHA `e5345c9da5382ac718401360bd48bda350e3e3c3` | MIT (Microsoft Corporation) | Self-deployed cascaded voice, PCM/transcript events and completed-response tool dispatch; bounded synchronous file exchange and original synthetic bank-app authorization fixture |
-
 | `src/hosted_agents/fsi-hardened-agent/azure.yaml`, notebook 49 | `microsoft-foundry/foundry-samples`, `samples/python/hosted-agents/agent-framework/responses/25-claude-foundry-toolbox/azure.yaml`, SHA `ccdca55ace2625801e60eb3ecc9f699895aa6f19` | MIT (Microsoft Corporation) | Python hosted Responses manifest and immutable toolbox endpoint pattern |
 | `src/fsi_workshop/hosted_lab.py`, `src/hosted_agents/fsi-hardened-agent/azure.yaml`, notebook 49 | `microsoft/ignite26-BRK240`, `src/deal-economics/azure.yaml` and `infra/guardrail.json`, SHA `6e62b97599969a24d566557f6ffac467250e6076` | MIT (code only) | Existing-project manifest, scoped RAI attachment and FQDN egress payload; no CC BY-SA prose copied |
 | `scripts/provision_hosted_lab.py`, notebook 49 | `Azure/azure-sdk-for-python`, `sdk/ai/azure-ai-projects/samples/hosted_agents/rbac_util.py`, SHA `e5345c9da5382ac718401360bd48bda350e3e3c3` | MIT (Microsoft Corporation) | Account-scope Foundry User readback for the new hosted identity |
@@ -113,3 +112,18 @@ The notebook 60 cost comparison and routing discussion adapt design patterns, wi
 - julianamarialop/Agent-Cost-Math, `agent_cost.py`, commit `272838defc8f45d8264e2c564b1d1fd127dbe7db`: explicit token pricing and architecture/case denominators.
 
 See [source audit](docs/probes/operate-cost-source-audit.md). Claude input/cache fields are accounted separately; OpenAI cached-input subtraction is not reused. Notebook 61 retry and boundary helpers are original workshop code.
+
+## Attribution audit — 2026-12-16
+
+The release-preparation audit reconciled the attribution paths and full commit
+SHAs above with this repository's pinned source-audit documents. All 19 distinct
+local destination paths exist. The upstream license evidence and the boundary
+between MIT code and separately licensed prose remain in the
+[tools/MCP](docs/probes/tools-mcp-source-audit.md),
+[hosted](docs/probes/hosted-source-audit.md),
+[voice](docs/probes/voice-source-audit.md),
+[knowledge/IQ](docs/probes/knowledge-iq.md),
+[evaluation](docs/probes/evaluate-observe-improve.md) and
+[operate/cost](docs/probes/operate-cost-source-audit.md) source records.
+This reconciliation is not a fresh audit of every upstream license file or a
+claim that the pending live service paths passed.
