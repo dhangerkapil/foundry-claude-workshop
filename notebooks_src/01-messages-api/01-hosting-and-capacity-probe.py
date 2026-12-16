@@ -94,16 +94,22 @@ print(f"configured hosting (from config/models.yaml): {models.foundry.hosting_ve
 `config/models.yaml` carries a `hosting` value. That value is a **claim**. This
 section tests it.
 
-Anthropic models on Foundry expose two quota pools per model in a region: one
-whose usage name ends in `.Azure` and one that does not. A deployment draws its
-capacity from exactly one of them. Whichever pool reports non-zero
-`currentValue` for that model is the pool the deployment actually lives in.
+Deployment names are aliases. The probe first reads the account's deployment
+inventory and resolves each alias to its actual model name, model version and
+SKU. It uses the explicit subscription and resource group from the workshop
+environment; a configured model ID alone is not live evidence.
+
+Anthropic models on Foundry expose two quota pools per model and SKU in a region:
+one whose usage name ends in `.Azure` and one that does not. The probe requires
+one consumed pool and checks that its hosting type agrees with the deployment's
+actual model version. Both pools consumed, missing evidence or a disagreement
+remain unknown. A single unresolved deployment prevents an overall match.
 
 REJECTED: reading a `hostingVersion` property off the deployment, because no
-such property is exposed. The deployment's model `version` is a corroborating
+such property is exposed. The deployment's actual model `version` is a corroborating
 signal (for the 5.5 models, `1` is Hosted on Anthropic and `2` is Hosted on
 Azure; `fsi-workshop preflight` checks it), but version numbering is per model,
-so this probe keeps quota consumption as its primary evidence.
+so this probe checks both signals rather than deriving hosting from the alias.
 
 This takes a few seconds - it is a real control-plane call.
 

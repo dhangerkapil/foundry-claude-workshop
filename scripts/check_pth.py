@@ -29,6 +29,17 @@ ALLOWED_CONTENT = {
         "# isn't run.\nimport pywin32_bootstrap\n"
     ),
 }
+# setuptools 84.2.1's locked wheel carries one space before the final newline.
+# The hook and _distutils_hack were reviewed as text and match the pinned wheel:
+# ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2.
+# Keep this exact variant; stripping arbitrary whitespace would widen the gate.
+REVIEWED_CONTENT_VARIANTS = {
+    "distutils-precedence.pth": (
+        "import os; var = 'SETUPTOOLS_USE_DISTUTILS'; "
+        "enabled = os.environ.get(var, 'local') == 'local'; "
+        "enabled and __import__('_distutils_hack').add_shim(); \n",
+    ),
+}
 EDITABLE_HOOK = "_editable_impl_fsi_workshop.pth"
 
 
@@ -61,7 +72,10 @@ def inspect_environment(venv: Path, repo: Path = REPO) -> tuple[int, list[str]]:
                 expected = ALLOWED_CONTENT.get(hook.name)
             if expected is None:
                 failures.append(f"{hook}: not in the reviewed allow-list")
-            elif content.removesuffix("\n") != expected.removesuffix("\n"):
+            elif content.removesuffix("\n") not in {
+                variant.removesuffix("\n")
+                for variant in (expected, *REVIEWED_CONTENT_VARIANTS.get(hook.name, ()))
+            }:
                 failures.append(f"{hook}: content differs from the reviewed allow-list")
     return count, failures
 
