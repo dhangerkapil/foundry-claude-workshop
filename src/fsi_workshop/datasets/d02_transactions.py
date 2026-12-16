@@ -9,6 +9,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from typing import TypedDict
 
 from fsi_workshop.datasets.common import (
     BANK,
@@ -70,7 +71,14 @@ BUSINESS_PAYERS = ["Harbor Point Hospitality Group", "Bellwether Schools Food Se
                    "Crescent Hotels Collective", "Linden Senior Living"]
 OTHER_BANKS = ["Harbor Point Community Bank", "First Lantern Savings", "Copper Valley Credit Union"]
 
-OPERATING_PROFILES = {
+class _OperatingProfile(TypedDict):
+    inflows: list[tuple[str, str]]
+    payers: list[str]
+    outflows: list[tuple[str, str]]
+    payees: list[str]
+
+
+OPERATING_PROFILES: dict[str, _OperatingProfile] = {
     "distribution": {"inflows": [("card_settlement", "Merchant services settlement"),
                                  ("wire_in", "Customer payment"), ("ach_in", "Customer payment")],
                      "payers": BUSINESS_PAYERS,
@@ -477,6 +485,7 @@ def _seed_decoys(rng: random.Random, ledger: _Ledger, cash_account: dict,
 
 def _seed_aml_scenario(rng: random.Random, ledger: _Ledger, scenario: str, account: dict,
                        customer: dict, tag: str) -> None:
+    day: int | date
     city, region = customer["home"]["city"], customer["home"]["region"]
     if scenario == "round_amount_wires":
         payee = rng.choice(["Selwyn Crest Holdings LLC", "Marlowe Bay Ventures LLC",

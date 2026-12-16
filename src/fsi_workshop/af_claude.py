@@ -27,7 +27,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Protocol
 
 from fsi_workshop.auth import FOUNDRY_SCOPE, assert_no_key_credentials, token_provider
 from fsi_workshop.budget import BudgetExceeded, BudgetGuard
@@ -106,7 +106,15 @@ class RunLedger:
     refusals: list[str] = field(default_factory=list)
 
 
-def budget_chat_middleware(ledger: RunLedger, *, projected_output: int = 600) -> Any:
+class BudgetLedger(Protocol):
+    """Only the state shared by budget middleware consumers."""
+
+    guard: BudgetGuard
+    spec: ModelSpec
+    model_calls: list[dict[str, Any]]
+
+
+def budget_chat_middleware(ledger: BudgetLedger, *, projected_output: int = 600) -> Any:
     """Chat middleware: check ``ledger.guard`` before every model call, record usage after.
 
     Raises ``MiddlewareFailure`` (fail closed) when the projected cost would pass

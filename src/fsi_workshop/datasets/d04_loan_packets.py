@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import random
+from collections.abc import Mapping
 from datetime import date, timedelta
+from typing import Any, TypedDict
 
 from fsi_workshop.data import SYNTHETIC_BANNER
 from fsi_workshop.datasets.common import BANK, INSURER, cents, invalid_ssn, usd, whole_usd
@@ -24,7 +26,23 @@ from fsi_workshop.datasets.d02_transactions import LedgerResult
 # writer is not worth its maintenance. Content Understanding accepts text input.
 
 D04_REVIEW_DATE = date(2026, 12, 1)
-CREDIT_POLICY = {
+
+
+class _CreditPolicy(TypedDict):
+    advance_rates: dict[str, float]
+    bank_statement_max_age_days: int
+    guarantee_min_ownership_pct: int
+    min_dscr: float
+    min_years_in_business: int
+    pfs_max_age_days: int
+    proof_of_address_max_age_days: int
+    revenue_variance_max_pct: int
+    unsecured_max: int
+    unsecured_net_worth_multiple: int
+    version: str
+
+
+CREDIT_POLICY: _CreditPolicy = {
     "advance_rates": {"accounts_receivable": 0.80, "equipment": 0.70, "real_estate": 0.80},
     "bank_statement_max_age_days": 60,
     "guarantee_min_ownership_pct": 20,
@@ -50,7 +68,8 @@ GUARANTOR_BIRTH_DATES = {
 }
 
 # Hand-set facts per packet. Every check in the answer key is computed from these.
-LOAN_PACKETS = [
+# Nested fixture records use the dynamic mapping contract of the render helpers.
+LOAN_PACKETS: list[dict[str, Any]] = [
     {
         "packet_id": "LP-2026-0001", "customer_id": "MFG-C-10001", "submitted_on": "2026-11-18",
         "established": "2016-03-01", "product": "term_loan", "amount": 650_000,
@@ -367,7 +386,7 @@ def _kyc_observations(packet: dict, customer: dict, october: dict) -> list[dict]
     The pinned row stays byte-identical, so its quirks are keyed here as review issues a
     reviewer earns credit for flagging. They never block or change the route.
     """
-    pin = PINNED_ROWS.get(customer["anchor"] or "", {})
+    pin: Mapping[str, Any] = PINNED_ROWS.get(customer["anchor"] or "", {})
     if pin.get("dataset") != "kyc_onboarding":
         return []
     home, record = customer["home"], pin["record_id"]
@@ -433,7 +452,7 @@ def gen_loan_packets(rng: random.Random, customers: list[dict], ledger: LedgerRe
             else "stale", _render_statement(packet, customer, operating[customer["customer_id"]],
                                             stmt))
         if packet["stale_statement"]:
-            old = {"average_daily_balance": round(rng.uniform(90_000, 140_000), 2),
+            old: dict[str, Any] = {"average_daily_balance": round(rng.uniform(90_000, 140_000), 2),
                    "closing_balance": round(rng.uniform(95_000, 150_000), 2), "credits": 21,
                    "debits": 34, "nsf_count": 0, "opening_balance": round(rng.uniform(
                        90_000, 140_000), 2), "period_end": "2026-05-31",

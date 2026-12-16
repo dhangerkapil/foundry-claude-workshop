@@ -12,7 +12,7 @@ import re
 import time
 from contextlib import asynccontextmanager, nullcontext
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from fsi_workshop.budget import estimate_usd
 from fsi_workshop.data import load_dataset
@@ -21,6 +21,9 @@ from fsi_workshop.foundry_agents import create_toolbox, project_endpoint
 TOOLBOX_NAME = "fsiws-nb38-meridian-toolbox"
 SNAPSHOT_ACCOUNT_ID = "MB-ACC-200001"
 NO_MATCH_QUERY = "quasar_neutrino_zebra_7c481_no_matching_tool"
+
+if TYPE_CHECKING:
+    from agent_framework import ChatOptions
 
 
 class RefreshingMcpCredential:
@@ -202,6 +205,7 @@ def _text(result: Any) -> str:
 def _search_matches(result: Any) -> list[dict[str, Any]]:
     """Recognize explicit search envelopes; unknown output is not an empty match."""
     value = json.loads(_text(result))
+    matches: list[dict[str, Any]] | None
     if isinstance(value, list):
         matches = value
     elif isinstance(value, dict):
@@ -315,7 +319,9 @@ async def run_toolbox_demo(version: str, *, approved: bool = False) -> dict[str,
                                  "net movement for five posted USD transactions on one deposit account, "
                                  "not a closing balance. "
                                  "This is synthetic PoC evidence, not a bank write or a lending decision.",
-                    default_options={"max_tokens": 600, "thinking": {"type": "between_tools"}},
+                    # Anthropic-specific thinking is a supported provider option.
+                    default_options=cast("ChatOptions[None]",
+                                         {"max_tokens": 600, "thinking": {"type": "between_tools"}}),
                 ) as agent:
                     response = await asyncio.wait_for(
                         agent.run("Use the approved calculation and report the result in one sentence."),
@@ -329,7 +335,7 @@ async def run_toolbox_demo(version: str, *, approved: bool = False) -> dict[str,
                      if content.type == "function_call"]
             if "calculate_meridian_snapshot" not in calls:
                 raise RuntimeError("No model function-call receipt was returned")
-            usage = dict(response.usage_details or {})
+            usage: dict[str, Any] = dict(response.usage_details or {})
             if any(usage.get(key) is None for key in ("input_token_count", "output_token_count")):
                 raise RuntimeError("Provider omitted usage; do not report an unmeasured zero cost")
             input_tokens = int(usage.get("input_token_count") or 0)

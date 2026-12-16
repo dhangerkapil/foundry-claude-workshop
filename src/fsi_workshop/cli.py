@@ -28,7 +28,7 @@ import sys
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from rich.console import Console
 from rich.markup import escape
@@ -45,6 +45,9 @@ from fsi_workshop.config import (
     models_config_path,
     repo_root,
 )
+
+if TYPE_CHECKING:
+    from anthropic.types import TextBlock
 
 console = Console()
 
@@ -608,7 +611,7 @@ def _report_hosting(report: Report, cfg: ModelsConfig, role: str,
 
 
 def _report_small_role(report: Report, cfg: ModelsConfig,
-                       by_name: dict[str, dict[str, Any]]) -> None:
+                       by_name: dict[str | None, dict[str, Any]]) -> None:
     """The small role should run Haiku: the cost model assumes Haiku prices."""
     try:
         small = cfg.role("small")
@@ -800,7 +803,7 @@ def check_smoke_call(report: Report, cfg: ModelsConfig, role: str = "sonnet") ->
             messages=[{"role": "user", "content": "Reply with exactly: READY"}],
         )
         message = raw.parse()
-        text = "".join(b.text for b in message.content if getattr(b, "type", "") == "text").strip()
+        text = "".join(cast("TextBlock", b).text for b in message.content if getattr(b, "type", "") == "text").strip()
         usage = message.usage
         report.add(
             "Inference smoke call", Status.PASS,

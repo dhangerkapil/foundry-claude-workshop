@@ -18,7 +18,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 from urllib.parse import parse_qsl, urlsplit
 
 ARM = "https://management.azure.com"
@@ -183,7 +183,7 @@ class Outcome:
     reason: str = ""
 
 
-def _valid_cursor(value: Any, *, version: bool = False) -> bool:
+def _valid_cursor(value: Any, *, version: bool = False) -> TypeGuard[str]:
     pattern = r"[a-zA-Z0-9_-]{1,100}" + (r"(?::[0-9]{1,20})?" if version else "")
     return isinstance(value, str) and re.fullmatch(pattern, value) is not None
 
@@ -553,13 +553,13 @@ def evaluate(client: AuditClient, profile: str = "workshop") -> list[dict[str, A
     data = fetch("RA-N03", ("hosted_versions", "rai_policies"))
     if data is not None:
         hosted, policies = data
-        names = {str(p.get("id", "")).lower() for p in policies if p.get("id")}
+        policy_names = {str(p.get("id", "")).lower() for p in policies if p.get("id")}
         missing = 0
         for a in hosted:
             definition = a["definition"]
             config = definition.get("rai_config")
             policy = config.get("rai_policy_name") if isinstance(config, dict) else None
-            if not isinstance(policy, str) or policy.lower() not in names:
+            if not isinstance(policy, str) or policy.lower() not in policy_names:
                 missing += 1
         add("RA-N03", "FAIL" if missing else "MANUAL" if hosted else "SKIP", f"Hosted version definitions visible: {len(hosted)}; missing/dangling rai_config: {missing}. " + "References alone do not prove egress enforcement; inspect each deployed version and test blocked destinations.", ("hosted_versions", "rai_policies"))
     data = fetch("RA-S01", ("deployments",))
@@ -573,12 +573,12 @@ def evaluate(client: AuditClient, profile: str = "workshop") -> list[dict[str, A
     data = fetch("RA-G05", ("account",))
     if data is not None:
         tags = {str(k).lower() for k, v in data[0].get("tags", {}).items() if isinstance(v, str) and v.strip()}
-        missing = {"owner", "costcenter", "environment"} - tags
-        add("RA-G05", "WARN" if missing else "PASS", f"Required cost tag keys present: {3 - len(missing)}/3 (owner, costcenter, environment). Values are not exported.", ("account",))
+        missing_tags = {"owner", "costcenter", "environment"} - tags
+        add("RA-G05", "WARN" if missing_tags else "PASS", f"Required cost tag keys present: {3 - len(missing_tags)}/3 (owner, costcenter, environment). Values are not exported.", ("account",))
     data = fetch("RA-O01", ("connections",))
     if data is not None:
-        found = any(_properties(c).get("category") in ("AppInsights", "ApplicationInsights") for c in data[0])
-        add("RA-O01", "PASS" if found else "WARN", "Application Insights connection metadata found; trace ingestion evaluated separately." if found else "No Application Insights connection metadata found.", ("connections",))
+        has_appinsights = any(_properties(c).get("category") in ("AppInsights", "ApplicationInsights") for c in data[0])
+        add("RA-O01", "PASS" if has_appinsights else "WARN", "Application Insights connection metadata found; trace ingestion evaluated separately." if has_appinsights else "No Application Insights connection metadata found.", ("connections",))
     data = fetch("RA-O02", ("spans",))
     if data is not None:
         try:

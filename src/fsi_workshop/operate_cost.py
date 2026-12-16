@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Any
+from typing import Any, cast
 
 from fsi_workshop.budget import BudgetGuard, estimate_usd
 from fsi_workshop.config import ModelSpec, repo_root
@@ -46,8 +46,8 @@ def cost_per_case(*, input_tokens: int, output_tokens: int, input_rate: float,
             raise ValueError(f"{name} must be a nonnegative integer")
     if cases == 0:
         raise ValueError("cost per case is undefined with zero cases")
-    for value in (input_rate, output_rate, fixed_cost_usd):
-        if not math.isfinite(value) or value < 0:
+    for rate in (input_rate, output_rate, fixed_cost_usd):
+        if not math.isfinite(rate) or rate < 0:
             raise ValueError("rates and fixed cost must be finite and nonnegative")
     return ((input_tokens * input_rate + output_tokens * output_rate) / 1_000_000
             + fixed_cost_usd) / cases
@@ -153,7 +153,8 @@ def bounded_message(client: Any, model_spec: ModelSpec, prompt: str, guard: Budg
     if requested == "auto":
         if selected not in (route_prices or {}):
             raise ValueError("router returned an unpriced model; cost is unknown, stop")
-        priced_spec = route_prices[selected]
+        # The auto branch above requires a nonempty price allowlist.
+        priced_spec = cast(dict[str, ModelSpec], route_prices)[selected]
     else:
         if selected not in {model_spec.deployment, model_spec.model_id}:
             raise ValueError("response model differs from configured deployment; stop")

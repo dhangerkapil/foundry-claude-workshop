@@ -27,7 +27,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Never
 
 from fsi_workshop.config import repo_root
 
@@ -245,17 +245,17 @@ def build_workflow(*, agent: Any | None = None, storage: Any | None = None) -> A
 
     class TriageStep(Executor):
         @handler(input=AlertRef, output=Triage)
-        async def run(self, msg, ctx: WorkflowContext) -> None:
+        async def run(self, msg, ctx: WorkflowContext[Triage]) -> None:
             await ctx.send_message(triage_alert(msg.alert_id))
 
     class EvidenceStep(Executor):
         @handler(input=Triage, output=EvidencePack)
-        async def run(self, msg, ctx: WorkflowContext) -> None:
+        async def run(self, msg, ctx: WorkflowContext[EvidencePack]) -> None:
             await ctx.send_message(build_evidence(msg))
 
     class DraftStep(Executor):
         @handler(input=EvidencePack, output=SarDraft)
-        async def run(self, ev, ctx: WorkflowContext) -> None:
+        async def run(self, ev, ctx: WorkflowContext[SarDraft]) -> None:
             if agent is None:
                 narrative, by = template_narrative(ev), "template"
             else:
@@ -280,7 +280,7 @@ def build_workflow(*, agent: Any | None = None, storage: Any | None = None) -> A
             )
 
         @response_handler(request=ReviewRequest, response=AnalystDecision, workflow_output=CaseOutcome)
-        async def on_decision(self, request, decision, ctx: WorkflowContext) -> None:
+        async def on_decision(self, request, decision, ctx: WorkflowContext[Never, CaseOutcome]) -> None:
             await ctx.yield_output(decide(request, decision))
 
     triage, evidence, draft, review = (TriageStep("triage"), EvidenceStep("evidence"),

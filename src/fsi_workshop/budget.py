@@ -14,6 +14,7 @@ control belongs in an Azure budget with an action group, which
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TypedDict
 
 from fsi_workshop.config import ModelSpec
 
@@ -173,12 +174,26 @@ def _attr_getter(obj: object):
     return lambda key, default=None: getattr(obj, key, default)
 
 
+class ClassLoad(TypedDict):
+    """Demand and capacity values produced for one synchronised class minute."""
+
+    class_size: int
+    concurrent_requests: int
+    tokens_per_minute_needed: int
+    deployment_rpm: int
+    deployment_tpm: int
+    deployment_otpm: int
+    rpm_utilisation: float
+    tpm_utilisation: float
+    binding_constraint: str
+
+
 def projected_class_load(
     spec: ModelSpec,
     class_size: int,
     avg_tokens_per_request: int,
     synchronised_fraction: float,
-) -> dict[str, float]:
+) -> ClassLoad:
     """Project peak per-minute demand for a synchronised class moment.
 
     The dangerous moment in a live workshop is not average load, it is

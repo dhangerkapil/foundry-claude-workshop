@@ -21,7 +21,7 @@ import argparse
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 # Lives inside the installed package: src/fsi_workshop/architecture_probe.py,
 # so the repo root is three levels up and no sys.path shim is needed.
@@ -116,17 +116,19 @@ def detect_hosting(result: ProbeResult, resource: str, region: str,
              if (k.endswith(f".{name}") or k.endswith(name)) and not k.endswith(".Azure")),
             None,
         )
-        azure_used = float((by_name.get(azure_pool) or {}).get("currentValue") or 0)
-        anthropic_used = float((by_name.get(anthropic_pool) or {}).get("currentValue") or 0)
+        azure_entry = by_name.get(azure_pool) if azure_pool is not None else None
+        anthropic_entry = by_name.get(anthropic_pool) if anthropic_pool is not None else None
+        azure_used = float((azure_entry or {}).get("currentValue") or 0)
+        anthropic_used = float((anthropic_entry or {}).get("currentValue") or 0)
 
         if azure_used > 0 and anthropic_used == 0:
-            limit = (by_name.get(azure_pool) or {}).get("limit")
+            limit = (azure_entry or {}).get("limit")
             result.deployments.append(HostingEvidence(
                 name, HOSTED_ON_AZURE,
                 f"{azure_pool} consumed {azure_used:g}/{float(limit or 0):g}",
             ))
         elif anthropic_used > 0 and azure_used == 0:
-            limit = (by_name.get(anthropic_pool) or {}).get("limit")
+            limit = (anthropic_entry or {}).get("limit")
             result.deployments.append(HostingEvidence(
                 name, HOSTED_ON_ANTHROPIC,
                 f"{anthropic_pool} consumed {anthropic_used:g}/{float(limit or 0):g}",
@@ -238,9 +240,10 @@ def compute_capacity(result: ProbeResult, class_size: int) -> None:
         spec = cfg.models.get(role)
         if spec is None:
             continue
-        load = projected_class_load(
+        # This report adds presentation fields to the projected-load dictionary.
+        load = cast(dict[str, Any], projected_class_load(
             spec, class_size, cap.avg_tokens_per_request, cap.synchronised_fraction
-        )
+        ))
         load["role"] = role
         load["over_limit"] = (
             load["rpm_utilisation"] > cap.max_pool_utilisation

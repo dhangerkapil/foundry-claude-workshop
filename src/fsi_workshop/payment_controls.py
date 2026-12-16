@@ -37,7 +37,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
-from typing import Any
+from typing import Any, TypeGuard, cast
 
 from fsi_workshop.config import repo_root
 from fsi_workshop.data import synthetic_dir
@@ -179,7 +179,7 @@ def _nonempty_str(value: Any) -> bool:
     return isinstance(value, str) and value != ""
 
 
-def _is_number(value: Any) -> bool:
+def _is_number(value: Any) -> TypeGuard[int | float]:
     """A finite JSON number within [-MAX_USD, MAX_USD]; never raises (no float() on huge ints)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
@@ -303,7 +303,8 @@ def reference_verdict(
         return deny("invalid_control_input")
     actor = snapshot["actor"]
     approver = snapshot["approver"]
-    amount = args.get("amount")
+    # Amount-bearing tools have already passed control_input_valid.
+    amount = cast(float, args.get("amount"))
     is_person = actor["kind"] == "person"
     if tool == "approve_payment" and not is_person:
         return deny("agent_never_approves")
@@ -588,7 +589,7 @@ def gated_release_desk(
             args, problem = bind_tool_request(block.name, block.input, payment)
             if problem is None:
                 snapshot = build_snapshot(payment, approvers, "AGT-016", tool=block.name, business_date=business_date)
-                verdict = reference_verdict(block.name, args, snapshot)
+                verdict = reference_verdict(block.name, cast(dict[str, Any], args), snapshot)
             else:
                 verdict = {"decision": "deny", "reason": problem}
             ran = verdict["decision"] == "allow"

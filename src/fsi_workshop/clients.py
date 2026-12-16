@@ -26,7 +26,7 @@ If a resource ever rejects it, set ``foundry.anthropic_version: "2023-06-01"`` i
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 from anthropic import AnthropicFoundry, AsyncAnthropicFoundry
 
@@ -43,7 +43,11 @@ DEFAULT_MAX_RETRIES = 5
 DEFAULT_TIMEOUT_SECONDS = 120.0
 
 
-def _locator_kwargs(foundry: FoundrySpec) -> dict[str, str]:
+class _LocatorKwargs(TypedDict):
+    base_url: str
+
+
+def _locator_kwargs(foundry: FoundrySpec) -> _LocatorKwargs:
     """Always pass an explicit ``base_url`` (derived from the resource if needed).
 
     Passing ``resource=`` alone is not enough: the SDK then still reads an

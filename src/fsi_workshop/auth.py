@@ -77,7 +77,8 @@ def get_credential() -> ChainedTokenCredential:
     """
     tenant_id = os.getenv("AZURE_TENANT_ID", "").strip() or None
     return ChainedTokenCredential(
-        AzureCliCredential(tenant_id=tenant_id, process_timeout=60),
+        # Azure Identity accepts a falsy tenant for CLI defaults; its stub excludes None.
+        AzureCliCredential(tenant_id=tenant_id, process_timeout=60),  # type: ignore[arg-type]
         DefaultAzureCredential(exclude_interactive_browser_credential=True),
     )
 

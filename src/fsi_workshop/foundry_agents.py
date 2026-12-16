@@ -51,7 +51,7 @@ import time
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .config import get_config, load_env
 
@@ -212,7 +212,7 @@ def create_prompt_agent(
     ``sonnet`` / ``small``), not a raw deployment name, so a cohort running on a
     differently-named deployment does not have to edit every notebook.
     """
-    from azure.ai.projects.models import PromptAgentDefinition
+    from azure.ai.projects.models import PromptAgentDefinition, Tool
 
     if any(tool.get("authorization") for tool in tools or []):
         raise ValueError(
@@ -221,7 +221,8 @@ def create_prompt_agent(
         )
     deployment = get_config()[1].role(model_role).deployment
     definition = PromptAgentDefinition(
-        model=deployment, instructions=instructions, tools=tools or [],
+        # Azure model deserialization accepts REST tool mappings at runtime.
+        model=deployment, instructions=instructions, tools=cast(list[Tool], tools or []),
         **({"rai_config": rai_config} if rai_config is not None else {}),
     )
     fingerprint = _fingerprint({"definition": definition, "description": description})

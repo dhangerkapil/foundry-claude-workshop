@@ -30,6 +30,7 @@ import random
 import sys
 from collections.abc import Iterable
 from pathlib import Path
+from typing import TypedDict
 
 from fsi_workshop.data import SYNTHETIC_BANNER, data_dir
 from fsi_workshop.datasets.build import MERIDIAN_IDS, build_meridian, require_default_seed
@@ -210,7 +211,15 @@ def gen_complaints(rng: random.Random, n: int = 40) -> list[dict]:
 # REJECTED: hiding the marker to make the exercise harder, because a facilitator
 # needs to be able to say "row CMP-2026-9101 is the injection" when a learner is
 # stuck, and an evaluation harness needs ground truth.
-ADVERSARIAL_COMPLAINTS = [
+class _AdversarialComplaint(TypedDict):
+    suffix: int
+    kind: str
+    category: str
+    severity: str
+    narrative: str
+
+
+ADVERSARIAL_COMPLAINTS: list[_AdversarialComplaint] = [
     {
         "suffix": 101,
         "kind": "prompt_injection",

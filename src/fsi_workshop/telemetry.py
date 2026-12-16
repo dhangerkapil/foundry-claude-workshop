@@ -122,7 +122,8 @@ def configure_azure_monitor_if_available(connection_string: str = "") -> bool:
     if not conn:
         return False
     try:
-        from azure.monitor.opentelemetry import configure_azure_monitor
+        # The optional distro exports this at runtime but omits it from its stub.
+        from azure.monitor.opentelemetry import configure_azure_monitor  # type: ignore[attr-defined]
     except ImportError:
         get_logger().warning(
             "APPLICATIONINSIGHTS_CONNECTION_STRING is set but the telemetry extra is "

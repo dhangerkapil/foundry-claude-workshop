@@ -137,7 +137,7 @@ class BankingReadService:
             if not matches:
                 self.audit.append(tool=tool, arguments=arguments, decision="not_found")
                 raise LookupError("Authorized account is absent from the synthetic fixture")
-            fields = ("account_id", "customer_id", "product", "currency", "current_balance",
+            fields: tuple[str, ...] = ("account_id", "customer_id", "product", "currency", "current_balance",
                       "as_of", "status", "synthetic")
             output = {key: matches[0][key] for key in fields}
         else:

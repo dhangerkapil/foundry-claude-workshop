@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 from datetime import date
+from typing import NotRequired, TypedDict
 
 from fsi_workshop.datasets.common import (
     BANK,
@@ -128,7 +129,16 @@ def _customer(
 # 555-01xx range. KYC-2026-4001 has two quirks the new datasets keep on purpose: the
 # address "Des Moines, NJ" (Des Moines is in Iowa) and an expected monthly inbound volume
 # far above A4's activity. The loan answer key and the crosswalk record both.
-PINNED_ROWS = {
+class _PinnedRow(TypedDict):
+    dataset: str
+    record_id: str
+    full_name: str
+    legacy_customer_id: str | None
+    tin: NotRequired[str]
+    expected_monthly_inbound: NotRequired[int]
+
+
+PINNED_ROWS: dict[str, _PinnedRow] = {
     "A2": {"dataset": "complaints", "record_id": "CMP-2026-9000", "full_name": "Devin Okafor",
            "legacy_customer_id": "CUST-806884"},
     "A4": {"dataset": "kyc_onboarding", "record_id": "KYC-2026-4001",

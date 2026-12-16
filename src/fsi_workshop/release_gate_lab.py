@@ -22,7 +22,7 @@ import uuid
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.config import ModelSpec, repo_root
@@ -256,12 +256,13 @@ def estimate_ceiling(estimate: Any, limit_usd: float) -> float:
     ceiling = getattr(band, "ceiling", None)
     if (
         getattr(cost, "currency", None) != "USD" or getattr(cost, "unpriced_stages", None)
-        or type(ceiling) not in (float, int) or not math.isfinite(ceiling) or ceiling < 0
+        or type(ceiling) not in (float, int)
+        or not math.isfinite(cast(float, ceiling)) or cast(float, ceiling) < 0
     ):
         raise ValueError("Optimizer estimate has missing, non-USD, or unpriced stages")
-    if not math.isfinite(limit_usd) or limit_usd <= 0 or ceiling > limit_usd:
+    if not math.isfinite(limit_usd) or limit_usd <= 0 or cast(float, ceiling) > limit_usd:
         raise ValueError("Optimizer estimate exceeds the declared USD limit")
-    return float(ceiling)
+    return float(cast(float, ceiling))
 
 
 def start_optimizer(project: Any, request: Any, state_path: Path, *, limit_usd: float = 1.0) -> str:

@@ -11,7 +11,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from fsi_workshop.data import load_dataset, synthetic_dir
 from fsi_workshop.foundry_agents import create_skill, create_toolbox, toolbox_mcp_url
@@ -19,6 +19,9 @@ from fsi_workshop.foundry_agents import create_skill, create_toolbox, toolbox_mc
 CREDIT_SKILL = "fsiws-nb39-credit-memo"
 SAR_SKILL = "fsiws-nb39-sar-narrative"
 SKILLS_TOOLBOX = "fsiws-nb39-procedures"
+
+if TYPE_CHECKING:
+    from agent_framework import ChatOptions
 
 
 @dataclass(frozen=True)
@@ -231,7 +234,8 @@ async def draft_with_mcp_skill(skill_name: str, evidence: dict[str, Any]) -> dic
         config.foundry, max_retries=0, timeout=90,
     ) as anthropic:
         toolbox = FoundryToolbox(
-            RefreshingMcpCredential(get_credential()),
+            # The SDK uses get_token; this adapter does not own credential lifecycle.
+            RefreshingMcpCredential(get_credential()),  # type: ignore[arg-type]
             url=toolbox_mcp_url(SKILLS_TOOLBOX), load_tools=False,
         )
         skills = toolbox.as_skills_provider()
@@ -258,7 +262,9 @@ async def draft_with_mcp_skill(skill_name: str, evidence: dict[str, Any]) -> dic
             # The reference Sonnet 5.5 rejects thinking=disabled with HTTP 400
             # and directs callers to between_tools. This is model-specific;
             # it does not establish a successful skill-backed inference run.
-            default_options={"max_tokens": 600, "thinking": {"type": "between_tools"}},
+            # Anthropic-specific thinking is a supported provider option.
+            default_options=cast("ChatOptions[None]",
+                                 {"max_tokens": 600, "thinking": {"type": "between_tools"}}),
         ) as agent:
             response = await agent.run(
                 f"Load skill {skill_name} and prepare a draft from this synthetic evidence:\n{payload}",

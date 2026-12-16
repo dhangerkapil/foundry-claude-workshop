@@ -22,12 +22,12 @@ import wave
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, cast
 
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.config import ModelSpec
 
-SAMPLE_RATE = 24_000
+SAMPLE_RATE: Literal[24000] = 24_000
 MAX_INPUT_SECONDS = 15
 MAX_OUTPUT_SECONDS = 45
 MAX_RESPONSE_TOKENS = 192
@@ -255,20 +255,25 @@ def write_pcm_wav(path: Path, pcm: bytes, *, artifact_root: Path) -> dict[str, A
 def voice_definition(model: ModelSpec) -> Any:
     from azure.ai.projects.models import (
         RealtimeAudioFormatsAudioPcm,
+        RealtimeFunctionToolParameters,
         VoiceAgentAudioConfig,
         VoiceAgentAudioInputConfig,
         VoiceAgentAudioOutputConfig,
         VoiceAgentDefinition,
         VoiceAgentFunctionTool,
         VoiceAgentInputTranscription,
+        VoiceAgentTool,
+        VoiceAgentTurnDetectionConfig,
     )
     from azure.core.serialization import NULL
 
     if model.provider != "anthropic":
         raise ValueError("This exercise requires a Claude deployment, not a managed realtime model.")
-    tools = [VoiceAgentFunctionTool(
+    tools: list[VoiceAgentTool] = [VoiceAgentFunctionTool(
         name=name, description=description,
-        parameters={"type": "object", "properties": {}, "additionalProperties": False},
+        # Azure model constructors deserialize these raw REST schema mappings.
+        parameters=cast(RealtimeFunctionToolParameters,
+                        {"type": "object", "properties": {}, "additionalProperties": False}),
     ) for name, description in [
         ("queue_card_freeze", "Ask the host to queue synthetic card review, only after app step-up."),
         ("escalate_to_human", "Request human assistance without modifying any account."),
@@ -279,7 +284,8 @@ def voice_definition(model: ModelSpec) -> Any:
             input=VoiceAgentAudioInputConfig(
                 # None is omitted by the SDK; NULL emits the explicit JSON null
                 # required to disable automatic, unbudgeted response creation.
-                format=RealtimeAudioFormatsAudioPcm(rate=SAMPLE_RATE), turn_detection=NULL,
+                format=RealtimeAudioFormatsAudioPcm(rate=SAMPLE_RATE),
+                turn_detection=cast(VoiceAgentTurnDetectionConfig, NULL),
                 transcription=VoiceAgentInputTranscription(model="azure-speech", language="en-US"),
             ),
             output=VoiceAgentAudioOutputConfig(

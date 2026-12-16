@@ -49,10 +49,10 @@ def quota_plan(
     ):
         _finite_nonnegative(value, name)
     limits = {"rpm": rpm, "itpm": itpm, "otpm": otpm}
-    for name, value in limits.items():
-        if value is not None:
-            _finite_nonnegative(value, name)
-            if value == 0:
+    for name, limit in limits.items():
+        if limit is not None:
+            _finite_nonnegative(limit, name)
+            if limit == 0:
                 raise ValueError(f"{name} must be positive, or None when unknown")
     per_request = {"rpm": 1.0, "itpm": input_tokens_per_request,
                    "otpm": output_tokens_per_request}

@@ -16,7 +16,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlsplit
 
 from fsi_workshop.auth import get_credential
@@ -207,7 +207,7 @@ def configure_tracing(project: Any):
         # provider that actually holds our explicit processor; leave others alone.
         installed = trace.get_tracer_provider()
         if provider is None and _owns_trace_processor(installed, processor):
-            provider = installed
+            provider = cast(TracerProvider, installed)
         if provider is not None:
             provider.shutdown()
         elif processor is not None:
