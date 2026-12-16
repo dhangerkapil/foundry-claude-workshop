@@ -35,13 +35,15 @@ def test_new_folder_module_and_phase_are_rendered_from_data() -> None:
 def test_designed_reservations_do_not_inflate_readme_counts() -> None:
     catalog = copy.deepcopy(load_catalog())
     original = renderer.render_learning_path({lab["id"]: lab for lab in built_labs(catalog)}, catalog)
-    catalog["labs"].append({"id": "25", "state": "designed", "path": "10-next/",
-                            "notebooks": ["37-next.ipynb"], "duration_min": 45})
-    catalog["phases"].append({"title": "Future phase", "intro": "Not published", "modules": ["25"]})
+    # An id no real module uses, so the reservation cannot collide with a built lab.
+    reserved = f"{max(int(lab['id']) for lab in catalog['labs']) + 1:02d}"
+    catalog["labs"].append({"id": reserved, "state": "designed", "path": "99-next/",
+                            "notebooks": ["99-next.ipynb"], "duration_min": 45})
+    catalog["phases"].append({"title": "Future phase", "intro": "Not published", "modules": [reserved]})
     labs = {lab["id"]: lab for lab in built_labs(catalog)}
     learning = renderer.render_learning_path(labs, catalog)
     assert "Future phase" not in learning
-    assert "37-next" not in learning
+    assert "99-next" not in learning
     assert learning == original
 
 

@@ -1,6 +1,7 @@
 # 06 - Model behaviour: thinking, effort and streaming
 
 **Lab:** [Notebooks 18-21 - Model behaviour and context efficiency](../05-model-behaviour/README.md)
+**Advanced lab:** [Notebook 37 - Long-running Claude](../10-claude-advanced/README.md)
 **Read first:** [02 - The Messages API](02-messages-api.md)
 
 Claude can spend more compute before it answers. On a fraud triage queue that is wasted money;
@@ -116,6 +117,24 @@ here. It does not.
 
 ---
 
+## Long-running conversations: compaction, task budgets, threads and per-message effort
+
+Notebook 37 (folder `10-claude-advanced/`, in progress) teaches four beta controls for a
+conversation that runs long, on an S04 credit review over a 60,000-token synthetic case file:
+
+| Control | Beta header | What it changes | What it does not change |
+| --- | --- | --- | --- |
+| Compaction (`context_management` edit `compact_20260112`) | `compact-2026-01-12` | Above the trigger (minimum 50,000 input tokens) the service summarises earlier history into a `compaction` block that later turns can be answered from | It is not free and not guaranteed to save: every summarising pass is billed, appears only in `usage.iterations`, and can repeat on later turns (the 2026-12-15 probe compacted twice in a row) |
+| Task budget (`output_config.task_budget`) | `task-budgets-2026-03-13` | Claude sees a token countdown for the task and paces itself; minimum total 20,000 | It is advisory. `max_tokens` stays the hard cut-off and an Azure budget stays the spend control |
+| Per-message effort (empty `role: "system"` message with `output_config.effort`) | `mid-conversation-output-config-2026-07-01` | Effort for later turns, without editing the top-level request, so the cached prefix survives | It does not apply to a `user` turn that holds only tool results |
+| Message thread (`thread` field, SDK `client.beta.messages.thread`) | `message-threads-2026-08-12` | The service keeps the conversation for minutes, so requests carry only new messages | Price and rate limits are unchanged. A thread refuses the ordinary compaction edit; it accepts only `compact_20260112` with `pause_after_compaction: true` and no custom `instructions` (or `clear_thinking_20251015` with `keep: all`) |
+
+Mid-conversation `role: "system"` messages (no beta on the Anthropic API) are documented
+inconsistently for Foundry, so notebook 37 measures the outcome instead of asserting it.
+Probe status and observed results: `docs/probes/2026-12-15-long-running-claude.md`.
+
+---
+
 ## Streaming
 
 Server-sent events, GA on all platforms, no caveats. Straightforward - and important for
@@ -151,7 +170,7 @@ retires on 2027-01-15. The workshop does not point any role at it.
 
 **12 tracked capabilities in this area.**
 
-On Hosted on Azure: 4 native, 3 partial, 3 preview, 1 conflicting sources, 1 missing.
+On Hosted on Azure: 4 native, 3 partial, 4 preview, 1 missing.
 
 1 of these behave differently depending on hosting type: `claude-mid-conversation-system`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
@@ -159,7 +178,7 @@ On Hosted on Azure: 4 native, 3 partial, 3 preview, 1 conflicting sources, 1 mis
 | --- | --- | --- | --- | --- |
 | `adaptive-thinking` | Native | Native | core<br>(taught in the main path) | Adaptive thinking is the default on the 5.5 family. Turning it off is model-specific on Hosted on Azure (probed 2026-12-15) - Haiku 5.5 accepts disabled, Sonnet 5.5 needs between_tools, and Opus 5.5 returned 400 for both (Anthropic's table lists no off value for it). |
 | `claude-message-threads` | Preview | Preview | core<br>(taught in the main path) | Beta message threads; planned long-running conversation lab. |
-| `claude-mid-conversation-system` | Conflicting sources | Native | core<br>(taught in the main path) | role: system within conversation history; availability documented, maturity differs (Learn beta). |
+| `claude-mid-conversation-system` | Preview | Native | core<br>(taught in the main path) | role: system within conversation history; accepted live on Hosted on Azure 2026-12-15 (Haiku 5.5); Learn labels it beta and the Anthropic platform table says unavailable, so notebook 37 keeps measuring it. |
 | `claude-per-message-effort` | Preview | Preview | core<br>(taught in the main path) | Beta per-message effort; distinct from GA request-level output_config.effort. |
 | `claude-task-budgets` | Preview | Preview | core<br>(taught in the main path) | Beta; constrain a long credit-memo run with a task token budget. |
 | `effort` | Native | Native | core<br>(taught in the main path) | output_config.effort; low\|medium\|high\|xhigh\|max; default high; no beta header |
@@ -213,9 +232,13 @@ notebooks. It is also the one that most often changes what people do at work.
 | [`20-prompt-caching-measured.ipynb`](../05-model-behaviour/20-prompt-caching-measured.ipynb) | Prompt caching measured on a 10-K excerpt |
 | [`21-token-counting-and-limits.ipynb`](../05-model-behaviour/21-token-counting-and-limits.ipynb) | Token counting and shared limits |
 
-Also mapped to this area but not built: module 25.
+**Long-running Claude: compaction, task budgets, threads and effort** - 45 min, 1 notebook(s). Example scenario: S04: Credit memo and covenant monitoring.
 
-**Total: 4 notebook(s), about 115 minutes.** Run them in order; each assumes the previous one's setup.
+| Notebook | What it covers |
+| --- | --- |
+| [`37-long-running-claude.ipynb`](../10-claude-advanced/37-long-running-claude.ipynb) | Long-running Claude: compaction, task budgets, threads and effort |
+
+**Total: 5 notebook(s), about 160 minutes.** Run them in order; each assumes the previous one's setup.
 
 <!-- END GENERATED: notebooks -->
 

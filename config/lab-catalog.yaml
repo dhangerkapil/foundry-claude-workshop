@@ -188,7 +188,7 @@ folders:
     concept_doc: docs/06-model-behaviour.md
     overview:
       group: agents
-      description: 'S04: Credit memo and covenant monitoring. Designed; no notebooks published yet.'
+      description: 'S04: Credit memo and covenant monitoring. Live run pending (T24).'
   11-tools-mcp-and-skills/:
     blurb: tools, mcp and skills
     sdk: anthropic, azure-ai-projects, agent-framework, mcp
@@ -295,7 +295,7 @@ phases:
   - '24'
 
 - title: Phase 6 - Claude advanced
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Beta Claude features for long agent runs on Hosted on Azure - compaction, task budgets, server-held threads and per-message effort - measured on a synthetic credit case file under a cost ceiling.
   modules:
   - '25'
 - title: Phase 7 - Tools, MCP and skills
@@ -809,7 +809,7 @@ labs:
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S04: Credit memo and covenant monitoring'
     deliverable: A bounded credit-review conversation with a resumable case summary and measured token budget.
     teaches:

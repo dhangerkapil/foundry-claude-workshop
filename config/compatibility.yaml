@@ -1095,19 +1095,15 @@ capabilities:
       hosted_on_azure: preview
       hosted_on_anthropic: preview
     qualifier:
-      both: Beta on both hosting types; long-running Claude lab is designed. Include compaction usage when measuring
-        total token cost.
+      both: 'Beta on both hosting types; notebook 37 measures it. Sum usage.iterations when measuring total token cost, because top-level usage omits the compaction iteration.'
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, l-claude
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): Compaction remains
-      beta, not GA; the research cross-checks the feature availability pages and THRSP1158 at 21:14. Existing
-      header details require the planned current-SDK probe. This update imports that audit; it is not a new live
-      probe.'
+    last_verified: 2026-12-15
+    evidence: 'Live probes J432/J446 (2026-12-15, Claude Haiku 5.5, Hosted on Azure, anthropic 2.18.0, beta compact-2026-01-12): trigger 10,000 returned 400 (trigger.value must be at least 50000). On a 73,572-token S04 case file with trigger 50,000 the response carried a compaction block; usage.iterations billed a compaction iteration (73,712 in / 2,000 out) and a message iteration (73,668 in / 1,256 out) while top-level usage showed only the message iteration. The follow-up turn compacted again before a 189-token message iteration. A thread with a plain compact_20260112 edit returned 400 thread_unsupported_request. Evidence: docs/probes/2026-12-15-long-running-claude.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2813,15 +2809,13 @@ capabilities:
     qualifier:
       both: Beta; constrain a long credit-memo run with a task token budget.
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, l-claude
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): Task budgets
-      are in the beta long-running Claude feature set on both hosting options. This update imports that audit;
-      it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Live probe J432 (2026-12-15, Claude Haiku 5.5, Hosted on Azure, anthropic 2.18.0): a streamed request with output_config.task_budget total 20,000 and beta task-budgets-2026-03-13 returned 200 end_turn; total 5,000 returned 400 (must be at least 20,000 tokens for this model); the field without the beta header returned 400 (Extra inputs are not permitted). Evidence: docs/probes/2026-12-15-long-running-claude.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2837,15 +2831,13 @@ capabilities:
     qualifier:
       both: Beta message threads; planned long-running conversation lab.
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, l-claude
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): Message
-      threads appear in the beta feature set for both hosting options. This update imports that audit; it is
-      not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Live probe J432 (2026-12-15, Claude Haiku 5.5, Hosted on Azure, anthropic 2.18.0): two turns through client.beta.messages.thread with beta message-threads-2026-08-12 returned 200; turn 2 sent one new message and was billed 292 input tokens (history included, price unchanged). The thread field without the beta returned 400. A thread with a plain compact_20260112 edit returned 400 thread_unsupported_request; only pause_after_compaction true without instructions, or clear_thinking_20251015 with keep all, are accepted. Evidence: docs/probes/2026-12-15-long-running-claude.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2861,15 +2853,13 @@ capabilities:
     qualifier:
       both: Beta per-message effort; distinct from GA request-level output_config.effort.
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, l-claude
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): The audit
-      lists per-message effort as beta on both hosting types. This update imports that audit; it is not a new
-      live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Live probe J432 (2026-12-15, Claude Haiku 5.5, Hosted on Azure, anthropic 2.18.0): an empty role system message with output_config.effort low and beta mid-conversation-output-config-2026-07-01 returned 200 end_turn with 0 thinking tokens; without the beta header it returned 400 (messages.0.output_config: Extra inputs are not permitted). Evidence: docs/probes/2026-12-15-long-running-claude.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2880,22 +2870,20 @@ capabilities:
   - capability: claude-mid-conversation-system
     area: model-behaviour
     status:
-      hosted_on_azure: conflict
+      hosted_on_azure: preview
       hosted_on_anthropic: native
     qualifier:
-      both: 'role: system within conversation history; availability documented, maturity differs (Learn beta).'
+      both: 'role: system within conversation history; accepted live on Hosted on Azure 2026-12-15 (Haiku 5.5); Learn labels it beta and the Anthropic platform table says unavailable, so notebook 37 keeps measuring it.'
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - https://platform.claude.com/docs/en/api/versioning
     - https://platform.claude.com/docs/en/api/migration-2026-10-21
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 4.2 / 5.2; footnotes c-foundry, c-version, l-claude
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2 / 5.2): Mid-conversation
-      system messages are supported, but Learn still labels the feature beta; retain the maturity disagreement
-      until the versioned API probe. This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Live probe J432 (2026-12-15, Claude Haiku 5.5, Hosted on Azure, anthropic 2.18.0, anthropic-version 2026-10-21): a role system message after the user turn on client.messages.create with no beta header was accepted (200). The Anthropic platform-availability table lists the feature as unavailable on Foundry and Learn labels it beta; the observed acceptance is recorded for this deployment and date only. Evidence: docs/probes/2026-12-15-long-running-claude.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28

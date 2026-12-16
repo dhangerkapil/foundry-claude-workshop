@@ -368,6 +368,16 @@ outside this inventory.
 Notebook 50 reuses the new notebook 49 hosted target. Retiring its routine must
 not remove that target or any account-level role assignment used by another lab.
 
+### Claude advanced inventory (37)
+
+Notebook 37 creates no Azure resources. Its message threads are held by the Claude service, not by your Foundry project: there is no API to list, read or delete one, and the service removes each thread at most one hour after its last use.
+
+| Artifact | Created by | Owner / disposition |
+|---|---|---|
+| Server-held message thread (one per run, two turns) | Notebook 37 step 7 | Claude service; expires on its own (5 minutes idle, deleted within 1 hour); nothing to clean up |
+| `.artifacts/t12/probe_nb37.py`, `.artifacts/t12/probe_nb37.json` | T12 feature probe | Gitignored; raw probe output may name the deployment; local cleanup is an explicit owner action |
+| `.artifacts/executed/10-claude-advanced/37-long-running-claude.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
+
 ### T21 operate and cost
 
 Notebooks 60 and 61 create no Azure resources, deployments, gateways or budgets. Existing deployments remain owned by the environment owner. The router experiment does not submit provider attestation.

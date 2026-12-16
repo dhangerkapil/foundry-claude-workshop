@@ -20,6 +20,11 @@ If a link has moved, that is a signal to re-verify the claim it supported - not 
 | Structured outputs | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/structured-outputs | JSON mode and schema enforcement |
 | Citations | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/citations | Source grounding for RAG use cases |
 | Token counting | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/token-counting | Client-side token counting before sending a request |
+| Compaction | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/compaction | Server-side compaction beta, trigger minimum and billed iterations (notebook 37) |
+| Task budgets | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/task-budgets | Advisory task budget, minimum total and how it differs from max_tokens (notebook 37) |
+| Message threads | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/message-threads | Server-held threads, retention and the compaction forms a thread accepts (notebook 37) |
+| Effort | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/effort | Effort levels and per-message effort (notebooks 18 and 37) |
+| Mid-conversation system messages and tool changes | Anthropic platform docs | https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages | Operator instructions after a user turn; Foundry availability measured in notebook 37 |
 
 ---
 

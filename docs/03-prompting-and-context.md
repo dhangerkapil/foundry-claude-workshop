@@ -140,7 +140,7 @@ On Hosted on Azure: 3 native, 2 preview, 1 missing.
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
 | `cache-diagnostics` | Missing | Missing | excluded<br>(deliberately out of scope) | Claude API only |
-| `compaction` | Preview | Preview | core<br>(taught in the main path) | Beta on both hosting types; long-running Claude lab is designed. Include compaction usage when measuring total token cost. |
+| `compaction` | Preview | Preview | core<br>(taught in the main path) | Beta on both hosting types; notebook 37 measures it. Sum usage.iterations when measuring total token cost, because top-level usage omits the compaction iteration. |
 | `context-editing` | Preview | Preview | core<br>(taught in the main path) | Beta on both hosting types; distinct from server-side compaction. |
 | `memory-tool` | Native | Native | extension<br>(self-paced extension) | memory_20250818; client-side persistence under /memories |
 | `prompt-cache-invalidation` | Native | Native | core<br>(taught in the main path) | behavioural; teach the invalidation table |

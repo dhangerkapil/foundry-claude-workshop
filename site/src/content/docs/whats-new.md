@@ -16,7 +16,7 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 |---|---|---|---|
 | Claude 5.5 family (Opus, Opus fast, Sonnet, Haiku) Hosted on Azure | GA | Core | 00, 01 |
 | Messages API with the model router | Preview | Core | 60 |
-| Claude beta features: compaction, task budgets, threads, per-message effort | Beta and GA mix | Core | 37 *(planned)* |
+| Claude beta features: compaction, task budgets, threads, per-message effort | Beta and GA mix; live run pending (T24) | Core | 37 |
 | Claude Code on Microsoft Foundry with native Entra auth | Documented | Core | 30 to 33 |
 | Claude Fable 5.2 and Mythos 5.2 | Anthropic-hosted preview, gated | Talk | |
 

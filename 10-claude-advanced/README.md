@@ -1,6 +1,6 @@
 # Claude advanced
 
-This pillar is **designed**. Its notebook names are reserved in the [lab catalog](../config/lab-catalog.yaml); implementations and live validation are still pending. There are no runnable notebooks in this folder yet.
+This pillar provides notebook 37 and its facilitator run sheet. **Live run pending (T24).** Catalog `built` status records the generated notebook and offline acceptance; it does not establish a successful end-to-end service run. Feature acceptance on Hosted on Azure was probed live on 2026-12-15 and is recorded in [the probe note](../docs/probes/2026-12-15-long-running-claude.md); the full notebook run is T24's sequential live validation.
 
 | | |
 | --- | --- |
@@ -23,17 +23,17 @@ uv sync --locked --python 3.13 --all-extras
 python -S scripts/check_pth.py --venv .venv
 ```
 
-The catalog's `requires_extras` names the declared dependency groups for each planned module. Resource prerequisites and service-specific packages will be verified by its implementation task; the skeleton does not claim they have been provisioned or tested.
+Notebook 37 needs no extra dependency group (`requires_extras: []`) and no new Azure resource: it uses the `small` role's existing Claude Haiku 5.5 deployment.
 
 Review the [compatibility matrix](../docs/compatibility.md) for model, hosting and maturity constraints and the [cleanup inventory](../docs/delivery/cleanup.md) before any later provisioning. New resource names, ownership and cleanup steps must be recorded there; notebooks must not contain deletion code.
 
-## Planned exercises
+## Exercises
 
-These filenames are reservations, not download links. Catalog durations are estimates until the notebook has been run live.
+Catalog durations are estimates until the notebook has been run live.
 
-| Reserved notebook | Planned outcome | Delivery |
+| Notebook | Outcome | Delivery |
 | --- | --- | --- |
-| `37-long-running-claude.ipynb` | A bounded credit-review conversation with a resumable case summary and measured token budget. | Core |
+| `37-long-running-claude.ipynb` | A 60,000-token S04 credit review measured with and without compaction, a task-budgeted covenant memo, per-message effort, a message thread, and four negative tests. Run sheet: [37](../docs/facilitator/run-sheets/37-long-running-claude.md). | Core |
 
 ## Notebooks
 
@@ -41,7 +41,13 @@ These filenames are reservations, not download links. Catalog durations are esti
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**0 notebooks, about 0 minutes.**
+**Long-running Claude: compaction, task budgets, threads and effort** - 1 notebook, 45 min. Example scenario: S04: Credit memo and covenant monitoring - concept: [06-model-behaviour.md](../docs/06-model-behaviour.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`37-long-running-claude.ipynb`](37-long-running-claude.ipynb) | Long-running Claude: compaction, task budgets, threads and effort |
+
+**1 notebooks, about 45 minutes.**
 
 <!-- END GENERATED: track-index -->
 
