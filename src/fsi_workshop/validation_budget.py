@@ -17,6 +17,10 @@ transmission. Tool search is also denied. The pinned regex/BM25 request schemas
 have no maximum sampling-pass field, so their repeated server-side input cannot
 be bounded before sending. Streams keep their full reservation; their
 usage must be reconciled separately from the notebook's final-message receipt.
+A successful stream is observed without being consumed: when the caller closes
+it, a ``stream_observed`` event records whether ``message_stop`` arrived, the
+stop reason and the usage the stream reported. That is transport and completion
+evidence only; the cost hold stays unknown.
 """
 
 from __future__ import annotations
@@ -35,6 +39,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any, TypeVar
 
+import httpx2
 from anthropic import Middleware
 
 from fsi_workshop.budget import BudgetExceeded, estimate_usd
@@ -338,6 +343,12 @@ class ValidationLedger:
             self._write({"event": "unknown_reserved", "ticket": ticket, "reason": reason,
                          "http_status": status, "accounted_usd": self.accounted_usd})
 
+    def stream_observed(self, ticket: int, status: int, observation: dict[str, Any]) -> None:
+        """Record what a successful stream showed; its reservation stays held."""
+        with self.lock:
+            self._write({"event": "stream_observed", "ticket": ticket, "http_status": status,
+                         **observation, "accounted_usd": self.accounted_usd})
+
     def count_operation(self) -> None:
         with self.lock:
             self._write({"event": "count_tokens", "inference": False})
@@ -399,6 +410,124 @@ class ValidationLedger:
                 raise BudgetExceeded("observed usage exceeded its validation reservation; stop and reconcile")
 
 
+_USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens",
+               "cache_read_input_tokens")
+
+
+class _StreamTap:
+    """Pass SSE bytes through unchanged and note completion and reported usage."""
+
+    def __init__(self, ledger: ValidationLedger, ticket: int, status: int,
+                 request_id: str | None, parse: bool) -> None:
+        self.ledger, self.ticket, self.status = ledger, ticket, status
+        self.parse, self.buffer, self.done = parse, b"", False
+        self.observed: dict[str, Any] = {
+            "complete": False, "stop_reason": None, "request_id": request_id,
+            "response_id": None, "usage": {}, "sse_events": 0,
+            "parsed": parse, "error": None}
+
+    def feed(self, chunk: bytes) -> None:
+        if not self.parse:
+            return
+        self.buffer += chunk
+        *lines, self.buffer = self.buffer.split(b"\n")
+        for line in lines:
+            if not line.startswith(b"data:"):
+                continue
+            try:
+                data = json.loads(line[5:].strip())
+            except ValueError:
+                continue
+            if isinstance(data, dict):
+                self._event(data)
+
+    def _event(self, data: dict[str, Any]) -> None:
+        self.observed["sse_events"] += 1
+        kind = data.get("type")
+        if kind == "message_start" and isinstance(data.get("message"), dict):
+            self.observed["response_id"] = data["message"].get("id")
+            self._usage(data["message"].get("usage"))
+        elif kind == "message_delta":
+            delta = data.get("delta")
+            if isinstance(delta, dict) and delta.get("stop_reason"):
+                self.observed["stop_reason"] = delta["stop_reason"]
+            self._usage(data.get("usage"))
+        elif kind == "message_stop":
+            self.observed["complete"] = True
+        elif kind == "error":
+            self.observed["error"] = str(data.get("error"))[:200]
+
+    def _usage(self, usage: Any) -> None:
+        if isinstance(usage, dict):
+            for key in _USAGE_KEYS:
+                value = usage.get(key)
+                if isinstance(value, int) and not isinstance(value, bool):
+                    self.observed["usage"][key] = value
+
+    def finish(self, error: BaseException | None = None) -> None:
+        if self.done:
+            return
+        self.done = True
+        if error is not None:
+            self.observed["error"] = type(error).__name__
+        if self.observed["error"]:
+            self.observed["complete"] = False
+        self.ledger.stream_observed(self.ticket, self.status, self.observed)
+
+
+class _SyncTap(httpx2.SyncByteStream):
+    def __init__(self, inner: Any, tap: _StreamTap) -> None:
+        self.inner, self.tap = inner, tap
+
+    def __iter__(self) -> Any:
+        try:
+            for chunk in self.inner:
+                self.tap.feed(chunk)
+                yield chunk
+        except BaseException as exc:
+            self.tap.finish(exc)
+            raise
+
+    def close(self) -> None:
+        try:
+            self.inner.close()
+        finally:
+            self.tap.finish()
+
+
+class _AsyncTap(httpx2.AsyncByteStream):
+    def __init__(self, inner: Any, tap: _StreamTap) -> None:
+        self.inner, self.tap = inner, tap
+
+    async def __aiter__(self) -> Any:
+        try:
+            async for chunk in self.inner:
+                self.tap.feed(chunk)
+                yield chunk
+        except BaseException as exc:
+            self.tap.finish(exc)
+            raise
+
+    async def aclose(self) -> None:
+        try:
+            await self.inner.aclose()
+        finally:
+            self.tap.finish()
+
+
+def _tap_stream(ledger: ValidationLedger, ticket: int, response: Any, *, asynchronous: bool) -> None:
+    """Wrap a successful stream's byte source; nothing is read here."""
+    http = getattr(response, "http_response", None)
+    inner = getattr(http, "stream", None)
+    wanted = httpx2.AsyncByteStream if asynchronous else httpx2.SyncByteStream
+    if http is None or not isinstance(inner, wanted):
+        return
+    encoding = str(http.headers.get("content-encoding", "identity")).lower()
+    tap = _StreamTap(ledger, ticket, response.status_code,
+                     http.headers.get("request-id"), encoding in ("", "identity"))
+    http.stream = _AsyncTap(inner, tap) if asynchronous else _SyncTap(inner, tap)
+
+
 @cache
 def _load_ledger(manifest_path: str) -> ValidationLedger:
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -438,6 +567,8 @@ class ValidationMiddleware(Middleware):
             raise
         if request.stream or response.status_code >= 300:
             self.ledger.unknown(ticket, "stream or HTTP rejection", status=response.status_code)
+            if request.stream and 200 <= response.status_code < 300:
+                _tap_stream(self.ledger, ticket, response, asynchronous=False)
         else:
             self.ledger.reconcile(ticket, response.parse(), response.headers.get("request-id"))
         return response
@@ -453,6 +584,8 @@ class ValidationMiddleware(Middleware):
             raise
         if request.stream or response.status_code >= 300:
             self.ledger.unknown(ticket, "stream or HTTP rejection", status=response.status_code)
+            if request.stream and 200 <= response.status_code < 300:
+                _tap_stream(self.ledger, ticket, response, asynchronous=True)
         else:
             self.ledger.reconcile(ticket, await response.parse(), response.headers.get("request-id"))
         return response

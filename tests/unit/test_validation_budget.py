@@ -1,5 +1,6 @@
 """The opt-in release ledger must deny before send and retain uncertain spend."""
 
+import contextlib
 import json
 from types import SimpleNamespace
 
@@ -388,3 +389,137 @@ def test_unexpected_five_pass_receipt_stops_even_with_iteration_details(tmp_path
         shared.reconcile(ticket, {"id": "msg", "usage": usage})
     assert shared.accounted_usd == hold and ticket in shared.holds
     assert "unbounded service iterations" in shared.path.read_text()
+
+
+def _sse(*events):
+    return [f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events]
+
+
+_STREAM_EVENTS = (
+    {"type": "message_start", "message": {
+        "id": "msg_stream", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
+        "content": [], "stop_reason": None, "stop_sequence": None,
+        "usage": {"input_tokens": 21, "output_tokens": 1}}},
+    {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+    {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "OK"}},
+    {"type": "content_block_stop", "index": 0},
+    {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+     "usage": {"output_tokens": 7}},
+    {"type": "message_stop"},
+)
+
+
+def _stream_client(shared, chunks, *, fail_after=None, headers=None):
+    import httpx2
+    from anthropic import AnthropicFoundry
+
+    class Body(httpx2.SyncByteStream):
+        def __iter__(self):
+            for index, chunk in enumerate(chunks):
+                if fail_after is not None and index == fail_after:
+                    raise httpx2.ReadError("unit stream dropped")
+                yield chunk
+
+    def serve(req):
+        return httpx2.Response(200, headers={"content-type": "text/event-stream",
+                                             "request-id": "req_stream", **(headers or {})},
+                               stream=Body())
+    return AnthropicFoundry(
+        base_url="https://validation.invalid/anthropic", azure_ad_token_provider=lambda: "test-token",
+        max_retries=0, middleware=[ValidationMiddleware(shared)],
+        http_client=httpx2.Client(transport=httpx2.MockTransport(serve)))
+
+
+def _journal(shared):
+    return [json.loads(line) for line in shared.path.read_text().splitlines() if line.strip()]
+
+
+def test_complete_stream_records_completion_but_keeps_hold(tmp_path):
+    shared = ledger(tmp_path)
+    with _stream_client(shared, _sse(*_STREAM_EVENTS)) as client:
+        with client.messages.stream(**body()) as stream:
+            final = stream.get_final_message()
+    assert final.content[0].text == "OK" and final.stop_reason == "end_turn"
+    observed = [e for e in _journal(shared) if e["event"] == "stream_observed"]
+    assert len(observed) == 1
+    seen = observed[0]
+    assert seen["complete"] is True and seen["stop_reason"] == "end_turn" and seen["http_status"] == 200
+    assert seen["usage"] == {"input_tokens": 21, "output_tokens": 7}
+    assert seen["request_id"] == "req_stream" and seen["response_id"] == "msg_stream"
+    # Completion evidence never reconciles cost: the full hold stays unknown.
+    assert len(shared.holds) == 1 and shared.accounted_usd > 0
+    assert not any(e["event"] == "completed" for e in _journal(shared))
+
+
+def test_interrupted_stream_is_recorded_incomplete(tmp_path):
+    import httpx2
+    from anthropic import APIConnectionError
+
+    shared = ledger(tmp_path)
+    with _stream_client(shared, _sse(*_STREAM_EVENTS), fail_after=3) as client, \
+            pytest.raises((httpx2.ReadError, APIConnectionError)):
+        with client.messages.stream(**body()) as stream:
+            stream.get_final_message()
+    observed = [e for e in _journal(shared) if e["event"] == "stream_observed"]
+    assert len(observed) == 1 and observed[0]["complete"] is False
+    assert observed[0]["error"] and observed[0]["stop_reason"] is None
+    assert len(shared.holds) == 1
+
+
+def test_stream_closed_before_message_stop_is_incomplete(tmp_path):
+    shared = ledger(tmp_path)
+    with _stream_client(shared, _sse(*_STREAM_EVENTS)) as client:
+        with client.messages.stream(**body()) as stream:
+            next(iter(stream))
+    observed = [e for e in _journal(shared) if e["event"] == "stream_observed"]
+    assert len(observed) == 1 and observed[0]["complete"] is False
+
+
+def test_stream_error_event_is_never_complete(tmp_path):
+    from anthropic import APIStatusError
+
+    shared = ledger(tmp_path)
+    events = (*_STREAM_EVENTS[:3], {"type": "error", "error": {"type": "overloaded_error",
+                                                               "message": "unit"}},
+              {"type": "message_stop"})
+    with _stream_client(shared, _sse(*events)) as client, pytest.raises(APIStatusError):
+        with client.messages.stream(**body()) as stream:
+            stream.get_final_message()
+    observed = [e for e in _journal(shared) if e["event"] == "stream_observed"]
+    assert len(observed) == 1 and observed[0]["complete"] is False and observed[0]["error"]
+
+
+def test_encoded_stream_is_not_parsed_so_not_complete(tmp_path):
+    shared = ledger(tmp_path)
+    with _stream_client(shared, _sse(*_STREAM_EVENTS), headers={"content-encoding": "br"}) as client:
+        # The undecodable unit body may raise; only the journal matters here.
+        with contextlib.suppress(Exception), client.messages.stream(**body()) as stream:
+            stream.get_final_message()
+    observed = [e for e in _journal(shared) if e["event"] == "stream_observed"]
+    assert all(e["complete"] is False and e["parsed"] is False for e in observed)
+
+
+async def test_async_complete_stream_records_completion(tmp_path):
+    import httpx2
+    from anthropic import AsyncAnthropicFoundry
+
+    shared = ledger(tmp_path)
+    chunks = _sse(*_STREAM_EVENTS)
+
+    class Body(httpx2.AsyncByteStream):
+        async def __aiter__(self):
+            for chunk in chunks:
+                yield chunk
+
+    async def serve(req):
+        return httpx2.Response(200, headers={"content-type": "text/event-stream"}, stream=Body())
+    async with AsyncAnthropicFoundry(
+        base_url="https://validation.invalid/anthropic", azure_ad_token_provider=lambda: "test-token",
+        max_retries=0, middleware=[ValidationMiddleware(shared)],
+        http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(serve)),
+    ) as client:
+        async with client.messages.stream(**body()) as stream:
+            final = await stream.get_final_message()
+    assert final.stop_reason == "end_turn"
+    observed = [e for e in _journal(shared) if e["event"] == "stream_observed"]
+    assert len(observed) == 1 and observed[0]["complete"] is True and len(shared.holds) == 1
