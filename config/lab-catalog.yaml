@@ -72,8 +72,9 @@ tracks:
   - id: knowledge-and-iq
     title: Knowledge and IQ
     summary: 'S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Prepare
-      D04 loan packets and D05 policy corpus, AI Search and an embedding deployment. Content Understanding needs
-      its own resource and supported GPT deployments; ACL validation needs two test users.'
+      D04 loan packets, D05 policy corpus and AI Search. Minimal retrieval needs no embedding or planner deployment.
+      Content Understanding needs its own GPT and embedding deployments. ACL exercises use synthetic principals;
+      Web IQ is a facilitator setup-evidence and local-provenance exercise, with retrieval not demonstrated.'
   - id: agent-framework-and-workflows
     title: Agent Framework and workflows
     summary: 'S06/S13/S02: AML investigation, research and KYC orchestration. Complete Claude tools and approval
@@ -206,8 +207,8 @@ folders:
     concept_doc: docs/12-knowledge-and-iq.md
     overview:
       group: agents
-      description: 'S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Designed;
-        no notebooks published yet.'
+      description: 'S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Notebooks
+        41-44 built; 41 verified 2026-12-15; 42-44 live run pending (T24). Web IQ retrieval not demonstrated.'
   13-agent-framework-and-workflows/:
     blurb: agent framework and workflows
     sdk: agent-framework-anthropic, agent-framework-core
@@ -881,12 +882,12 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S09: Policy and procedure Q&A'
     deliverable: Policy answers grounded in D05 retrieval with verifiable search_result citations.
     teaches:
     - Agentic retrieval and minimal-effort retrieval
-    - Claude answer generation with an optional GPT planner and separate embeddings
+    - Claude answer generation from extractive evidence; optional GPT planning is a separate extension
   - id: '30'
     title: Need-to-know retrieval with document-level ACLs
     track: knowledge-and-iq
@@ -899,11 +900,11 @@ labs:
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S09: Permission-aware policy and procedure Q&A'
-    deliverable: A two-user retrieval comparison demonstrating document-level access boundaries.
+    deliverable: A two-persona pushed-ACL comparison with complete allowed source sets; not two-user Entra isolation.
     teaches:
-    - Entra user identity and document ACL propagation
+    - Trusted-application ACL filtering with synthetic user/group IDs and explicit authentication limitations
     - Negative tests for inaccessible synthetic policy documents
   - id: '31'
     title: Loan and KYC packets with Content Understanding
@@ -917,11 +918,11 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S03/S02: Loan packet intake and KYC review'
     deliverable: A confidence-gated packet extraction and Claude review routed to an underwriter.
     teaches:
-    - Content Understanding with its supported GPT deployments
+    - Content Understanding with supported GPT 5.5+ deployments; live run pending (T24)
     - Evidence-linked extraction and human review of low-confidence fields
   - id: '32'
     title: Web IQ adverse media and regulatory change
@@ -935,12 +936,12 @@ labs:
     duration_min: 45
     duration_estimate: true
     live_priority: extension
-    state: designed
+    state: built
     fsi_scenario: 'S02/S10: EDD screening and regulatory-change monitoring'
-    deliverable: A scoped adverse-media research draft with provenance and a human review queue.
+    deliverable: Dated Web IQ setup evidence and a labelled local provenance exercise with Claude review live run pending (T24); retrieval not demonstrated.
     teaches:
-    - Web IQ Scopes and source provenance
-    - Facilitator-only Work IQ and Fabric IQ demonstrations
+    - Web IQ onboarding prerequisites and exact-host provenance checks on a local synthetic fixture
+    - Separate service evidence, local exercises and human review; no adverse-media or regulatory-search claim
   - id: '33'
     title: Agent Framework with Claude on Foundry
     track: agent-framework-and-workflows

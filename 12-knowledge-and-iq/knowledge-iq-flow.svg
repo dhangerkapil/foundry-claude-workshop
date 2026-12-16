@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="810" viewBox="0 0 1600 810" role="img" aria-labelledby="title desc">
+  <title id="title">Knowledge and IQ: evidence before Claude, decisions with people</title>
+  <desc id="desc">Three left-to-right workflows. Policy retrieval: synthetic D05 policies and trusted application ACL claims go to minimal extractive knowledge-base retrieval, then all returned IDs are validated, three checked extracts go to Claude for citations, and a policy owner reviews. Loan review: a synthetic D04 packet goes to Content Understanding using supported GPT models. The application checks extracted values against the original application, then checks required fields and confidence. Eligible fields go to a Claude checklist and an underwriter. Missing or uncertain fields go directly to the underwriter. Local provenance: a D05 fixture goes through an exact-host check and an explicit local-exercise label to a Claude exercise and facilitator review. Web IQ retrieval and two-user authentication are not demonstrated.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#355c7d"/></marker>
+    <marker id="hold-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6d597a"/></marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .heading { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 20px; fill: #425466; }
+      .row { font-size: 20px; font-weight: 700; fill: #355c7d; }
+      .label { font-size: 21px; font-weight: 700; }
+      .detail { font-size: 18px; fill: #425466; }
+      .box { fill: #ffffff; stroke: #355c7d; stroke-width: 2.5; rx: 12; }
+      .model { fill: #f7f5fa; stroke: #6d597a; stroke-width: 2.5; rx: 12; }
+      .person { fill: #f4f8fc; stroke: #355c7d; stroke-width: 2.5; rx: 12; }
+      .flow { stroke: #355c7d; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .hold { stroke: #6d597a; stroke-width: 2.5; stroke-dasharray: 7 5; fill: none; marker-end: url(#hold-arrow); }
+      .hold-label { font-size: 18px; fill: #5e496d; font-weight: 700; }
+    </style>
+  </defs>
+  <rect width="1600" height="810" fill="#ffffff"/>
+  <text x="40" y="46" class="heading">Evidence before Claude. Decisions with people.</text>
+  <text x="40" y="79" class="subtitle">Three distinct paths using Public synthetic Meridian data</text>
+
+  <text x="40" y="122" class="row">41 / 42 · Policy retrieval</text>
+  <rect x="40" y="140" width="270" height="120" class="box"/>
+  <text x="175" y="178" text-anchor="middle" class="label">D05 policies + ACLs</text>
+  <text x="175" y="208" text-anchor="middle" class="detail">Trusted application claims</text>
+  <text x="175" y="235" text-anchor="middle" class="detail">Synthetic test personas</text>
+  <path d="M 312 200 H 345" class="flow"/>
+  <rect x="350" y="140" width="270" height="120" class="box"/>
+  <text x="485" y="178" text-anchor="middle" class="label">KB extractive retrieval</text>
+  <text x="485" y="208" text-anchor="middle" class="detail">Minimal reasoning</text>
+  <text x="485" y="235" text-anchor="middle" class="detail">No GPT planner call</text>
+  <path d="M 622 200 H 655" class="flow"/>
+  <rect x="660" y="140" width="270" height="120" class="box"/>
+  <text x="795" y="178" text-anchor="middle" class="label">Validate every ID</text>
+  <text x="795" y="208" text-anchor="middle" class="detail">Against allowed source set</text>
+  <text x="795" y="235" text-anchor="middle" class="detail">Then select three extracts</text>
+  <path d="M 932 200 H 965" class="flow"/>
+  <rect x="970" y="140" width="270" height="120" class="model"/>
+  <text x="1105" y="178" text-anchor="middle" class="label">Claude citations</text>
+  <text x="1105" y="208" text-anchor="middle" class="detail">Explain checked evidence</text>
+  <text x="1105" y="235" text-anchor="middle" class="detail">Preserve unresolved issues</text>
+  <path d="M 1242 200 H 1275" class="flow"/>
+  <rect x="1280" y="140" width="270" height="120" class="person"/>
+  <text x="1415" y="183" text-anchor="middle" class="label">Policy owner</text>
+  <text x="1415" y="218" text-anchor="middle" class="detail">Reviews sources and conflicts</text>
+
+  <text x="40" y="320" class="row">43 · Loan and KYC review</text>
+  <rect x="40" y="338" width="270" height="120" class="box"/>
+  <text x="175" y="381" text-anchor="middle" class="label">D04 packet</text>
+  <text x="175" y="416" text-anchor="middle" class="detail">Original synthetic documents</text>
+  <path d="M 312 398 H 345" class="flow"/>
+  <rect x="350" y="338" width="270" height="120" class="box"/>
+  <text x="485" y="374" text-anchor="middle" class="label">Content Understanding</text>
+  <text x="485" y="404" text-anchor="middle" class="detail">Supported GPT + embedding</text>
+  <text x="485" y="432" text-anchor="middle" class="detail">Fields and confidence</text>
+  <path d="M 622 398 H 655" class="flow"/>
+  <rect x="660" y="338" width="270" height="120" class="box"/>
+  <text x="795" y="374" text-anchor="middle" class="label">Confidence gate</text>
+  <text x="795" y="404" text-anchor="middle" class="detail">Fields + application check</text>
+  <text x="795" y="432" text-anchor="middle" class="detail">Confidence at least 0.9</text>
+  <path d="M 932 398 H 965" class="flow"/>
+  <rect x="970" y="338" width="270" height="120" class="model"/>
+  <text x="1105" y="374" text-anchor="middle" class="label">Claude checklist</text>
+  <text x="1105" y="404" text-anchor="middle" class="detail">Eligible fields only</text>
+  <text x="1105" y="432" text-anchor="middle" class="detail">No credit decision</text>
+  <path d="M 1242 398 H 1275" class="flow"/>
+  <rect x="1280" y="338" width="270" height="120" class="person"/>
+  <text x="1415" y="381" text-anchor="middle" class="label">Underwriter</text>
+  <text x="1415" y="416" text-anchor="middle" class="detail">Always reviews the evidence</text>
+  <path d="M 795 460 V 500 H 1415 V 464" class="hold"/>
+  <rect x="900" y="484" width="405" height="30" fill="#ffffff"/>
+  <text x="1103" y="505" text-anchor="middle" class="hold-label">Missing or uncertain: hold for human review</text>
+
+  <text x="40" y="562" class="row">44 · Local provenance exercise</text>
+  <rect x="40" y="580" width="270" height="120" class="box"/>
+  <text x="175" y="618" text-anchor="middle" class="label">D05 local fixture</text>
+  <text x="175" y="648" text-anchor="middle" class="detail">Invented .example URL</text>
+  <text x="175" y="675" text-anchor="middle" class="detail">No webpage fetched</text>
+  <path d="M 312 640 H 345" class="flow"/>
+  <rect x="350" y="580" width="270" height="120" class="box"/>
+  <text x="485" y="623" text-anchor="middle" class="label">Exact-host check</text>
+  <text x="485" y="658" text-anchor="middle" class="detail">HTTPS + explicit allowlist</text>
+  <path d="M 622 640 H 655" class="flow"/>
+  <rect x="660" y="580" width="270" height="120" class="box"/>
+  <text x="795" y="618" text-anchor="middle" class="label">Label: local exercise</text>
+  <text x="795" y="648" text-anchor="middle" class="detail">Not a service recording</text>
+  <text x="795" y="675" text-anchor="middle" class="detail">Zero Web IQ retrieval calls</text>
+  <path d="M 932 640 H 965" class="flow"/>
+  <rect x="970" y="580" width="270" height="120" class="model"/>
+  <text x="1105" y="623" text-anchor="middle" class="label">Claude exercise</text>
+  <text x="1105" y="658" text-anchor="middle" class="detail">Review labelled fixture only</text>
+  <path d="M 1242 640 H 1275" class="flow"/>
+  <rect x="1280" y="580" width="270" height="120" class="person"/>
+  <text x="1415" y="623" text-anchor="middle" class="label">Facilitator</text>
+  <text x="1415" y="658" text-anchor="middle" class="detail">Explains evidence limits</text>
+
+  <line x1="40" y1="736" x2="1550" y2="736" stroke="#b8c5d1" stroke-width="1.5"/>
+  <text x="40" y="770" class="subtitle">Web IQ retrieval and two-user authentication are not demonstrated.</text>
+  <text x="40" y="799" class="detail">The three paths prepare evidence and drafts. None authorizes a customer or business decision.</text>
+</svg>

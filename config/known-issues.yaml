@@ -438,6 +438,28 @@ issues:
       for the hosted-agent identity. No new propagation-time measurement was made.
     owner: kapil-dhanger
 
+  - id: web-iq-profile-onboarding-unavailable
+    title: Web IQ resource exists but the reference account has no accessible billing profile
+    severity: degraded
+    affects: ["32"]
+    observed: "2026-12-15"
+    expires: "2027-01-14"
+    evidence: >-
+      docs/probes/knowledge-iq.md records the dedicated resource and app/service
+      principal creation, an app-only authorized-resource GET returning HTTP 200
+      with an empty array, and the portal message "No billing accounts are available
+      for your account." Onboarding requires a ServiceTree GUID absent from this
+      project's mapped environment. This is a profile/onboarding limitation, not
+      evidence that a paid subscription or Web IQ itself is unsupported.
+    workaround: >-
+      Notebook 44 uses the explicitly labelled local provenance exercise over
+      Public synthetic D05 data, with a separately measured Claude review. Its
+      evidence states "Web IQ retrieval: not demonstrated". A fixture must not be
+      called a recorded service run; any genuine setup rejection remains separate.
+      Revalidate the live route only after an authorized billing/application profile
+      is available. Do not invent a ServiceTree identifier or reuse an unrelated profile.
+    owner: workshop-maintainer
+
   - id: agent-sdk-skills-dot-claude-path
     title: Claude Agent SDK skills are ignored silently unless they live in .claude/skills/
     severity: degraded

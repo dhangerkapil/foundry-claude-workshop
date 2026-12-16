@@ -76,9 +76,17 @@ def get_credential() -> ChainedTokenCredential:
     resource tenant`` on the first call.
     """
     tenant_id = os.getenv("AZURE_TENANT_ID", "").strip() or None
+    timeout_value = os.getenv("WORKSHOP_AZURE_CLI_TIMEOUT", "180")
+    timeout_error = "WORKSHOP_AZURE_CLI_TIMEOUT must be an integer from 10 to 600 seconds."
+    try:
+        cli_timeout = int(timeout_value)
+    except ValueError as exc:
+        raise ValueError(timeout_error) from exc
+    if not 10 <= cli_timeout <= 600:
+        raise ValueError(timeout_error)
     return ChainedTokenCredential(
         # Azure Identity accepts a falsy tenant for CLI defaults; its stub excludes None.
-        AzureCliCredential(tenant_id=tenant_id, process_timeout=60),  # type: ignore[arg-type]
+        AzureCliCredential(tenant_id=tenant_id, process_timeout=cli_timeout),  # type: ignore[arg-type]
         DefaultAzureCredential(exclude_interactive_browser_credential=True),
     )
 

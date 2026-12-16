@@ -611,17 +611,15 @@ capabilities:
       both: Native on both hosting versions. API 2026-10-21 rejects non-empty citations arrays on user text,
         including inside search_result.
     scope: claude-model-api
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - https://platform.claude.com/docs/en/api/versioning
     - https://platform.claude.com/docs/en/api/migration-2026-10-21
     - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
     source_pin: Upgrade research 2026-12-14, section 4.2; footnotes c-foundry, c-version, l-claude
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 4.2): The per-feature
-      availability audit resolves the previous Foundry omission: search_result blocks and native citations are
-      supported on both hosting types. This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Notebook 41 on Microsoft Foundry, 2026-12-15: Claude Haiku 5.5 returned three native search_result_location citations joined to supplied D05 policy sources, end_turn, 1718 input and 899 output tokens. Configured-rate estimate USD 0.0006213, not an invoice. The separate unsupported-temperature probe returned HTTP 400. Evidence: docs/probes/knowledge-iq.md; this does not claim a new Anthropic-hosted probe.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3200,15 +3198,13 @@ capabilities:
       both: GA model-agnostic Web IQ API; Claude consumes retrieved evidence client-side. Restrict adverse-media
         searches with domain Scopes.
     scope: foundry-platform
-    verification_method: fetched
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/web-iq/overview
     - https://learn.microsoft.com/web-iq/resources/pricing
     source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-webiq
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): Web IQ exposes
-      an API independent of the target model. The workshop Claude reviewer is application wiring, not a native
-      Claude web-search tool. This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Dated 2026-12-15 setup observations only: the new billing resource succeeded, but authorized-resources was empty and account settings showed no billing accounts. No project runtime profile or Scope retrieval was established. Notebook 44 is a labelled local D05 provenance exercise; live run pending (T24) for its Claude review. Web IQ retrieval: not demonstrated. Sanitized setup evidence: docs/probes/web-iq-availability.json; interpretation: docs/probes/knowledge-iq.md.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -3224,7 +3220,7 @@ capabilities:
       both: GA REST 2026-10-01 / Search SDK12.1. Planner and synthesis require Azure OpenAI; Claude reviews extractive
         results and produces citations.
     scope: foundry-platform
-    verification_method: inferred
+    verification_method: probed
     source_urls:
     - https://learn.microsoft.com/azure/search/agentic-retrieval-overview
     - https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base
@@ -3234,10 +3230,8 @@ capabilities:
     - https://github.com/Azure/azure-sdk-for-python/blob/cd74172428c91699eb8edc98fd71663d7f724b98/sdk/search/azure-search-documents/samples/sample_indexer_permissions.py#L100-L186
     - https://pypi.org/project/azure-search-documents/
     source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, s-search
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): Knowledge bases
-      provide planning, synthesis and citations, but do not use Claude as their planner. The proposed Claude
-      route consumes extractive output client-side. This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Notebook 41 live pass on 2026-12-15: Search SDK 12.1, REST 2026-10-01 minimal extractive retrieval and Claude Haiku 5.5 with three native citations; no GPT planner. The synthetic pushed-ACL source check and HTTP 400 negative probe passed. Claude usage 1718 input / 899 output tokens, configured-rate estimate USD 0.0006213. Evidence: docs/probes/knowledge-iq.md. T24 validates the final release revision.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3263,11 +3257,8 @@ capabilities:
     - https://github.com/Azure/azure-sdk-for-python/blob/cd74172428c91699eb8edc98fd71663d7f724b98/sdk/search/azure-search-documents/samples/sample_indexer_permissions.py#L100-L186
     - https://pypi.org/project/azure-search-documents/
     source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, s-search
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): Document-level
-      authorization is a retrieval-service capability. Applying it to a Claude assistant is inferred application
-      composition and requires persona isolation tests. This update imports that audit; it is not a new live
-      probe.'
+    last_verified: 2026-12-15
+    evidence: 'Notebook 42 built; live run pending (T24). Graph test-user creation was refused with HTTP 403 on 2026-12-15, so the exercise uses synthetic pushed user/group IDs in a trusted application filter. Notebook 41 separately verified one allowed source set and pre-model rejection; this is not notebook 42 completion or delegated two-user Entra isolation. Evidence and limits: docs/probes/knowledge-iq.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3422,10 +3413,8 @@ capabilities:
     source_urls:
     - https://learn.microsoft.com/azure/ai-services/content-understanding/whats-new
     source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-cu
-    last_verified: 2026-12-14
-    evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.4): The service extracts
-      content; the Claude reviewer is an inferred downstream application. Confidence thresholds and human review
-      must be validated before publishing the lab. This update imports that audit; it is not a new live probe.'
+    last_verified: 2026-12-15
+    evidence: 'Notebook 43 built; live run pending (T24). D04 typed-field, original-application consistency and confidence gates are implemented with human review. Historical extraction setup evidence does not validate the current GPT 5.5+ prerequisite. The helper checks analyzer support and refuses unavailable or mismatched configurations before analysis; no current end-to-end CU plus Claude receipt or cost is claimed. Evidence: docs/probes/knowledge-iq.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28

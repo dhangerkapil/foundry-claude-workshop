@@ -1,0 +1,17 @@
+{
+  "recorded_date_utc": "2026-12-15",
+  "purpose": "T16 notebook 44 facilitator setup evidence",
+  "classification": "Public sanitized setup observation; not a retrieval recording",
+  "resource": {"type": "Microsoft.WebIQ/accounts", "kind": "WebIQ.Grounding", "sku": "G3", "state": "Succeeded", "name": "<new-workshop-resource>"},
+  "entra_application_create": {"status": 201, "name": "<new-workshop-app>"},
+  "entra_service_principal_create": {"status": 201},
+  "certificate_attempt": {"status": 400, "code": "CredentialUntrustedIssuerAsPerAppPolicy", "message": "Credential is not issued by a trusted certificate authority as per assigned policy '<policy-id>'."},
+  "short_lived_entra_credential": {"status": 200, "expires_at_utc": "2026-12-15T06:08:11Z", "secret_persisted": false},
+  "app_only_token": {"acquired": true},
+  "authorized_resource_discovery": {"method": "GET", "url": "https://api.microsoft.ai/v1/customer/authorized-resources", "status": 200, "body": []},
+  "account_settings_observation": {"url": "https://webiq.microsoft.ai/account-settings/", "exact_text": "No billing accounts are available for your account."},
+  "new_profile_onboarding": {"exact_text": "Link a ServiceTree service to create or reuse your team's profile. Your existing profiles and access stay available. Select a service or paste its ServiceTree ID.", "project_service_mapping": "not supplied"},
+  "boundary": "No existing/shared evaluation profile was used or changed. No service API key, purchase, tenant policy change, account grant, profile binding, scope creation, or web search was performed.",
+  "remaining_requirement": "An authorized Web IQ billing account and project-specific profile onboarding, then CustomerApiAccess grant and runtime app binding.",
+  "receipt": "Web IQ retrieval: not demonstrated"
+}

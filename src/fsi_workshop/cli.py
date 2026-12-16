@@ -248,28 +248,36 @@ def check_local_tooling(report: Report) -> None:
     except ImportError:
         report.add("azure-identity", Status.FAIL, "not installed", 'pip install -e ".[dev]"')
 
-    # Every lab in this workshop is a notebook, so "can this machine open a
-    # notebook" is a first-class preflight question. It is deliberately two
-    # checks: `ipykernel` is what *executes* cells, a notebook server is what
-    # *opens* the file. The repo's own notebook runner drives nbclient directly
-    # and so proves only the first, which is how a missing server once survived
-    # a fully green validation run.
-    if importlib.util.find_spec("ipykernel") is not None:
+    # Cells require ipykernel. VS Code's Jupyter extension supplies the notebook
+    # interface without a local browser server, as documented in setup. Keep
+    # these checks separate: a server never substitutes for a missing kernel.
+    has_kernel = importlib.util.find_spec("ipykernel") is not None
+    if has_kernel:
         report.add("Jupyter kernel (ipykernel)", Status.PASS, "importable")
     else:
         report.add(
             "Jupyter kernel (ipykernel)", Status.FAIL, "not installed",
-            'pip install -e ".[dev,notebooks]" - without it no lab cell can run.',
+            "Run uv sync --locked --python 3.13 --extra notebooks, then select .venv "
+            "as the notebook kernel. Without ipykernel no lab cell can run.",
         )
 
     servers = [n for n in ("jupyterlab", "notebook") if importlib.util.find_spec(n) is not None]
     if servers:
         report.add("Notebook server", Status.PASS, ", ".join(servers))
+    elif has_kernel:
+        report.add(
+            "Notebook server", Status.WARN,
+            "No browser notebook server; use VS Code Jupyter (ms-toolsai.jupyter) "
+            "with the .venv kernel.",
+            "Install or enable VS Code Jupyter (ms-toolsai.jupyter), then select .venv "
+            "as the notebook kernel. For an optional browser UI: uv pip install jupyterlab.",
+        )
     else:
         report.add(
-            "Notebook server", Status.FAIL, "neither jupyterlab nor notebook installed",
-            'pip install -e ".[dev,notebooks]". A kernel alone cannot open a .ipynb; '
-            "attendees would be stuck at the first lab.",
+            "Notebook server", Status.FAIL, "no notebook kernel or browser server installed",
+            "Run uv sync --locked --python 3.13 --extra notebooks, then install or enable "
+            "VS Code Jupyter (ms-toolsai.jupyter) and select the .venv kernel. "
+            "For an optional browser UI: uv pip install jupyterlab.",
         )
 
     claude_cli = shutil.which("claude")

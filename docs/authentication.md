@@ -49,6 +49,8 @@ The workshop code follows this: `fsi_workshop.auth.FOUNDRY_SCOPE` is `https://ai
 
 **Pin the tenant.** `AzureCliCredential` mints tokens in the Azure CLI's *default* tenant. If that is not the Foundry resource's tenant, the first call fails with `400 Token tenant ... does not match resource tenant`. The workshop credential reads `AZURE_TENANT_ID` from `.env` and passes it to the CLI credential, so set it.
 
+On slow or busy machines, raise `WORKSHOP_AZURE_CLI_TIMEOUT` (integer 10-600 seconds, default 180), then restart the notebook kernel to rebuild the cached credential.
+
 ### 1. Anthropic SDK - `AnthropicFoundry`
 
 ```python

@@ -29,16 +29,16 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 | Foundry Skills attached to a toolbox | GA in the SDK; preview on Learn; reference skill storage blocked | Core | 39 |
 | Read-only core-banking MCP with a host approval policy | Workshop implementation over synthetic D02 | Core | 40 |
 | Azure Connector Namespace (managed MCP) | GA | Talk | |
-| Web IQ for adverse media and regulatory scans | GA | Extension | 44 *(planned)* |
+| Web IQ for adverse media and regulatory scans | GA | Extension | 44 |
 | Computer use tool; skills with the shell tool | GA / preview, OpenAI models only | Out | |
 
 ## Knowledge and IQ (pillar 4)
 
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
-| Foundry IQ knowledge bases and agentic retrieval | GA | Core | 41 *(planned)* |
-| Document-level ACLs | GA | Core | 42 *(planned)* |
-| Content Understanding 1.1 (agentic mode in preview) | GA / preview | Core | 43 *(planned)* |
+| Foundry IQ knowledge bases and agentic retrieval | GA | Core | 41 |
+| Document-level ACLs | GA | Core | 42 |
+| Content Understanding 1.1 (agentic mode in preview) | GA / preview | Core | 43 |
 | Knowledge base named tools; entity and topic graphs | Preview | Demo | |
 | Azure AI Search renamed Foundry IQ | No API change | Talk | |
 

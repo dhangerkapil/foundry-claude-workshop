@@ -78,6 +78,24 @@ Pinned sample paths, revisions and licenses are in [NOTICE](../NOTICE.md) and th
 [source audit](probes/tools-mcp-source-audit.md). Source inspection does not replace
 the notebook's dated live evidence.
 
+## Knowledge and IQ
+
+Checked on 2026-12-15. These service contracts do not replace the dated live
+receipts in the Knowledge and IQ concept document.
+
+| Topic | Source | URL | Why it matters |
+| --- | --- | --- | --- |
+| Agentic retrieval | Microsoft Learn | https://learn.microsoft.com/azure/search/agentic-retrieval-overview | Minimal extractive retrieval and the GPT planner boundary |
+| Knowledge bases | Microsoft Learn | https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-create-knowledge-base | Source and knowledge-base setup |
+| Document permissions | Microsoft Learn | https://learn.microsoft.com/azure/search/search-document-level-access-overview | Native permission enforcement versus application security trimming |
+| CU models and deployments | Microsoft Learn | https://learn.microsoft.com/azure/ai-services/content-understanding/concepts/models-deployments | Supported GPT and embedding mappings, usage accounting |
+| CU service limits | Microsoft Learn | https://learn.microsoft.com/azure/ai-services/content-understanding/service-limits | Text input support and page metering |
+| CU regions | Microsoft Learn | https://learn.microsoft.com/azure/ai-services/content-understanding/language-region-support | Resource region prerequisites |
+| Web IQ overview | Microsoft Learn | https://learn.microsoft.com/web-iq/overview | Separate paid service and application identity |
+| Web IQ Scopes | Microsoft Learn | https://learn.microsoft.com/web-iq/guides/create-scopes | Include/exclude source controls and strict scope failure behavior |
+| Web IQ identity | Microsoft Learn | https://learn.microsoft.com/web-iq/reference/authorized-resources | App-only customer access and application profiles |
+| Web IQ prices | Microsoft Learn | https://learn.microsoft.com/web-iq/resources/pricing | Separate query charges |
+
 ## Verification cadence
 
 Links are checked by CI on a scheduled basis. A link returning 404 is flagged as a failing check and must be resolved before the next release.

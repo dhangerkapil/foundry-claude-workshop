@@ -80,11 +80,11 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 163 of 163 |
-| Capabilities exercised in a runnable notebook | 92 of 163 |
-| Modules built, with notebooks you can run | 30 of 39 |
-| Modules specified but not yet built | 9 |
+| Capabilities exercised in a runnable notebook | 94 of 163 |
+| Modules built, with notebooks you can run | 34 of 39 |
+| Modules specified but not yet built | 5 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
-| Matrix rows verified by a live probe rather than by reading docs | 21 |
+| Matrix rows verified by a live probe rather than by reading docs | 24 |
 <!-- END GENERATED: completeness -->
 
 The matrix includes planned capabilities as well as the shipped material.
@@ -119,6 +119,7 @@ near a customer system.
 |-- 09-foundry-agent-service/    3 notebooks - agents registered inside Foundry
 |-- 10-claude-advanced/          1 notebooks - claude advanced
 |-- 11-tools-mcp-and-skills/     3 notebooks - tools, mcp and skills
+|-- 12-knowledge-and-iq/         4 notebooks - knowledge and iq
 |-- 14-hosted-and-voice-agents/  4 notebooks - hosted and voice agents
 |-- 15-evaluate-observe-improve/ 4 notebooks - evaluate, observe and improve
 |-- 16-secure-and-govern/        3 notebooks - secure and govern
@@ -155,6 +156,7 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `09-foundry-agent-service/` | `azure-ai-projects` | **Inside Foundry** - persistent resources; usage-based charges |
 | `10-claude-advanced/` | `anthropic` | Your machine, against the Foundry inference endpoint |
 | `11-tools-mcp-and-skills/` | `anthropic, azure-ai-projects, agent-framework, mcp` | Your machine and Foundry project tools; persistent toolboxes and skills |
+| `12-knowledge-and-iq/` | `anthropic, azure-search-documents, azure-ai-projects, azure-ai-contentunderstanding` | Your machine, AI Search and Content Understanding; optional facilitator IQ services |
 | `14-hosted-and-voice-agents/` | `azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting` | Inside Foundry and Voice Live; persistent agents and active-session compute charges |
 | `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
 | `16-secure-and-govern/` | `anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment` | Your machine, a dedicated Audit-policy scope and optional AI Gateway |
@@ -249,7 +251,7 @@ validation script, so there is one entry point rather than eight:
 Before delivering, read
 [`config/known-issues.yaml`](config/known-issues.yaml). It records what is
 currently broken or substituted, with an expiry date on every entry so nothing
-becomes permanent folklore. **0 of the 16 entries are currently `blocking`**, and
+becomes permanent folklore. **0 of the 17 entries are currently `blocking`**, and
 review their documented workarounds. A contract test keeps that count synchronized with
 the source register.
 <!-- END GENERATED: known-issues -->
@@ -353,6 +355,17 @@ Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pend
 | [`39-foundry-skills-over-mcp.ipynb`](11-tools-mcp-and-skills/39-foundry-skills-over-mcp.ipynb) | Foundry Skills served to Claude over MCP | S04/S06: Credit memo and SAR narrative drafting |
 | [`40-read-only-banking-mcp.ipynb`](11-tools-mcp-and-skills/40-read-only-banking-mcp.ipynb) | Read-only banking MCP with an approval policy | S16: Payment disputes and treasury investigations |
 
+### Phase 8 - Knowledge and IQ
+
+Designed pillar; publish each notebook only after its implementation and live validation. 4 notebooks, about 3.5 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`41-foundry-iq-claude-citations.ipynb`](12-knowledge-and-iq/41-foundry-iq-claude-citations.ipynb) | Foundry IQ evidence to Claude citations | S09: Policy and procedure Q&A |
+| [`42-document-level-acls.ipynb`](12-knowledge-and-iq/42-document-level-acls.ipynb) | Need-to-know retrieval with document ACLs | S09: Permission-aware policy and procedure Q&A |
+| [`43-loan-kyc-content-understanding.ipynb`](12-knowledge-and-iq/43-loan-kyc-content-understanding.ipynb) | Loan and KYC evidence with confidence gates | S03/S02: Loan packet intake and KYC review |
+| [`44-web-iq-adverse-media.ipynb`](12-knowledge-and-iq/44-web-iq-adverse-media.ipynb) | Web IQ boundaries: local provenance exercise | S02/S10: EDD screening and regulatory-change monitoring |
+
 ### Phase 10 - Hosted and voice agents
 
 Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Live run pending (T24). 4 notebooks, about 3.8 hours.
@@ -394,7 +407,7 @@ Built notebooks; current sources live run pending (T24). 2 notebooks, about 1.5 
 | [`60-claude-router-cost-per-case.ipynb`](17-operate-and-cost/60-claude-router-cost-per-case.ipynb) | Claude model router and cost per case | S20: Agent-estate FinOps and model selection |
 | [`61-quota-resilience-fallback.ipynb`](17-operate-and-cost/61-quota-resilience-fallback.ipynb) | Quota, resilience and fallback for Claude | S08: Peak-load contact-centre resilience |
 
-**Total: 53 notebooks, about 29.2 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+**Total: 57 notebooks, about 32.8 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 
