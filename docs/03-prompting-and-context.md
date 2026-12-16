@@ -29,9 +29,12 @@ returned.**
 
 | Model | Minimum cacheable tokens |
 | --- | ---: |
-| Opus 5 | 512 |
-| Opus 4.8, Sonnet 5 | 1,024 |
+| Opus 5.5, Sonnet 5.5, Haiku 5.5 (the workshop roles) | 512 |
+| Older models, for example Opus 4.8 | 1,024 |
 | Haiku 4.5 | 4,096 |
+
+The workshop records the value per role as `cache_min_tokens` in `config/models.yaml`, and
+notebook 07 prints it before relying on caching.
 
 Build a caching demo with a 300-token system prompt and it will work perfectly, cost the same
 every time, and report nothing wrong. You will conclude caching does not help. This workshop
@@ -67,11 +70,12 @@ That last row is a new failure mode and it is absent from any caching material w
 [Model behaviour](06-model-behaviour.md) encourages - you are invalidating message-block cache
 on every change. Vary effort *between* workloads, not *within* a cached conversation.
 
-**There is an escape hatch, and it does not cover every model.** On Fable 5, Mythos 5, Opus 4.8
-and Opus 5 you can append a `{"role": "system"}` *message* instead of editing the top-level
-`system` field, and the cached prefix survives. This is **not available on Sonnet 5**. Since
-Sonnet 5 is the workhorse deployment for most of this workshop, do not design around the escape
-hatch unless you have confirmed your model supports it.
+**There is an escape hatch.** Instead of editing the top-level `system` field, you can append a
+mid-conversation `{"role": "system"}` *message*, and the cached prefix survives. Anthropic lists
+it as available on the 5.x models on both hosting types; Microsoft Learn still labels it beta
+for Hosted on Azure. The workshop has not probed it on the 5.5 deployments, so confirm it on your
+own deployment before you design around it. Older models did not all support it (Sonnet 5 did
+not, for example).
 
 ### Foundry API boundary
 
@@ -195,14 +199,14 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 | Item | Value |
 | --- | --- |
-| Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
+| Model role | `small` (resolves to `claude-haiku-5-5` in the reference environment) |
 | Default ceiling | `--max-usd 0.10` |
 | Recommended for step 2 | `--max-usd 0.25` |
-| Measured cost, all four steps | approximately $0.10 |
+| Measured cost, all four steps | approximately $0.10 on the earlier Sonnet 5 line-up (2026-08-30); not yet re-measured on Haiku 5.5 |
 
-Measured on 2026-08-30 against the reference Foundry resource: step 1 $0.036, step 2 $0.017, step 3 $0.013, step 4 $0.031.
+Measured on 2026-08-30 against the reference Foundry resource, when the `small` role resolved to `claude-sonnet-5`: step 1 $0.036, step 2 $0.017, step 3 $0.013, step 4 $0.031. Haiku 5.5 list prices are a twentieth of Sonnet 5.5's, so expect a much lower figure; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](probes/notebooks-01-36-plan.md).
 
-Steps 1 and 4 are the expensive ones because the structured contract emits six risks with supporting quotes. If you are running a large class on Sonnet, run step 2 as a demonstration rather than having everyone execute it - see the capacity note in the facilitator guide.
+Steps 1 and 4 are the expensive ones because the structured contract emits six risks with supporting quotes. If you are running a large class, or switch the labs to the `sonnet` or `opus` role, run step 2 as a demonstration rather than having everyone execute it - see the capacity note in the facilitator guide.
 
 ### Data classification
 
@@ -214,7 +218,7 @@ If time is short, run **step 2 only**. It is the shortest step, the cheapest, an
 
 Safe stop point is after step 2. Steps 3 and 4 are self-contained and work well as take-home work.
 
-If Sonnet quota is exhausted, run with `--role opus`. The cache minimum drops to 512 tokens on Opus, so step 2's margin discussion changes - say so rather than glossing over it.
+If Haiku 5.5 quota is exhausted, run with `--role sonnet`. Quota is per model and version, so Sonnet 5.5 has its own pool. The cache minimum is 512 tokens on every 5.5 model, so step 2's margin discussion does not change - but the cost does, so raise `--max-usd` to match.
 
 ### Knowledge check
 
@@ -228,7 +232,7 @@ Answer to 5: nothing. The document is about 1,700 tokens. Step 3 gives you the m
 
 ### Stretch challenge
 
-Extend step 4 into a real gate. Add a fourth case asserting that no risk carries `severity: "high"` without a quote containing a number, run the suite against both `claude-sonnet-5` and `claude-opus-5`, and record where they differ. Then wire the script's exit code into `.github/workflows/validate.yml` as a manually dispatched job. Document the gate's detection boundaries.
+Extend step 4 into a real gate. Add a fourth case asserting that no risk carries `severity: "high"` without a quote containing a number, run the suite against both `claude-haiku-5-5` and `claude-sonnet-5-5`, and record where they differ. Then wire the script's exit code into `.github/workflows/validate.yml` as a manually dispatched job. Document the gate's detection boundaries.
 
 ### Accessibility notes
 

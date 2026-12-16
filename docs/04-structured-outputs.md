@@ -157,16 +157,18 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 | Item | Value |
 | --- | --- |
-| Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Deployment quota | 20 RPM and 20,000 ITPM for `claude-sonnet-5`; OTPM is separate |
-| Batch guard in notebook 13 | `BudgetGuard(max_usd=0.074, max_requests=24)` |
-| Measured batch spend | approximately $0.0655 over 10 completed requests |
-| Measured batch tokens | 14,690 input tokens and 3,614 output tokens |
-| Measured batch stop point | stopped before record 11 when projected spend exceeded the $0.07 printed ceiling |
+| Model role | `small` (resolves to `claude-haiku-5-5` in the reference environment) |
+| Default quota | 40 RPM, 40,000 ITPM and 8,000 OTPM per model and version (the 5.x pay-as-you-go default); preflight reads your deployment's own values |
+| Batch guard in notebook 13 | `BudgetGuard(max_usd=0.074, max_requests=len(rows))` |
+| Measured batch spend (earlier line-up) | approximately $0.0655 over 10 completed requests on `claude-sonnet-5` |
+| Measured batch tokens (earlier line-up) | 14,690 input tokens and 3,614 output tokens |
+| Measured batch stop point (earlier line-up) | stopped before record 11 when projected spend exceeded the $0.07 printed ceiling |
 
-Measured on 2026-08-30 against the reference Foundry resource. Notebooks 10, 11 and 12 printed latencies and stop reasons, but did not print token counts or total cost. Do not quote an all-lab cost from these outputs.
+The measured rows are from 2026-08-30, when the `small` role resolved to `claude-sonnet-5`. They have not been re-measured on Haiku 5.5; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](probes/notebooks-01-36-plan.md). At Haiku 5.5 list prices the same token counts would cost about $0.0033, so the batch is unlikely to reach the ceiling, though Haiku token counts will differ. Notebooks 10, 11 and 12 printed latencies and stop reasons, but did not print token counts or total cost. Do not quote an all-lab cost from these outputs.
 
-Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing. The Sonnet 5 estimate uses the $2 per million input tokens and $10 per million output tokens rates checked on 2026-08-30. Private-offer discounts, currency conversion and tax are customer-specific.
+Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing (USD 0.01 per CCU, MACC-eligible). The Haiku 5.5 estimate uses $0.10 per million input tokens and $0.50 per million output tokens, up to 100K prompt tokens, from `config/models.example.yaml` (prices checked 2026-12-14). Private-offer discounts, currency conversion and tax are customer-specific.
+
+Notebook 13 is a bounded synchronous loop because the Message Batches API is not available for Claude on Microsoft Foundry. There is no 50% batch discount here.
 
 ### Data classification
 
@@ -180,7 +182,7 @@ If time is short, run notebooks 11 and 12. They show the two essential lessons: 
 
 Safe stop point is after notebook 12. Notebook 13 is useful for operators and facilitators, but it can be run as a demonstration if quota is tight.
 
-If Sonnet quota is exhausted, run with the `opus` role only if the facilitator has approved the higher list-price model.
+If Haiku 5.5 quota is exhausted, run with the `sonnet` role (its own quota pool) only if the facilitator has approved the higher list-price model; the `opus` role costs more again.
 
 ### Knowledge check
 

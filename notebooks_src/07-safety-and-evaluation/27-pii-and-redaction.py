@@ -55,7 +55,7 @@ for r in pii_rows:
 #%% md
 ## What this notebook did not cover
 
-Microsoft Purview, DLP policy design, or jurisdiction-specific retention rules.
+Microsoft Purview, DLP policy design, or jurisdiction-specific retention rules. Foundry Guardrails don't cover Claude deployments, so no platform PII filter sits in front of this call: the two-sided scan here is the control.
 
 ## Primary sources
 

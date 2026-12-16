@@ -530,6 +530,24 @@ One writes that loop by hand; the other lets the Claude Agent SDK own it.
 
 None of these make hosted agents wrong. They make them a deliberate choice.
 
+**What changed for this release**
+
+- The Messages API container pins `azure-ai-agentserver-responses` 2.4.0 with
+  `azure-ai-agentserver-core` 2.3.0 (core 2.3 needs responses 2.4 or later, so
+  upgrade them together) and `anthropic` 2.18 through `AsyncAnthropicFoundry`
+  with `azure_ad_token_provider`.
+- `azd ai agent` is an alternative deploy path for the same container folder. This
+  notebook keeps `create_version_from_code` so each step stays visible in Python.
+- **Foundry Guardrails don't cover Claude model deployments, but a hosted agent can
+  carry a `rai_config` (preview).** Probed on 2026-12-15 on a Claude Haiku 5.5 hosted
+  agent: with `Microsoft.DefaultV2` attached, a benign prompt reached Claude and a
+  jailbreak-pattern prompt was blocked at input with HTTP 400 `content_filter`; a
+  nonexistent policy name was rejected at deploy time rather than failing open
+  (`docs/probes/2026-12-15-hosted-rai-config.md`). Learn documents that a policy
+  without `invocations_moderation` is inert on the `invocations` protocol; that case
+  was not probed because this container exposes only `responses`. Keep the
+  app-layer controls from notebooks 26-29 either way.
+
 ### Cleanup
 
 This workshop never deletes agents - see `docs/delivery/cleanup.md`. The hosted

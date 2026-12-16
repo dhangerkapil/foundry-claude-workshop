@@ -18,8 +18,12 @@ The prompt uses synthetic filing text.
 #%% md
 ## 1. Setup
 
-The live deployment reports 20 RPM and a 20,000 input-token-per-minute
-allocation for the small role. Microsoft also documents a separate OTPM limit.
+Microsoft Foundry enforces three Claude limits: requests per minute (RPM),
+uncached input tokens per minute (ITPM) and output tokens per minute (OTPM).
+The default pay-as-you-go quota for the 5.x models is 40 RPM, 40,000 ITPM and
+8,000 OTPM. Quota is subscription-wide per model and version in a region, so
+every deployment of the same model draws from one pool. The cell below prints
+what your configuration declares for the small role.
 This notebook uses arithmetic and at most one normal request; it does not
 deliberately create a sustained 429.
 
@@ -92,7 +96,7 @@ print("No deliberate 429 was triggered in this run.")
 #%% md
 ## Tokenizer generation note
 
-Claude 4.7 and later can produce roughly 30 percent more tokens for the same text than earlier generations. That means a same-price-per-token comparison can understate the newer model cost for a fixed piece of prose. This notebook verifies the current deployment count only; it does not have an older deployment in this tenant for a live cross-generation comparison.
+The Claude 5.5 models use the newer tokenizer generation (history: it arrived with the 4.7 generation), which can produce roughly 30 percent more tokens for the same text than earlier generations. That means a same-price-per-token comparison can understate the newer model cost for a fixed piece of prose. This notebook verifies the current deployment count only; it does not have an older deployment in this tenant for a live cross-generation comparison.
 
 ## What this notebook did not cover
 

@@ -173,9 +173,8 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 | Item | Value |
 | --- | --- |
-| Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
-| No deployment | No Haiku deployment exists in the verified environment |
+| Model role | `small` (resolves to `claude-haiku-5-5` in the reference environment) |
+| Deployments | `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, each at the default 40 RPM / 40,000 ITPM / 8,000 OTPM (subscription-wide per model and version) |
 | Per-live-notebook ceiling | `BudgetGuard(max_usd=0.08)` in notebooks 26, 28 and 29 |
 | Local-only notebook | Notebook 27 makes 0 model calls by design |
 | Measured cost, all four notebooks | approximately $0.0253 |
@@ -185,7 +184,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 Measured on 2026-08-30 against the reference Foundry resource: notebook 26 $0.0141, notebook 27 $0.0000, notebook 28 $0.0111 and notebook 29 $0.0001.
 
-Pricing checked on 2026-08-30 at platform.claude.com: Opus 5 is listed at $5 input / $25 output per million tokens, and Sonnet 5 at $2 input / $10 output per million tokens. Microsoft documents that Foundry converts usage from those published per-model rates before CCU billing; private-offer discounts, currency conversion and tax are customer-specific.
+The measured figures above are from the 2026-08-30 validation on the earlier Opus 5 / Sonnet 5 line-up; the T24 live-run table (pending) for the Claude 5.5 line-up is in `docs/probes/notebooks-01-36-plan.md`. Current list prices (checked 2026-12-14): Opus 5.5 $4 input / $20 output, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50 per million tokens (up to 100K prompt tokens). Claude bills in CCU at $0.01 per CCU and is MACC-eligible. Microsoft documents that Foundry converts usage from those published per-model rates before CCU billing; private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 
@@ -199,7 +198,7 @@ If time is short, run notebooks 26 and 27. Notebook 26 shows the app-layer promp
 
 Safe stop point is after notebook 27. Notebook 28 and notebook 29 are valuable follow-ups, but they can be assigned as take-home work if the group has understood the pre-call control boundary.
 
-If Sonnet quota is exhausted, use Opus only if the facilitator has budgeted for it. The verified environment has 40 RPM / 40,000 ITPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
+If Haiku quota is exhausted, switch the `small` role to Sonnet 5.5 (same default quota, higher price), and use Opus 5.5 only if the facilitator has budgeted for it.
 
 ### Knowledge check
 

@@ -62,8 +62,8 @@ The "what NOT to say" column is the point of this document. Its purpose is to pr
 
 | | |
 |-|--|
-| **Recommended response** | No, it is working correctly. On the Claude 5 generation models, `temperature` has been deprecated and the platform returns HTTP 400 with the message `` `temperature` is deprecated for this model. `` The replacement is `output_config.effort`. The same applies to `top_k`. Any existing code using these parameters must be updated. This is a breaking change for code written against earlier Claude versions or against the direct API documentation that still lists `temperature`. |
-| **Evidence** | Live probe result, 2026-08-30: HTTP 400, message `` `temperature` is deprecated for this model. `` The failure-modes exercise in notebook 04 demonstrates this deliberately. |
+| **Recommended response** | No, it is working correctly. On the Claude 5 generation models, sampling parameters have been removed. In `anthropic` 2.x, `messages.create()` no longer has `temperature`, `top_p` or `top_k`: passing one raises `TypeError` before any request is sent. A raw HTTPS call still gets HTTP 400 from the platform under both `anthropic-version` values, with different messages: "deprecated for this model" under `2023-06-01`, a schema error ("Extra inputs are not permitted") under `2026-10-21`. The replacement is `output_config.effort`. The same applies to `top_p` and `top_k`. Any existing code using these parameters must be updated. This is a breaking change for code written against earlier Claude versions or against the direct API documentation that still lists `temperature`. |
+| **Evidence** | Notebook 04 demonstrates both layers deliberately (the client-side `TypeError` and the raw HTTPS 400 under both API versions); the T24 live-run table (pending) is tracked in `docs/probes/notebooks-01-36-plan.md`. First observed 2026-08-30 (HTTP 400, `` `temperature` is deprecated for this model. ``). |
 | **What NOT to say** | "That is a Foundry bug that will be fixed." It is not a bug. It is a design change in the model generation. Do not imply it will be reverted. |
 
 ---
@@ -88,12 +88,12 @@ The "what NOT to say" column is the point of this document. Its purpose is to pr
 
 ---
 
-### "20 requests per minute is unusable for our scale."
+### "40 requests per minute is unusable for our scale."
 
 | | |
 |-|--|
-| **Recommended response** | For high-volume workloads, 20 RPM on the reference Sonnet deployment is a real constraint. For this workshop's large-input request profile, ITPM binds first; small frequent requests can bind on RPM, and long generations can bind on OTPM. The options are: request a quota increase (outcome not guaranteed, lead time varies), use `claude-opus-5` at 40 RPM/40,000 configured input tokens per minute, design the application to work within all three limits with client-side queuing, or evaluate another hosting option or quota-backed subscription. A PoC at 5-10 requests per minute still needs token sizing; request count alone does not prove it fits. Global Standard deployments share a subscription-wide pool across regions, so changing region does not add capacity. |
-| **Evidence** | Reference deployments queried 2026-09-03: Sonnet at 20 RPM / 20,000 input tokens per minute and Opus at 40 RPM / 40,000 input tokens per minute. Microsoft Learn separately publishes RPM, ITPM, and OTPM by subscription tier. |
+| **Recommended response** | For high-volume workloads, the default 40 RPM / 40,000 ITPM / 8,000 OTPM per 5.x model is a real constraint. For this workshop's large-input request profile, ITPM binds first; small frequent requests can bind on RPM, and long generations can bind on OTPM. The options are: request a quota increase (outcome not guaranteed, lead time varies), spread load across the Haiku, Sonnet and Opus 5.5 deployments (each has its own quota), design the application to work within all three limits with client-side queuing, or evaluate another hosting option or quota-backed subscription. A PoC at 5-10 requests per minute still needs token sizing; request count alone does not prove it fits. Global Standard deployments share a subscription-wide pool across regions, so changing region does not add capacity. |
+| **Evidence** | Default pay-as-you-go quota for the 5.x models on Microsoft Learn (checked 2026-12-14): 40 RPM / 40K ITPM / 8K OTPM. Earlier reference deployments (2026-09-03) had Sonnet 5 at 20 RPM / 20,000 ITPM. Microsoft Learn separately publishes RPM, ITPM, and OTPM by subscription tier. |
 | **What NOT to say** | "You can just request a quota increase and get whatever you need." Quota increases are not guaranteed. Do not promise an outcome Microsoft must approve. |
 
 ---
@@ -112,6 +112,6 @@ The "what NOT to say" column is the point of this document. Its purpose is to pr
 
 | | |
 |-|--|
-| **Recommended response** | Pricing for the reference deployments, from https://platform.claude.com/docs/en/about-claude/pricing as of 2026-08-30: Claude Opus 5 is $5 per million input tokens and $25 per million output tokens; Claude Sonnet 5 is $2 per million input tokens and $10 per million output tokens. Microsoft documents that Foundry converts token usage into CCU using those published per-model rates after contractual discounts. The `POST /v1/messages/count_tokens` endpoint lets you estimate token cost before sending a request. Use the customer's Marketplace terms for discounts, currency and tax. |
+| **Recommended response** | Pricing for the reference deployments, from https://platform.claude.com/docs/en/about-claude/pricing as of 2026-12-14: Claude Opus 5.5 is $4 per million input tokens and $20 per million output tokens; Claude Sonnet 5.5 is $2 and $10; Claude Haiku 5.5 is $0.10 and $0.50 up to 100K prompt tokens (higher above that). Microsoft documents that Foundry converts token usage into CCU ($0.01 per CCU, MACC-eligible) using those published per-model rates after contractual discounts. The `POST /v1/messages/count_tokens` endpoint lets you estimate token cost before sending a request. Use the customer's Marketplace terms for discounts, currency and tax. |
 | **Evidence** | Live probe: `POST /v1/messages/count_tokens` returns HTTP 200, 2026-08-30. [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) and [Microsoft Foundry CCU billing](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing). |
 | **What NOT to say** | Quote a specific dollar figure as a guarantee. Pricing changes. The per-lab cost ceiling in each lab is a ceiling based on the lab's own token counts, not a contractual price commitment. |

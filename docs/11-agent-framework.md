@@ -107,7 +107,7 @@ nothing is blocked, and the attendee concludes it works. That is a worse lesson 
 it at all - it actively builds false confidence in a control that is not functioning.
 
 So it is demonstrated on a recorded golden path. Note also that the sample ships against
-`gpt-4o-mini`, so a Claude port is real work rather than a base-URL change.
+an older OpenAI model (history: `gpt-4o-mini` at the audited revision), so a Claude port is real work rather than a base-URL change.
 
 ---
 

@@ -35,10 +35,10 @@ Workshop subscription  (Enterprise/MCA-E recommended for a 30-person cohort, or 
 |
 |-- rg-workshop-shared
 |   `-- Foundry resource  fnd-workshop-01          <- default whole-cohort resource
-|       |-- deployment  claude-opus-5      (Global Standard, Hosted on Azure)
-|       |-- deployment  claude-sonnet-5    (Global Standard, Hosted on Azure)
-|       |-- deployment  claude-haiku-4-5   (Global Standard, Hosted on Azure)
-|       `-- deployment  claude-sonnet-4-6  (Global Standard, Hosted on Anthropic)  <- extension labs only
+|       |-- deployment  claude-opus-5-5     (Global Standard, Hosted on Azure)
+|       |-- deployment  claude-sonnet-5-5   (Global Standard, Hosted on Azure)
+|       |-- deployment  claude-haiku-5-5    (Global Standard, Hosted on Azure)
+|       `-- deployment  <5.5 model, Hosted on Anthropic>               <- extension labs only
 |
 |-- rg-workshop-pod2 -> fnd-workshop-02            <- optional isolation boundary
 |-- rg-workshop-pod3 -> fnd-workshop-03            <- optional isolation boundary
@@ -54,7 +54,7 @@ Learners get an Entra group membership and a `.env` file. That is the entire onb
 This is the counterintuitive part, and it follows directly from a verified fact: **since 2026-05-07, all Global Standard deployments of the same model and version in a subscription draw from one shared quota pool across all regions.**
 
 So a per-learner deployment buys nothing. Thirty deployments of
-`claude-sonnet-5` share the same subscription-level RPM, ITPM, and OTPM pools as
+`claude-sonnet-5-5` share the same subscription-level RPM, ITPM, and OTPM pools as
 one. They add thirty objects to manage, consume the 32-deployments-per-resource
 cap immediately, and multiply teardown risk. Per-learner deployments are pure
 cost.
@@ -96,14 +96,14 @@ Two sizing rules that follow:
   size will usually be constrained by facilitation, venue networking, and
   identity setup before the current Enterprise quota-only ceiling.
 
-Route high-volume exercises to `claude-haiku-4-5` - double the published RPM,
-ITPM, and OTPM of the Opus 5/Sonnet 5 quota tier, one-fifth the input price of
-Opus 5, and one-half the input price of Sonnet 5. Note the two consequences the
-compatibility matrix records: Haiku is the **old tokenizer**, so it needs its own
-cost baseline rather than the +30% correction that applies to Opus 5 and Sonnet
-5; and its **minimum cacheable prompt is 4,096 tokens**, four times Sonnet 5's,
-so a caching lab built on Haiku with a short prompt silently does not cache and
-returns no error.
+Route high-volume exercises to `claude-haiku-5-5` (the `small` role). The three
+5.5 models share the same default quota tier (40 RPM, 40,000 ITPM, 8,000 OTPM per
+model and version), so Haiku 5.5 buys price, not headroom: $0.10/$0.50 per million
+tokens against $2/$10 for Sonnet 5.5 and $4/$20 for Opus 5.5 (see
+[cost-model.md](cost-model.md), including the Haiku 5.5 long-context tier above
+100K prompt tokens). The minimum cacheable prompt is 512 tokens on all three 5.5
+models, so one caching lab design works across them; a prompt below 512 tokens
+silently does not cache and returns no error.
 
 ## 4. Deployment budget
 
@@ -111,10 +111,10 @@ Maximum is 32 deployments per Foundry resource. The workshop needs four:
 
 | Deployment | Hosting | Purpose |
 | --- | --- | --- |
-| `claude-opus-5` | Azure | Reasoning-heavy labs; the effort and thinking lab |
-| `claude-sonnet-5` | Azure | Default for most labs; cheaper than Sonnet 4.6 at $2/$10 |
-| `claude-haiku-4-5` | Azure | High-volume exercises, background tasks, cost comparison |
-| `claude-sonnet-4-6` | **Anthropic** | Extension labs only - the only way to reach code execution, Agent Skills, programmatic tool calling and the Files API |
+| `claude-opus-5-5` | Azure | Reasoning-heavy labs; the effort and thinking lab (role `opus`) |
+| `claude-sonnet-5-5` | Azure | Default for most labs at $2/$10 (role `sonnet`) |
+| `claude-haiku-5-5` | Azure | High-volume exercises, background tasks, cost comparison (role `small`) |
+| a 5.5 model on **Hosted on Anthropic** | **Anthropic** | Extension labs only - the only way to reach code execution, Agent Skills, programmatic tool calling and the Files API |
 
 The fourth is the important one and it is a teaching device as much as a resource. Four capabilities are unavailable on Hosted on Azure and return `400 Bad Request` by design. Having both hosting options deployed side by side lets a learner run the same request against both and watch it fail on one - which teaches the hosting trade-off far better than a slide does.
 
@@ -132,7 +132,7 @@ Three distinct grants that are easy to conflate. Only the first is needed by lea
 
 The third is the hosted-agent path's (notebook 36) most likely failure and deserves its own callout. Foundry authorises at two levels - project scope governs agent orchestration, account scope governs model inference. `azd deploy` grants only project scope. Without the account-scope grant the agent starts cleanly and then returns `401 Unauthorized` on its first model call, which reads as a code bug and is not one.
 
-The official hosted-agent sample also pins `ANTHROPIC_MODEL=claude-opus-4-7`, which is Hosted-on-Anthropic-only. The workshop's Hosted-on-Azure path must override it with an actually deployed model, verify the deployment before packaging, and then grant the runtime identity below. Inside the hosted container, the sample derives `ANTHROPIC_FOUNDRY_BASE_URL` from the injected `FOUNDRY_PROJECT_ENDPOINT`; learners must not set a second base URL there.
+The official hosted-agent sample also pins an older Hosted-on-Anthropic-only model in `ANTHROPIC_MODEL` (history: `claude-opus-4-7` at the sample revision the workshop audited). The workshop's Hosted-on-Azure path must override it with an actually deployed model, verify the deployment before packaging, and then grant the runtime identity below. Inside the hosted container, the sample derives `ANTHROPIC_FOUNDRY_BASE_URL` from the injected `FOUNDRY_PROJECT_ENDPOINT`; learners must not set a second base URL there.
 
 ```bash
 # 1. get the agent's runtime identity
@@ -189,10 +189,10 @@ A `.env` file and nothing else to configure:
 ANTHROPIC_FOUNDRY_RESOURCE=fnd-workshop-01     # bare NAME, never a URL
 # ANTHROPIC_FOUNDRY_BASE_URL=                  # mutually exclusive with the above; setting both errors
 
-ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5
-ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5
-ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-sonnet-5   # no Haiku deployment exists here
-ANTHROPIC_CHAT_MODEL=claude-sonnet-5
+ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5
+ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5
+ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5
+ANTHROPIC_CHAT_MODEL=claude-sonnet-5-5
 
 CLAUDE_CODE_USE_FOUNDRY=1
 CLAUDE_AGENT_MAX_TURNS=12

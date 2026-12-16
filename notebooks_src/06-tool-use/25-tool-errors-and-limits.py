@@ -86,7 +86,7 @@ print(ceiling.summary())
 #%% md
 ## What this notebook did not cover
 
-Retries, circuit breakers, and service-level objectives for a real fraud platform.
+Retries, circuit breakers, and service-level objectives for a real fraud platform. Asynchronous tools let a slow downstream call (a sanctions rescreen, a case-system lookup) return later instead of blocking the turn; they are documented for both hosting types but their request shape was not probed for this release, so this notebook keeps the synchronous loop and the same error rules apply when an async result fails.
 
 ## Primary sources
 

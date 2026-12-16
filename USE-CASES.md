@@ -82,9 +82,9 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Attribute | Detail |
 |-----------|--------|
 | Claude capability | RAG with citation grounding; long-context comprehension |
-| Notebooks | notebook 16 (native citations) and notebook 17 (search-result blocks) give the citation primitives. The retrieval half - catalog module 11, RAG with citations - is `designed`, not built. |
-| Dataset | **No policy corpus ships.** Notebooks 16 and 17 use `data/synthetic/meridian_10k_risk_factors.md` and a synthetic search-result snippet. |
-| Current limitation | The citation primitives are shipped and Native; the retriever is not. The model may synthesise answers across policy documents in ways that are subtly wrong when policies conflict. Citation grounding (showing the exact source passage) is essential for this use case - users must be able to verify the answer against the source. Note that citations and structured outputs cannot be combined in one call on this endpoint. |
+| Notebooks | notebook 16 (native citations) and notebook 17 (search-result blocks) give the citation primitives. The retrieval half is notebooks 41 and 42 (knowledge and IQ); check their state in `config/lab-catalog.yaml`. |
+| Dataset | D05 `data/synthetic/policy_corpus/`: 24 versioned policy documents with ACL groups, 5 deliberate conflicts and 3 superseded versions, plus `golden_qa.jsonl` (40 questions) and `answer_key.json`. Notebooks 16 and 17 themselves still use `data/synthetic/meridian_10k_risk_factors.md` and a synthetic search-result snippet. |
+| Current limitation | The citation primitives are shipped and Native. The retriever labs over the policy corpus are listed above; until their state is `built` and live-validated, treat them as not yet shipped. The model may synthesise answers across policy documents in ways that are subtly wrong when policies conflict. Citation grounding (showing the exact source passage) is essential for this use case - users must be able to verify the answer against the source. Note that citations and structured outputs cannot be combined in one call on this endpoint. |
 
 ---
 
@@ -121,9 +121,9 @@ This document maps the workshop's current domain examples to the notebooks that 
 | Attribute | Detail |
 |-----------|--------|
 | Claude capability | Long-context comprehension; structured scoring; classification |
-| Notebooks | notebooks 18-21 (thinking, streaming, measured caching, token limits) - the capability is shipped; a dedicated call-QA lab is not |
-| Dataset | **No transcripts ship.** Notebook 20 measures caching on `data/synthetic/meridian_10k_risk_factors.md`. |
-| Current limitation | Prompt caching is measured in notebook 20 on a 10-K excerpt, not on call transcripts, and no call-QA lab exists yet. The cost model for this use case depends on caching working, since transcripts are long and re-used across multiple evaluation passes. QA scoring by a model is not a substitute for FCA / CFPB (or equivalent) call monitoring obligations - those require a validated, auditable process. |
+| Notebooks | notebooks 18-21 (thinking, streaming, measured caching, token limits) teach the capability; no notebook reads D06 yet. Related patterns only: notebook 52 (designed) is a cascaded voice agent, notebook 54 evaluates a generated complaint conversation, and notebook 61 exercises quota and fallback over D08 estate data; none of them scores D06 transcripts against `qa_rubric` |
+| Dataset | D06 `data/synthetic/contact_center_calls/`: 36 synthetic call transcripts with 10 seeded QA violations, `qa_rubric.md` / `qa_rubric.json`, `rates_and_fees.md` and the key `qa_answer_key.jsonl`. Notebook 20 measures caching on `data/synthetic/meridian_10k_risk_factors.md`, not on these transcripts. |
+| Current limitation | Prompt caching is measured in notebook 20 on a 10-K excerpt, not on call transcripts; re-measure on the transcripts before costing this use case. The cost model for this use case depends on caching working, since transcripts are long and re-used across multiple evaluation passes. QA scoring by a model is not a substitute for FCA / CFPB (or equivalent) call monitoring obligations - those require a validated, auditable process. |
 
 ---
 

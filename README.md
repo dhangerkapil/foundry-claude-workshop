@@ -80,7 +80,7 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 163 of 163 |
-| Capabilities exercised in a runnable notebook | 84 of 163 |
+| Capabilities exercised in a runnable notebook | 87 of 163 |
 | Modules built, with notebooks you can run | 29 of 39 |
 | Modules specified but not yet built | 10 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
@@ -298,7 +298,7 @@ Vision, PDFs and citations, plus the behaviour and cost controls. 8 notebooks, a
 | [`14-vision-and-images.ipynb`](04-documents-and-citations/14-vision-and-images.ipynb) | Vision input with a base64 image | Insurance claim documents and bank filing citations |
 | [`15-pdf-documents.ipynb`](04-documents-and-citations/15-pdf-documents.ipynb) | PDF document blocks on the Foundry endpoint | Insurance claim documents and bank filing citations |
 | [`16-citations.ipynb`](04-documents-and-citations/16-citations.ipynb) | Native citations over a filing excerpt | Insurance claim documents and bank filing citations |
-| [`17-search-result-blocks.ipynb`](04-documents-and-citations/17-search-result-blocks.ipynb) | Search result blocks compatibility probe | Insurance claim documents and bank filing citations |
+| [`17-search-result-blocks.ipynb`](04-documents-and-citations/17-search-result-blocks.ipynb) | Search result blocks, and the citations-on-user-text 400 | Insurance claim documents and bank filing citations |
 | [`18-thinking-and-effort.ipynb`](05-model-behaviour/18-thinking-and-effort.ipynb) | Adaptive thinking and effort | Fraud operations and credit-risk workloads |
 | [`19-streaming.ipynb`](05-model-behaviour/19-streaming.ipynb) | Streaming messages | Fraud operations and credit-risk workloads |
 | [`20-prompt-caching-measured.ipynb`](05-model-behaviour/20-prompt-caching-measured.ipynb) | Prompt caching measured on a 10-K excerpt | Fraud operations and credit-risk workloads |

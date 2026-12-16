@@ -5,7 +5,7 @@
 
 ## What you will learn
 
-1. Why legacy extended thinking fails on current Claude 5 deployments.
+1. Why thinking controls differ per Claude 5.5 model, and why legacy extended thinking fails.
 2. How adaptive thinking and `output_config.effort` behave on this endpoint.
 3. How to compare output tokens, latency and estimated cost without overselling small differences.
 
@@ -18,9 +18,18 @@ The prompt uses synthetic fraud context.
 #%% md
 ## 1. Matrix check
 
-The matrix says legacy `thinking.type="enabled"` returns 400 for Claude 4.7+ and current Claude 5 models. Adaptive thinking uses `thinking.type="adaptive"` and `output_config.effort`.
+Adaptive thinking (`thinking.type="adaptive"` with `output_config.effort`) works on all three 5.5 models. What differs is how you turn thinking *off*, and the workshop probed it on 2026-12-15 (Hosted on Azure, `anthropic-version: 2026-10-21`):
 
-REJECTED: migrating every model to the same thinking syntax, because Haiku 4.5 has different behavior and this tenant has no Haiku deployment.
+| `thinking` value | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 |
+| --- | --- | --- | --- |
+| field omitted or `adaptive` | 200 | 200 | 200 (`adaptive` probed) |
+| `enabled` + `budget_tokens` | 400 | 400 | 400 (documented, not sent) |
+| `between_tools` | 400 | 200 (thinking off) | 400 |
+| `disabled` | 200 (thinking off) | 400 | 400 |
+
+No single "off" value works across the family, and Opus 5.5 has none. Code that sends one value to every role fails on at least one model. Evidence: `docs/probes/2026-12-15-thinking-modes.md`.
+
+REJECTED: migrating every model to the same thinking syntax, because the matrix above shows the models disagree. Keep the thinking setting per role in configuration.
 
 #%% code
 import os
@@ -51,18 +60,41 @@ prompt = (
 print(f"role 'small' resolves to deployment : {model.deployment}")
 
 #%% code
+from anthropic import BadRequestError
+
+# A valid budget: budget_tokens >= 1024 and below max_tokens, as in
+# scripts/probes/p03_thinking_modes.py, so only the mode itself can be refused.
 try:
     client.messages.create(
         model=model.deployment,
-        max_tokens=200,
+        max_tokens=1088,
         thinking={"type": "enabled", "budget_tokens": 1024},
         messages=[{"role": "user", "content": prompt}],
     )
     print("legacy thinking.type=enabled accepted: YES")
-except Exception as exc:
-    print("legacy thinking.type=enabled accepted: NO")
-    print(f"observed error type: {type(exc).__name__}")
+except BadRequestError as exc:
+    print("legacy thinking.type=enabled accepted: NO (HTTP 400)")
+    if "thinking" not in str(exc).lower():
+        print("CHECK: the 400 does not mention thinking; it may be an unrelated request error")
     print(str(exc)[:700])
+
+#%% md
+### Turning thinking off on the small role
+
+Two tiny requests (16 output tokens each) check the "off" row of the matrix on your small-role deployment. On Haiku 5.5 expect `disabled` to pass and `between_tools` to return 400; on Sonnet 5.5 the opposite.
+
+#%% code
+for off_value in ("disabled", "between_tools"):
+    try:
+        msg = client.messages.create(
+            model=model.deployment,
+            max_tokens=16,
+            thinking={"type": off_value},
+            messages=[{"role": "user", "content": "Reply with the single word OK."}],
+        )
+        print(f"thinking.type={off_value:<13} accepted=YES stop_reason={msg.stop_reason}")
+    except Exception as exc:
+        print(f"thinking.type={off_value:<13} accepted=NO  {type(exc).__name__}: {str(exc)[:200]}")
 
 #%% code
 efforts = ["low", "medium", "high", "xhigh", "max"]
@@ -118,6 +150,8 @@ print("If token or latency differences are small in this run, say they were smal
 ## What this notebook did not cover
 
 It did not evaluate answer quality or prove one effort level is best. It measured this prompt on this endpoint once.
+
+It also did not cover the beta controls for long-running work: effort set per message (so one turn can think harder than the rest of a conversation) and `task_budget`, a token budget the model paces itself against across an agentic task. Both are beta on Microsoft Foundry and are taught live in notebook 37.
 
 ## Primary sources
 

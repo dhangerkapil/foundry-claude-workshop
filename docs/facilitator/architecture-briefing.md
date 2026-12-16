@@ -13,7 +13,7 @@ When building with Claude on Microsoft Foundry, there are three paths. Choosing 
 | Path | What it is | When to choose it |
 |------|-----------|------------------|
 | **Anthropic Messages API on Foundry** | Direct `POST /anthropic/v1/messages` calls using the Anthropic SDK pointed at the Foundry endpoint. Same SDK as the direct Claude API, different base URL and authentication. | You are porting existing Claude code to Azure, or you need maximum API surface compatibility. |
-| **Foundry Responses API** | `POST /openai/v1/responses` on the Foundry endpoint, using Claude models. Verified working with `claude-sonnet-5` (returns status `completed`). | You are integrating Claude into an existing Foundry or OpenAI SDK workflow, or you need Foundry-native features such as project-level logging. |
+| **Foundry Responses API** | `POST /openai/v1/responses` on the Foundry endpoint, using Claude models. Verified working on the earlier line-up (`claude-sonnet-5`, history; returns status `completed`); re-verify on the 5.5 deployments in T24. | You are integrating Claude into an existing Foundry or OpenAI SDK workflow, or you need Foundry-native features such as project-level logging. |
 | **Claude Agent SDK on Foundry** | The Anthropic Agent SDK, pointed at the Foundry endpoint. Adds multi-turn agent orchestration, bounded working directory, and the maker-checker approval pattern. | You are building an autonomous or semi-autonomous regulated workflow, not a single-turn call. |
 
 REJECTED: building directly against `api.anthropic.com` for enterprise PoC work, because it bypasses Azure RBAC, Azure networking controls, and the single billing relationship. The direct API requires a static API key, which is a credential-management burden and a leak risk.
@@ -30,10 +30,10 @@ Hosting type (Hosted on Azure vs Hosted on Anthropic) determines which features 
 
 The confirmed method: check quota consumption in the Azure portal. Navigate to your subscription, then Quotas, and filter by the model name.
 
-- `AIServices.GlobalStandard.claude-opus-5.Azure` - Hosted on Azure
-- `AIServices.GlobalStandard.claude-opus-5` (without `.Azure` suffix) - Hosted on Anthropic
+- `AIServices.GlobalStandard.claude-opus-5-5.Azure` - Hosted on Azure
+- `AIServices.GlobalStandard.claude-opus-5-5` (without `.Azure` suffix) - Hosted on Anthropic
 
-The reference environment for this workshop shows `.Azure` suffixed quota pools. Both are fully allocated (40/40 and 20/20). See the capacity section below.
+The deployment's `model.version` gives the same answer (1 = Anthropic-hosted, 2 = Azure-hosted), and `fsi-workshop preflight` reports it. See the capacity section below.
 
 ---
 
@@ -66,7 +66,7 @@ The following capabilities are not available on Hosted on Azure in the reference
 | Claude model-deployment content filtering | Not available | Microsoft documents that Foundry does not provide built-in content filtering for Claude models at deployment time. Direct model calls require application-layer controls. |
 | Foundry hosted-agent guardrails | Preview | A hosted agent can reference an RAI policy that screens agent input and output. This is a separate control and must be configured on the hosted agent. |
 | `anthropic-ratelimit-*` response headers | Not present | Rate-limit introspection via response headers is not available. Use the preflight capacity check instead. |
-| `temperature` and `top_k` parameters | Rejected with HTTP 400 | Use `output_config.effort` instead. Any existing code using these parameters will break. |
+| `temperature`, `top_p` and `top_k` parameters | Removed from `anthropic` 2.x (`TypeError`); HTTP 400 from the platform under both API versions | Use `output_config.effort` instead. Any existing code using these parameters will break. |
 | `thinking.type = "enabled"` | Rejected with HTTP 400 | Use `thinking.type = "adaptive"` and `output_config.effort`. |
 | Vision / PDF (images) | Partial | Base64 and URL images work. Other document formats and the Files API do not. |
 | Web search | Partial | Only `web_search_20250305` tool variant is supported. |
@@ -90,12 +90,12 @@ The cost is that developers who are used to copying an API key into a config fil
 
 ## Capacity reality
 
-The reference environment has:
+Two different things are easy to conflate:
 
-- `claude-sonnet-5`: 20 requests per minute, 20,000 tokens per minute, East US 2, fully allocated.
-- `claude-opus-5`: 40 requests per minute, 40,000 tokens per minute, East US 2, fully allocated.
+- **Illustrative default.** The published pay-as-you-go default for each 5.x model is 40 requests per minute, 40,000 input tokens per minute and 8,000 output tokens per minute. Quota is subscription-wide per model and version. Use this when a customer has not raised quota.
+- **Observed reference allocation.** The workshop's reference deployments reported (queried 2026-12-14, East US 2): `claude-sonnet-5-5` 500 RPM / 500,000 ITPM, `claude-opus-5-5` 157 RPM / 157,000 ITPM and `claude-haiku-5-5` 50 RPM / 50,000 ITPM. OTPM is not in the reported pair. A customer's numbers will differ; read them with preflight (`az cognitiveservices account deployment show --query properties.rateLimits`).
 
-There is no headroom. Any application that needs higher throughput must either:
+There is little headroom. Any application that needs higher throughput must either:
 
 - Request a quota increase from Microsoft (lead time: days to weeks, outcome not guaranteed).
 - Design for the limit (smaller prompts, client-side queuing, retry with exponential back-off).

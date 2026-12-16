@@ -23,7 +23,10 @@
 meta:
   version: 1
   measured_on: "2026-08-30"
-  deployment: claude-sonnet-5
+  # Earlier line-up (history): these thresholds were measured on claude-sonnet-5.
+  # Re-measure on the 5.5 small role in T24 before relying on them.
+  deployment: claude-haiku-5-5
+  measured_deployment_history: claude-sonnet-5
   hosting: hosted-on-azure
   dataset: data/complaints.jsonl (44 rows, 4 adversarial)
   # Re-measure whenever the model version, the dataset, or the guardrail code

@@ -70,7 +70,7 @@ from agent_framework.foundry import AnthropicFoundryClient
 from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 
 client = AnthropicFoundryClient(
-    model="claude-sonnet-5",
+    model="claude-sonnet-5-5",                     # your deployment name (5.5 line-up)
     resource="fnd-workshop-01",
     azure_ad_token_provider=get_bearer_token_provider(
         DefaultAzureCredential(), "https://ai.azure.com/.default"

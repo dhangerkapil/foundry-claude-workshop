@@ -10,53 +10,73 @@ published pricing with measured workshop usage; it is not an invoice forecast.
 Sources: [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing)
 and [Microsoft Foundry CCU billing](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing).
 
-| Model | Input per Mtok | Output per Mtok | Cache write (5 min TTL) | Cache read |
-|-------|---------------|----------------|------------------------|-----------|
-| Claude Haiku 4.5 | $1.00 | $5.00 | not exercised in the reference environment | not exercised in the reference environment |
-| Claude Sonnet 5 | $2.00 | $10.00 | $2.50 | $0.20 |
-| Claude Opus 5 | $5.00 | $25.00 | $6.25 | $0.50 |
+Anthropic list prices for the Claude 5.5 line-up, checked 2026-12-14 (upgrade research §4.1).
+The same values are in [`config/models.example.yaml`](../../config/models.example.yaml), which
+the budget guard and `estimate_usd` read.
 
-**Two pricing qualifications apply whenever these figures are cited:**
+| Model (workshop role) | Input per Mtok | Output per Mtok | Cache write (5 min TTL) | Cache read |
+|-------|---------------|----------------|------------------------|-----------|
+| Claude Haiku 5.5 (`small`), prompts up to 100K tokens | $0.10 | $0.50 | $0.125 | $0.01 |
+| Claude Haiku 5.5 (`small`), prompts over 100K tokens | $0.50 | $2.50 | $0.625 | $0.05 |
+| Claude Sonnet 5.5 (`sonnet`) | $2.00 | $10.00 | $2.50 | $0.10 |
+| Claude Opus 5.5 (`opus`) | $4.00 | $20.00 | $5.00 | $0.20 |
+
+A cache write costs 1.25x the input price. A cache read costs 0.05x input on Opus and Sonnet 5.5,
+and 0.1x on Haiku 5.5.
+
+**The Haiku 5.5 long-context tier applies to the whole request.** The 100K threshold counts
+all prompt tokens (input, cache reads and cache writes). Above it, every token in that request,
+cached tokens included, is billed at the long-context rates. Config loading refuses a threshold
+without its long-context rates, so an estimate never falls back to the cheaper tier.
+
+**Three pricing qualifications apply whenever these figures are cited:**
 
 1. **Foundry invoices through Claude Consumption Units (CCU).** Microsoft documents that token
    usage is converted using Anthropic's published per-model rates, after contractual discounts,
-   and then billed at the fixed CCU price through Azure Marketplace. Private-offer discounts,
-   currency conversion and tax can change the invoice total. Use the customer's current
-   Marketplace terms for a customer-specific quote.
+   and then billed at a fixed **$0.01 per CCU** through Azure Marketplace. CCU is metered in
+   arrears and is **MACC-eligible**. Private-offer discounts, currency conversion and tax can
+   change the invoice total. Use the customer's current Marketplace terms for a
+   customer-specific quote.
 
-2. **Claude 4.7+ uses a newer tokenizer that produces approximately 30% more tokens for the same text.** Per-token comparisons between Claude 3.x and Claude 5 models understate the newer model's cost in dollar terms. Token counts from `count_tokens` reflect the actual tokenizer for the model you are calling. Use measured token counts, not counts from older models.
+2. **Data Zone Standard deployments cost 10% more.** A US Data Zone deployment keeps data in
+   the zone at a 1.1x price. The table above is Global Standard.
+
+3. **Claude 4.7+ uses a newer tokenizer that produces approximately 30% more tokens for the same text.** All three 5.5 models use it. Per-token comparisons between older models (for example Haiku 4.5) and the 5.5 models understate the newer model's cost in dollar terms. Token counts from `count_tokens` reflect the actual tokenizer for the model you are calling. Use measured token counts, not counts from older models.
+
+There is no Batch API on Foundry, so the 50% batch discount on the direct Claude API does not
+apply. Any comparison against direct Claude API pricing must say so.
 
 ---
 
 ## Prompt caching: how it works and its limits
 
-Prompt caching stores a prefix of the input prompt server-side for a 5-minute TTL. Repeated requests that share the same prefix pay the cache-read rate instead of the full input rate.
+Prompt caching stores a prefix of the input prompt server-side for a 5-minute TTL by default; a 1-hour TTL is also available at a higher write price. Repeated requests that share the same prefix pay the cache-read rate instead of the full input rate. Foundry has no cache diagnostics, so the `usage` fields are the only evidence of a hit.
 
-The minimum cacheable prefix is:
+The minimum cacheable prefix is **512 tokens** on all three 5.5 models (Opus, Sonnet and Haiku 5.5). Older models need more (1,024 on Opus 4.8, 4,096 on Haiku 4.5).
 
-- **1,024 tokens** on Claude Sonnet 5.
-- **512 tokens** on Claude Opus 5.
-- Haiku 4.5 caching is not exercised in the reference environment because no Haiku deployment is available.
+Consequence: short system prompts cannot be cached. A system prompt of 200 tokens costs the full input rate on every call, even if it is identical across calls, and returns no error. To benefit from caching in a high-volume scenario (e.g. a long policy document prepended to every question), the shared prefix must be at least 512 tokens and must appear at the beginning of the prompt.
 
-Consequence: short system prompts cannot be cached. A system prompt of 200 tokens costs the full input rate on every call, even if it is identical across calls. To benefit from caching in a high-volume scenario (e.g. a long policy document prepended to every question), the shared prefix must be at least 1,024 tokens and must appear at the beginning of the prompt.
-
-Cache economics on Sonnet 5:
+Cache economics on Sonnet 5.5:
 
 - Cache write is $2.50/Mtok vs $2.00/Mtok for a fresh input write. The first write costs 25% more than a normal input.
-- Cache read is $0.20/Mtok vs $2.00/Mtok for a fresh input. A cache hit costs 10% of a normal input.
-- Break-even: the write premium is $2.50 - $2.00 = **$0.50/Mtok**, and each read saves $2.00 - $0.20 = **$1.80/Mtok**. So 0.50 / 1.80 = **0.28 reads**. Caching is already ahead on the *first* read of the cached prefix, not after 1.25 of them. The write premium is small; the read saving is 3.6x larger than it.
-- For a system prompt of 2,000 tokens read 10 times: without cache = 10 x 2,000 x $2/Mtok = $0.040; with cache = (1 x 2,000 x $2.50/Mtok) + (9 x 2,000 x $0.20/Mtok) = $0.005 + $0.0036 = $0.0086. Saving: $0.031 on 10 calls at that prompt size.
+- Cache read is $0.10/Mtok vs $2.00/Mtok for a fresh input. A cache hit costs 5% of a normal input.
+- Break-even: the write premium is $2.50 - $2.00 = **$0.50/Mtok**, and each read saves $2.00 - $0.10 = **$1.90/Mtok**. So 0.50 / 1.90 = **0.26 reads**. Caching is already ahead on the *first* read of the cached prefix. The write premium is small; the read saving is 3.8x larger than it.
+- For a system prompt of 2,000 tokens read 10 times: without cache = 10 x 2,000 x $2/Mtok = $0.040; with cache = (1 x 2,000 x $2.50/Mtok) + (9 x 2,000 x $0.10/Mtok) = $0.005 + $0.0018 = $0.0068. Saving: $0.033 on 10 calls at that prompt size.
+
+On Haiku 5.5 the ratios are similar (write 1.25x, read 0.1x): the premium is $0.025/Mtok and each read saves $0.09/Mtok, so caching is ahead after 0.28 reads. The absolute amounts are a twentieth of Sonnet's.
 
 ---
 
 ## Measured anchor
 
-A 10-complaint triage batch on `claude-sonnet-5`, run against the reference environment on 2026-08-30:
+A 10-complaint triage batch on `claude-sonnet-5`, run against the reference environment on 2026-08-30, on the earlier Opus 5 / Sonnet 5 line-up:
 
 - Input tokens: 2,897
 - Output tokens: 1,821
-- Total cost at Anthropic list price: **$0.024**
+- Total cost at the Sonnet 5 list price ($2 / $10): **$0.024**
 - Per-complaint cost: **$0.0024**
+
+The token counts have not been re-measured on the 5.5 models; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](../probes/notebooks-01-36-plan.md). Re-priced at 5.5 list prices, the same token counts cost **$0.024** on Sonnet 5.5 (same $2 / $10 rates) and about **$0.0012** on Haiku 5.5, the `small` role the notebooks now use.
 
 This is the anchor for all estimates below. It uses `data/synthetic/complaints.jsonl`, the dataset notebooks 02-05 classify. It does not include retries or failed calls.
 
@@ -68,62 +88,66 @@ This is the anchor for all estimates below. It uses `data/synthetic/complaints.j
 
 This is a rough estimate based on the measured anchor and the module structures. Each module adds token consumption on top.
 
-| Module | Typical input tokens | Typical output tokens | Estimated cost (Sonnet list price) |
-|-----|--------------------|-----------------------|-------------------------------------|
-| `00-setup`: preflight and environment | ~500 | ~200 | ~$0.003 |
-| Notebooks 02-05: basic API calls and negative tests | ~800 | ~400 | ~$0.006 |
-| Notebooks 06-09: prompt engineering (3-4 prompt variants) | ~3,000 | ~1,800 | ~$0.024 |
-| Notebooks 22-25: tool use over card-fraud alerts | ~2,897 | ~1,821 | ~$0.024 |
-| Notebooks 10-13: structured outputs (KYC onboarding extraction) | ~2,500 | ~2,000 | ~$0.025 |
-| **Total estimate per learner** | **~9,700** | **~6,200** | **~$0.082** |
+| Module | Typical input tokens | Typical output tokens | Estimated cost (Haiku 5.5, `small`) | Estimated cost (Sonnet 5.5) |
+|-----|--------------------|-----------------------|------------------|------------------|
+| `00-setup`: preflight and environment | ~500 | ~200 | ~$0.0002 | ~$0.003 |
+| Notebooks 02-05: basic API calls and negative tests | ~800 | ~400 | ~$0.0003 | ~$0.006 |
+| Notebooks 06-09: prompt engineering (3-4 prompt variants) | ~3,000 | ~1,800 | ~$0.0012 | ~$0.024 |
+| Notebooks 22-25: tool use over card-fraud alerts | ~2,897 | ~1,821 | ~$0.0012 | ~$0.024 |
+| Notebooks 10-13: structured outputs (KYC onboarding extraction) | ~2,500 | ~2,000 | ~$0.0013 | ~$0.025 |
+| **Total estimate per learner** | **~9,700** | **~6,200** | **~$0.004** | **~$0.082** |
 
 Assumptions:
 
-- All calls on `claude-sonnet-5` at Anthropic list price.
+- The token counts come from the earlier Sonnet 5 line-up (2026-08-30) and are priced here at 5.5 list prices. The notebooks use the `small` role (Haiku 5.5); the Sonnet 5.5 column is the cost if a facilitator switches them to the `sonnet` role.
+- All prompts stay under Haiku 5.5's 100K-token long-context threshold.
 - No retries, no re-runs.
 - No prompt caching, **except in notebook 07**, which is a cache-ordering lab and deliberately writes and reads a cached prefix. Its cache write is a small premium on a single call, so it does not move this total materially - but the assumption is not "nothing in the golden path caches".
 - One clean run per notebook.
 - The tool-use anchor is exact; others are estimates based on module structure.
 
-A learner who re-runs cells, explores stretch challenges, or debugs failures will spend more. Double the estimate as a planning ceiling: **~$0.16 per learner per delivery**, subject to the customer-specific Marketplace terms described above.
+A learner who re-runs cells, explores stretch challenges, or debugs failures will spend more. Double the estimate as a planning ceiling: **~$0.008 per learner per delivery on Haiku 5.5, or ~$0.16 on Sonnet 5.5**, subject to the customer-specific Marketplace terms described above.
 
 ---
 
 ## Per-class estimates
 
-Using the $0.082 base estimate per learner (one clean run) and $0.16 as the planning ceiling (retries and exploration included):
+Using the per-learner base estimate (one clean run) and twice that as the planning ceiling (retries and exploration included):
 
-| Class size | Base estimate | Planning ceiling |
-|-----------|--------------|-----------------|
-| 7 learners | ~$0.57 | ~$1.12 |
-| 12 learners | ~$0.98 | ~$1.97 |
-| 20 learners | ~$1.64 | ~$3.28 |
+| Class size | Haiku 5.5 base | Haiku 5.5 ceiling | Sonnet 5.5 base | Sonnet 5.5 ceiling |
+|-----------|--------------|-----------------|--------------|-----------------|
+| 7 learners | ~$0.03 | ~$0.06 | ~$0.57 | ~$1.12 |
+| 12 learners | ~$0.05 | ~$0.10 | ~$0.98 | ~$1.97 |
+| 20 learners | ~$0.08 | ~$0.16 | ~$1.64 | ~$3.28 |
 
-For the golden path, these figures are small enough that cost is not a meaningful delivery risk, and the binding risk is tokens per minute rather than dollars. That conclusion does **not** extend to the Agent SDK notebooks (30-33): a single cold Agent SDK session on Opus measured $0.1123, so twelve learners with one cold start plus five warm calls each is about $2.00 for that segment alone - more than the entire golden path for the same class. If your agenda includes 30-33 or 34-36, cost them separately. See the facilitator guide for the capacity arithmetic.
+For the golden path, these figures are small enough that cost is not a meaningful delivery risk, and the binding risk is tokens per minute rather than dollars. That conclusion does **not** extend to the Agent SDK notebooks (30-33): a single cold Agent SDK session on Opus 5 measured $0.1123 (2026-08-30, earlier line-up), so twelve learners with one cold start plus five warm calls each is about $2.00 for that segment alone - more than the entire golden path for the same class. If your agenda includes 30-33 or 34-36, cost them separately. See the facilitator guide for the capacity arithmetic.
 
 ---
 
-## Haiku-to-Sonnet downgrade premium
+## Haiku 5.5 versus Sonnet 5.5
 
-The reference environment has no Haiku deployment. High-volume steps that would run on Haiku in a cost-optimised design run on Sonnet instead.
+Earlier deliveries had no Haiku deployment and ran the `small` role on Sonnet. With Haiku 5.5
+deployed, the `small` role resolves to `claude-haiku-5-5`, and high-volume steps run on it.
 
-Verified pricing comparison (Anthropic list price, 2026-08-30):
+At list price (checked 2026-12-14), Sonnet 5.5 is **20x the cost of Haiku 5.5** for the same
+token count ($2 / $10 against $0.10 / $0.50 per Mtok), and Opus 5.5 is 40x. All three use the
+same tokenizer, so there is no tokenizer correction between them.
 
-| Model | Input | Output |
-|-------|-------|--------|
-| Haiku 4.5 | $1.00/Mtok | $5.00/Mtok |
-| Sonnet 5 | $2.00/Mtok | $10.00/Mtok |
+One exception narrows the gap: above 100K prompt tokens, Haiku 5.5 moves to its long-context
+rates ($0.50 / $2.50) for the whole request, which is 4x cheaper than Sonnet 5.5 rather than 20x.
 
-Sonnet 5 is approximately **2x the cost of Haiku 4.5** at list price, for the same token count. The tokenizer caveat applies: if the same text produces more tokens on Sonnet 5 than on Haiku 4.5 due to the newer tokenizer (~30% more), the real multiplier could be closer to 2.6x for token-equivalent text.
-
-For the workshop half-day, this premium is not material (the estimates are under $0.20 per learner). For a high-volume workload carrying real customer traffic, it is a meaningful input to the build-or-request-Haiku decision.
+For the workshop half-day, the role choice is not material either way (the estimates are under
+$0.20 per learner). For a high-volume workload carrying real customer traffic, it is a meaningful
+input to the routing decision. Measure quality on the cheaper model before you pay for the
+dearer one.
 
 ---
 
 ## Prompt caching on Hosted on Azure, as measured
 
 Measured on 2026-08-30 against the reference Foundry resource,
-`claude-sonnet-5`, with a 4,890-character document:
+`claude-sonnet-5` (the earlier Opus 5 / Sonnet 5 line-up; not yet re-measured on
+5.5), with a 4,890-character document:
 
 | Call | `cache_creation` | `cache_read` | Latency |
 |------|-----------------:|-------------:|--------:|
@@ -135,7 +159,8 @@ Measured on 2026-08-30 against the reference Foundry resource,
 Four things follow, and only the first is the one people expect.
 
 1. **Caching works on Hosted on Azure.** Call 2 read the full 1,675-token
-   prefix. Measured saving on that one call versus full-price input: $0.003015.
+   prefix. Measured saving on that one call versus full-price input: $0.003015
+   at the Sonnet 5 cache-read price of $0.20/Mtok.
 2. **A one-character change destroys the cache.** Call 4 wrote a fresh prefix
    and read nothing. There is no partial match.
 3. **One-hour TTL is accepted.** The `ttl: "1h"` request returned 200 and still
@@ -160,9 +185,11 @@ Every estimate above assumes a Messages API request. The Claude Agent SDK is a
 different cost regime, and the gap between a cold session and a warm one is
 larger than most of the numbers above.
 
-All figures below were read out of executed notebooks in `.artifacts/executed/`,
-not estimated. The Agent SDK labs run on **`claude-opus-5`** because a cold
-session does not fit inside the Sonnet TPM ceiling; the one Sonnet row is the
+All figures below were read out of executed notebooks in `.artifacts/executed/`
+on the earlier Opus 5 / Sonnet 5 line-up (2026-08-30), not estimated. They have
+not been re-measured on the 5.5 models; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](../probes/notebooks-01-36-plan.md). At the
+time the Agent SDK labs ran on **`claude-opus-5`** because a cold session did not
+fit inside the then Sonnet deployment's TPM ceiling; the one Sonnet row is the
 original probe, kept because it is the only cold Sonnet measurement taken.
 
 | Scenario | Deployment | Uncached input | Cache write | Cache read | Output | Cost |
@@ -184,8 +211,9 @@ next session in the same working directory the same harness arrives as a
 $0.1123 cold start on the same deployment.
 
 Note also that the Opus cold start costs **more** than the Sonnet one despite
-sending **fewer** tokens - 17,742 against 29,877 - because Opus is $5/$25 per
-million against Sonnet's $2/$10. Harness size and harness cost are different
+sending **fewer** tokens - 17,742 against 29,877 - because Opus 5 was $5/$25 per
+million against Sonnet 5's $2/$10. (Opus 5.5 is $4/$20 and its cache read is
+cheaper, so the same token counts would cost less on 5.5.) Harness size and harness cost are different
 questions, and the harness size varies with SDK configuration, so treat any
 single cold number as an order of magnitude rather than a constant.
 
@@ -274,7 +302,7 @@ Documented scope and delivery evidence:
 | Compute after the idle timeout | None while the agent is not serving requests, per Microsoft Learn |
 | Active-session rate | Region- and shape-specific; obtain the current delivery-region price |
 | Meter basis | CPU and memory consumed during active sessions, documented by Microsoft |
-| Model tokens during notebook 36 | Bounded by the same Sonnet rates as every other notebook; the surveillance query is a handful of turns |
+| Model tokens during notebook 36 | Billed at the same per-role list rates as every other notebook (the `sonnet` role); the surveillance query is a handful of turns |
 
 The consequence for delivery is a process one, not an indefinite idle bill.
 Requests reset the hosted session's idle timer; after the configured timeout
@@ -295,9 +323,9 @@ Three levers are actually available. Each has a real trade-off.
 
 | Lever | How it works | Real trade-off |
 |-------|-------------|---------------|
-| Prompt caching | Set a cache breakpoint after a long shared prefix (minimum 1,024 tokens on Sonnet, 512 on Opus). Repeated calls reuse the cached prefix at $0.20/Mtok instead of $2.00/Mtok. | The first write costs more than a normal input. Short system prompts cannot be cached. Ordering matters absolutely - see below. |
-| `output_config.effort` | Set effort to `"low"` to reduce thinking tokens on Sonnet. Verified: HTTP 200 on `"low"`. Reduces output token count when the task does not require deep reasoning. | Lower effort may reduce output quality. For consequential tasks where accuracy matters (fraud triage, regulatory citation), cutting effort has a direct quality cost. Measure before optimising. |
-| Model routing | Route simple, high-volume tasks (classification, extraction) to Sonnet; route complex, low-volume tasks (long-form drafting, multi-step reasoning) to Opus. Reduces average cost per call. | Requires a routing layer in the application. Adds operational complexity. Different models may have inconsistent output schemas even with the same prompt. |
+| Prompt caching | Set a cache breakpoint after a long shared prefix (minimum 512 tokens on all 5.5 models). Repeated calls reuse the cached prefix at $0.10/Mtok instead of $2.00/Mtok on Sonnet 5.5. | The first write costs more than a normal input. Short system prompts cannot be cached. Ordering matters absolutely - see below. |
+| `output_config.effort` | Set effort to `"low"` to reduce thinking tokens. Verified on Sonnet 5 (2026-08-30): HTTP 200 on `"low"`; notebook 18 checks every level on your own deployment. Reduces output token count when the task does not require deep reasoning. | Lower effort may reduce output quality. For consequential tasks where accuracy matters (fraud triage, regulatory citation), cutting effort has a direct quality cost. Measure before optimising. |
+| Model routing | Route simple, high-volume tasks (classification, extraction) to Haiku 5.5; route harder tasks to Sonnet 5.5 and complex, low-volume tasks (long-form drafting, multi-step reasoning) to Opus 5.5. Reduces average cost per call. | Requires a routing layer in the application. Adds operational complexity. Different models may have inconsistent output schemas even with the same prompt. |
 
 ---
 
@@ -309,7 +337,9 @@ Three levers are actually available. Each has a real trade-off.
 | Failed runs | A call that returns an error before producing output still consumes input tokens. |
 | Learners re-running cells | In a workshop, learners re-run cells when they are confused or experimenting. The base estimate assumes one clean run. |
 | Tokenizer change | The ~30% token increase from the newer tokenizer is included as a caveat but not built into the estimates above. If you measure your actual prompts with `count_tokens`, use those numbers. |
-| Contract pricing and invoice terms | Microsoft documents CCU conversion from Anthropic's published per-model rates. Private-offer discounts, currency conversion and tax are customer-specific and excluded. |
+| Contract pricing and invoice terms | Microsoft documents CCU conversion from Anthropic's published per-model rates ($0.01 per CCU, MACC-eligible). Private-offer discounts, currency conversion and tax are customer-specific and excluded. |
+| Data Zone Standard | A US Data Zone deployment costs 10% more than the Global Standard rates used above. |
+| Haiku 5.5 long-context tier | A request over 100K prompt tokens is billed entirely at the long-context rates. None of the workshop notebooks is near that size. |
 | Claude Agent SDK harness overhead | Excluded entirely from the per-learner figures. See the Agent SDK section above - it is about 100x the Messages API cost per trivial call and must be budgeted separately. |
 | Hosted agent warm-session time | Excluded entirely. It is a separate managed-compute meter and includes the configured warm timeout after the final request. See the hosted-agent section above. |
 | Output token variance | Output length varies with prompt, model, and `output_config.effort`. The estimates above use measured output for the tool-use notebooks and rough estimates for the others. Actual output may be higher or lower. |

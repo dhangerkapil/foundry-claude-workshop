@@ -84,7 +84,7 @@ else:
 #%% md
 ## What this notebook did not cover
 
-General prompt-injection resistance, broad jailbreak evaluation, or legal review of complaint handling.
+General prompt-injection resistance, broad jailbreak evaluation, or legal review of complaint handling. Foundry Guardrails (deployment-time content filtering) apply to Foundry Models sold by Azure; Microsoft Learn states that Foundry doesn't provide built-in content filtering for Claude models at deployment time. That is why notebooks 26-29 build the controls in the application. Hosted agents add a preview `rai_config` (notebook 36), which is a separate layer and can fail open, so keep these app-layer checks either way.
 
 ## Primary sources
 

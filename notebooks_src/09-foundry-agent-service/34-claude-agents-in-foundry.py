@@ -38,6 +38,7 @@ from fsi_workshop.foundry_agents import (
 )
 from fsi_workshop.azcli import az_json
 from fsi_workshop.config import get_config
+from fsi_workshop.evaluation_lab import require_gpt_judge
 print("project endpoint:", project_endpoint())
 print()
 print("The project endpoint is NOT the Anthropic inference base URL.")
@@ -72,22 +73,41 @@ ok, deployments = az_json(
     "--name", resource_name,
 )
 deployment_rows = deployments if ok and isinstance(deployments, list) else []
-gpt_names = sorted(
-    d.get("name", "")
-    for d in deployment_rows
+
+
+def approved_gpt_control(row: dict) -> bool:
+    """Workshop policy: a GPT control must be GPT-5.5 or later."""
+    model = (row.get("properties") or {}).get("model", {})
+    model_id = str(model.get("name", ""))
+    try:
+        require_gpt_judge(row.get("name", ""), model_id)
+    except ValueError:
+        return False
+    return True
+
+
+# An explicitly configured control wins; otherwise take the first approved one.
+configured = os.getenv("FSI_GPT_CONTROL_DEPLOYMENT", "fsiws-gpt-judge").strip()
+approved = sorted(d.get("name", "") for d in deployment_rows if approved_gpt_control(d))
+skipped = sorted(
+    d.get("name", "") for d in deployment_rows
     if str((d.get("properties") or {}).get("model", {}).get("name", "")).startswith("gpt")
+    and not approved_gpt_control(d)
 )
-if gpt_names:
-    gpt_probe = probe_assistants_api(gpt_names[0])
+if skipped:
+    print(f"Skipped {len(skipped)} GPT deployment(s) older than GPT-5.5 (workshop policy).")
+gpt_name = configured if configured in approved else (approved[0] if approved else "")
+if gpt_name:
+    gpt_probe = probe_assistants_api(gpt_name)
     print(json.dumps(gpt_probe, indent=2))
 else:
     gpt_probe = {
-        "deployment": "<no GPT control deployment>",
+        "deployment": "<no GPT-5.5+ control deployment>",
         "create_status": "not run",
         "run_status": "not run",
         "run_error_code": "",
     }
-    print("No GPT control deployment is visible to this identity.")
+    print("No GPT-5.5-or-later control deployment is visible to this identity.")
     print("Recorded reference result: GPT create=200, run=completed.")
     print("The Claude failure is still live evidence; the GPT contrast is not.")
 
@@ -112,8 +132,8 @@ if (
 ):
     print("Read the create column before the run column. Both create calls say 200.")
     print("That is the whole problem: only the GPT control completes its run.")
-elif not gpt_names:
-    print("The same-project GPT control was not available, so do not claim this")
+elif not gpt_name:
+    print("No same-project GPT-5.5+ control was available, so do not claim this")
     print("run reproduced both sides. The recorded reference result is printed above.")
 else:
     print("This live result differs from the recorded reference result.")
@@ -299,6 +319,12 @@ You should be able to answer:
 * Deleting agents. Deliberate - see the note in `foundry_agents.py`.
 * Toolbox and Skills. That is notebook 35.
 * Hosted agents, where you bring your own container and runtime. That is notebook 36.
+* The model router. Its Messages API path (preview, `model="auto"`) routes only to
+  Anthropic-hosted (hosting version 1) Global Standard Claude deployments in the same
+  resource, and a Data Zone router won't route to Claude. Notebook 60 covers it.
+* Connected (bring-your-own-gateway) models. Anthropic models use the Messages route,
+  and Guardrails, agent memory and Foundry IQ are not supported for connected models.
+  Notebook 59 puts an AI Gateway in front of Claude instead.
 * Cost. An Agent Service run bills the same tokens as a Messages API call, but
   server-side tools add their own charges that this workshop has not measured.
   Do not quote a figure you have not measured.

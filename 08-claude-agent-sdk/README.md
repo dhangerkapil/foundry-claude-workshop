@@ -20,7 +20,9 @@ python -S scripts/check_pth.py --venv .venv
 
 Without it they fail with `ModuleNotFoundError: claude_agent_sdk`, which looks like a broken notebook but is a missing dependency.
 
-**Why this is not folded into the earlier folders.** The SDK points `ANTHROPIC_BASE_URL` at the same Foundry *inference* endpoint every notebook before it uses - it is a harness running on your laptop, not another service. It gets its own folder because the SDK is a different dependency and a different programming model, not because it talks to something else.
+**Why this is not folded into the earlier folders.** The SDK runs in native Foundry mode (`CLAUDE_CODE_USE_FOUNDRY=1` plus exactly one locator, `ANTHROPIC_FOUNDRY_RESOURCE` or `ANTHROPIC_FOUNDRY_BASE_URL`) against the same Foundry *inference* endpoint every notebook before it uses, and signs in with your Azure credential; `fsi_workshop.auth.agent_sdk_env()` removes `ANTHROPIC_BASE_URL` and static tokens so they cannot override it (see [docs/09-agent-sdk.md](../docs/09-agent-sdk.md)). It is a harness running on your laptop, not another service. It gets its own folder because the SDK is a different dependency and a different programming model, not because it talks to something else.
+
+> **Live validation status (2026-12-15).** These notebooks were updated for the Claude 5.5 models and the 2026-10-21 API version. The live re-run against the workshop project is pending and is tracked in AgentBus task T24 (live run pending (T24)). The notebooks ship without outputs; the dated model evidence they teach from is in [config/compatibility.yaml](../config/compatibility.yaml) and [docs/probes/](../docs/probes/).
 
 ## Before you start
 

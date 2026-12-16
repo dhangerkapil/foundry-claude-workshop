@@ -79,21 +79,24 @@ Run a call with `temperature=0`:
 
 ```python
 client.messages.create(
-    model="claude-sonnet-5",
+    model="claude-haiku-5-5",   # your deployment name
     max_tokens=100,
     temperature=0,        # this will fail
     messages=[{"role": "user", "content": "Hello"}]
 )
 ```
 
-Show the HTTP 400 response:
+With `anthropic` 2.x this raises `TypeError` before anything is sent: the SDK no longer
+has the parameter. Then run notebook 04's raw HTTPS cell to show the platform's own
+HTTP 400 under both API versions:
 
 ```
-temperature is deprecated for this model.
+2023-06-01: temperature is deprecated for this model.
+2026-10-21: Extra inputs are not permitted
 ```
 
 **Say:**
-"This is not a bug. On the Claude 5 generation, `temperature` has been removed in favour of `output_config.effort`. The platform enforces this. A slide saying 'temperature is deprecated' is easy to ignore. A live 400 is not."
+"This is not a bug. On the Claude 5 generation, `temperature` has been removed in favour of `output_config.effort`. The SDK and the platform both enforce it, and setting the older API version header does not bring it back. A slide saying 'temperature is deprecated' is easy to ignore. A live 400 is not."
 
 Repeat for `top_k` if time allows.
 

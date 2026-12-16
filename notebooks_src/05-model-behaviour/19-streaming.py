@@ -106,6 +106,8 @@ except Exception as exc:
 
 It did not stream tool calls or structured output. The operational downside is real: validation, policy checks and final usage accounting happen only after the stream completes.
 
+It also did not demonstrate a dropped stream. A stream that sends no event for about 5 minutes (the idle timeout) is closed, and `anthropic` 2.x raises `APIConnectionError` mid-iteration. Long generations should keep `max_tokens` bounded, catch that error, and treat partial text as incomplete rather than retrying blindly.
+
 ## Primary sources
 
 - Anthropic streaming Messages documentation

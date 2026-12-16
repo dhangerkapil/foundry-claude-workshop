@@ -6,7 +6,7 @@
 ## What you will learn
 
 1. A Foundry **Toolbox** is Foundry-homed but not Foundry-bound: it is governed in your project and exposed over MCP, so a Claude agent - or any MCP client - can consume it.
-2. Attaching a Toolbox to a Claude agent works, but the authentication is awkward and the working form has a real expiry problem you must not hide from a customer.
+2. Attaching a Toolbox to a Claude agent needs an Entra-authenticated **project connection**: the agent stores a connection reference (`project_connection_id`), never a token, and the service holds and refreshes the credential.
 3. **Skills** say *how* a task is performed; **tools** say *what* can be called. A skill is versioned and immutable, which is the property change control cares about.
 4. Two measured failure modes: `headers` is rejected outright, and `tool_search` turns a zero-result query into a run-ending 400.
 
@@ -18,14 +18,23 @@ versioned document rather than a paragraph pasted into a system prompt.
 
 ## Before you start
 
-The facilitator must provision the shared Toolbox once:
+The facilitator must, once per project:
+
+1. Create an Entra-authenticated project connection (credential type `AAD` or
+   `AgenticIdentityToken_Preview`) whose target is the Toolbox MCP endpoint
+   printed in the first cell, grant its identity access to the toolbox, and set
+   its **name** in `.env` as `FSI_TOOLBOX_MCP_CONNECTION=<connection name>`.
+   API-key, custom-key and unauthenticated connections are refused.
+2. Provision the shared Toolbox and agents:
 
 ```powershell
 python scripts/provision_foundry_agents.py
 ```
 
-The script is idempotent and does not delete existing agents. If it has not
-run, the first Toolbox lookup below fails because there is nothing to retrieve.
+The script is idempotent, does not delete existing agents, and stops before
+creating any Toolbox-bound agent when `FSI_TOOLBOX_MCP_CONNECTION` is missing or
+is not Entra-authenticated. If it has not run, the first Toolbox lookup below
+fails because there is nothing to retrieve.
 
 #%% code
 import json, os, sys
@@ -39,8 +48,7 @@ from fsi_workshop.foundry_agents import (
     create_prompt_agent, list_skills, project_client, run_agent,
     toolbox_mcp_tool, toolbox_mcp_url,
 )
-from fsi_workshop.auth import redact_token
-TOOLBOX_NAME = "fsi-claude-toolbox"
+TOOLBOX_NAME = "fsiws-claude-toolbox"  # created by scripts/provision_foundry_agents.py
 print("toolbox MCP endpoint:")
 print(" ", toolbox_mcp_url(TOOLBOX_NAME))
 print()
@@ -61,7 +69,8 @@ Consumers resolve a toolbox by name and get `default_version`, so a toolbox you
 have edited three times still serves version 1 - and your fix appears to have
 done nothing at all. There is no warning.
 
-`create_toolbox()` in `fsi_workshop.foundry_agents` promotes by default for
+Promote explicitly with `client.toolboxes.update(name, default_version=...)`.
+`create_toolbox()` in `fsi_workshop.foundry_agents` does that by default for
 exactly this reason. Print `default_version` below and confirm it is the version
 you think you are using.
 
@@ -82,43 +91,56 @@ print(json.dumps(version.as_dict(), indent=2))
 ## 2. Toolbox authentication - the part that costs an afternoon
 
 Both the agent and the toolbox live in the same project. You would reasonably
-expect that to be enough. It is not.
-
-Three forms, all measured against the live endpoint:
+expect that to be enough. It is not: the agent runtime calls the toolbox's MCP
+endpoint as a separate client and needs a credential for it.
 
 | Form | Result |
 |---|---|
-| no credential | `401 PermissionDenied` at tool enumeration |
-| `headers: {"Authorization": "Bearer ..."}` | **rejected at create**: "Headers that can include sensitive information are not allowed in the headers property for MCP tools. Use project_connection_id instead." |
-| `authorization: "<raw token>"` | **works** - note there is no `Bearer ` prefix |
+| no credential | `401 PermissionDenied` at tool enumeration (measured) |
+| `headers: {"Authorization": "Bearer ..."}` | **rejected at create** (measured): "Headers that can include sensitive information are not allowed in the headers property for MCP tools. Use project_connection_id instead." |
+| `authorization: "<raw token>"` | History only: worked in the August 2026 lab, but stores an Entra token that expires in about an hour inside an agent definition every project member can read. `create_prompt_agent()` now refuses it. |
+| `tools` override at `run_agent()` time | **rejected** with HTTP 400 by the agent-bound Responses endpoint, so a fresh token cannot be injected per run either |
+| `project_connection_id: "<connection id>"` | **the workshop pattern**: the agent stores only a reference; the service holds and refreshes the Entra credential |
 
-There is a fourth runtime constraint. `description` is accepted on an MCP tool at **create**
-time and rejected at **run** time with `Unknown parameter: 'tools[0].description'`.
-The agent therefore stores cleanly and only fails when somebody invokes it.
+One more constraint: on older runtimes `description` was accepted on an MCP tool
+at **create** time and rejected at **run** time with
+`Unknown parameter: 'tools[0].description'`, so the helper leaves it out.
 
-### The downside you must state, not hide
+The cell below resolves the connection named in `FSI_TOOLBOX_MCP_CONNECTION` to
+its service ID, reading only non-secret metadata (`include_credentials=False`),
+and refuses anything that is not Entra-authenticated.
 
-The `authorization` form captures a bearer token into the stored agent version.
-Entra access tokens last about an hour. So:
-
-* the agent stops being able to reach its own toolbox after roughly an hour, and
-* a short-lived secret is now sitting in an agent definition that every other
-  project member can read.
-
-REJECTED: presenting `authorization` as the recommended pattern. It is the form
-that works in a lab. For anything beyond a lab, register the toolbox behind a
-project connection and reference it with `project_connection_id`, so the service
-holds the credential and refreshes it.
+REJECTED: storing a bearer token in the agent definition, even "just for the
+lab". It fails silently after an hour and exposes a credential to every reader
+of the agent.
 
 #%% code
-tool = toolbox_mcp_tool(TOOLBOX_NAME, server_label="fsi_toolbox")
-redacted = dict(tool)
-redacted["authorization"] = redact_token(redacted["authorization"])
-print(json.dumps(redacted, indent=2))
+connection_name = os.getenv("FSI_TOOLBOX_MCP_CONNECTION", "").strip()
+if not connection_name:
+    raise RuntimeError(
+        "Set FSI_TOOLBOX_MCP_CONNECTION in .env to the name of the project's "
+        "Entra-authenticated Toolbox connection (see 'Before you start')."
+    )
+connection = client.connections.get(connection_name, include_credentials=False)
+auth_kind = getattr(getattr(connection, "credentials", None), "type", None)
+auth_kind = getattr(auth_kind, "value", auth_kind)
+print(f"connection {connection_name!r}: credential type {auth_kind}")
+if auth_kind not in {"AAD", "AgenticIdentityToken_Preview"}:
+    raise RuntimeError("The Toolbox connection must use Entra authentication, not keys.")
+
+tool = toolbox_mcp_tool(
+    TOOLBOX_NAME, server_label="fsi_toolbox", project_connection_id=connection.id,
+)
+shown = dict(tool)
+# The connection ID is not a secret, but it embeds subscription and resource
+# names, so show only its last segment.
+shown["project_connection_id"] = ".../" + tool["project_connection_id"].rsplit("/", 1)[-1]
+print(json.dumps(shown, indent=2))
 print()
 print("Fields NOT present, on purpose:")
-print("  headers      - rejected by the service")
-print("  description  - accepted at create, rejected at run")
+print("  authorization - would store an expiring token in the agent definition")
+print("  headers       - rejected by the service")
+print("  description   - rejected at run time on older runtimes")
 
 #%% md
 ## 3. A Claude agent calling the Toolbox
@@ -182,18 +204,22 @@ The distinction that matters:
 For a bank the useful property is immutability. You can point at the exact
 procedure text that was in force on the day a decision was made.
 
-### Known defect on this resource, verified 2026-08-31
+Skills are generally available in `azure-ai-projects` 2.12 on `client.skills`
+(no preview feature header).
 
-Creating a skill version returns **HTTP 500 `server_error`** every time, on both
-the SDK path and the documented REST route with `Foundry-Features: Skills=V1Preview`.
-Three consecutive attempts with distinct names all failed, while GET on an
-existing skill version succeeded in the same session - so the read path works
-and the write path does not.
+### Known environment prerequisite, re-probed 2026-12-15
 
-The failure also leaves a mess: the skill registers with `latest_version: 1`
-while `list_versions` stays empty and the skill sits in state `Creating`. Every
-later attempt on that name returns `conflict` instead of repeating the 500, so
-the original cause is easy to lose.
+In August, creating a skill version returned **HTTP 500 `server_error`** every
+time. On the GA path in December the generic 500 is gone: the package upload now
+fails with a specific **HTTP 403** from the project's linked storage account when
+that account has public network access disabled and no private endpoint
+(`docs/probes/2026-12-15-skills-create.md`). That is an environment prerequisite,
+not a Claude limitation.
+
+The failure still leaves a mess: the skill registers while no version is
+readable and it sits in state `Creating`. Every later attempt on that name
+returns `409 conflict` instead of repeating the 403, so the original cause is
+easy to lose.
 
 The provisioning script does not substitute another skill. When the create
 fails, `provision_foundry_agents.py` stops with `PROVISION FAILED` and the
@@ -219,17 +245,16 @@ print("confirm discovery.")
 `toolbox_search` exists so a toolbox with dozens of tools does not flood the
 model's context. It is not free to include.
 
-Measured on 2026-08-31 with this toolbox: a broad question ("list the tools
-available to you") made the model call `tool_search`, which matched nothing and
-returned
+Re-probed on 2026-12-15 (`docs/probes/2026-12-15-toolbox-zero-match.md`): called
+directly over MCP, a zero-match `tool_search` returns HTTP 200 with
+`isError: true` and "No tools matched query ... Try a broader query." Inside a
+prompt agent, Claude Haiku 5.5 and a GPT control agent alike, the agent runtime
+turns that tool error into `tool_user_error` and **ends the whole run** with no
+answer. A matching search ("arithmetic") completes normally.
 
-```
-400 An error occurred invoking 'tool_search': No tools matched query
-    'tools available'. Try a broader query.
-```
-
-That 400 **ends the whole run**. A zero-result search became a hard failure
-rather than an empty result the model could reason about.
+So a zero-result search is still a hard failure in the agent runtime rather than
+an empty result the model could reason about. A client runtime (Agent Framework
+`FoundryToolbox`, notebook 38) can surface the MCP error to Claude instead.
 
 REJECTED: including `ToolSearchToolboxTool()` in this workshop's toolbox,
 because with one tool it earns nothing and it converts an ordinary question into
@@ -246,17 +271,19 @@ client.close()
 ## Checkpoint
 
 1. Why can a Claude Agent SDK process on a laptop use a Foundry Toolbox?
-2. Which MCP auth field works, which is rejected outright, and what is the
-   operational cost of the one that works?
+2. Which MCP auth field does this lab use, which is rejected outright, and why
+   is a stored raw token worse than a project connection?
 3. What is the difference between a tool and a skill, and which one shows up in
    `tools/list`?
 4. Under what conditions does `tool_search` make a run worse rather than better?
 
 ## What this lab does not cover
 
-* `project_connection_id` auth for the toolbox, which is the pattern you should
-  actually use beyond a lab. It needs a connection this workshop does not create.
+* Creating the Toolbox connection and granting its identity access. That is a
+  facilitator prerequisite (see "Before you start"), not a learner step.
 * Consent flows (`CONSENT_REQUIRED`), which are handled during the run rather
   than at connection time.
-* Skill *creation*, because it is currently broken on this resource. When the
-  500 clears, `create_skill()` in `fsi_workshop.foundry_agents` is ready.
+* Skill *creation*, because the project's storage prerequisite blocks it on the
+  validation resource (403, see above). When the storage account is reachable,
+  `create_skill()` in `fsi_workshop.foundry_agents` is ready. Notebook 39 covers
+  skills over MCP.

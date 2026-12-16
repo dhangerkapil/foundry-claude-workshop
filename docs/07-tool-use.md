@@ -120,6 +120,19 @@ inexact matches, which is a teachable behaviour rather than a bug.
 `tool_search_tool_bm25_20251119` and `tool_search_tool_regex_20251119`, plus the legacy aliases.
 BM25 and regex are **variants, not versions** - neither supersedes the other, so pick by
 retrieval behaviour, not by recency.
+Mark rarely used tools with `defer_loading: true` and only the definitions a search matches
+are loaded into context. Notebook 22 makes one live tool-search call so you can see the
+`server_tool_use` search block before the client `tool_use`. This is the Messages API tool; the
+Foundry toolbox `tool_search` (notebooks 35 and 38) is a different, MCP-level search with its own
+zero-match caveat.
+
+**Asynchronous tools** let a slow client-side call return later instead of blocking the turn.
+They are documented for both hosting types; the request shape was not probed for this release,
+so notebook 25 keeps the synchronous loop and teaches the same error rules.
+
+**The memory tool** (`memory_20250818`) is client-side: Claude requests file operations under
+`/memories` and your application executes them. Treat every write as a state change - validate
+paths, keep personal data out and log it - the same rule notebook 24 applies to card actions.
 
 ---
 

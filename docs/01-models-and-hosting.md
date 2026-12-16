@@ -33,10 +33,13 @@ model name:
 
 | Quota pool name | Hosting type |
 | --- | --- |
-| `AIServices.GlobalStandard.claude-opus-5.Azure` | Hosted on Azure |
-| `AIServices.GlobalStandard.claude-opus-5` | Hosted on Anthropic |
+| `AIServices.GlobalStandard.claude-opus-5-5.Azure` | Hosted on Azure |
+| `AIServices.GlobalStandard.claude-opus-5-5` | Hosted on Anthropic |
 
-The `.Azure` suffix is the signal. Notebook 01 does this against your own subscription.
+The `.Azure` suffix is the signal. The deployment's model `version` corroborates it: for the
+5.5 models, `1` is Hosted on Anthropic and `2` is Hosted on Azure, and `fsi-workshop preflight`
+checks it. Version numbering is per model, so quota consumption stays the primary evidence.
+Notebook 01 does this against your own subscription.
 
 ---
 
@@ -56,7 +59,11 @@ it obvious:
 | Claude Code and the Agent SDK | No token plumbing at all. When neither `ANTHROPIC_FOUNDRY_API_KEY` nor `ANTHROPIC_FOUNDRY_AUTH_TOKEN` is set, it falls through to the Azure SDK default credential chain. |
 | Hosted agents | Managed identity. |
 
-The scope is `https://ai.azure.com/.default` on all four. There is no scope conflict.
+The workshop requests the `https://ai.azure.com/.default` scope. The `/anthropic` endpoint also
+accepts the older `https://cognitiveservices.azure.com/.default` audience (probed for both API
+versions, see [the token-scope probe](probes/2026-12-15-token-scope.md)), which matters because
+Claude Code in native Foundry mode requests that audience itself. Either way, the token must be
+minted in the resource's tenant.
 
 ### Two traps that cost real time
 
@@ -103,27 +110,31 @@ A current Microsoft Learn page on configuring Claude Code says "Claude models ar
 available in East US 2 and Sweden Central". That is true for Anthropic-hosted only. Someone
 reading it will abandon a perfectly good `westus3` deployment.
 
-**A note on model names before the numbers.** Alongside Opus, Sonnet and Haiku you will see
-**Claude Fable 5** and **Claude Mythos 5** in the compatibility matrix and in later deep dives.
-They are additional Claude model families that [`config/compatibility.yaml`](../config/compatibility.yaml)
-tracks because their behaviour differs on specific rows - system-prompt handling, context
-window, temperature rejection, quota. Neither is deployed in the reference environment, so in
-this workshop they appear only as matrix rows and caveats, never as a model you call.
+**A note on model names before the numbers.** The workshop roles resolve to the Claude 5.5
+line-up: `opus` is `claude-opus-5-5`, `sonnet` is `claude-sonnet-5-5`, and `small` is
+`claude-haiku-5-5`. All three are GA on both hosting types. You will also see **Claude Fable**
+and **Claude Mythos** in the compatibility matrix and in later deep dives. `claude-fable-5-2` is
+an Anthropic-hosted preview and `claude-mythos-5-2` a gated research preview; neither is
+deployable Hosted on Azure, so in this workshop they appear only as matrix rows and caveats,
+never as a model you call. `claude-opus-5-5-fast` is a separate, optional deployment that
+Foundry retires on 2027-01-15; no role points at it.
 
 **Quota facts that change your plan:**
 
-- Published pay-as-you-go pool: Opus 5, Opus 4.8 and Sonnet 5 at 40 RPM / 40K
-  ITPM / 8K OTPM.
-  Sonnet 4.6, Sonnet 4.5 and Haiku 4.5 at 80 / 80K / 16K.
-- Enterprise and MCA-E: 10,000 RPM / 10M ITPM / 2M OTPM for the listed Opus,
-  Sonnet, and Haiku models; Fable 5 and 5.1 use 4,000 / 4M / 800K.
+- Published pay-as-you-go default for the 5.x models, including Opus, Sonnet and Haiku 5.5:
+  40 RPM / 40K ITPM / 8K OTPM.
+- Quota is **subscription-wide per model and version**. Opus 5.5, Sonnet 5.5 and Haiku 5.5
+  are separate pools, and so are version 1 (Hosted on Anthropic) and version 2 (Hosted on
+  Azure) of the same model.
+- Enterprise and MCA-E subscriptions get higher published limits. Check the current Learn
+  quota table rather than a number copied into a slide.
 - **Free Trial is zero across all listed model and deployment-type combinations.** The
   failure is a quota error, not a permission error, which sends people to the wrong page.
 - Since 2026-05-07, Global Standard deployments of the same model and version share **one
   pool across all regions** in a subscription. Deploying elsewhere is not extra capacity.
-- An individual deployment can expose a lower allocation than the published
-  subscription pool. The reference Sonnet deployment currently reports 20 RPM
-  and 20K input tokens per minute; preflight reads the deployment values.
+- An individual deployment can expose a different allocation from the published
+  default. Preflight reads the deployment's own `rateLimits` values rather than trusting
+  the published numbers.
 - Every request counts toward RPM. Only **uncached input** counts toward ITPM;
   cache reads do not. Generated output counts toward the separate OTPM limit.
 - Anthropic models are the only partner models that support quota-increase requests.

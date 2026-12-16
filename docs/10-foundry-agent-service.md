@@ -22,9 +22,17 @@ Claude is absent from the Learn model enumeration for prompt agents. Reading onl
 documentation, you would conclude Claude agents are not supported.
 
 **They are.** A live probe created and ran Claude prompt agents on the v1 `/agents` surface
-against a `claude-sonnet-5` deployment. **Function calling, code interpreter and web search all
+against a `claude-sonnet-5` deployment (earlier line-up, history; re-verify on the 5.5 deployments in T24). **Function calling, code interpreter and web search all
 executed.** Six workshop agents created by notebook 34 across repeated probe runs were still
 resolvable at re-verification - a single clean run of the notebook registers four.
+
+Re-probed on 2026-12-15 with Claude Haiku 5.5 prompt agents
+([`probes/2026-12-15-prompt-agent-tools.md`](probes/2026-12-15-prompt-agent-tools.md)): function
+calling, code interpreter, web search, toolbox MCP and A2A tools all worked. The memory-search
+tool was never called by Haiku 5.5 (two runs) or Sonnet 5.5 (one run), so treat Foundry memory
+with Claude prompt agents as unproven. Guardrails (deployment-time content filtering) don't
+cover Claude deployments; a hosted agent's preview `rai_config` does apply to its traffic
+(notebook 36, [`probes/2026-12-15-hosted-rai-config.md`](probes/2026-12-15-hosted-rai-config.md)).
 
 The absence of Claude from the model list is a documentation gap, not a platform limit - and it
 is itself one of the Foundry gaps this workshop reports. This row was previously marked
@@ -182,7 +190,7 @@ the same deployment.
 These were all found by probing, and each one costs an hour if you meet it cold.
 
 **The sample's default model does not exist on Azure hosting.** The official sample's
-`azure.yaml` pins `ANTHROPIC_MODEL` to `claude-opus-4-7`, which is Hosted-on-Anthropic **only**.
+`azure.yaml` pins `ANTHROPIC_MODEL` to an older Hosted-on-Anthropic-**only** model (history: `claude-opus-4-7` at the audited revision).
 Override it with your deployment name. This is the same class of defect as
 `claude-code-default-deployments` in [Models and hosting](01-models-and-hosting.md).
 
@@ -382,9 +390,8 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 | Item | Value |
 | --- | --- |
-| Model role | `sonnet` resolves to `claude-sonnet-5` in the reference environment |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
-| No deployment | No Haiku deployment exists in the verified environment |
+| Model role | `sonnet` (resolves to `claude-sonnet-5-5` in the reference environment) |
+| Deployments | `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, each at the default 40 RPM / 40,000 ITPM / 8,000 OTPM (subscription-wide per model and version) |
 | Authentication | Entra token via `DefaultAzureCredential` |
 | API-key fallback | None. The reference Foundry resource has `disableLocalAuth: true` |
 | Measured cost | Not captured in the executed notebook |
@@ -410,7 +417,7 @@ If time is short, run the legacy assistants probe and the versioned prompt-agent
 
 Safe stop point is after the fraud analyst agent returns `status=completed`. The server-side tools are valuable, but they can be assigned as take-home work if the room already understands the distinction between the two agent APIs.
 
-If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has budgeted for it. The verified environment has `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate.
+If Sonnet quota is exhausted, use Haiku 5.5 (role `small`) for the agent runs, or Opus 5.5 only if the facilitator has budgeted for it. All three default to 40 RPM / 40,000 ITPM / 8,000 OTPM.
 
 #### Knowledge check
 
@@ -441,9 +448,8 @@ REJECTED: switching the whole lab to Opus by default, because the verified Sonne
 
 | Item | Value |
 | --- | --- |
-| Model role | `sonnet` resolves to `claude-sonnet-5` in the reference environment |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
-| No deployment | No Haiku deployment exists in the verified environment |
+| Model role | `sonnet` (resolves to `claude-sonnet-5-5` in the reference environment) |
+| Deployments | `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, each at the default 40 RPM / 40,000 ITPM / 8,000 OTPM (subscription-wide per model and version) |
 | Authentication | Entra token via `DefaultAzureCredential` |
 | API-key fallback | None. The reference Foundry resource has `disableLocalAuth: true` |
 | Required provisioning | `scripts/provision_foundry_agents.py` creates or refreshes the toolbox and agents |
@@ -457,26 +463,26 @@ Do not quote a fabricated cost table. The executed notebook captured token count
 
 Synthetic and workshop-scoped. The Azure AI Search index contains synthetic fraud-pattern reference content. Do not point the workshop toolbox at real case notes, customer records, suspicious-activity material or non-public fraud investigations in a shared project.
 
-The working lab auth pattern stores a short-lived token in an agent definition. That is an explicit downside, not a recommended customer pattern.
+The lab stores only a reference to an Entra-authenticated project connection (`project_connection_id`) in the agent definition; no token is persisted. The facilitator creates that connection and sets `FSI_TOOLBOX_MCP_CONNECTION` before provisioning.
 
 #### Minimum live path and safe stop point
 
-If time is short, run the endpoint-shape cell, the MCP tool-definition cell, the grounded MCP run and the output-type check. Those cells teach the required MCP URL, the working auth field and the evidence that the tool was actually called.
+If time is short, run the endpoint-shape cell, the MCP tool-definition cell, the grounded MCP run and the output-type check. Those cells teach the required MCP URL, the connection-based auth field and the evidence that the tool was actually called.
 
 Safe stop point is after `mcp_call count` prints greater than zero. The skills and tool-search cells are important, but they can be discussed from this README if the live endpoint is slow.
 
-If the raw token expires during the session, recreate the agent with a fresh token rather than adding API-key auth. The reference resource has no API-key fallback.
+If the Toolbox call returns 401 or 403, check the connection, not the agent: confirm `FSI_TOOLBOX_MCP_CONNECTION` names an Entra-authenticated connection and that its identity can reach the toolbox. Do not paste a token into the agent definition and do not add API-key auth; the reference resource has no API-key fallback.
 
 #### Knowledge check
 
 1. Why can a client outside Foundry use a Foundry Toolbox?
 2. What exact query-string suffix is required on the MCP URL?
-3. Which auth property works, and what must not be prefixed to its value?
+3. Which auth property does the lab use for the Toolbox, and why not a stored token?
 4. Why is `headers` rejected?
 5. Why does a skill not appear in `tools/list`?
 6. What happens when `toolbox_search` finds zero matching tools in the measured lab?
 
-Answer to 3: `authorization` works with a raw token and no `Bearer` prefix.
+Answer to 3: `project_connection_id`, referencing an Entra-authenticated project connection. A raw token in `authorization` would expire in about an hour and expose a credential to every reader of the agent definition; `create_prompt_agent()` refuses it, and the agent endpoint rejects run-time `tools` overrides.
 
 #### Stretch challenge
 
@@ -497,9 +503,8 @@ REJECTED: adding `toolbox_search` as the stretch path for this small toolbox, be
 
 | Item | Value |
 | --- | --- |
-| Model role | `sonnet` (resolves to `claude-sonnet-5` in the reference environment) |
-| Available deployments | `claude-sonnet-5` at 20 RPM / 20,000 ITPM, `claude-opus-5` at 40 RPM / 40,000 ITPM; OTPM is separate |
-| No deployment | No Haiku deployment exists in the verified environment |
+| Model role | `sonnet` (resolves to `claude-sonnet-5-5` in the reference environment) |
+| Deployments | `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, each at the default 40 RPM / 40,000 ITPM / 8,000 OTPM (subscription-wide per model and version) |
 | Container size | `cpu="1"`, `memory="2Gi"` |
 | Runtime | `python_3_13` |
 | Deploy time, measured | 5 to 12 minutes per version, dominated by `remote_build` |

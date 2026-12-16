@@ -74,7 +74,7 @@ Be explicit with stakeholders about what is absent.
 
 - **No bias testing suite.** The labs include prompts that touch credit and underwriting scenarios. No systematic bias evaluation has been run against the specific prompts and model versions in this repo. This is a known gap.
 
-- **No regulatory sign-off.** Nothing in this repo constitutes approval for use in a regulated context. SR 11-7, the EBA Guidelines on internal governance, DORA, and equivalent frameworks all require a formal model risk management process that this repo does not provide.
+- **No regulatory sign-off.** Nothing in this repo constitutes approval for use in a regulated context. SR 26-2 (which superseded SR 11-7 on 2026-04-17) expects a formal model risk management process that this repo does not provide. Whether and how the EBA Guidelines on internal governance, DORA or equivalent frameworks apply to your use is a question for your counsel; take it to them before any regulated use.
 
 - **No model risk management documentation.** A PoC that proceeds toward production use requires model risk management artefacts. This repo does not generate them.
 

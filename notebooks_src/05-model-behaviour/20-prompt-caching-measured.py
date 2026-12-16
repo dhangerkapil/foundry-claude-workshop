@@ -22,6 +22,8 @@ Microsoft documents that Foundry converts usage from Anthropic's published per-m
 
 REJECTED: claiming savings from theory alone, because prompts below the minimum cacheable length can silently produce no cache read.
 
+On the Claude 5.5 models the minimum cacheable prefix is 512 tokens; a shorter prefix is accepted with `cache_control` and simply never cached. Microsoft Foundry supports the 5-minute default TTL and the 1-hour TTL, and automatic caching (a top-level `cache_control` that places the breakpoint for you). This notebook keeps an explicit breakpoint so you can see exactly what is cached. Anthropic's cache diagnostics are not available on Foundry: the `usage` fields are the evidence.
+
 #%% code
 import os
 import sys

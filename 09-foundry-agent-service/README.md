@@ -14,6 +14,8 @@ Claude models registered as agents **inside Microsoft Foundry**, rather than cal
 
 **Read [docs/delivery/cleanup.md](../docs/delivery/cleanup.md) before you run notebook 36, not after.** Nothing here deletes an agent - that is deliberate, so a room can inspect what it built and a facilitator can show the same agent twice. It also means nothing is torn down for you.
 
+> **Live validation status (2026-12-15).** These notebooks were updated for the Claude 5.5 models and the 2026-10-21 API version. The live re-run against the workshop project is pending and is tracked in AgentBus task T24 (live run pending (T24)). The notebooks ship without outputs; the dated model evidence they teach from is in [config/compatibility.yaml](../config/compatibility.yaml) and [docs/probes/](../docs/probes/).
+
 ## Before you start
 
 Complete [00-setup](../00-setup/README.md) and get a green `python -m fsi_workshop.cli preflight`.

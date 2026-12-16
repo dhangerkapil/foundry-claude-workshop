@@ -9,8 +9,8 @@ Operational runbook for whoever delivers this workshop. Read the whole document 
 ### T-14 days
 
 - [ ] Confirm the Azure subscription is not a Free Trial. Free Trial subscriptions have zero quota for Claude models. There is no workaround - you need a paid subscription.
-- [ ] Confirm that `claude-opus-5` and `claude-sonnet-5` deployments exist in the Foundry resource and that both show Hosted on Azure.
-- [ ] Confirm your class size against the capacity limits below. If your class exceeds the safe size for synchronised execution on Sonnet, raise a quota increase request now. Quota increases take time and may be refused. Do not leave this to T-2.
+- [ ] Confirm that `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5` deployments exist in the Foundry resource and show the hosting type you planned (`fsi-workshop preflight` reports it).
+- [ ] Confirm your class size against the capacity limits below. If your class exceeds the safe size for synchronised execution on the `small` role, raise a quota increase request now. Quota increases take time and may be refused. Do not leave this to T-2.
 - [ ] Confirm that Entra role assignments (at minimum `Cognitive Services User` on the Foundry resource) are in place or have been requested for all learner accounts.
 - [ ] Confirm that the learner accounts can sign in to the Azure portal and run `az login` from a laptop.
 
@@ -66,34 +66,26 @@ This section is blunt because the capacity constraint is the single most common 
 
 ### The arithmetic
 
-Reference deployments:
+Reference deployments (default pay-as-you-go quota for the 5.x models; quota is
+subscription-wide per model and version, so other workloads in the same subscription share it):
 
-| Model | RPM | Configured input tokens per minute |
-|-------|----:|------------------------------------:|
-| `claude-sonnet-5` | 20 | 20,000 |
-| `claude-opus-5` | 40 | 40,000 |
+| Model | RPM | Input tokens per minute | Output tokens per minute |
+|-------|----:|------------------------:|-------------------------:|
+| `claude-haiku-5-5` (role `small`) | 40 | 40,000 | 8,000 |
+| `claude-sonnet-5-5` | 40 | 40,000 | 8,000 |
+| `claude-opus-5-5` | 40 | 40,000 | 8,000 |
 
-Both pools are fully allocated. There is no headroom to absorb extra requests without a quota increase.
+Assume an average of 2,500 uncached input tokens and 500 output tokens per request (system
+prompt plus a realistic domain prompt). Assume 80 percent of learners run the same cell within a
+60-second window, which is realistic when a facilitator says "run this cell now".
 
-Assume an average of 2,500 uncached input tokens per request (system prompt plus
-a realistic domain prompt; output is metered separately). Assume 80 percent of
-learners run the same cell within a 60-second window, which is realistic when a
-facilitator says "run this cell now".
-
-For `claude-sonnet-5`:
-
-- 80% of 12 learners = 10 concurrent requests
-- 10 requests x 2,500 uncached input tokens = 25,000 ITPM needed
-- Limits are 20 RPM and 20,000 configured input tokens per minute
-- Result: 125% of limit - **the class will hit 429 errors**
-- Safe synchronised class size: approximately 7 learners
-
-For `claude-opus-5`:
+For any one of these deployments:
 
 - 80% of 12 learners = 10 concurrent requests
-- 10 requests x 2,500 uncached input tokens = 25,000 ITPM needed
-- Limits are 40 RPM and 40,000 configured input tokens per minute
-- Result: 62% of limit - acceptable headroom for a class of 12
+- 10 requests x 2,500 uncached input tokens = 25,000 ITPM needed: 62% of 40,000
+- 10 requests x 500 output tokens = 5,000 OTPM needed: 62% of 8,000
+- Result: acceptable headroom for a class of 12; at about 20 learners either limit is reached
+  and **the class will hit 429 errors**
 
 For this one-large-request-per-learner profile, ITPM binds before RPM. That is
 workload-specific: small frequent calls can hit RPM first, and long generations
@@ -103,20 +95,20 @@ must also be sized against the subscription tier's independent OTPM limit.
 
 The numbers above assume a Messages API request of about 2,500 tokens. The Claude Agent SDK does not behave like that. Its cold and warm costs differ by a factor of fifteen, so capacity planning must model both rather than extrapolate from a single measurement.
 
-Every figure below was read out of an executed notebook, on `claude-sonnet-5`, Hosted on Azure.
+History: the token counts below were read out of executed notebooks on the earlier line-up (`claude-sonnet-5` and `claude-opus-5`, Hosted on Azure, 2026-08-30); re-measure on 5.5 in T24. The "measured cost" column is what those runs billed at the earlier prices. The last column re-prices the same input-side tokens at the Claude 5.5 list prices in `config/models.example.yaml` (Opus 5.5 $4/$20, Sonnet 5.5 $2/$10 per million, cache write 1.25x, Opus cache read $0.20); output tokens were not recorded per row, so add them on top.
 
-| Path | Deployment | Uncached input | Cache write | Cache read | Cost |
-|------|-----------|---------------:|------------:|-----------:|-----:|
-| Messages API (notebooks 02-05) | sonnet-5 | ~300 | 0 | 0 | ~$0.001 |
-| Agent SDK, **cold** session | sonnet-5 | 2,452 | 29,877 | 0 | $0.0800 |
-| Agent SDK, **cold** session | opus-5 | 2 | 17,742 | 0 | **$0.1123** |
-| Agent SDK, **warm** session, same working directory | opus-5 | 2 | 0 | 17,742 | **$0.0101** |
+| Path | Earlier deployment | Uncached input | Cache write | Cache read | Measured cost (earlier prices) | Input-side cost at 5.5 prices |
+|------|-----------|---------------:|------------:|-----------:|-----:|-----:|
+| Messages API (notebooks 02-05) | sonnet-5 | ~300 | 0 | 0 | ~$0.001 | ~$0.0006 (Sonnet 5.5) |
+| Agent SDK, **cold** session | sonnet-5 | 2,452 | 29,877 | 0 | $0.0800 | $0.0796 (Sonnet 5.5) |
+| Agent SDK, **cold** session | opus-5 | 2 | 17,742 | 0 | $0.1123 | **$0.0887** (Opus 5.5) |
+| Agent SDK, **warm** session, same working directory | opus-5 | 2 | 0 | 17,742 | $0.0101 | **$0.0036** (Opus 5.5) |
 
 The Claude Code harness ships a large system prompt and tool schema on every cold session. On the next session in the same working directory that same harness arrives as a cache read.
 
-**What this means for your room.** The cold start is the one every learner hits first, and it writes 18,000 to 30,000 tokens of uncached input depending on configuration. Twelve learners starting in unison is roughly 210,000 to 360,000 uncached input tokens inside one minute, against a 20,000 ITPM Sonnet ceiling or a 40,000 ITPM Opus one. It will fail. After the first start, the same learner's next sessions bill 2 tokens of uncached input, so the second and third exercises in the same lab are close to free.
+**What this means for your room.** The cold start is the one every learner hits first, and it writes 18,000 to 30,000 tokens of uncached input depending on configuration. Twelve learners starting in unison is roughly 210,000 to 360,000 input tokens inside one minute. Against the 40,000 ITPM subscription default that every 5.5 model starts with, it will fail. Plan the wave against the ITPM that preflight reports for each of your deployments, not against the default: allocations differ per deployment (the reference environment, queried 2026-12-14, reported Sonnet 5.5 at 500,000, Opus 5.5 at 157,000 and Haiku 5.5 at 50,000 ITPM; see `docs/architecture.md`). After the first start, the same learner's next sessions bill 2 tokens of uncached input, so the second and third exercises in the same lab are close to free.
 
-Note the Opus cold start costs **more** than the Sonnet one while sending **fewer** tokens, because Opus is priced at $5/$25 per million against Sonnet's $2/$10. You are choosing Opus for its 40,000 ITPM headroom, not to save money.
+Note the Opus cold start costs **more** than the Sonnet one while sending **fewer** tokens, because Opus 5.5 is priced at $4/$20 per million against Sonnet 5.5's $2/$10. Choose the Agent SDK model for the task's quality needs, and choose the wave size from the capacity preflight reports; the two are separate decisions.
 
 **Capacity boundaries.** All cache measurements used one identity in one working
 directory, so plan as though every learner pays an independent cold start.
@@ -129,11 +121,11 @@ Also note the cache is short: every run reported `ephemeral_5m_input_tokens`. **
 What to do, in order of preference:
 
 1. **Never cue an Agent SDK cell in unison.** This is the single highest-value mitigation, because the cost is concentrated entirely in simultaneous cold starts. Let learners start on their own.
-2. **Run Agent SDK labs on Opus.** 40,000 ITPM absorbs roughly one cold session per minute rather than none.
+2. **Run Agent SDK labs on the deployment with the most ITPM headroom that preflight reports.** At the 40,000 ITPM default, about one cold session per minute fits; in the reference environment Sonnet 5.5 (500,000 ITPM) absorbs a class of 12 in one wave and Opus 5.5 (157,000 ITPM) about five to eight cold starts a minute. Re-check on the day: the allocation is per deployment and shared across the subscription.
 3. **Keep the segment continuous.** Don't break in the middle of an Agent SDK lab; the 5-minute cache expiry turns the resumption into a second wave of cold starts.
 4. **Demonstrate rather than have everyone run it.** For a class above about six with no per-learner deployment, the first cold start is a demo. The warm exercises after it are fine hands-on.
 
-Budget: on Opus, one cold start per learner per segment at $0.11, plus warm calls at about $0.01. Twelve learners with one cold start and five warm calls each is about $2.00. The tool-and-MCP lab is heavier at $0.05 per run - budget that lab separately.
+Budget (re-priced from the earlier token counts; re-measure in T24): on Opus 5.5, one cold start per learner per segment at about $0.09 input-side, plus warm calls at about $0.004 input-side, plus output tokens at $20 per million. Twelve learners with one cold start and five warm calls each is about $1.30 before output; on Sonnet 5.5 the cold start is about $0.08. The tool-and-MCP lab was heavier at $0.05 per run on the earlier line-up - budget that lab separately.
 
 Do not present this as a defect. It is the price of the agent harness, and it is the right trade when you need the harness. It is a bad trade for asking a question, and learners should leave understanding exactly that distinction.
 
@@ -200,30 +192,27 @@ Explanation: the Foundry resource has `disableLocalAuth: true`. The platform its
 
 Learners expect `temperature` to be a universal parameter.
 
-Explanation: on the Claude 5 generation models, `temperature` has been deprecated in favour of `output_config.effort`. The platform enforces this - it is not a soft warning, it is an HTTP 400. The same applies to `top_k`. This is a Foundry-on-Azure behaviour for these model versions. Show the error live; it is more convincing than a slide. Notebook 04, the failure-modes notebook, covers this deliberately.
+Explanation: on the Claude 5 generation models, sampling parameters have been removed in favour of `output_config.effort`. In `anthropic` 2.x, `messages.create()` no longer has `temperature`, `top_p` or `top_k`: passing one raises `TypeError` before any request is sent. A raw HTTPS call still gets HTTP 400 from the platform under both `anthropic-version` values, with different messages: "deprecated for this model" under `2023-06-01`, a schema error ("Extra inputs are not permitted") under `2026-10-21`. The replacement is `output_config.effort`. It is not a soft warning. Show the error live; it is more convincing than a slide. Notebook 04, the failure-modes notebook, covers this deliberately.
 
-### Why the small model is Sonnet and not Haiku
+### Which model each role uses
 
-Learners familiar with Claude pricing know Haiku is the fast, cheap tier.
+The reference environment now deploys the Claude 5.5 line-up: `small` is `claude-haiku-5-5`,
+`sonnet` is `claude-sonnet-5-5` and `opus` is `claude-opus-5-5`. The high-volume steps run on
+Haiku 5.5 again; earlier releases of this workshop had no Haiku deployment and ran them on Sonnet.
 
-Explanation: there is no Haiku deployment in the reference environment. The only two deployments are `claude-opus-5` and `claude-sonnet-5`. This means the workshop's high-volume steps, which would normally run on Haiku, run on Sonnet instead.
-
-Verified list pricing (platform.claude.com/docs/en/about-claude/pricing, checked 2026-08-30):
+List pricing (from `config/models.example.yaml`, checked 2026-12-14):
 
 | Model | Input per Mtok | Output per Mtok |
 | --- | --- | --- |
-| Claude Haiku 4.5 | $1 | $5 |
-| Claude Sonnet 5 | $2 | $10 |
-| Claude Opus 5 | $5 | $25 |
+| Claude Haiku 5.5 (up to 100K prompt tokens) | $0.10 | $0.50 |
+| Claude Sonnet 5.5 | $2 | $10 |
+| Claude Opus 5.5 | $4 | $20 |
 
-So the downgrade costs roughly **2x**, not the 8x implied by older Haiku 3 pricing. Two
-qualifications apply: Microsoft documents that Foundry converts token usage at Anthropic's
-published per-model rates before CCU invoicing, while customer discounts, currency and tax remain
-contract-specific; and Claude 4.7 and later use a newer tokenizer that produces roughly 30 percent
-more tokens for the same text, so per-token comparisons across model generations understate the
-newer model's cost.
-
-This is a known limitation of the reference environment. Name it, do not hide it.
+Microsoft documents that Foundry converts token usage at Anthropic's published per-model rates
+before CCU invoicing ($0.01 per CCU, MACC-eligible); customer discounts, currency and tax remain
+contract-specific. Haiku 5.5 has a higher long-context tier above 100K prompt tokens, and the
+default quota for each 5.x model is 40 RPM / 40K ITPM / 8K OTPM, subscription-wide per model and
+version.
 
 ---
 

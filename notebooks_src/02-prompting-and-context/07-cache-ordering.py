@@ -48,7 +48,9 @@ print("budget ceiling: $0.05")
 #%% md
 ## 1. Check the cache minimum before you rely on caching
 
-In the verified environment the document was 1,676 tokens against Sonnet's 1,024-token minimum. That margin is thin. If an edit drops the stable block below the minimum, `cache_control` is accepted and silently does nothing.
+The minimum cacheable prompt is 512 tokens on the Claude 5.5 models (older models needed 1,024 or more, so check the table for the model you deploy). The 1,676-token synthetic filing clears it comfortably on 5.5. If an edit drops the stable block below the minimum, `cache_control` is accepted and silently does nothing.
+
+Two cache facts for Microsoft Foundry: the default time to live is 5 minutes and a 1-hour TTL is available (`"cache_control": {"type": "ephemeral", "ttl": "1h"}`, at a higher write price); and Anthropic's cache diagnostics are not available on Foundry, so the `usage` fields below are your only evidence.
 
 REJECTED: assuming a cache marker means a cache hit, because the usage fields are the only evidence.
 
@@ -69,7 +71,7 @@ else:
 
 Stable-first puts the document first and marks that block cacheable. Volatile-first puts the changing question first and the document second. Both calls look reasonable. Only one order can reuse the prefix.
 
-The strongest live result from this workshop was:
+An earlier live run (history: the Sonnet deployment before the 5.5 refresh) showed the pattern; your token counts on 5.5 will differ slightly:
 
 - stable-first call 1: `cache_write 1,675`
 - stable-first call 2: `cache_read 1,675`

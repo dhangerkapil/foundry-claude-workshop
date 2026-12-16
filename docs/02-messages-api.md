@@ -21,7 +21,9 @@ That is the whole surface. The Batch API, the Files API, the Admin API, the Comp
 the Models API are all unsupported. If you have seen a Claude tutorial that uses any of those,
 it does not apply here.
 
-Header: `anthropic-version: 2023-06-01`. Base URL:
+Header: `anthropic-version: 2026-10-21`, the `anthropic` 2.x SDK default. Foundry also accepts
+`2023-06-01` for Claude 5.5 Hosted on Azure, and the workshop keeps it as a config fallback
+(`foundry.anthropic_version`), off by default. Base URL:
 `https://{resource}.services.ai.azure.com/anthropic`.
 
 ---
@@ -41,7 +43,7 @@ message = client.messages.create(
 
 Four things about this are worth pausing on.
 
-**`model` is your deployment name.** Not `claude-sonnet-5-20260101` or any alias. Aliases
+**`model` is your deployment name.** Not a model alias or a dated model id. Aliases
 resolve to versions that may not exist on your resource. Export the real deployment name and
 fail startup if it does not resolve. This is the single most common first-call failure.
 
@@ -86,13 +88,18 @@ not billed.
 
 This trips up almost everyone porting older code.
 
-Opus 5, Opus 4.8 and Sonnet 5 **do not support non-default `temperature` or `top_k`**, and
-require `top_p = 0.99` if you supply it at all. A tutorial that opens with `temperature=0` for
-determinism fails with a 400 on every request.
+**Sampling parameters are gone on the Claude 5.5 models.** `temperature`, `top_p` and `top_k`
+are removed from the `anthropic` 2.x SDK: `messages.create()` has no argument for them, so
+passing one raises `TypeError` before any request is sent. A raw HTTPS call that sends one
+anyway gets HTTP 400 from Foundry under **both** `anthropic-version` values, with different
+messages: "`temperature` is deprecated for this model" under `2023-06-01`, and a schema error
+("Extra inputs are not permitted") under `2026-10-21`. Pinning the older version header does
+not bring sampling back. A tutorial that opens with `temperature=0` for determinism fails on
+every request. Evidence: [probe 1, 2026-12-14](probes/claude-foundry-2026-12-14.md).
 
 Earlier models have different rules. There is no single setting that works across a mixed
-fleet, which is why this workshop keeps model capabilities in central configuration and ships a
-negative test that asserts the 400 rather than hoping nobody sets it.
+fleet, which is why this workshop records `rejects_sampling` per role in central configuration
+and notebook 04 ships a negative test that asserts the 400 rather than hoping nobody sets it.
 
 If you want more deterministic behaviour on current models, the lever is
 `output_config.effort`, not temperature. See [Model behaviour](06-model-behaviour.md).
@@ -104,19 +111,23 @@ If you want more deterministic behaviour on current models, the lever is
 `POST /anthropic/v1/messages/count_tokens` is free and has its own rate limits. Use it for cost
 preflight rather than estimating from character counts.
 
-You have to, because **there are two tokenizer generations live at the same time**. Claude 4.7
-and later use a newer tokenizer that produces roughly **30% more tokens for the same text**.
-Applied to the Azure-hosted set: Opus 5, Opus 4.8 and Sonnet 5 are new-tokenizer; Haiku 4.5 is
-old-tokenizer.
+You have to, because **there are two tokenizer generations live at the same time**. Every Claude 5.5
+model uses the newer tokenizer (history: introduced with the 4.7 generation), which produces roughly **30% more tokens for the same text**.
+Applied to the Azure-hosted set: the workshop's Opus 5.5, Sonnet 5.5 and Haiku 5.5 roles are all
+new-tokenizer; Haiku 4.5 (retiring on Foundry 2027-02-22) is old-tokenizer.
 
-The consequence is concrete. If your workshop or workload routes high-volume traffic to Haiku
-and reasoning traffic to Opus, a flat +30% correction to your cost model is wrong for a large
-share of it. Calibrate a per-model baseline with a real `count_tokens` call. Notebooks 02-05 do this.
+The consequence is concrete. If a workload still mixes an older model with the 5.5 line-up,
+a flat +30% correction to your cost model is wrong for part of it. Calibrate a per-model
+baseline with a real `count_tokens` call. Notebooks 02-05 do this on the `small` role
+(Haiku 5.5).
 
-**Context windows are also model-dependent.** 1M tokens on Fable 5, Opus 5, Opus 4.8, Opus 4.7,
-Opus 4.6, Sonnet 5 and Sonnet 4.6. 200K on Haiku 4.5 and Sonnet 4.5. There is **no 1M beta
-header any more** - and since 2026-05-01, a Sonnet 4.5 request over 200K that still carries
-`context-1m-2025-08-07` returns an error. Delete that header from old code.
+**Context windows are also model-dependent.** Opus 5.5 has a 1M-token context window and up to
+128K output tokens. Read the Sonnet 5.5 and Haiku 5.5 limits from the current Learn model table
+rather than assuming they match Opus. Haiku 5.5 has a pricing boundary at 100K prompt tokens:
+above it the long-context rates apply to the whole request (see
+[the cost model](delivery/cost-model.md)). There is **no 1M beta header any more** - and since
+2026-05-01, a Sonnet 4.5 request over 200K that still carries `context-1m-2025-08-07` returns an
+error. Delete that header from old code.
 
 ---
 
@@ -233,9 +244,10 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 **Cost ceiling: $0.05 per learner for a full run.** The notebooks enforce this with
 `BudgetGuard(max_usd=0.05)` and raise `BudgetExceeded` before the call that
-would cross it, rather than after. Ten complaints at roughly 900 input and 250
-output tokens on `claude-sonnet-5` is about $0.004. The ceiling is deliberately
-loose so that experimenting does not stop you.
+would cross it, rather than after. The notebooks use the `small` role (Haiku 5.5).
+Ten complaints at roughly 900 input and 250 output tokens on `claude-haiku-5-5` is
+about $0.002 at list price. The ceiling is deliberately loose so that experimenting
+does not stop you.
 
 The `count_tokens` calls are not billed as inference.
 
@@ -269,7 +281,7 @@ complaints and move on - the lesson is in the response shape, not the volume.
    reason.
 4. You get a 401 on the tenth call of a batch after nine successes. Name the two
    most likely causes and how you would tell them apart.
-5. Your batch job needs 500 complaints triaged nightly. At 20 requests per minute
+5. Your batch job needs 500 complaints triaged nightly. At the 40 requests per minute default
    how long does that take, and what would you change?
 
 ### Stretch challenge

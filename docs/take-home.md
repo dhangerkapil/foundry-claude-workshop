@@ -19,7 +19,7 @@ The workshop environment may have been a shared tenant. For self-paced work, you
    ```
 
    Python 3.13 runs the full workshop. Python 3.11–3.14 is supported, with red teaming omitted on 3.14. The default `dev` group supplies checks; `--all-extras` adds the notebook kernel and lab SDKs. Select `.venv` as the VS Code interpreter and notebook kernel. Package-mirror users can use the [hashed pip fallback](../requirements/README.md).
-3. Configure your own Foundry resource. You need a Foundry resource with `claude-opus-5` or `claude-sonnet-5` deployed and an Entra role assignment (`Cognitive Services User` minimum) on your account.
+3. Configure your own Foundry resource. You need a Foundry resource with `claude-haiku-5-5`, `claude-sonnet-5-5` and (optionally) `claude-opus-5-5` deployed and an Entra role assignment (`Cognitive Services User` minimum) on your account.
 4. Copy `.env.example` to `.env` and set **either** `ANTHROPIC_FOUNDRY_BASE_URL` to `https://<your-resource>.services.ai.azure.com/anthropic` **or** `ANTHROPIC_FOUNDRY_RESOURCE` to the bare resource name. They are mutually exclusive - setting both raises `ValueError: base_url and resource are mutually exclusive`. The Foundry Agent Service notebooks also need `FOUNDRY_PROJECT_ENDPOINT`.
 5. Run `fsi-workshop preflight` to confirm everything works.
 
@@ -29,7 +29,8 @@ You do not need an Anthropic API key. Entra authentication is the only authentic
 
 ## The self-paced route: the notebooks you did not run
 
-The workshop ships **36 notebooks, globally numbered 01-36**, across nine capability folders. A
+The core workshop is **36 notebooks, globally numbered 01-36**, across nine capability folders
+(the advanced folders from 10 onward add more; `config/lab-catalog.yaml` shows which are built). A
 half-day delivery runs the golden path - roughly notebooks 01-13 and 22-25 - and leaves the rest
 for self-paced work. Everything in the table below is **in the repository today**; nothing here is
 a promise.
@@ -93,7 +94,7 @@ These are suggestions, not a guaranteed path.
 **Days 1-5: Understand your constraints**
 - Check the compatibility matrix (`docs/compatibility.md`) for the capabilities your use case needs. Its statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **Not documented** and **Missing**. Anything that is not Native needs investigation before an architecture commitment, and `Not documented` means current first-party documentation does not establish support.
 - Confirm your organisation's data classification and handling requirements. Do not mix workshop synthetic data patterns with real data until you have a handling plan.
-- Confirm all quota ceilings. If your use case needs more than 20 RPM or 20,000 ITPM on the reference Sonnet deployment, or exceeds its OTPM tier, initiate a quota increase request now.
+- Confirm all quota ceilings. If your use case needs more than the default 40 RPM / 40,000 ITPM / 8,000 OTPM per model (subscription-wide per model and version), initiate a quota increase request now.
 
 **Days 6-14: Build the minimum path**
 - Implement the one capability that is core to your use case (tool use, structured output, RAG, or agent orchestration).
@@ -130,7 +131,7 @@ Name these explicitly to stakeholders. Do not let anyone assume the workshop out
 | What is missing | Why it matters |
 |----------------|---------------|
 | Evaluation harness | Without a systematic way to measure output quality, you cannot know when the model regresses or when a prompt change breaks something. |
-| Model risk management documentation | SR 11-7 in the US, EBA guidelines in Europe, and equivalent frameworks require documented evidence that the model was validated for its intended use. A PoC does not produce this. |
+| Model risk management documentation | SR 26-2 in the US (it superseded SR 11-7 on 2026-04-17) expects documented evidence that the model was validated for its intended use. Ask your counsel which other frameworks apply to you (for example the EBA guidelines or DORA in Europe) and what they require. A PoC does not produce this. |
 | Monitoring and alerting | You need to know when the model is producing unusual outputs, when error rates change, and when latency spikes. Application Insights integration is a starting point, but alert thresholds and runbooks must be defined. |
 | Incident response plan | What do you do when the model produces harmful or wrong output that reaches a customer? Who is notified? What is the rollback? |
 | Human oversight records | For regulated use cases, records of which decisions were informed by model output and which human reviewed them are likely required. The approval ledger in `src/fsi_workshop/approvals.py` is a PoC-level starting point, not a production record store. |
@@ -138,4 +139,4 @@ Name these explicitly to stakeholders. Do not let anyone assume the workshop out
 | Data protection review | The checklist in `docs/governance/data-handling.md` is a starting point, not a substitute for a formal review by your organisation's data protection team. |
 | Security review | The guardrails in this repo are demonstrations. A production-bound system needs a threat model, penetration testing, and formal security review. |
 
-None of these are optional for a regulated workload. This list is not exhaustive.
+Treat every row as required for a regulated workload unless your risk and legal teams decide otherwise. This list is not exhaustive.

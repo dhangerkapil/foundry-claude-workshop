@@ -299,7 +299,7 @@ overestimates this track by roughly an order of magnitude.
 
 ### 4.1 The cost profile is cold-versus-warm, not per-call
 
-Measured on `claude-opus-5` and read out of `.artifacts/executed/`:
+Measured on the earlier `claude-opus-5` deployment (2026-08-30) and read out of `.artifacts/executed/`. The token pattern carries over to the 5.5 line-up; re-price with Opus 5.5 at $4/$20 per million (the T24 live-run table (pending) is tracked in [`probes/notebooks-01-36-plan.md`](probes/notebooks-01-36-plan.md)):
 
 | Run | Uncached input | Cache write | Cache read | Output | Cost |
 |-----|---------------:|------------:|-----------:|-------:|-----:|
@@ -317,12 +317,13 @@ cheaper** on the same deployment.
 
 Three operational caveats:
 
-- **Harness size is not a constant.** An earlier probe on `claude-sonnet-5`
+- **Harness size is not a constant.** An earlier probe on `claude-sonnet-5` (earlier line-up, history)
   measured 2,452 + 29,877 rather than 2 + 17,742. It varies with SDK
   configuration. Treat any cold figure as an order of magnitude.
-- **The Opus cold start costs more while sending fewer tokens**, because Opus is
-  $5/$25 per million against Sonnet's $2/$10. This track runs on Opus for its
-  40,000 ITPM headroom, not to save money. Every invocation still consumes RPM,
+- **The Opus cold start costs more while sending fewer tokens**, because Opus 5
+  was $5/$25 per million against Sonnet's $2/$10 (Opus 5.5 is $4/$20). On the
+  5.5 line-up every model has the same default 40,000 ITPM, so pick the model
+  for quality and price, not for quota headroom. Every invocation still consumes RPM,
   and generated tokens count toward OTPM.
 - **The cache is short.** Every measured run reported
   `ephemeral_5m_input_tokens`; none reported `ephemeral_1h`. **A coffee break

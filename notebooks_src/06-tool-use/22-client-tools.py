@@ -8,6 +8,7 @@
 1. How `tool_use` and `tool_result` blocks form the raw protocol.
 2. That tools execute in your client, not inside the model.
 3. Why a max-turn ceiling is required even for read-only tools.
+4. How tool search loads deferred tool definitions only when Claude needs them.
 
 ## Example scenario
 
@@ -103,12 +104,47 @@ else:
     print(guard.summary())
 
 #%% md
+## 3. Tool search: load tool definitions on demand
+
+With many tools, sending every definition on every turn costs input tokens and hurts tool selection. Mark rarely used tools with `defer_loading: true` and add a server-side tool search tool; Claude searches the catalog and only the matching definitions are loaded. Azure-hosted Claude deployments on Foundry accept `tool_search_tool_regex_20251119` and `tool_search_tool_bm25_20251119` (`config/compatibility.yaml`, row `tool-search`). The search runs on the API side; the matched tool still executes in your client.
+
+This cell makes one call and prints the block types. Expect a `server_tool_use` block for the search, its result block, then a client `tool_use` for the deferred tool.
+
+#%% code
+if not LIVE:
+    print("Skipped because the Foundry client is unavailable.")
+else:
+    import anthropic
+    DEFERRED = [dict(t, defer_loading=True) for t in TOOLS] + [
+        {"name": f"legacy_report_{i:02d}", "description": f"Synthetic placeholder report {i:02d} for branch operations; unrelated to fraud.",
+         "input_schema": {"type": "object", "properties": {"branch": {"type": "string"}}, "required": ["branch"]}, "defer_loading": True}
+        for i in range(8)
+    ]
+    SEARCH_TOOLS = [{"type": "tool_search_tool_regex_20251119", "name": "tool_search_tool_regex"}] + DEFERRED
+    ts_guard = BudgetGuard(max_usd=0.03, max_requests=1, max_turns=1, label="nb22-tool-search")
+    ts_messages = [{"role": "user", "content": f"Look up fraud alert {alerts[0]['alert_id']}. Find the right tool first."}]
+    try:
+        ts_guard.check_before_request(model, 3000, 400)
+        ts_msg = client.messages.create(model=model.deployment, max_tokens=400, messages=ts_messages, tools=SEARCH_TOOLS)
+        ts_guard.record(model, ts_msg.usage)
+        print("stop_reason:", ts_msg.stop_reason, "| input_tokens:", ts_msg.usage.input_tokens)
+        for i, b in enumerate(ts_msg.content):
+            detail = getattr(b, "name", "") or (b.text[:200] if b.type == "text" else "")
+            print(f"[{i}] {b.type} {detail}")
+        loaded = [b.name for b in ts_msg.content if b.type == "tool_use"]
+        print("PASS: deferred tool selected after search" if set(loaded) & {"get_alert", "get_card_profile"} else "CHECK: no deferred fraud tool was called in this turn")
+    except anthropic.BadRequestError as exc:
+        print(f"FAIL: tool search rejected by this deployment: {str(exc)[:400]}")
+    print(ts_guard.summary())
+
+#%% md
 ## What this notebook did not cover
 
-State-changing fraud actions, parallel tool choice, and external service retries.
+State-changing fraud actions, parallel tool choice, and external service retries. Asynchronous (client-managed) tools are introduced in notebook 25.
 
 ## Primary sources
 
 - Anthropic Messages API reference - tool use and `tool_result`
+- Anthropic documentation - tool search tool (`defer_loading`)
 - Microsoft Foundry documentation - Claude deployments on Foundry
 - `config/compatibility.yaml` - workshop compatibility matrix

@@ -116,7 +116,7 @@ print(demo_ledger.audit_trail())
 #%% md
 ## What this notebook did not cover
 
-Durable approval storage, analyst identity proofing, or a real card processor.
+Durable approval storage, analyst identity proofing, or a real card processor. The memory tool (`memory_20250818`, available on Foundry) is the same pattern as this notebook: Claude asks for file operations under `/memories` and your application executes them. Treat memory writes as state changes: validate paths (no traversal outside the memory root), keep personal data out, and log every write for audit.
 
 ## Primary sources
 

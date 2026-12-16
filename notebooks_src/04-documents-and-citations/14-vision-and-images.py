@@ -18,7 +18,7 @@ The generated image is synthetic.
 #%% md
 ## 1. Matrix check
 
-The matrix says vision-and-pdf is partial on Hosted on Azure: base64 or URL images only. Files API file_id references are not part of this hosted path.
+The matrix says vision-and-pdf is partial on Hosted on Azure: base64 or URL images only. The Files API is not available on Microsoft Foundry, so `file_id` references are not part of this hosted path.
 
 REJECTED: shipping a binary file in the repo, because a generated synthetic image is easier to audit and repeat.
 
