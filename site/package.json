@@ -10,7 +10,7 @@
     "build": "npm run generate && cross-env ASTRO_TELEMETRY_DISABLED=1 astro build",
     "build:facilitator": "npm run generate && cross-env ASTRO_TELEMETRY_DISABLED=1 SITE_AUDIENCE=facilitator astro build --outDir dist-facilitator",
     "preview": "astro preview",
-    "test": "node --test tests/node/",
+    "test": "node --test \"tests/node/*.test.mjs\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -46,10 +46,13 @@ import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Never, overload
 
 from fsi_workshop.config import repo_root
 from fsi_workshop.datasets.d03_aml import screening_similarity
+
+if TYPE_CHECKING:
+    from agent_framework import AgentResponse, AgentSession, ServiceSessionId
 
 KYC_PATH = Path("data/synthetic/kyc_onboarding.jsonl")
 WATCHLIST_PATH = Path("data/synthetic/aml_watchlist_lookalike.jsonl")
@@ -300,16 +303,30 @@ class SpecialistAgent:
     def __init__(self, name: str, description: str, skill: dict[str, str],
                  handler: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]):
         self.id = name
-        self.name = name
-        self.description = description
+        self.name: str | None = name
+        self.description: str | None = description
         self.skill = skill
         self._handler = handler
 
-    async def run(self, messages: Any = None, *, stream: bool = False, session: Any = None, **kwargs: Any) -> Any:
-        from agent_framework import AgentResponse, Message
+    @overload
+    def run(self, messages: Any = None, *, stream: Literal[False] = False,
+            session: Any = None, **kwargs: Any) -> Awaitable[AgentResponse[Any]]: ...
 
+    @overload
+    def run(self, messages: Any = None, *, stream: Literal[True],
+            session: Any = None, **kwargs: Any) -> Never: ...
+
+    def run(self, messages: Any = None, *, stream: bool = False,
+            session: Any = None, **kwargs: Any) -> Awaitable[AgentResponse[Any]]:
+        # The card advertises streaming=False. Reject a stream before
+        # returning a coroutine: the protocol's streaming path is not awaitable.
         if stream:
             raise ValueError(f"{self.name} does not stream")
+        return self._run(messages)
+
+    async def _run(self, messages: Any) -> AgentResponse[Any]:
+        from agent_framework import AgentResponse, Message
+
         text = messages if isinstance(messages, str) else getattr(messages, "text", str(messages))
         request = json.loads(text)
         if request.get("skill") != self.skill["id"]:
@@ -317,10 +334,16 @@ class SpecialistAgent:
         result = await self._handler(request["profile"])
         return AgentResponse(messages=[Message(role="assistant", contents=[json.dumps(result)])])
 
-    def create_session(self, *, session_id: str | None = None) -> Any:
+    def create_session(self, *, session_id: str | None = None) -> AgentSession:
         from agent_framework import AgentSession
 
         return AgentSession(session_id=session_id)
+
+    def get_session(self, service_session_id: str | ServiceSessionId,
+                    *, session_id: str | None = None) -> AgentSession:
+        from agent_framework import AgentSession
+
+        return AgentSession(service_session_id=service_session_id, session_id=session_id)
 
 
 def sanctions_agent() -> SpecialistAgent:
@@ -353,6 +376,8 @@ def agent_url(name: str) -> str:
 def build_card(agent: SpecialistAgent) -> Any:
     from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 
+    if agent.name is None or agent.description is None:
+        raise ValueError("Specialist agent card requires a name and description")
     return AgentCard(
         name=agent.name, description=agent.description, version="1.0.0",
         capabilities=AgentCapabilities(streaming=False),
@@ -411,6 +436,8 @@ class A2ANetwork:
     log: list[dict[str, Any]] = field(default_factory=list)
 
     def host(self, agent: SpecialistAgent) -> str:
+        if agent.name is None:
+            raise ValueError("Specialist agent host requires a name")
         url = agent_url(agent.name)
         self.apps[url] = a2a_app(agent)
         return url

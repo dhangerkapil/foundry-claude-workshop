@@ -217,7 +217,7 @@ async def run_local_scan(
     if not successes or attempts != successes or target.failures != before_failures:
         raise RuntimeError("Red-team target failed or was not called; partial results are not safety evidence")
     scorecard = result.to_scorecard()
-    totals = (scorecard or {}).get("risk_category_summary", [])
+    totals = scorecard.get("risk_category_summary", []) if scorecard is not None else []
     total = sum(row.get("overall_total", 0) for row in totals)
     if total < 1 or not result.attack_details:
         raise RuntimeError("Red-team scan has no scored attacks; inspect retained diagnostics")

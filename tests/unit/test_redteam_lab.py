@@ -162,9 +162,25 @@ def test_non_claude_cloud_target_fails_before_creation(tmp_path):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("version", [(3, 10), (3, 14), (3, 15)])
+async def test_local_scan_rejects_unsupported_python_before_storage(tmp_path, monkeypatch, version):
+    monkeypatch.setattr(redteam_lab.sys, "version_info", version)
+    prepare = Mock(side_effect=AssertionError("storage must not be prepared"))
+    monkeypatch.setattr(redteam_lab, "prepare_redteam_storage", prepare)
+    output = tmp_path / ".artifacts" / "unsupported-version"
+    with pytest.raises(RuntimeError, match="requires Python 3.11-3.13"):
+        await run_local_scan(endpoint="https://example.invalid", credential=object(),
+                             target=target(), output_dir=output)
+    prepare.assert_not_called()
+    assert not output.exists()
+
+
+@pytest.mark.asyncio
 async def test_local_scan_uses_public_import_and_disables_storage_upload(tmp_path, monkeypatch):
     import sys
 
+    # This fake scanner exercises supported SDK behavior on every test interpreter.
+    monkeypatch.setattr(redteam_lab.sys, "version_info", (3, 13))
     monkeypatch.setattr("fsi_workshop.evaluation_lab.repo_root", lambda: tmp_path)
     callback = target()
     result = SimpleNamespace(
@@ -194,6 +210,8 @@ async def test_local_scan_uses_public_import_and_disables_storage_upload(tmp_pat
 async def test_whole_scan_timeout_cancels_work_and_preserves_uncertain_receipt(tmp_path, monkeypatch):
     import sys
 
+    # This fake scanner exercises supported SDK behavior on every test interpreter.
+    monkeypatch.setattr(redteam_lab.sys, "version_info", (3, 13))
     monkeypatch.setattr("fsi_workshop.evaluation_lab.repo_root", lambda: tmp_path)
     callback = target()
     cancelled = asyncio.Event()
@@ -226,4 +244,34 @@ async def test_whole_scan_timeout_cancels_work_and_preserves_uncertain_receipt(t
     with pytest.raises(RuntimeError, match="do not resubmit"):
         await run_local_scan(endpoint="https://example.invalid", credential=object(),
                              target=callback, output_dir=output)
+    assert scanner.scan.call_count == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("scorecard", [None, {}, {"risk_category_summary": []}])
+async def test_missing_or_empty_scorecard_never_completes_scan(tmp_path, monkeypatch, scorecard):
+    monkeypatch.setattr(redteam_lab.sys, "version_info", (3, 13))
+    monkeypatch.setattr("fsi_workshop.evaluation_lab.repo_root", lambda: tmp_path)
+    callback = target()
+    result = SimpleNamespace(
+        to_scorecard=lambda: scorecard,
+        attack_details=[{"attack_success": False}],
+    )
+
+    async def scan(**kwargs):
+        callback.attempts += 1
+        callback.guard.usage.requests += 1
+        return result
+
+    scanner = SimpleNamespace(scan=AsyncMock(side_effect=scan))
+    module = SimpleNamespace(RedTeam=Mock(return_value=scanner),
+                             RiskCategory=SimpleNamespace(Violence="violence"),
+                             AttackStrategy=SimpleNamespace(Baseline="Baseline"))
+    monkeypatch.setitem(sys.modules, "azure.ai.evaluation.red_team", module)
+    output = tmp_path / ".artifacts" / "empty-scorecard"
+    with pytest.raises(RuntimeError, match="no scored attacks"):
+        await run_local_scan(endpoint="https://example.invalid", credential=object(),
+                             target=callback, output_dir=output)
+    rows = [json.loads(line) for line in (output / "scan-operations.jsonl").read_text().splitlines()]
+    assert not any(row.get("kind") == "completed" for row in rows)
     assert scanner.scan.call_count == 1

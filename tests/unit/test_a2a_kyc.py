@@ -176,3 +176,32 @@ async def test_overlapping_runs_on_one_network_keep_their_own_failure_messages()
 def test_orchestrator_gets_the_current_policy_text() -> None:
     text = ak.current_policy_section()
     assert text.startswith("POL-AML-002 v4.0") and "credible adverse media" in text
+
+
+def test_specialist_satisfies_session_protocol_and_preserves_service_identity() -> None:
+    from agent_framework import SupportsAgentRun
+
+    agent = ak.sanctions_agent()
+    assert isinstance(agent, SupportsAgentRun)
+    assert agent.create_session(session_id="local-created").session_id == "local-created"
+    for service_id in ("service-session", {"thread_id": "service-thread"}):
+        session = agent.get_session(service_id, session_id="local-linked")
+        assert session.session_id == "local-linked"
+        assert session.service_session_id == service_id
+
+
+def test_specialist_rejects_streaming_before_returning_a_coroutine() -> None:
+    agent = ak.sanctions_agent()
+    assert ak.build_card(agent).capabilities.streaming is False
+    with pytest.raises(ValueError, match="does not stream"):
+        agent.run("not a JSON request", stream=True)
+
+
+def test_optional_protocol_metadata_cannot_create_an_invalid_card_or_host() -> None:
+    agent = ak.sanctions_agent()
+    agent.description = None
+    with pytest.raises(ValueError, match="name and description"):
+        ak.build_card(agent)
+    agent.name = None
+    with pytest.raises(ValueError, match="host requires a name"):
+        ak.A2ANetwork().host(agent)
