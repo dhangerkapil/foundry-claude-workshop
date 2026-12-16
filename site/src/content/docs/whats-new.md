@@ -46,10 +46,10 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
-| Microsoft Agent Framework 1.x (the Claude client is beta) | GA | Core | 45 *(planned)* |
-| Workflows with human in the loop and checkpoints | GA | Core | 46 *(planned)* |
-| Harness agent with skills | GA | Core | 47 *(planned)* |
-| A2A tool and A2A agents | GA / beta / preview | Extension | 48 *(planned)* |
+| Microsoft Agent Framework 1.x (the Claude client is beta) | GA; live run pending (T24) | Core | 45 |
+| Workflows with human in the loop and checkpoints | GA; live run pending (T24) | Core | 46 |
+| Harness agent with skills | GA; live run pending (T24) | Core | 47 |
+| A2A tool and A2A agents | GA / beta / preview; lab uses Agent Framework A2AExecutor and A2AAgent over an in-memory transport, live run pending (T24) | Extension | 48 |
 | Durable Task extension | GA | Talk | |
 
 ## Foundry Agent Service and hosted agents (pillar 6)

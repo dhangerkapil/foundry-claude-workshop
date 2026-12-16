@@ -78,8 +78,8 @@ tracks:
   - id: agent-framework-and-workflows
     title: Agent Framework and workflows
     summary: 'S06/S13/S02: AML investigation, research and KYC orchestration. Complete Claude tools and approval
-      gates; install the exact Agent Framework package pins, prepare D03 AML cases and use an A2A connection
-      only for the extension.'
+      gates; install the exact Agent Framework package pins, prepare D03 AML cases; the A2A extension
+      serves real A2A agents in memory (no port), and a networked A2A server is an optional stretch step.'
   - id: hosted-and-voice-agents
     title: Hosted and voice agents
     summary: 'S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation. Complete
@@ -211,14 +211,14 @@ folders:
         41-44 built; 41 verified 2026-12-15; 42-44 live run pending (T24). Web IQ retrieval not demonstrated.'
   13-agent-framework-and-workflows/:
     blurb: agent framework and workflows
-    sdk: agent-framework-anthropic, agent-framework-core
-    runs_where: Your machine, against the Foundry inference endpoint; optional A2A endpoints
+    sdk: agent-framework-anthropic, agent-framework-core, agent-framework-a2a
+    runs_where: Your machine, against the Foundry inference endpoint; A2A servers run in memory, no port is opened
     area: agent-framework
     concept_doc: docs/11-agent-framework.md
     overview:
       group: agents
-      description: 'S06/S13/S02: AML investigation, research and KYC orchestration. Designed; no notebooks published
-        yet.'
+      description: 'S09/S06/S13/S02: Agent Framework on Claude, AML-to-SAR workflow, harness research assistant and
+        A2A KYC orchestration. Notebooks 45-48 built; live run pending (T24).'
   14-hosted-and-voice-agents/:
     blurb: hosted and voice agents
     sdk: azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting
@@ -313,7 +313,7 @@ phases:
   - '31'
   - '32'
 - title: Phase 9 - Agent Framework and workflows
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent. Live run pending (T24).
   modules:
   - '33'
   - '34'
@@ -954,7 +954,7 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S09: Loan-policy assistant'
     deliverable: An AnthropicFoundryClient agent with tools, sessions and middleware.
     teaches:
@@ -972,7 +972,7 @@ labs:
     duration_min: 75
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S06: AML investigation and SAR drafting'
     deliverable: A deterministic D03 investigation workflow with checkpoints and investigator approval.
     teaches:
@@ -990,9 +990,9 @@ labs:
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S13: Research and portfolio-risk review'
-    deliverable: A bounded research harness that uses skills and MCP over synthetic portfolio data.
+    deliverable: A bounded research harness with file skills, deterministic tools and an advisor approval gate over synthetic portfolio data (skills over MCP are taught in notebook 39).
     teaches:
     - Harness composition with reusable skills
     - Mandates, tool boundaries and cited research
@@ -1001,16 +1001,16 @@ labs:
     track: agent-framework-and-workflows
     path: 13-agent-framework-and-workflows/
     concept_doc: docs/11-agent-framework.md
-    requires_extras: ["agent-framework", "foundry"]
+    requires_extras: ["agent-framework"]
     notebooks:
     - 48-a2a-kyc-orchestration.ipynb
     tier: advanced
     duration_min: 60
     duration_estimate: true
     live_priority: extension
-    state: designed
+    state: built
     fsi_scenario: 'S02/S15: KYC specialist coordination and mandate-bound negotiation'
-    deliverable: A KYC orchestrator that delegates sanctions and adverse-media checks over A2A.
+    deliverable: A KYC orchestrator that delegates sanctions and adverse-media checks to A2A agents (Agent Framework A2AExecutor and A2AAgent on a2a-sdk, carried in memory; a networked A2A server is a stretch step, live run pending T24).
     teaches:
     - A2A connections and delegated task boundaries
     - Specialist-agent evidence and human routing decisions

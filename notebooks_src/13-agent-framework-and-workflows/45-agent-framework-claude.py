@@ -3,7 +3,7 @@
 
 **Duration** 60 minutes | **Tier** Core | **Path** Agent Framework and workflows
 
-[![capability: agent-framework-anthropic-provider](https://img.shields.io/badge/agent--framework--anthropic--provider-preview-orange)](../docs/compatibility.md) Last verified end to end: LAST_VERIFIED (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
+[![capability: agent-framework-anthropic-provider](https://img.shields.io/badge/agent--framework--anthropic--provider-preview-orange)](../docs/compatibility.md) Last verified end to end: live run pending (T24). Targets (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
 
 ## What you will learn
 
@@ -35,7 +35,7 @@ Text equivalent: the notebook calls `agent.run` with a session. The agent middle
 
 - [Setup and preflight](../00-setup/README.md) passed, with the `small` role pointing at a Claude Haiku 5.5 deployment.
 - The `agent-framework` extra installed (`uv sync --locked --all-extras`, or the [hashed pip fallback](../requirements/README.md)). It pins `agent-framework-core` 1.27.0 and `agent-framework-anthropic` 1.0.0b261112 exactly; never install the `agent-framework` meta-package.
-- **Cost ceiling: USD 0.05 per learner per run, enforced.** One `BudgetGuard(max_usd=0.05, max_requests=10)` sits in the chat middleware and checks every model call before it is sent, at the full `max_tokens` output. The validation run on Haiku 5.5 used a small fraction of it (see step 5's output and the run sheet).
+- **Cost ceiling: USD 0.06 per learner per run, enforced by two guards.** The main `BudgetGuard(max_usd=0.05, max_requests=10)` sits in the chat middleware and checks every model call of steps 1-5 before it is sent, at the full `max_tokens` output. The negative test's unsupported-parameter probe has its own `BudgetGuard(max_usd=0.01, max_requests=1)` for one request at `max_tokens=16`. The failure-injection cell's ceiling is set so low that it sends nothing. No live receipt yet: the live run against the reference project is pending (T24), and step 5 prints the spend of your own run.
 
 ## Data classification
 
@@ -159,17 +159,17 @@ print("requests sent:", tight.guard.usage.requests)
 #%% md
 ## Negative test: an unsupported parameter returns 400
 
-Claude 5.5 deployments on Microsoft Foundry reject `temperature` (known issue `temperature-removed-in-sdk-1x`). The framework's chat options still accept `temperature`, because they are shared across providers, so the request reaches Foundry and fails there. Agent Framework wraps the 400 in its own exception type.
+Claude 5.5 deployments on Microsoft Foundry reject `temperature` (known issue `temperature-removed-in-sdk-1x`). Passing it through `agent.run(options={"temperature": ...})` does **not** show this: the framework's Anthropic provider drops unsupported sampling options with a logged warning (`Ignoring unsupported Anthropic sampling options: temperature`) and sends an ordinary, billable request. So the probe below sends the parameter the only way that really transmits it: through the Anthropic SDK client the framework client already holds (`client.anthropic_client`, same Entra token and endpoint), with `temperature` in `extra_body`. One request at `max_tokens=16`, checked against its own guard first.
 
-Expected error: an exception whose message contains HTTP 400 and `temperature`.
+Expected output: `status 400`, with an error such as `temperature: Extra inputs are not permitted` (the exact wording depends on the API version; see the known issue). Live result pending (T24).
 
 #%% code
-probe = af_claude.RunLedger(guard=BudgetGuard(max_usd=0.01, label="45-400"), spec=model)
-try:
-    await af_claude.build_agent(client, probe).run("ping", options={"temperature": 0.2, "max_tokens": 16})
-    print("Unexpected: the request was accepted. Record the date and model in docs/compatibility.md.")
-except Exception as exc:
-    print(type(exc).__name__, "->", str(exc)[:300])
+probe = BudgetGuard(max_usd=0.01, max_requests=1, label="45-400")
+result = await af_claude.unsupported_parameter_probe(client, model, probe, parameter="temperature")
+print("status", result["status"], "->", result["error"])
+print("listed in config/models.yaml rejects_sampling:", result["listed_as_rejected"])
+if result["status"] != 400:
+    print("Unexpected: the parameter was accepted. Record the date and model in docs/compatibility.md.")
 
 #%% md
 ## Why this works

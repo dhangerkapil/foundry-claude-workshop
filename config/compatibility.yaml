@@ -3468,7 +3468,8 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The workflow primitives
       are GA. The proposed AML-to-SAR workflow adds Claude agents and an investigator approval boundary; that
-      combined flow has not been run. This update imports that audit; it is not a new live probe.'
+      combined flow has not been run. This update imports that audit; it is not a new live probe. Notebook 46
+      (T17) builds that workflow; its offline tests pass and its live run is pending (T24).'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3494,7 +3495,8 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The harness is
       a GA library feature, with a published build-your-own-claw sample. Using Claude for the research/portfolio
-      scenario is inferred. This update imports that audit; it is not a new live probe.'
+      scenario is inferred. This update imports that audit; it is not a new live probe. Notebook 47 (T17)
+      builds the harness with skills; its offline tests pass and its live run is pending (T24).'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3508,7 +3510,7 @@ capabilities:
       hosted_on_anthropic: partial
     qualifier:
       both: A2A v1 tool GA and works Claude-to-Claude between prompt agents (probed on Hosted on Azure); Agent Framework
-        A2AAgent beta and hosted passthrough preview not probed.
+        A2AAgent beta exercised offline in notebook 48 (in-memory ASGI, live run pending T24); hosted passthrough preview not probed.
     scope: agent-framework
     verification_method: probed
     source_urls:
@@ -3522,7 +3524,12 @@ capabilities:
     last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The research separates
       the maturity of three A2A surfaces. A callable endpoint can wrap Claude, but the proposed sanctions/adverse-media
-      delegation is not live verified. This update imports that audit; it is not a new live probe.'
+      delegation is not live verified. This update imports that audit; it is not a new live probe. Notebook 48
+      (T17) teaches the delegation with agent-framework-a2a 1.0.0b261112 (A2AExecutor server side, A2AAgent client
+      side) on a2a-sdk 1.4.1 Starlette routes, carried over httpx.ASGITransport (real A2A v1.0 JSON-RPC and agent
+      cards, no port); its 8 offline tests pass (2026-12-16); the Claude cells and a networked A2A server are live
+      run pending (T24). The package installs from PyPI in WSL/Linux; on this Windows host files.pythonhosted.org
+      TLS fails, so the wheels were fetched through WSL.'
     live_verified: 2026-12-15
     live_evidence: >-
       T9 probe 5 (2026-12-15): a Claude Haiku 5.5 target prompt agent with incoming A2A enabled

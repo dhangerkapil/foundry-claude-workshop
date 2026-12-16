@@ -80,9 +80,9 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 163 of 163 |
-| Capabilities exercised in a runnable notebook | 94 of 163 |
-| Modules built, with notebooks you can run | 34 of 39 |
-| Modules specified but not yet built | 5 |
+| Capabilities exercised in a runnable notebook | 96 of 163 |
+| Modules built, with notebooks you can run | 38 of 39 |
+| Modules specified but not yet built | 1 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
 | Matrix rows verified by a live probe rather than by reading docs | 24 |
 <!-- END GENERATED: completeness -->
@@ -107,36 +107,37 @@ near a customer system.
 
 ```
 .
-|-- 00-setup/                    Environment, auth and the preflight check
-|-- 01-messages-api/             5 notebooks - what you are running, and how to call it
-|-- 02-prompting-and-context/    4 notebooks - prompt contracts, caching order, long context
-|-- 03-structured-outputs/       4 notebooks - JSON you can hand to a downstream system
-|-- 04-documents-and-citations/  4 notebooks - images, PDFs and native citations
-|-- 05-model-behaviour/          4 notebooks - thinking, streaming, caching, token limits
-|-- 06-tool-use/                 4 notebooks - tool loops with a human approval gate
-|-- 07-safety-and-evaluation/    4 notebooks - injection, PII, grounding, refusals
-|-- 08-claude-agent-sdk/         4 notebooks - the Claude Code harness as a library
-|-- 09-foundry-agent-service/    3 notebooks - agents registered inside Foundry
-|-- 10-claude-advanced/          1 notebooks - claude advanced
-|-- 11-tools-mcp-and-skills/     3 notebooks - tools, mcp and skills
-|-- 12-knowledge-and-iq/         4 notebooks - knowledge and iq
-|-- 14-hosted-and-voice-agents/  4 notebooks - hosted and voice agents
-|-- 15-evaluate-observe-improve/ 4 notebooks - evaluate, observe and improve
-|-- 16-secure-and-govern/        3 notebooks - secure and govern
-|-- 17-operate-and-cost/         2 notebooks - operate and cost
+|-- 00-setup/                         Environment, auth and the preflight check
+|-- 01-messages-api/                  5 notebooks - what you are running, and how to call it
+|-- 02-prompting-and-context/         4 notebooks - prompt contracts, caching order, long context
+|-- 03-structured-outputs/            4 notebooks - JSON you can hand to a downstream system
+|-- 04-documents-and-citations/       4 notebooks - images, PDFs and native citations
+|-- 05-model-behaviour/               4 notebooks - thinking, streaming, caching, token limits
+|-- 06-tool-use/                      4 notebooks - tool loops with a human approval gate
+|-- 07-safety-and-evaluation/         4 notebooks - injection, PII, grounding, refusals
+|-- 08-claude-agent-sdk/              4 notebooks - the Claude Code harness as a library
+|-- 09-foundry-agent-service/         3 notebooks - agents registered inside Foundry
+|-- 10-claude-advanced/               1 notebooks - claude advanced
+|-- 11-tools-mcp-and-skills/          3 notebooks - tools, mcp and skills
+|-- 12-knowledge-and-iq/              4 notebooks - knowledge and iq
+|-- 13-agent-framework-and-workflows/ 4 notebooks - agent framework and workflows
+|-- 14-hosted-and-voice-agents/       4 notebooks - hosted and voice agents
+|-- 15-evaluate-observe-improve/      4 notebooks - evaluate, observe and improve
+|-- 16-secure-and-govern/             3 notebooks - secure and govern
+|-- 17-operate-and-cost/              2 notebooks - operate and cost
 |-- docs/
-|   |-- README.md                Concept index - read before you run
-|   |-- 01..15-*.md              15 capability deep dives
-|   |-- compatibility.md         What works, what does not, and how we know
-|   |-- governance/              Residency, data handling, responsible AI, threat model
-|   |-- facilitator/             Running this as a workshop
-|   `-- delivery/                Cost model, cleanup, lab tenant setup
-|-- src/fsi_workshop/            Shared helpers every notebook imports
-|-- data/                        Synthetic example datasets and JSON schemas
-|-- config/                      Capability matrix, lab catalogue, known issues
-|-- notebooks_src/               Notebook sources - edit these, not the .ipynb
-|-- scripts/                     Build, render and validation tooling
-`-- tests/                       Contract tests that keep docs and source aligned
+|   |-- README.md                     Concept index - read before you run
+|   |-- 01..15-*.md                   15 capability deep dives
+|   |-- compatibility.md              What works, what does not, and how we know
+|   |-- governance/                   Residency, data handling, responsible AI, threat model
+|   |-- facilitator/                  Running this as a workshop
+|   `-- delivery/                     Cost model, cleanup, lab tenant setup
+|-- src/fsi_workshop/                 Shared helpers every notebook imports
+|-- data/                             Synthetic example datasets and JSON schemas
+|-- config/                           Capability matrix, lab catalogue, known issues
+|-- notebooks_src/                    Notebook sources - edit these, not the .ipynb
+|-- scripts/                          Build, render and validation tooling
+`-- tests/                            Contract tests that keep docs and source aligned
 ```
 
 One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `61` across the whole repository, so the number alone tells you the running order.
@@ -157,6 +158,7 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `10-claude-advanced/` | `anthropic` | Your machine, against the Foundry inference endpoint |
 | `11-tools-mcp-and-skills/` | `anthropic, azure-ai-projects, agent-framework, mcp` | Your machine and Foundry project tools; persistent toolboxes and skills |
 | `12-knowledge-and-iq/` | `anthropic, azure-search-documents, azure-ai-projects, azure-ai-contentunderstanding` | Your machine, AI Search and Content Understanding; optional facilitator IQ services |
+| `13-agent-framework-and-workflows/` | `agent-framework-anthropic, agent-framework-core, agent-framework-a2a` | Your machine, against the Foundry inference endpoint; A2A servers run in memory, no port is opened |
 | `14-hosted-and-voice-agents/` | `azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting` | Inside Foundry and Voice Live; persistent agents and active-session compute charges |
 | `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
 | `16-secure-and-govern/` | `anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment` | Your machine, a dedicated Audit-policy scope and optional AI Gateway |
@@ -366,6 +368,17 @@ Designed pillar; publish each notebook only after its implementation and live va
 | [`43-loan-kyc-content-understanding.ipynb`](12-knowledge-and-iq/43-loan-kyc-content-understanding.ipynb) | Loan and KYC evidence with confidence gates | S03/S02: Loan packet intake and KYC review |
 | [`44-web-iq-adverse-media.ipynb`](12-knowledge-and-iq/44-web-iq-adverse-media.ipynb) | Web IQ boundaries: local provenance exercise | S02/S10: EDD screening and regulatory-change monitoring |
 
+### Phase 9 - Agent Framework and workflows
+
+Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent. Live run pending (T24). 4 notebooks, about 4.2 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`45-agent-framework-claude.ipynb`](13-agent-framework-and-workflows/45-agent-framework-claude.ipynb) | Microsoft Agent Framework with Claude on Foundry | S09: Loan-policy assistant |
+| [`46-aml-sar-workflow.ipynb`](13-agent-framework-and-workflows/46-aml-sar-workflow.ipynb) | AML alert to SAR draft: a workflow with a human decision and checkpoints | S06: AML investigation and SAR drafting |
+| [`47-harness-research-assistant.ipynb`](13-agent-framework-and-workflows/47-harness-research-assistant.ipynb) | A harness agent with skills: research and portfolio-risk assistant | S13: Research and portfolio-risk review |
+| [`48-a2a-kyc-orchestration.ipynb`](13-agent-framework-and-workflows/48-a2a-kyc-orchestration.ipynb) | 48 (extension) - A2A: a KYC orchestrator with sanctions and adverse-media agents | S02/S15: KYC specialist coordination and mandate-bound negotiation |
+
 ### Phase 10 - Hosted and voice agents
 
 Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Live run pending (T24). 4 notebooks, about 3.8 hours.
@@ -407,7 +420,7 @@ Built notebooks; current sources live run pending (T24). 2 notebooks, about 1.5 
 | [`60-claude-router-cost-per-case.ipynb`](17-operate-and-cost/60-claude-router-cost-per-case.ipynb) | Claude model router and cost per case | S20: Agent-estate FinOps and model selection |
 | [`61-quota-resilience-fallback.ipynb`](17-operate-and-cost/61-quota-resilience-fallback.ipynb) | Quota, resilience and fallback for Claude | S08: Peak-load contact-centre resilience |
 
-**Total: 57 notebooks, about 32.8 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+**Total: 61 notebooks, about 37 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 

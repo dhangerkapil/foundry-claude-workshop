@@ -46,6 +46,9 @@ agent-framework = [
     "agent-framework-orchestrations==1.4.2",
     "agent-framework-anthropic==1.0.0b261112",
     "agent-framework-claude==1.0.0b261112",
+    # Notebook 48: A2A client (A2AAgent) and server executor (A2AExecutor) on a2a-sdk's Starlette routes.
+    "agent-framework-a2a==1.0.0b261112",
+    "a2a-sdk[http-server]==1.4.1",
     "mcp>=2.2,<3",
 ]
 agent-sdk = ["claude-agent-sdk>=0.2.190,<0.3"]

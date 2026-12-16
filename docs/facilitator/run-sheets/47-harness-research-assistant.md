@@ -3,7 +3,7 @@ lab: 47
 notebook: 13-agent-framework-and-workflows/47-harness-research-assistant.ipynb
 mode: demo-then-hands-on
 needs: [Claude small role, Entra ID inference access, agent-framework extra, D01 customer MFG-C-10016, D05 POL-WLT-001]
-capacity: {requests_per_learner: 16, max_output_tokens: 700, cold_start: false}
+capacity: {requests_per_learner: 18, max_output_tokens: 700, cold_start: false}
 tasks: []
 zt: []
 last_verified: PENDING
@@ -19,7 +19,8 @@ Pass condition: step 1 prints score `11` and three breaches (`IPS-1 NRVX 20.9`,
 `IPS-2 Technology 30.6`, `IPS-3 Cash 2.8`); step 4's audit rows start with `load_skill`
 and include `score_concentration`; step 5 returns a `propose_rebalance` approval request
 for `NRVX` and, once approved, records `PRP-001` without claiming an order; the capped
-run raises `MiddlewareFailure` with `requests sent: 1`.
+run raises `MiddlewareFailure` with `requests sent: 1`; the skill inventory check prints
+`False`; the `temperature` probe prints `status 400`.
 
 Use the workshop `.venv` kernel with the `agent-framework` extra (exact pins as in
 notebook 45). Run notebook 45 first in the same session if the room has not seen it.
@@ -46,6 +47,7 @@ records a proposal.
 | 5 | Next code cell | Code under `Step 4` | Claude loads `concentration-risk`, calls tools | `load_skill` audit row | The skill was pulled in on demand. | Score, `[IPS-1]`, `[RN-101]` | No `load_skill` row: model answered from tools only; say so. |
 | 6 | Next code cell | Code under `Step 5` | Approval middleware stops the run | The approval request arguments | You are the advisor; decide. | `PRP-001`, no order claimed | No request: show `rh.mandate_breaches()` and re-ask. |
 | 7 | Next two code cells | Failure injection and negative test | Request cap of one; missing skill | `requests sent: 1` | Cap requests, not only dollars. | As in the notebook | A different error is not a successful negative test. |
+| 8 | Next code cell | Code under `Negative test: a parameter Claude 5.5 rejects` | One Claude request at `max_tokens=16` with `temperature`, own guard (1 request) | `status 400` | Claude 5.5 rejects sampling parameters; check your code. | `status 400 -> ... temperature ...` | Any 2xx is a finding. An auth error is not a 400: run preflight. |
 
 ## Room risks and fallback ladder
 
@@ -63,7 +65,7 @@ visible.
 
 ## Evidence and retention
 
-PENDING live run.
+Live run pending (T24). Offline tests pass; no live receipt yet.
 
 Probe receipts persist under `.artifacts/t17/` (gitignored). No Azure resource is
 created. See [cleanup](../../delivery/cleanup.md).

@@ -36,5 +36,6 @@ Never install the `agent-framework` meta-package.
 
 ## Live evidence
 
-See the run sheet `docs/facilitator/run-sheets/45-agent-framework-claude.md` for the validation run of notebook 45 (date,
-model, tokens and cost). Raw receipts with real endpoints stay in the gitignored `.artifacts/t17/` folder.
+No live run of notebook 45 against the reference project yet: it is pending (T24), and the run sheet
+`docs/facilitator/run-sheets/45-agent-framework-claude.md` says so. When it runs, the date, model, tokens and cost go into
+that run sheet; raw receipts with real endpoints stay in the gitignored `.artifacts/t17/` folder.

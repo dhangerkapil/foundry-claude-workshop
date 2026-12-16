@@ -3,7 +3,7 @@
 
 **Duration** 60 minutes | **Tier** Core | **Path** Agent Framework and workflows
 
-[![capability: agent-framework-harness](https://img.shields.io/badge/agent--framework--harness-custom-blue)](../docs/compatibility.md) Last verified end to end: LAST_VERIFIED (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
+[![capability: agent-framework-harness](https://img.shields.io/badge/agent--framework--harness-custom-blue)](../docs/compatibility.md) Last verified end to end: live run pending (T24). Targets (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
 
 ## What you will learn
 
@@ -37,7 +37,7 @@ Text equivalent: the notebook calls `agent.run` on a harness agent built by `cre
 
 - [Setup and preflight](../00-setup/README.md) passed, with the `small` role pointing at a Claude Haiku 5.5 deployment.
 - The `agent-framework` extra installed, pinned as in [notebook 45](45-agent-framework-claude.ipynb). Notebook 45 is recommended first: this lab reuses its client and budget middleware.
-- **Cost ceiling: USD 0.08 per learner per run, enforced.** One `BudgetGuard(max_usd=0.08, max_requests=16)` sits in the chat middleware and checks every model call at the full `max_tokens` output before it is sent. A harness turn makes several model calls (one per skill load and tool round), so the request cap matters as much as the dollar cap.
+- **Cost ceiling: USD 0.17 per learner per run, enforced by three guards.** The main `BudgetGuard(max_usd=0.08, max_requests=16)` sits in the chat middleware of steps 3-5 and checks every model call at the full `max_tokens` output before it is sent. The failure-injection cell uses a fresh `BudgetGuard(max_usd=0.08, max_requests=1)` (one request at most), and the unsupported-parameter negative test its own `BudgetGuard(max_usd=0.01, max_requests=1)`. A harness turn makes several model calls (one per skill load and tool round), so the request cap matters as much as the dollar cap.
 
 ## Data classification
 
@@ -171,15 +171,27 @@ except MiddlewareFailure as exc:
 print("requests sent:", capped.guard.usage.requests)
 
 #%% md
-## Negative test: a skill that does not exist
+## Inventory check: a skill that does not exist
 
-Ask the skills provider for a skill that is not in the folder. The provider answers with an error string and lists nothing it does not have, so a prompt that names an invented skill cannot pull in arbitrary content.
+This is a local check, not a provider call: it looks the invented skill `place-trade` up in the list the skills source returned in step 2. The provider only advertises, and `load_skill` only serves, skills in that list, so a prompt that names an invented skill cannot pull in arbitrary content. No model is called.
 
-Expected output: `False -> not found; available: ['concentration-risk', 'mandate-review']`. The provider can only serve the skills its source returned.
+Expected output: `False -> not found; available: ['concentration-risk', 'mandate-review']`.
 
 #%% code
 names = [s.frontmatter.name for s in skills]
 print("place-trade" in names, "->", "not found; available:", names)
+
+#%% md
+## Negative test: a parameter Claude 5.5 rejects
+
+The reference deployments reject `temperature` (known issue `temperature-removed-in-sdk-1x`). The framework's Anthropic provider silently drops it from `agent.run` options, so the probe from notebook 45 sends it through the SDK client the framework client holds (`client.anthropic_client`, `extra_body`). One request at `max_tokens=16`, with its own guard.
+
+Expected output: `status 400`, with an error such as `temperature: Extra inputs are not permitted`. Live result pending (T24).
+
+#%% code
+result = await af_claude.unsupported_parameter_probe(
+    client, model, BudgetGuard(max_usd=0.01, max_requests=1, label="47-400"), parameter="temperature")
+print("status", result["status"], "->", result["error"])
 
 #%% md
 ## Why this works

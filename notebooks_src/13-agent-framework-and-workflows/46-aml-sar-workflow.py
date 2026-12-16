@@ -3,7 +3,7 @@
 
 **Duration** 75 minutes | **Tier** Core | **Path** Agent Framework and workflows
 
-[![capability: agent-framework-workflows](https://img.shields.io/badge/agent--framework--workflows-custom-blue)](../docs/compatibility.md) Last verified end to end: LAST_VERIFIED (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
+[![capability: agent-framework-workflows](https://img.shields.io/badge/agent--framework--workflows-custom-blue)](../docs/compatibility.md) Last verified end to end: live run pending (T24). Targets (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
 
 ## What you will learn
 
@@ -36,7 +36,7 @@ Text equivalent: the workflow starts with an alert id. The `triage` executor rea
 - [Setup and preflight](../00-setup/README.md) passed, with the `small` role pointing at a Claude Haiku 5.5 deployment.
 - [Notebook 45](45-agent-framework-claude.ipynb) (the client and the budget middleware are reused here).
 - The `agent-framework` extra installed (`uv sync --locked --python 3.13 --all-extras`). Never install the `agent-framework` meta-package.
-- **Cost ceiling: USD 0.03 per learner per run, enforced** by one `BudgetGuard(max_usd=0.03, max_requests=3)` in the drafter's chat middleware. Steps 1 and 2 make no model call at all.
+- **Cost ceiling: USD 0.04 per learner per run, enforced by two guards.** The drafter's chat middleware has `BudgetGuard(max_usd=0.03, max_requests=3)`; the unsupported-parameter negative test has its own `BudgetGuard(max_usd=0.01, max_requests=1)`. Steps 1 and 2 make no model call at all.
 
 ## Data classification
 
@@ -173,6 +173,18 @@ try:
     print("Unexpected: the response was accepted.")
 except Exception as exc:
     print(type(exc).__name__, "->", str(exc)[:200])
+
+#%% md
+## Negative test: a parameter Claude 5.5 rejects
+
+The reference deployments reject `temperature` (known issue `temperature-removed-in-sdk-1x`). The framework's Anthropic provider silently drops it from `agent.run` options, so the probe from notebook 45 sends it through the SDK client the framework client holds (`client.anthropic_client`, `extra_body`). One request at `max_tokens=16`, with its own guard.
+
+Expected output: `status 400`, with an error such as `temperature: Extra inputs are not permitted`. Live result pending (T24).
+
+#%% code
+result = await af_claude.unsupported_parameter_probe(
+    client, model, BudgetGuard(max_usd=0.01, max_requests=1, label="46-400"), parameter="temperature")
+print("status", result["status"], "->", result["error"])
 
 #%% md
 ## Why this works

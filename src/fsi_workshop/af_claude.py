@@ -106,6 +106,58 @@ class RunLedger:
     refusals: list[str] = field(default_factory=list)
 
 
+def _jsonable(value: Any) -> Any:
+    """Best-effort JSON view of a request part: messages, tools, options."""
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    if isinstance(value, dict):
+        return {str(k): _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_jsonable(v) for v in value]
+    for attr in ("to_json_schema_spec", "to_dict"):
+        fn = getattr(value, attr, None)
+        if callable(fn):
+            try:
+                return _jsonable(fn())
+            except Exception:  # noqa: BLE001, S110 - fall back to repr below
+                pass
+    return repr(value)
+
+
+def estimate_request_tokens(messages: Any, options: Any = None, *, overhead: int = 400) -> int:
+    """Conservative input-token estimate for one model request.
+
+    Serializes the *whole* request the provider would send: every message part
+    (text, tool calls and tool results, which ``Message.text`` leaves out), the
+    instructions and the tool schemas carried in ``options``. Three characters
+    per token over-counts English and JSON, so the guard errs on the side of
+    refusing.
+    """
+    import json
+
+    payload = {"messages": _jsonable(list(messages or [])), "options": _jsonable(dict(options or {}))}
+    return len(json.dumps(payload, ensure_ascii=False, default=repr)) // 3 + overhead
+
+
+def usage_for_guard(usage: Any) -> dict[str, int]:
+    """Anthropic-style usage from the framework's ``usage_details``.
+
+    The framework reports ``input_token_count`` as *total* input, including
+    cache reads and writes; ``BudgetGuard`` prices uncached input and the two
+    cache counters separately, so the cache parts are subtracted once here.
+    """
+    usage = usage or {}
+    cache_read = int(usage.get("cache_read_input_token_count") or 0)
+    cache_write = int(usage.get("cache_creation_input_token_count") or 0)
+    total_in = int(usage.get("input_token_count") or 0)
+    return {
+        "input_tokens": max(total_in - cache_read - cache_write, 0),
+        "output_tokens": int(usage.get("output_token_count") or 0),
+        "cache_read_input_tokens": cache_read,
+        "cache_creation_input_tokens": cache_write,
+    }
+
+
 class BudgetLedger(Protocol):
     """Only the state shared by budget middleware consumers."""
 
@@ -117,31 +169,30 @@ class BudgetLedger(Protocol):
 def budget_chat_middleware(ledger: BudgetLedger, *, projected_output: int = 600) -> Any:
     """Chat middleware: check ``ledger.guard`` before every model call, record usage after.
 
-    Raises ``MiddlewareFailure`` (fail closed) when the projected cost would pass
-    the ceiling, so the request is never sent.
+    The projected input covers the full serialized request (instructions, tool
+    schemas, tool calls and tool results, not only message text). Raises
+    ``MiddlewareFailure`` (fail closed) when the projected cost would pass the
+    ceiling, so the request is never sent.
     """
     from agent_framework import MiddlewareFailure, chat_middleware
 
     @chat_middleware
     async def enforce_budget(context, call_next):
-        projected_input = sum(len(m.text or "") for m in context.messages) // 3 + 400
-        max_out = int((context.options or {}).get("max_tokens") or projected_output)
+        options = context.options or {}
+        projected_input = estimate_request_tokens(context.messages, options)
+        max_out = int(options.get("max_tokens") or projected_output)
         try:
             ledger.guard.check_before_request(ledger.spec, projected_input, max_out)
         except BudgetExceeded as exc:
             raise MiddlewareFailure(str(exc)) from exc
         started = time.perf_counter()
         await call_next()
-        usage = getattr(context.result, "usage_details", None) or {}
-        ledger.guard.record(ledger.spec, {
-            "input_tokens": usage.get("input_token_count") or 0,
-            "output_tokens": usage.get("output_token_count") or 0,
-            "cache_read_input_tokens": usage.get("cache_read_input_token_count") or 0,
-            "cache_creation_input_tokens": usage.get("cache_creation_input_token_count") or 0,
-        })
+        usage = usage_for_guard(getattr(context.result, "usage_details", None))
+        ledger.guard.record(ledger.spec, usage)
         ledger.model_calls.append({
-            "input_tokens": usage.get("input_token_count") or 0,
-            "output_tokens": usage.get("output_token_count") or 0,
+            "input_tokens": usage["input_tokens"] + usage["cache_read_input_tokens"] + usage["cache_creation_input_tokens"],
+            "output_tokens": usage["output_tokens"],
+            "projected_input_tokens": projected_input,
             "seconds": round(time.perf_counter() - started, 2),
         })
 
@@ -215,3 +266,33 @@ def build_agent(client: Any, ledger: RunLedger, *, max_tokens: int = 600) -> Any
         default_options={"max_tokens": max_tokens},
         middleware=build_middleware(ledger, projected_output=max_tokens),
     )
+
+
+async def unsupported_parameter_probe(
+    client: Any, spec: ModelSpec, guard: BudgetGuard, *, parameter: str = "temperature", value: Any = 0.2,
+) -> dict[str, Any]:
+    """Send ``parameter`` to the deployment and return what Foundry answers (model-specific negative test).
+
+    The framework's Anthropic provider *drops* sampling options such as
+    ``temperature`` with a logged warning, so passing it through ``agent.run``
+    proves nothing and sends a normal billable request. This probe uses the
+    Anthropic SDK client the framework client already holds
+    (``client.anthropic_client``, same Entra token and base URL) and puts the
+    parameter in ``extra_body``, so it really is transmitted. Claude 5.5 on
+    Foundry answers HTTP 400 (known issue ``temperature-removed-in-sdk-1x``).
+    One request at ``max_tokens=16``, checked against ``guard`` first.
+    """
+    import anthropic
+
+    guard.check_before_request(spec, 50, 16)
+    try:
+        reply = await client.anthropic_client.messages.create(
+            model=spec.deployment, max_tokens=16,
+            messages=[{"role": "user", "content": "ping"}],
+            extra_body={parameter: value},
+        )
+    except anthropic.BadRequestError as exc:
+        return {"parameter": parameter, "status": exc.status_code, "error": str(exc)[:300],
+                "listed_as_rejected": spec.rejects(parameter)}
+    guard.record(spec, reply.usage)
+    return {"parameter": parameter, "status": 200, "error": None, "listed_as_rejected": spec.rejects(parameter)}

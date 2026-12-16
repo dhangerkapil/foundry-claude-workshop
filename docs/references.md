@@ -54,6 +54,17 @@ If a link has moved, that is a signal to re-verify the claim it supported - not 
 |-------|--------|-----|----------------|
 | Agent Framework Python samples | GitHub - microsoft | https://github.com/microsoft/agent-framework/tree/main/python/samples | Reference implementations using the Microsoft Agent Framework |
 | Agent Framework case samples | GitHub - microsoft | https://github.com/microsoft/Agent-Framework-Samples/tree/main/09.Cases | Industry-specific case samples including FSI patterns |
+| Agent Framework Python, tag python-1.27.0: Anthropic provider | GitHub - microsoft | https://github.com/microsoft/agent-framework/tree/5aac71c017b46647006afc475825accb54694523/python/packages/anthropic | Pinned source of `AnthropicFoundryClient` used in notebook 45 |
+| Agent Framework Python, tag python-1.27.0: middleware samples | GitHub - microsoft | https://github.com/microsoft/agent-framework/tree/5aac71c017b46647006afc475825accb54694523/python/samples/02-agents/middleware | Pinned agent, chat and function middleware patterns (notebook 45) |
+| Agent Framework Python, tag python-1.27.0: workflow samples | GitHub - microsoft | https://github.com/microsoft/agent-framework/tree/5aac71c017b46647006afc475825accb54694523/python/samples/03-workflows | Pinned human-in-the-loop and checkpoint workflow patterns (notebook 46) |
+| Agent Framework Python, tag python-1.27.0: harness package | GitHub - microsoft | https://github.com/microsoft/agent-framework/tree/5aac71c017b46647006afc475825accb54694523/python/packages/core/agent_framework/_harness | Pinned source of `create_harness_agent` (notebook 47) |
+| Agent Framework harness sample `build_your_own_claw` (commit b9385bb) | GitHub - microsoft | https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/harness/build_your_own_claw | Harness-with-skills pattern adapted in notebook 47 |
+| Agent Framework workflows overview | Microsoft Learn | https://learn.microsoft.com/agent-framework/user-guide/workflows/overview | Executors, edges, requests and checkpoints (notebook 46) |
+| Agent Skills specification | Agent Skills | https://agentskills.io/ | `SKILL.md` format used by the notebook 47 skills |
+| Agent2Agent (A2A) protocol | A2A project | https://a2a-protocol.org/ | Agent cards, JSON-RPC tasks and task states (notebook 48) |
+| Host an agent-to-agent server | Microsoft Learn | https://learn.microsoft.com/azure/foundry/agents/how-to/host-agent-to-agent-server | Foundry route for hosting an A2A server (notebook 48 stretch) |
+| Agent-to-agent tool | Microsoft Learn | https://learn.microsoft.com/azure/foundry/agents/how-to/tools/agent-to-agent | Foundry A2A tool for calling remote agents (notebook 48) |
+| FinCEN guidance (SAR narratives) | FinCEN | https://www.fincen.gov/resources/statutes-regulations/guidance | Primary guidance on SAR narrative content (notebook 46) |
 
 ---
 
