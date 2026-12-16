@@ -43,7 +43,7 @@ and maturity constraints.
 
 | Notebook specification | Outcome | Safe stop |
 | --- | --- | --- |
-| `62-front-door-to-examiner.py` | Screen, route, replay payments and draft a grounded SAR for A1; apply two human decisions; assemble a digested examiner pack; export a validated board import. | After step 5: screen, credit hold, payment replay, grounded SAR draft and decisions. Without model access, run steps 1, 2, 4, 7 and 8 and label the drafts not made. |
+| `62-front-door-to-examiner.py` | Screen, route, replay payments and draft a grounded SAR for A1; apply two human decisions; assemble a digested examiner pack; export a validated board import. | After step 5: screen, credit hold, payment replay, grounded SAR draft and decisions. Without model access, set `MODEL_ACCESS = False` and run every cell: the drafts are recorded as not made and both exports are still written. |
 
 The specification is under `notebooks_src/18-capstone/`. It reuses, and does not
 re-implement, these helpers through `src/fsi_workshop/capstone.py`:

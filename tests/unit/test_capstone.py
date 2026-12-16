@@ -90,6 +90,10 @@ def test_ungrounded_narrative_is_refused_even_for_bsa_officer() -> None:
 
 class _Client:
     max_retries = 0
+    closed = False
+
+    def close(self) -> None:
+        self.closed = True
 
     def __init__(self, citations: list[object]) -> None:
         usage = SimpleNamespace(input_tokens=100, output_tokens=20)
@@ -154,3 +158,133 @@ def test_board_import_is_valid_and_strict() -> None:
             cap.board_import({"OPS-009": bad}, exported_on="2026-12-16")
     with pytest.raises(ValueError):
         cap.board_import({"ZZZ-999": {}}, exported_on="2026-12-16")
+
+
+# ----------------------------------------------------------- round 2 fixes
+
+def test_directory_receipts_are_hashed_by_manifest(tmp_path) -> None:
+    folder = tmp_path / ".artifacts" / "56-release-gate"
+    folder.mkdir(parents=True)
+    (folder / "result.json").write_text('{"result":"passed"}', encoding="utf-8")
+    before = {r["lab"]: r for r in cap.prior_evidence(tmp_path)}["56 release gate"]
+    (folder / "result.json").write_text('{"result":"failed"}', encoding="utf-8")
+    after = {r["lab"]: r for r in cap.prior_evidence(tmp_path)}["56 release gate"]
+    assert before["files"] == after["files"] == 1
+    assert len(before["sha256"]) == 64 and before["sha256"] != after["sha256"]
+    assert cap.digest([before]) != cap.digest([after])
+
+
+class _Failing(_Client):
+    """Raises a transport error on the listed call numbers (1-based), as a timeout would."""
+
+    def __init__(self, fail_on: set[int]) -> None:
+        super().__init__([])
+        self.fail_on = fail_on
+
+    def _create(self, **kwargs: object) -> object:
+        import httpx
+        from anthropic import APIConnectionError
+
+        self.calls.append(kwargs)
+        if len(self.calls) in self.fail_on:
+            raise APIConnectionError(request=httpx.Request("POST", "https://example.invalid"))
+        return self.reply
+
+
+def _priced() -> ModelSpec:
+    return ModelSpec(deployment="claude-haiku-5-5", model_id="claude-haiku-5-5",
+                     input_cost_per_mtok=5.0, output_cost_per_mtok=25.0)
+
+
+def test_failed_transmission_keeps_its_reservation() -> None:
+    guard = BudgetGuard(max_usd=0.05, max_requests=2)
+    client = _Failing({1})
+    with pytest.raises(Exception) as info:
+        cap.cited_draft(client, _priced(), guard, [], "x")
+    assert any("stays reserved" in n for n in getattr(info.value, "__notes__", []))
+    assert guard.usage.requests == 1 and guard.usage.usd == pytest.approx(0.04)
+    # The same money cannot be reused: a second worst-case call would exceed USD 0.05.
+    with pytest.raises(BudgetExceeded):
+        cap.cited_draft(client, _priced(), guard, [], "x")
+    assert len(client.calls) == 1
+
+
+def test_successful_call_replaces_reservation_with_actual_usage() -> None:
+    guard = BudgetGuard(max_usd=0.05, max_requests=2)
+    cap.cited_draft(_Client([]), _priced(), guard, [], "x")
+    assert guard.usage.requests == 1
+    assert guard.usage.usd == pytest.approx((100 * 5.0 + 20 * 25.0) / 1_000_000)
+
+
+def test_not_made_distinguishes_unknown_from_zero_usage() -> None:
+    assert cap.not_made("offline")["usage"] == "none" and cap.not_made("offline")["input_tokens"] == 0
+    sent = cap.not_made("timeout", attempted=True)
+    assert sent["usage"] == "unknown_reserved" and sent["input_tokens"] is None and sent["made"] is False
+
+
+def test_board_lengths_follow_the_board_utf16_rule() -> None:
+    assert cap.board_length("\U0001F600" * 101) == 202
+    assert cap.board_length(" a\r\n\u202e") == 1
+    assert cap.validate_override({"owner": "\U0001F600" * 101})
+    assert not cap.validate_override({"owner": "\U0001F600" * 100})
+    assert not cap.validate_override({"owner": "x" * 200 + "\u0007\u2028"})
+
+
+def _run_notebook(monkeypatch: pytest.MonkeyPatch, tmp_path, *, model_access: bool,
+                  client: object | None) -> dict[str, object]:
+    """Execute the built notebook 62 code cells in a fresh namespace, offline."""
+    import json
+    from pathlib import Path
+
+    import fsi_workshop.clients as clients
+    import fsi_workshop.config as config
+
+    cfg = SimpleNamespace(foundry=None, role=lambda _name: _spec())  # Haiku-like prices
+    monkeypatch.setattr(config, "get_config", lambda: (None, cfg))
+    monkeypatch.setattr(clients, "build_client", lambda *_a, **_k: client)
+    monkeypatch.setattr(cap, "ARTIFACT_DIR", tmp_path)
+    nb = json.loads((Path(__file__).resolve().parents[2] / "18-capstone" /
+                     "62-front-door-to-examiner.ipynb").read_text(encoding="utf-8"))
+    cells = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+    assert "MODEL_ACCESS = True" in cells[0]
+    cells[0] = cells[0].replace("MODEL_ACCESS = True", f"MODEL_ACCESS = {model_access}", 1)
+    namespace: dict[str, object] = {"__name__": "nb62"}
+    for source in cells:
+        exec(compile(source, "nb62", "exec"), namespace)  # noqa: S102 - our own generated notebook
+    return namespace
+
+
+def test_offline_rehearsal_runs_every_cell_and_writes_both_exports(monkeypatch, tmp_path) -> None:
+    import json
+
+    ns = _run_notebook(monkeypatch, tmp_path, model_access=False, client=None)
+    pack = json.loads((tmp_path / "examiner-pack.json").read_text(encoding="utf-8"))
+    board = json.loads((tmp_path / "board-import.json").read_text(encoding="utf-8"))
+    sections = pack["sections"]
+    assert sections["credit"]["hold_note"]["made"] is False
+    assert sections["aml"]["draft_made"] is False and sections["aml"]["grounding"] == "ok"
+    assert sections["aml"]["narrative_source"].startswith("template_draft_not_made")
+    assert [d["status"] for d in sections["human_decisions"]] == ["refused", "released_to_case_file"]
+    assert sections["negative_tests"][0]["status"] == "not_run"
+    assert sections["cost"]["this_run"]["requests"] == 0
+    ops = board["workshopImport"]["configuration"]["pillars"]["operate-cost"]["taskOverrides"]
+    assert ops["OPS-009"]["notes"].startswith("Partial: not made: hold note, SAR draft.")
+    assert ns["client"] is None
+
+
+def test_failed_live_draft_is_recorded_and_the_run_continues(monkeypatch, tmp_path) -> None:
+    import json
+
+    client = _Failing({1, 3})  # hold note times out; SAR draft answers; probe times out
+    ns = _run_notebook(monkeypatch, tmp_path, model_access=True, client=client)
+    pack = json.loads((tmp_path / "examiner-pack.json").read_text(encoding="utf-8"))
+    sections = pack["sections"]
+    assert len(client.calls) == 3  # no retries anywhere
+    assert sections["credit"]["hold_note"]["usage"] == "unknown_reserved"
+    assert sections["aml"]["draft_made"] is True
+    assert sections["aml"]["narrative_source"] == "template_after_failed_grounding"  # stub text has no ids
+    assert sections["negative_tests"][0]["status"] == "not_run"
+    assert sections["cost"]["this_run"]["requests"] == 2
+    guard = ns["guard"]
+    assert guard.usage.usd >= cap.estimate_usd(_spec(), 6000, 400)  # the failed call's reservation stays
+    assert (tmp_path / "board-import.json").is_file() and client.closed

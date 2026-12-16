@@ -206,8 +206,9 @@ fallback is appropriate for that invalid request.
 
 Notebook 62's minimum path is steps 1-5: the onboarding screen, the CP-8 credit
 hold, the payment replay and a grounded SAR draft with two human decisions.
-Without inference access, run steps 1, 2, 4, 7 and 8; the pack then records the
-drafts as not made. Its cost ceiling is USD 0.06 and three requests per learner.
+Without inference access, set `MODEL_ACCESS = False` and run every cell; the pack
+then records the drafts as not made and the board export is still written. A draft
+that fails during a live run is recorded the same way and is not rerun. Its cost ceiling is USD 0.06 and three requests per learner.
 
 ### Evidence and cleanup
 

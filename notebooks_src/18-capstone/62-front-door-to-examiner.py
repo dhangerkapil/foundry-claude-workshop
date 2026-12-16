@@ -41,12 +41,13 @@ Text equivalent: the notebook starts from the synthetic D01 crosswalk rows for a
 
 - Complete [setup](../00-setup/README.md) with the `small` role pointing at a Claude Haiku 5.5 deployment and nonzero prices in `config/models.yaml`.
 - Recommended: the core notebooks 37-61 in order. The capstone reuses their helpers and reports whatever local evidence they left in `.artifacts/`; missing evidence is listed as missing, never filled in.
-- **Cost ceiling: USD 0.06 per learner per run.** One `BudgetGuard(max_usd=0.05, max_requests=2)` covers the two cited drafts (at most 6,000 projected input and 400 output tokens each), and the lab 60 helper's own `BudgetGuard(max_usd=0.01, max_requests=1)` covers the unsupported-parameter probe. SDK retries are disabled. Steps 1, 2, 4 and 7 make no model call.
+- **Cost ceiling: USD 0.06 per learner per run.** One `BudgetGuard(max_usd=0.05, max_requests=2)` covers the two cited drafts (at most 6,000 projected input and 400 output tokens each), and the lab 60 helper's own `BudgetGuard(max_usd=0.01, max_requests=1)` covers the unsupported-parameter probe. SDK retries are disabled and no cell retries a failed draft. Steps 1, 2, 4, 7 and 8 make no model call.
+- Each draft reserves its worst-case cost in the guard before it is sent. If a call fails after it was sent, the reservation stays and the draft is recorded with unknown usage, so the guard's figure is an upper bound.
 - Live receipt: **pending (T24)**. Record the date, model and the printed cost lines when you run it.
 
 ## Data classification
 
-All records are synthetic Public data from `src/fsi_workshop/generate_data.py`, tagged `synthetic: true`: D01 customers and crosswalk, D02 transactions, D03 alerts and the look-alike list, D04 loan packets and credit policy, D05 policies, D07 payments and approver directory, D08 agent estate. Email addresses use `.invalid`. Only policy sections, computed facts and transaction ids enter a prompt; names of approvers, emails and routing numbers never do. Answer keys are read only to check a computed result.
+All records are synthetic Public data from `src/fsi_workshop/generate_data.py`, tagged `synthetic: true`: D01 customers and crosswalk, D02 transactions, D03 alerts and the look-alike list, D04 loan packets and credit policy, D05 policies, D07 payments and approver directory, D08 agent estate. Email addresses use `.invalid`. Only policy sections, computed facts and transaction ids enter a prompt; names of approvers, emails and routing numbers never do. Answer keys are read only to check a computed result, with one labelled exception: the lab 46 triage takes the SAR's required approval level from the D03 alert fixture, so step 5 checks the human-decision outcomes against fixed values instead of that key.
 
 ## Environment variables and authentication
 
@@ -63,7 +64,11 @@ Authentication is Entra ID only through the shared refreshing credential provide
 
 ## Minimum live path and safe stop point
 
-Steps 1-5 are the minimum path. **Safe stop after step 5:** you have the onboarding screen, the credit hold, the payment replay and a grounded SAR draft with the human decisions. Steps 6-8 add the parameter probe, the examiner pack and the board export. Without model access, run steps 1, 2, 4 and 7 to 8: the pack records that the drafts were not made.
+Steps 1-5 are the minimum path. **Safe stop after step 5:** you have the onboarding screen, the credit hold, the payment replay and a grounded SAR draft with the human decisions. Steps 6-8 add the parameter probe, the examiner pack and the board export.
+
+**Without model access**, set `MODEL_ACCESS = False` in the setup cell and run every cell. Steps 3, 5 and 6 then send nothing: the drafts are recorded as not made, step 5 uses the deterministic template narrative for the human decisions, and the probe is recorded as not run. Steps 7 and 8 still write both files, and the pack shows the partial state. Setup still reads your model configuration, but no credential is requested.
+
+**If a draft fails during a live run** (for example HTTP 429), the cell records it as not made and continues. Do not rerun the cell: the guard allows two requests, and a rerun would leave step 5 without one. The pack and the board export show the missing draft.
 
 #%% code
 import json
@@ -76,14 +81,16 @@ while not (REPO_ROOT / "src" / "fsi_workshop").exists():
         raise RuntimeError("Could not locate repository root")
     REPO_ROOT = REPO_ROOT.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
+from anthropic import APIError
 from fsi_workshop import capstone
 from fsi_workshop.aml_workflow import AnalystDecision
-from fsi_workshop.budget import BudgetGuard
+from fsi_workshop.budget import BudgetExceeded, BudgetGuard
 from fsi_workshop.clients import build_client
 from fsi_workshop.config import get_config
 
+MODEL_ACCESS = True  # False: offline rehearsal; steps 3, 5 and 6 send nothing and record it
 _, cfg = get_config()
-client = build_client(cfg.foundry, max_retries=0, timeout=60)
+client = build_client(cfg.foundry, max_retries=0, timeout=60) if MODEL_ACCESS else None
 small = cfg.role("small")
 guard = BudgetGuard(max_usd=0.05, max_requests=2, label="62 capstone drafts")
 customer = capstone.anchor_customer()
@@ -124,16 +131,23 @@ assert credit["agrees_with_answer_key"]
 
 The relationship manager needs a two-sentence note explaining the hold. The policy text is passed as `search_result` blocks built by the lab 41 helper (`search_result_blocks`), so Claude can cite it. Here the sections come from a local stand-in shaped like the lab 41 Foundry IQ response; lab 41 does the live retrieval. The note may say the packet is on hold; it must not mention the alert, which would tip off the customer.
 
-Expected output: model id, a short note, at least one citation whose source is one of the supplied `synthetic-policy/...` sources, and the guard's cost line. **Live run pending (T24).**
+Expected output: model id, a short note, at least one citation whose source is one of the supplied `synthetic-policy/...` sources, and the guard's cost line. **Live run pending (T24).** Offline, or after a failed call, the cell prints `hold note made: False` with the reason and continues; do not rerun it.
 
 #%% code
 credit_blocks = capstone.policy_blocks({"loan_packets/credit_policy.md": ["CP-8", "CP-9"]})
-hold_note = capstone.cited_draft(
-    client, small, guard, credit_blocks,
-    "You assist Meridian's relationship manager. Using only the search results, write two sentences "
-    "for the internal file explaining why loan packet " + packet_id + " cannot be approved yet and who "
-    "decides next. Do not mention any alert, case or investigation, and do not draft customer wording.")
-print(hold_note["model"], "|", hold_note["stop_reason"])
+hold_note = capstone.not_made("offline rehearsal (MODEL_ACCESS = False)")
+if MODEL_ACCESS:
+    try:
+        hold_note = capstone.cited_draft(
+            client, small, guard, credit_blocks,
+            "You assist Meridian's relationship manager. Using only the search results, write two sentences "
+            "for the internal file explaining why loan packet " + packet_id + " cannot be approved yet and "
+            "who decides next. Do not mention any alert, case or investigation, and do not draft customer wording.")
+    except BudgetExceeded as exc:  # refused before sending: nothing was spent
+        hold_note = capstone.not_made(f"budget refused: {exc}")
+    except APIError as exc:  # sent, then failed: usage unknown, reservation kept; do not rerun
+        hold_note = capstone.not_made(f"{type(exc).__name__}: not retried", attempted=True)
+print("hold note made:", hold_note["made"], "|", hold_note.get("reason", hold_note["model"]))
 print(hold_note["text"])
 print("citations:", hold_note["citations"])
 print(guard.summary())
@@ -162,7 +176,7 @@ Alert `AML-2026-5001` (rule TM-STR-01) found eight cash deposits just below the 
 
 Then two people decide through the lab 46 authority check: an analyst tries to approve (refused, the SAR needs the BSA officer), and the BSA officer approves. This is the **safe stop point**.
 
-Expected output: `grounding: ok` (or the recorded fallback), `refused` for the analyst, `released_to_case_file` for the BSA officer.
+Expected output: `grounding: ok` (or the labelled template narrative when the draft failed grounding or was not made), `refused` for the analyst, `released_to_case_file` for the BSA officer.
 
 #%% code
 alert_id = capstone.linked_ids(links, "aml_alert")[0]
@@ -170,16 +184,25 @@ evidence, template_request = capstone.aml_review_request(alert_id)
 sar_blocks = [{"type": "search_result", "source": f"d03-evidence/{alert_id}", "title": f"Evidence pack {alert_id}",
                "content": [{"type": "text", "text": fact} for fact in evidence.facts],
                "citations": {"enabled": True}}]
-sar_draft = capstone.cited_draft(
-    client, small, guard, sar_blocks,
-    "Draft a SAR narrative of at most 150 words for an investigator, using only the evidence. Write "
-    "each transaction id in square brackets, for example [TXN-26-000173], and cite all of them. "
-    "Recommend nothing and state that a BSA officer decides.")
-_, review = capstone.aml_review_request(alert_id, sar_draft["text"])
-sar_source = "claude"
-if review.grounding != "ok":
-    print("Claude draft failed grounding:", review.grounding, "| using the template narrative")
-    review, sar_source = template_request, "template_after_failed_grounding"
+sar_draft = capstone.not_made("offline rehearsal (MODEL_ACCESS = False)")
+if MODEL_ACCESS:
+    try:
+        sar_draft = capstone.cited_draft(
+            client, small, guard, sar_blocks,
+            "Draft a SAR narrative of at most 150 words for an investigator, using only the evidence. Write "
+            "each transaction id in square brackets, for example [TXN-26-000173], and cite all of them. "
+            "Recommend nothing and state that a BSA officer decides.")
+    except BudgetExceeded as exc:
+        sar_draft = capstone.not_made(f"budget refused: {exc}")
+    except APIError as exc:
+        sar_draft = capstone.not_made(f"{type(exc).__name__}: not retried", attempted=True)
+review, sar_source = template_request, "template_draft_not_made: " + sar_draft.get("reason", "")
+if sar_draft["made"]:
+    _, review = capstone.aml_review_request(alert_id, sar_draft["text"])
+    sar_source = "claude"
+    if review.grounding != "ok":
+        print("Claude draft failed grounding:", review.grounding, "| using the template narrative")
+        review, sar_source = template_request, "template_after_failed_grounding"
 print(guard.summary())
 print("grounding:", review.grounding, "| required level:", review.required_level, "| narrative from:", sar_source)
 decisions = [
@@ -189,26 +212,31 @@ decisions = [
 outcomes = capstone.human_decisions(review, decisions)
 for o in outcomes:
     print(o.decision.reviewer_level, "->", o.status, o.notes)
+# Fixed expectations, not the D03 key: the triage level itself comes from the alert fixture.
 assert [o.status for o in outcomes] == ["refused", "released_to_case_file"]
-assert review.required_level == capstone.sar_alert_expectation(alert_id)["approval_level"]
+assert review.required_level == "bsa_officer"
 
 #%% md
 ## Step 6: the unsupported parameter is a configuration error
 
-Claude 5.5 rejects `temperature`. The lab 60 helper sends one probe under its own USD 0.01 guard and expects HTTP 400. Do not retry it, and do not treat it as a quota problem.
+Claude 5.5 rejects `temperature`. The lab 60 helper sends one probe under its own USD 0.01 guard and expects HTTP 400. Do not retry it, and do not treat it as a quota problem. Offline, or on any other error, the probe is recorded as `not_run`.
 
 #%% code
 from anthropic import BadRequestError
 from fsi_workshop.operate_cost import bounded_message
 
 probe_guard = BudgetGuard(max_usd=0.01, max_requests=1, label="62 parameter probe")
-try:
-    bounded_message(client, small, "Reply OK.", probe_guard, temperature=0)
-except BadRequestError as exc:
-    assert "temperature" in str(exc.body).lower()
-    negative = {"http_status": exc.status_code, "parameter": "temperature", "retry": False}
-else:
-    raise AssertionError("expected HTTP 400 for temperature; recheck the compatibility matrix")
+negative = {"parameter": "temperature", "status": "not_run", "reason": "offline rehearsal (MODEL_ACCESS = False)"}
+if MODEL_ACCESS:
+    try:
+        bounded_message(client, small, "Reply OK.", probe_guard, temperature=0)
+    except BadRequestError as exc:
+        assert "temperature" in str(exc.body).lower()
+        negative = {"parameter": "temperature", "status": "rejected", "http_status": exc.status_code, "retry": False}
+    except APIError as exc:  # not the expected 400 (for example 429): record it, never retry
+        negative = {"parameter": "temperature", "status": "not_run", "reason": f"{type(exc).__name__}: not retried"}
+    else:
+        raise AssertionError("expected HTTP 400 for temperature; recheck the compatibility matrix")
 print(negative)
 
 #%% md
@@ -226,7 +254,7 @@ The pack collects what an examiner asks for, each section with a SHA-256 digest 
 | Cost per case | lab 60 D08 table and this run's guard |
 | Traces, evaluations, release gate | presence of earlier labs' local evidence |
 
-Earlier labs' receipts are reported by presence and hash only; their contents can hold environment identifiers and stay in `.artifacts/`. A missing trace or evaluation stays visible as **missing**: it is an action for the plan, not something to fill in.
+Earlier labs' receipts are reported by presence and SHA-256 only (for a folder, the digest of its sorted file-path and file-hash manifest, so any added, removed or edited file changes it); their contents can hold environment identifiers and stay in `.artifacts/`. A missing trace or evaluation stays visible as **missing**: it is an action for the plan, not something to fill in.
 
 #%% code
 cost = capstone.case_cost(guard=guard)
@@ -235,11 +263,11 @@ pack = capstone.examiner_pack({
     "customer": {"customer_id": customer["customer_id"], "name": customer["display_name"],
                  "links": [r["link_id"] for r in links]},
     "onboarding": onboarding,
-    "credit": {**credit, "hold_note": hold_note["text"], "hold_note_citations": hold_note["citations"],
-               "citations_valid": hold_note_cited},
+    "credit": {**credit, "hold_note": {k: hold_note.get(k) for k in ("made", "reason", "usage", "model", "text")},
+               "hold_note_citations": hold_note["citations"], "citations_valid": hold_note_cited},
     "payments": payments,
-    "aml": {"alert_id": alert_id, "grounding": review.grounding, "narrative_source": sar_source,
-            "narrative": review.narrative},
+    "aml": {"alert_id": alert_id, "draft_made": sar_draft["made"], "draft_usage": sar_draft.get("usage", "reported"),
+            "grounding": review.grounding, "narrative_source": sar_source, "narrative": review.narrative},
     "human_decisions": [o.as_dict() for o in outcomes],
     "governance": capstone.governance_summary(),
     "policies": sorted({b["source"] for b in credit_blocks}) + ["POL-PAY-001 (lab 57 rules)", "POL-AML-004 s.2"],
@@ -264,11 +292,12 @@ In the board, choose **Merge with my entries**, then **Import file** and select 
 
 #%% code
 missing = [r["lab"] for r in pack["sections"]["prior_evidence"] if r["status"] == "missing"]
-live_pending = "Live run pending (T24). " if not hold_note_cited else ""
+drafts_missing = [n for n, d in (("hold note", hold_note), ("SAR draft", sar_draft)) if not d["made"]]
+partial_note = ("Partial: not made: " + ", ".join(drafts_missing) + ". ") if drafts_missing else ""
 entries = {
     "OPS-009": {"status": "not-reviewed", "suggestedStatus": "in-progress", "owner": "Model-risk lead",
                 "targetDate": "2027-01-29",
-                "notes": live_pending + f"Capstone pack for {customer['customer_id']}: digests "
+                "notes": partial_note + f"Capstone pack for {customer['customer_id']}: digests "
                          + ", ".join(f"{k}={v[:8]}" for k, v in pack["digests"].items())[:700]},
     "ORC-006": {"status": "not-reviewed", "suggestedStatus": "in-progress", "owner": "BSA officer",
                 "targetDate": "2027-01-15",
@@ -278,7 +307,8 @@ entries = {
                 "notes": "; ".join(f"{r['payment_id']} {r['agent_approve']}/{r['release']}" for r in payments)},
     "OPS-002": {"status": "not-reviewed", "suggestedStatus": "in-progress", "owner": "FinOps analyst",
                 "targetDate": "2027-01-29",
-                "notes": f"This run USD {cost['this_run']['estimated_usd']} over {cost['this_run']['requests']} drafts; "
+                "notes": f"This run USD {cost['this_run']['estimated_usd']} over {cost['this_run']['requests']} draft "
+                         "requests (an upper bound if any failed); "
                          "D08 cost per case recorded for the case agents."},
     "OPS-008": {"status": "not-reviewed", "suggestedStatus": "follow-up" if missing else "in-progress",
                 "owner": "Workshop sponsor", "targetDate": "2027-02-26",
@@ -292,7 +322,8 @@ try:
     capstone.board_import({"OPS-009": {"status": "completed"}}, exported_on=pack["generated_on"])
 except ValueError as exc:
     print("refused as expected:", exc)
-client.close()
+if client is not None:
+    client.close()
 
 #%% md
 ## Why this works

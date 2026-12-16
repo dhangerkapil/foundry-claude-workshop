@@ -13,7 +13,12 @@ This module composes the published lab helpers; it re-implements none of them:
 
 Everything here is deterministic and offline. The only model calls are made by
 :func:`cited_draft`, which the notebook calls with a :class:`BudgetGuard`.
-Answer keys are read only to check a computed result, never to produce one.
+
+Answer keys are read only to check a computed result, with one labelled exception:
+lab 46's :func:`~fsi_workshop.aml_workflow.triage_alert` takes the SAR's required
+approval level from the D03 fixture (``expected.approval_level``). The capstone
+therefore checks the human-decision outcomes against fixed values in the notebook,
+not against that key.
 """
 
 from __future__ import annotations
@@ -44,7 +49,7 @@ from fsi_workshop.aml_workflow import (
     triage_alert,
 )
 from fsi_workshop.assess import catalog_mapping
-from fsi_workshop.budget import BudgetGuard
+from fsi_workshop.budget import BudgetGuard, estimate_usd
 from fsi_workshop.config import ModelSpec, repo_root
 from fsi_workshop.data import load_dataset, synthetic_dir
 from fsi_workshop.knowledge_iq import search_result_blocks
@@ -63,8 +68,9 @@ AGENT_ACTOR = "AGT-016"  # the payments agent identity in the D07 approver direc
 # D08 agents that stand behind each act of the A1 story (synthetic estate).
 CASE_AGENTS = ("AGT-002", "AGT-003", "AGT-004", "AGT-006", "AGT-009", "AGT-016", "AGT-020")
 
-# Earlier labs' local evidence. Presence is reported; contents are never read or copied,
-# because raw receipts can hold environment identifiers that must stay in .artifacts/.
+# Earlier labs' local evidence. Presence and SHA-256 digests are reported; contents are
+# never parsed or copied, because raw receipts can hold environment identifiers that must
+# stay in .artifacts/.
 PRIOR_EVIDENCE = {
     "41 Foundry IQ citations": ".artifacts/knowledge-iq/nb41.json",
     "43 loan packet extraction": ".artifacts/knowledge-iq/nb43.json",
@@ -85,6 +91,8 @@ BOARD_FIELDS = {"status", "notes", "owner", "targetDate", "evidence", "suggested
 NOTES_MAX, FIELD_MAX, EVIDENCE_MAX = 1000, 200, 1000
 _TASK_ID = re.compile(r"^[A-Z]{3}-\d{3}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# sanitizeText in board-state.mjs removes these characters before it measures length.
+_BOARD_STRIP = re.compile("[\u0000-\u0008\u000b-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
 
 
 def digest(value: Any) -> str:
@@ -246,19 +254,42 @@ def sar_alert_expectation(alert_id: str) -> dict[str, Any]:
 # ---------------------------------------------------------- bounded model calls
 
 
+def not_made(reason: str, *, attempted: bool = False) -> dict[str, Any]:
+    """The explicit state of a draft that was not made.
+
+    ``attempted=False`` (offline rehearsal, or the budget refused before sending) means
+    no request left the machine and the cost is zero. ``attempted=True`` (an error after
+    transmission began) means the usage is unknown and the reservation stays in the guard.
+    """
+    return {"made": False, "reason": reason, "usage": "unknown_reserved" if attempted else "none",
+            "model": None, "stop_reason": None, "text": "", "citations": [],
+            "input_tokens": None if attempted else 0, "output_tokens": None if attempted else 0}
+
+
 def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[dict[str, Any]],
                 instruction: str, *, max_tokens: int = 400, projected_input: int = 6000) -> dict[str, Any]:
-    """One Messages call over search_result blocks with citations; no retries, budget first."""
+    """One Messages call over search_result blocks with citations; no retries, budget first.
+
+    The worst-case cost is reserved in the guard before transmission. On success the
+    reservation is replaced by the reported usage. On any failure it stays reserved,
+    because a timed-out request may still have been billed: the guard's USD figure is
+    then an upper bound, not a confirmed cost.
+    """
     if getattr(client, "max_retries", None) != 0:
         raise ValueError("disable SDK retries so each attempt is budgeted")
     guard.check_before_request(spec, projected_input, max_tokens)
+    reserved = estimate_usd(spec, projected_input, max_tokens)
+    guard.usage.requests += 1
+    guard.usage.usd += reserved
     try:
         msg = client.messages.create(
             model=spec.deployment, max_tokens=max_tokens, thinking={"type": "disabled"},
             messages=[{"role": "user", "content": [*blocks, {"type": "text", "text": instruction}]}])
-    except Exception:
-        guard.usage.requests += 1  # an ambiguous failure still counts as an attempt
+    except Exception as exc:
+        exc.add_note(f"[capstone] USD {reserved:.6f} stays reserved; actual usage is unknown")
         raise
+    guard.usage.requests -= 1  # record() counts the request again with its real usage
+    guard.usage.usd -= reserved
     guard.record(spec, msg.usage)
     text_parts, cites = [], []
     for block in msg.content:
@@ -267,7 +298,7 @@ def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[d
         text_parts.append(block.text)
         for c in getattr(block, "citations", None) or []:
             cites.append({"source": getattr(c, "source", None), "title": getattr(c, "title", None)})
-    return {"model": msg.model, "stop_reason": msg.stop_reason, "text": "".join(text_parts),
+    return {"made": True, "model": msg.model, "stop_reason": msg.stop_reason, "text": "".join(text_parts),
             "citations": cites, "input_tokens": msg.usage.input_tokens, "output_tokens": msg.usage.output_tokens}
 
 
@@ -290,11 +321,21 @@ def prior_evidence(root: Path | None = None) -> list[dict[str, Any]]:
             out.append({"lab": lab, "path": rel, "status": "present",
                         "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
         elif path.is_dir() and any(p.is_file() for p in path.rglob("*")):
-            out.append({"lab": lab, "path": rel, "status": "present",
-                        "files": sum(1 for p in path.rglob("*") if p.is_file())})
+            manifest = directory_manifest(path)
+            out.append({"lab": lab, "path": rel, "status": "present", "files": len(manifest),
+                        "sha256": digest(manifest)})
         else:
             out.append({"lab": lab, "path": rel, "status": "missing"})
     return out
+
+
+def directory_manifest(path: Path) -> list[list[str]]:
+    """Sorted ``[relative path, SHA-256]`` pairs for every file under ``path``.
+
+    Its digest changes when any file is added, removed, renamed or edited.
+    """
+    return sorted([p.relative_to(path).as_posix(), hashlib.sha256(p.read_bytes()).hexdigest()]
+                  for p in path.rglob("*") if p.is_file())
 
 
 def governance_summary(agents: tuple[str, ...] = CASE_AGENTS) -> dict[str, Any]:
@@ -347,6 +388,13 @@ def board_import(entries: dict[str, dict[str, Any]], *, exported_on: str,
                                "configuration": {"pillars": pillars}}}
 
 
+def board_length(text: str) -> int:
+    """Length as the board measures it: sanitizeText, then JavaScript UTF-16 code units."""
+    clean = _BOARD_STRIP.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
+    clean = clean.strip().strip("\ufeff").strip()
+    return len(clean.encode("utf-16-le")) // 2
+
+
 def validate_override(raw: dict[str, Any]) -> list[str]:
     errors = [f"unknown field {k!r}" for k in raw if k not in BOARD_FIELDS]
     for k in ("status", "suggestedStatus"):
@@ -355,7 +403,7 @@ def validate_override(raw: dict[str, Any]) -> list[str]:
     if raw.get("status", "not-reviewed") != "not-reviewed":
         errors.append("the capstone never sets a reviewed status; use suggestedStatus")
     for k, limit in (("notes", NOTES_MAX), ("owner", FIELD_MAX), ("evidence", EVIDENCE_MAX)):
-        if k in raw and (not isinstance(raw[k], str) or len(raw[k]) > limit):
+        if k in raw and (not isinstance(raw[k], str) or board_length(raw[k]) > limit):
             errors.append(f"{k} must be text of at most {limit} characters")
     if "targetDate" in raw:
         value = raw["targetDate"]
