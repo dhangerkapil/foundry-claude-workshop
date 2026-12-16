@@ -65,10 +65,10 @@ tasks:
     risk_tier: Medium
     overview: >-
       Agent Insights analyses Claude agent traffic, but its judge must be a
-      GPT-5 or later model. Deploy one small control model for it and say so
+      GPT-5.5 or later model. Deploy one small control model for it and say so
       in the model inventory.
     fsi_angle: Ongoing monitoring is an explicit expectation of SR 26-2.
-    prerequisites: [GPT-5 or later judge deployment]
+    prerequisites: [GPT-5.5 or later judge deployment]
     labs: [53]
     learn:
       - https://learn.microsoft.com/azure/foundry/observability/how-to/agent-insights

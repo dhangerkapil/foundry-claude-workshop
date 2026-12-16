@@ -181,7 +181,7 @@ tasks:
   - id: CLD-010
     area: Model selection
     swimlane: Lifecycle
-    title: Decide where Anthropic-hosted preview models such as Fable 5.2 may be used
+    title: Decide where Anthropic-hosted preview models may be evaluated
     phase: Next
     priority: P3
     effort: Low
@@ -190,7 +190,8 @@ tasks:
     overview: >-
       Anthropic-hosted and gated preview models raise residency and data
       processing questions. Agree a rule for when they may be evaluated and
-      keep them out of customer data paths until the rule is met.
+      keep them out of customer data paths until the rule is met. Any model
+      evaluated in this workshop must be version 5.5 or later.
     labs: [1]
     learn:
       - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models

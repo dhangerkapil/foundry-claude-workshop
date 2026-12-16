@@ -197,7 +197,7 @@ for that folder (`docs/NN-*.md`). A pull request that skips any item will not be
 | 17 | Direct primary sources | A "References" section linking only to primary sources listed in `docs/references.md`. No links to third-party tutorials, blog posts, or unofficial documentation. |
 | 18 | Accessibility notes | A note on any accessibility considerations specific to this lab, such as non-text output, colour use in visualisations, or keyboard-navigation issues. Where a known gap exists, name it plainly. |
 | 19 | Minimum-live-path status and a safe skip/stop point | A sentence stating what the minimum viable path through the lab is (e.g. steps 1-5 only), and a clearly marked point where a learner can stop and still have a coherent result. |
-| 20 | Model-specific negative tests where a parameter or feature returns 400 | At least one test or exercise demonstrating what happens when the learner uses a parameter or requests a feature that is not supported in the reference environment (Hosted on Azure with `claude-sonnet-5` or `claude-opus-5`). The expected HTTP 400 or equivalent error must be shown. |
+| 20 | Model-specific negative tests where a parameter or feature returns 400 | At least one test or exercise demonstrating what happens when the learner uses a parameter or requests a feature that is not supported in the reference environment (Hosted on Azure with `claude-sonnet-5-5`, `claude-opus-5-5` or `claude-haiku-5-5`). The expected HTTP 400 or equivalent error must be shown. |
 
 ---
 

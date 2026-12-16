@@ -92,12 +92,15 @@ assert not [f for f in identity if f["severity"] == "violation"], "fix identity 
 #%% md
 ## Step 2: identity gaps across the agent estate
 
-Every deployed agent needs its own Entra Agent ID, a named owner and an accountable sponsor, a model-inventory record, and models from the approved inventory. D08 lists 26 agents across Meridian's business lines.
+Every deployed agent needs its own Entra Agent ID, a named owner and an accountable sponsor, a model-inventory record, and approved deployments. D08 lists 26 agents across Meridian's business lines. Model-version approval and deployment approval are separate: AGT-021 and AGT-023 use approved 5.5 models through deployments that are not registered in the approved AI inventory.
 
-Expected output: `missing_entra_agent_id` AGT-007 and AGT-022; `missing_owner_or_sponsor` AGT-021 and AGT-023; `not_in_model_inventory` AGT-015 and AGT-023; and `unapproved_model` AGT-021 and AGT-023.
+Expected output: `missing_entra_agent_id` AGT-007 and AGT-022; `missing_owner_or_sponsor` AGT-021 and AGT-023; `not_in_model_inventory` AGT-015 and AGT-023; and `unapproved_deployment` AGT-021 and AGT-023. The assertion checks the deployment finding against D08's answer key.
 
 #%% code
 estate = ag.estate_identity_gaps()
+from fsi_workshop.data import synthetic_dir
+answer_key = json.loads((synthetic_dir() / "agent_estate_cost_answer_key.json").read_text(encoding="utf-8"))
+assert estate["unapproved_deployment"] == answer_key["governance_gaps"]["unapproved_deployment"]
 for gap, ids in estate.items():
     print(f"{gap:<26} {len(ids)}: {', '.join(ids)}")
 

@@ -38,7 +38,7 @@ and PyPI's metadata. This avoids running that hook during resolution; installing
 the red-team extra still builds the source package.
 
 Constraints reject the Agent Framework 1.26.1/1.26.2 incident releases,
-durabletask 1.4.1-1.4.3, litellm 1.82.7/1.82.8/1.107.0, Claude Agent SDK below
+durabletask 1.4.1–1.4.3, litellm 1.82.7/1.82.8/1.107.0, Claude Agent SDK below
 0.2.121, and vulnerable MCP 1.x/early 2.x versions. These constraints supplement
 the OSV audit; a clean scan is evidence about known advisories, not a guarantee.
 

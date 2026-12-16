@@ -24,7 +24,7 @@ def test_load_models_config_accepts_example_contract() -> None:
 
 def test_model_spec_records_prompt_cache_rates() -> None:
     spec = ModelSpec(
-        deployment="claude-sonnet-5",
+        deployment="claude-sonnet-5-5",
         cache_write_cost_per_mtok=2.5,
         cache_read_cost_per_mtok=0.2,
     )

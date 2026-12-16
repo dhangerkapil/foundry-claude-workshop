@@ -57,10 +57,26 @@ def test_estate_gaps_match_the_d08_answer_key():
     assert gaps["missing_entra_agent_id"] == key["missing_entra_agent_id"]
     assert gaps["missing_owner_or_sponsor"] == key["missing_owner"]
     assert gaps["not_in_model_inventory"] == key["not_in_model_inventory"]
+    assert gaps["unapproved_deployment"] == key["unapproved_deployment"]
 
 
 def test_estate_row_without_models_is_unapproved():
-    assert g.estate_identity_gaps([{"agent_id": "X", "models": []}])["unapproved_model"] == ["X"]
+    assert g.estate_identity_gaps([{"agent_id": "X", "models": []}])["unapproved_deployment"] == ["X"]
+
+
+@pytest.mark.parametrize("deployment, approved, expected", [
+    ("approved-custom-alias", True, []),
+    ("claude-haiku-5-5", False, ["X"]),
+    ("approved-custom-alias", None, ["X"]),
+    ("approved-custom-alias", "true", ["X"]),
+    ("approved-custom-alias", 1, ["X"]),
+    ("", True, ["X"]),
+    (None, True, ["X"]),
+])
+def test_estate_checks_deployment_approval_not_model_name(deployment, approved, expected):
+    rows = [{"agent_id": "X", "models": [{"model": "claude-haiku-5-5",
+             "deployment": deployment, "in_approved_ai_inventory": approved}]}]
+    assert g.estate_identity_gaps(rows)["unapproved_deployment"] == expected
 
 
 def test_policy_mirror_matches_the_builtin_rule():

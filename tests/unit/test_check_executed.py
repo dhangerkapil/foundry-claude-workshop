@@ -53,7 +53,7 @@ AGENTS_API_OUTPUT = [
     # so that dropping any one marker fails a test. A combined JSON blob would
     # still match on a sibling marker and hide the regression.
     '"assistant_id": "asst_EXAMPLE_NOT_A_LIVE_IDENTIFIER"',
-    '{"deployment": "claude-sonnet-5", "create_status": 200}',
+    '{"deployment": "claude-sonnet-5-5", "create_status": 200}',
     '"run_status": "failed"',
     "Requested API is currently not supported Request ID: EXAMPLE-REQUEST-ID",
     # Notebook 35 - toolbox versions
@@ -71,7 +71,7 @@ LOCAL_ONLY_OUTPUT = [
     "redacted 3 spans: ACCOUNT, SSN, EMAIL",
     "scan found PII in the customer field but not in the memo field",
     # 01/1 - answered from the Azure control plane via `az`, not inference
-    "deployment claude-sonnet-5 found in resource group",
+    "deployment claude-sonnet-5-5 found in resource group",
     "capability: chatCompletion, hosting: Hosted on Azure",
     "sku capacity 20, model format Anthropic",
 ]

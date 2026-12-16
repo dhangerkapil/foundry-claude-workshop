@@ -502,5 +502,5 @@ def test_agent_estate_uses_only_5_5_or_later_models() -> None:
     unapproved = [r["agent_id"] for r in rows
                   if any(not m["in_approved_ai_inventory"] for m in r["models"])]
     assert unapproved == key["governance_gaps"]["unapproved_deployment"]
-    assert unapproved == estate_identity_gaps(rows)["unapproved_model"]
+    assert unapproved == estate_identity_gaps(rows)["unapproved_deployment"]
     assert unapproved, "the estate must keep one approved-inventory finding"

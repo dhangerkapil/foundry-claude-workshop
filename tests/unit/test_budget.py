@@ -14,8 +14,8 @@ from fsi_workshop.config import ModelSpec
 
 def sonnet_spec() -> ModelSpec:
     return ModelSpec(
-        deployment="claude-sonnet-5",
-        model_id="claude-sonnet-5",
+        deployment="claude-sonnet-5-5",
+        model_id="claude-sonnet-5-5",
         rpm=20,
         tpm=20_000,
         input_cost_per_mtok=2.00,

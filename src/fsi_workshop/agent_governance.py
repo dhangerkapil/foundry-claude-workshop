@@ -6,7 +6,7 @@ Three deterministic checks and one guarded Azure Policy request:
   identity can never act as a checker, and that dual-role people are flagged for the
   per-payment maker-is-not-checker control.
 * ``estate_identity_gaps`` reads the D08 agent estate and lists agents without an Entra
-  Agent ID, an owner or sponsor, or a model-inventory record.
+  Agent ID, an owner or sponsor, a model-inventory record, or an approved deployment.
 * ``mirror_approved_models_policy`` mirrors the rule of the built-in Azure Policy
   definition "Foundry model deployments should only use approved models"
   (``aafe3651-cb78-4f68-9f81-e7e41509110f``, version 1.0.2) over a deployment list, so a
@@ -91,10 +91,10 @@ def identity_findings(approvers: list[dict[str, Any]]) -> list[dict[str, str]]:
 
 
 def estate_identity_gaps(rows: list[dict[str, Any]] | None = None) -> dict[str, list[str]]:
-    """D08: agents missing an Entra Agent ID, an owner or sponsor, or an inventory id."""
+    """D08 identity gaps and deployment approval, separate from model-version approval."""
     rows = load_dataset("agent_estate_cost") if rows is None else rows
     gaps: dict[str, list[str]] = {"missing_entra_agent_id": [], "missing_owner_or_sponsor": [],
-                                  "not_in_model_inventory": [], "unapproved_model": []}
+                                  "not_in_model_inventory": [], "unapproved_deployment": []}
     for r in rows:
         aid = r.get("agent_id", "?")
         if r.get("entra_agent_id_registered") is not True:
@@ -105,8 +105,10 @@ def estate_identity_gaps(rows: list[dict[str, Any]] | None = None) -> dict[str, 
             gaps["not_in_model_inventory"].append(aid)
         models = r.get("models")
         if not isinstance(models, list) or not models or any(
-                not isinstance(m, dict) or m.get("deployment") not in APPROVED_MODEL_INVENTORY for m in models):
-            gaps["unapproved_model"].append(aid)
+                not isinstance(m, dict)
+                or not isinstance(m.get("deployment"), str) or not m["deployment"].strip()
+                or m.get("in_approved_ai_inventory") is not True for m in models):
+            gaps["unapproved_deployment"].append(aid)
     return gaps
 
 

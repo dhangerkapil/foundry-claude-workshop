@@ -19,7 +19,23 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ## [Unreleased]
 
-No unreleased changes.
+### Changed
+
+- Remapped the D08 agent estate, schema and answer key to Claude Opus, Sonnet and
+  Haiku 5.5, plus GPT-5.5 for the control/judge role. Prices remain illustrative;
+  the GPT-5.5 price is explicitly a placeholder pending live cost validation.
+  AGT-021 and AGT-023 retain their governance findings as unapproved deployments
+  of approved models. Notebook 58 now reports `unapproved_deployment` and checks
+  the finding against D08's answer key.
+
+### Fixed
+
+- Kept synthetic identifiers in safe test ranges: SSNs use never-issued 9xx
+  areas and groups 01–49 (outside ITIN ranges), full PANs use published payment
+  processor test numbers, the checksum-valid routing number uses the unassigned
+  prefix 13, and phone numbers use the fiction-only 555-0100–555-0199 range.
+  Seeded random draws are preserved so unrelated generated values stay stable.
+- Updated the contributor reference environment to the Claude 5.5 line-up.
 
 ---
 

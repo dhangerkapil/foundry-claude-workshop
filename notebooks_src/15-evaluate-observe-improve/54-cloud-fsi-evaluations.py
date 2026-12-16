@@ -81,8 +81,8 @@ submission when an enforceable total dollar ceiling is required.
 
 Authentication is **Entra ID only**, with refreshing credentials and no API keys.
 Cloud evaluations require a GPT judge. Reusing a GPT-5.5-or-later judge in this lab is
-the workshop's shared-deployment policy with notebook 53, whose Agent Insights feature
-requires GPT-5 or later; it is not a claim that all cloud evaluations require GPT-5.
+the workshop's shared-deployment policy with notebook 53's Agent Insights feature;
+it is not a claim about the minimum service-wide model requirement for cloud evaluations.
 The model ID must come from the deployment inventory, not from guessing its alias.
 
 #%% md
