@@ -14,7 +14,7 @@ audience: facilitator
 
 # Notebook 36: Hosted agents - bring your own Claude runtime
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 40 minutes. Learners do not deploy: `DEPLOY_FROM_NOTEBOOK` is `False`, and the facilitator deploys both containers before the session. The capacity row is an estimate: each invocation runs a tool loop inside the container (the Messages API container allows up to 8 turns at `max_tokens=2048`; the Agent SDK container allows 12 turns and starts the Claude Code harness), and the notebook does not print per-turn usage.
+**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 40 minutes. Learners do not deploy: `DEPLOY_FROM_NOTEBOOK` is `False`, and the facilitator deploys both containers before the session. The capacity row is an estimate: each invocation runs a tool loop inside the container (the Messages API container allows up to 8 turns at `max_tokens=2048`; the Agent SDK container allows 12 turns and starts the Claude Code harness), and the notebook does not print per-turn usage. The Messages archive includes the shared thinking controls for the configured model ID. The 2048-token limit includes any thinking. A truncated answer, blank final text or exhausted tool loop fails the invocation. Check the container log for `stop_reason` before using the result.
 
 ## Before (T-15)
 

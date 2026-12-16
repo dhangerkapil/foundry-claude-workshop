@@ -143,7 +143,8 @@ print({"manual_dispatch_completed": True, "clock_trigger_witnessed": False, "ena
 
 This is a new hosted invocation with the same snapshot, not the response body of
 step 3. The host sets the retained status and ignores approval claims inside model
-prose. The runtime reports its actual token usage; the shared guard records it.
+prose. The guard records returned usage, including any thinking within the 800-token
+cap. Only a non-empty draft that finished with `end_turn` can be retained.
 
 #%% code
 budget.check_before_request(hosted_model, projected_input=13000, projected_output=800)
@@ -151,9 +152,11 @@ with project_client() as project:
     with project.get_openai_client(agent_name=agent, max_retries=0, timeout=60) as responses:
         response = json.loads(responses.responses.create(input=payload).output_text)
 assert response["configured_deployment"] == hosted_model.deployment
-assert response["status"] == "pending_human_review"
 assert response["released"] is False and response["money_moved"] is False
 budget.record(hosted_model, response)
+if response.get("stop_reason") != "end_turn" or not response.get("draft", "").strip():
+    raise RuntimeError(f"Incomplete hosted draft (stop_reason={response.get('stop_reason')})")
+assert response["status"] == "pending_human_review"
 pending_path = routines.retain_pending_review(payload, response["draft"])
 pending = json.loads(pending_path.read_text(encoding="utf-8"))
 assert pending["status"] == "pending_human_review" and pending["released"] is False

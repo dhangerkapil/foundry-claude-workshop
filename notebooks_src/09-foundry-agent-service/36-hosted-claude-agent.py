@@ -86,6 +86,11 @@ arguments to the deploy call.
 `main.py` runs a real Anthropic tool-use loop. `requirements.txt` is what Foundry
 pip-installs during the build. `skills/*/SKILL.md` are Anthropic-format skills.
 
+`zip_source` also adds the shared `fsi_workshop/thinking.py` helper. The
+Messages loop chooses its thinking setting from the configured model ID.
+Each turn has 2,048 output tokens including thinking. The handler logs
+`stop_reason` and returns a final answer only on `end_turn` with non-empty text.
+
 #%% code
 for path in sorted(SOURCE.rglob("*")):
     if path.is_file() and "__pycache__" not in path.parts:

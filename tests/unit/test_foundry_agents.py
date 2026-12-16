@@ -544,6 +544,24 @@ def test_zip_excludes_local_secrets_and_caches(source) -> None:
         assert set(archive.namelist()) == {"main.py", "requirements.txt"}
 
 
+def test_messages_runtime_receives_model_id_for_alias_deployment(source, monkeypatch) -> None:
+    runtime = source / "fsi-claude-hosted"
+    runtime.mkdir()
+    (runtime / "main.py").write_text("print('synthetic')\n", encoding="utf-8")
+    (runtime / "requirements.txt").write_text("", encoding="utf-8")
+    models = SimpleNamespace(
+        role=lambda _: SimpleNamespace(deployment="alias", model_id="claude-sonnet-5-5"),
+        foundry=SimpleNamespace(base_url="https://example.invalid/anthropic"),
+    )
+    monkeypatch.setattr(agents, "get_config", lambda: (None, models))
+    client = ProjectClient()
+    first = agents.deploy_hosted_agent("messages", runtime, client=client)
+    assert first.definition.environment_variables["ANTHROPIC_MODEL"] == "alias"
+    assert first.definition.environment_variables["FSI_CLAUDE_MODEL_ID"] == "claude-sonnet-5-5"
+    with zipfile.ZipFile(io.BytesIO(client.agents.created[0]["uploaded_bytes"])) as archive:
+        assert "fsi_workshop/thinking.py" in archive.namelist()
+
+
 def test_hosted_wait_surfaces_failed_build_without_invoking() -> None:
     client = ProjectClient()
     client.agents.versions.append(SimpleNamespace(version="1", status="failed"))

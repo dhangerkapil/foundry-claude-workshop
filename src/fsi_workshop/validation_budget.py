@@ -13,9 +13,9 @@ tokens. Inline base64 images (PNG, JPEG, GIF, WebP) and inline base64 PDFs are
 reserved with a fixed per-image and per-page token bound instead of their
 encoded bytes (see ``IMAGE_TOKEN_BOUND``); URL and file references, other media,
 server tools, compaction and hidden-history requests are denied before
-transmission. The one server tool allowed is tool search (regex or BM25): it
-searches tool definitions already in the body, so its input is reserved once
-per sampling pass (``TOOL_SEARCH_PASSES``). Streams keep their full reservation; their
+transmission. Tool search is also denied. The pinned regex/BM25 request schemas
+have no maximum sampling-pass field, so their repeated server-side input cannot
+be bounded before sending. Streams keep their full reservation; their
 usage must be reconciled separately from the notebook's final-message receipt.
 """
 
@@ -58,14 +58,9 @@ MEDIA_MAX_DECODED_BYTES = 5 * 1024 * 1024
 _IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 _PDF_PAGE = re.compile(rb"/Type\s*/Page(?![A-Za-z])")
 _UNBOUNDED_TYPES = {"image", "image_url", "file", "base64", "url", "audio", "video"}
-# Tool search is the only server tool with a bounded shape: it searches the
-# definitions already in this body, so every definition it loads is inside the
-# input bound, and it has no per-call fee in the configured rates. The service
-# samples again after each search, so the input bound is reserved once per
-# pass. A turn that needs more passes than this exceeds its hold, and
-# reconcile then stops the attempt instead of hiding the difference.
-_TOOL_SEARCH = re.compile(r"tool_search_tool_(?:regex|bm25)_\d{8}")
-TOOL_SEARCH_PASSES = 4
+# anthropic 2.18.0 ToolSearchToolRegex20251119Param and
+# ToolSearchToolBm25_20251119Param expose no service-side pass limit.
+_TOOL_SEARCH = re.compile(r"tool_search_tool_(?:regex|bm25)(?:_\d{8})?")
 _MESSAGE_FIELDS = {"model", "max_tokens", "messages", "system", "tools", "tool_choice",
                    "thinking", "output_config", "stop_sequences", "metadata", "stream",
                    "temperature", "top_p", "top_k"}
@@ -178,11 +173,14 @@ def _content_boundable(content: Any) -> tuple[int, int]:
     return tokens, replaced
 
 
-def _sampling_passes(tools: Any) -> int:
-    """1 for custom tools only, ``TOOL_SEARCH_PASSES`` with tool search; deny others."""
+class ToolSearchUnbounded(BudgetExceeded):
+    """Tool search has no enforceable pre-send bound on service sampling."""
+
+
+def bounded_tool_passes(tools: Any) -> int:
+    """Return one for client tools. Deny server work with no enforceable bound."""
     if not isinstance(tools, list):
         raise BudgetExceeded("validation requires an explicit tools list")
-    passes = 1
     for tool in tools:
         if not isinstance(tool, dict):
             raise BudgetExceeded("validation needs a separate reservation for server tools")
@@ -190,10 +188,12 @@ def _sampling_passes(tools: Any) -> int:
         if kind == "custom":
             continue
         if isinstance(kind, str) and _TOOL_SEARCH.fullmatch(kind):
-            passes = TOOL_SEARCH_PASSES
-            continue
+            raise ToolSearchUnbounded(
+                "tool search has no enforceable sampling-pass limit in anthropic 2.18.0. "
+                "The validation call was declined before sending."
+            )
         raise BudgetExceeded("validation needs a separate reservation for server tools")
-    return passes
+    return 1
 
 
 def _payload(request: Any) -> dict[str, Any]:
@@ -276,7 +276,13 @@ class ValidationLedger:
                 raise BudgetExceeded("validation requires explicit message objects")
             tokens, chars = _content_boundable(message.get("content"))
             media_tokens, media_chars = media_tokens + tokens, media_chars + chars
-        passes = _sampling_passes(body.get("tools", []))
+        try:
+            passes = bounded_tool_passes(body.get("tools", []))
+        except ToolSearchUnbounded as exc:
+            with self.lock:
+                self._write({"event": "denied", "reason": str(exc), "requests": self.requests,
+                             "accounted_usd": self.accounted_usd})
+            raise
         _text_only(body)
         output_tokens = _positive_integer(body.get("max_tokens"), "max_tokens")
         try:
@@ -340,9 +346,21 @@ class ValidationLedger:
         if hasattr(data, "model_dump"):
             data = data.model_dump()
         usage = data.get("usage") if isinstance(data, dict) else None
-        if not isinstance(usage, dict) or usage.get("iterations"):
-            self.unknown(ticket, "missing or unsupported usage")
+        if not isinstance(usage, dict):
+            self.unknown(ticket, "missing usage")
             return
+        iterations = usage.get("iterations")
+        if iterations and not (
+            isinstance(iterations, list) and len(iterations) == 1
+            and isinstance(iterations[0], dict) and iterations[0].get("type") == "message"
+            and all(iterations[0].get(key, 0) == usage.get(key, 0) for key in (
+                "input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"
+            ))
+        ):
+            # Never treat an unexpected multi-pass receipt as an ordinary hold
+            # and continue spending. Its server work had no pre-send bound.
+            self.unknown(ticket, "unbounded service iterations")
+            raise BudgetExceeded("unbounded service iterations observed; stop and reconcile")
         if ticket in self.cached_tickets and any(
             usage.get(key) is None for key in
             ("cache_creation_input_tokens", "cache_read_input_tokens")

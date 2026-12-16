@@ -666,6 +666,13 @@ def zip_source(source_dir: Path) -> bytes:
     skip_dirs = {".venv", "__pycache__", ".git", ".pytest_cache", ".ruff_cache", "node_modules"}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        def add_file(name: str, path: Path) -> None:
+            # Stable metadata keeps version fingerprints independent of checkout time.
+            info = zipfile.ZipInfo(name)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, path.read_bytes())
+
         for path in sorted(source_dir.rglob("*")):
             if not path.is_file() or path.is_symlink():
                 continue
@@ -673,12 +680,11 @@ def zip_source(source_dir: Path) -> bytes:
                 continue
             if path.name == ".env" or path.name.startswith(".env."):
                 continue
-            # Stable archive metadata makes repeated deployments content-based,
-            # even when source mtimes change after a checkout.
-            info = zipfile.ZipInfo(path.relative_to(source_dir).as_posix())
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, path.read_bytes())
+            add_file(path.relative_to(source_dir).as_posix(), path)
+        if source_dir.name == "fsi-claude-hosted":
+            # Lab 36 uploads this archive directly, without hosted_lab.stage_runtime.
+            for name in ("__init__.py", "thinking.py"):
+                add_file(f"fsi_workshop/{name}", Path(__file__).with_name(name))
     return buffer.getvalue()
 
 
@@ -756,12 +762,16 @@ def deploy_hosted_agent(
         ProtocolVersionRecord,
     )
 
+    cfg = get_config()[1]
+    model = cfg.role(model_role)
     env: dict[str, str] = {
-        "ANTHROPIC_MODEL": get_config()[1].role(model_role).deployment,
-        "ANTHROPIC_BASE_URL": get_config()[1].foundry.base_url,
+        "ANTHROPIC_MODEL": model.deployment,
+        "ANTHROPIC_BASE_URL": cfg.foundry.base_url,
         "FOUNDRY_PROJECT_ENDPOINT": project_endpoint(),
         **(environment_variables or {}),
     }
+    if Path(source_dir).name == "fsi-claude-hosted" and env["ANTHROPIC_MODEL"] == model.deployment:
+        env["FSI_CLAUDE_MODEL_ID"] = model.model_id or model.deployment
     owns_client = client is None
     client = client or project_client(
         allow_preview=rai_config is not None or egress_policy is not None

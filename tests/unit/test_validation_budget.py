@@ -334,16 +334,18 @@ DEFERRED_TOOL = {"name": "get_alert", "description": "Synthetic alert lookup", "
                  "input_schema": {"type": "object", "properties": {"alert_id": {"type": "string"}}}}
 
 
-@pytest.mark.parametrize("kind", ["tool_search_tool_regex_20251119", "tool_search_tool_bm25_20251119"])
-def test_tool_search_is_reserved_once_per_sampling_pass(tmp_path, kind):
-    from fsi_workshop.validation_budget import TOOL_SEARCH_PASSES
+@pytest.mark.parametrize("kind", [
+    "tool_search_tool_regex_20251119", "tool_search_tool_bm25_20251119",
+    "tool_search_tool_regex", "tool_search_tool_bm25",
+])
+def test_tool_search_declined_before_dispatch(tmp_path, kind):
     shared = ledger(tmp_path)
     tools = [{"type": kind, "name": "tool_search"}, DEFERRED_TOOL]
-    shared.reserve(body(tools=tools))
-    reserved = json.loads(shared.path.read_text().splitlines()[-1])
-    assert reserved["input_passes"] == TOOL_SEARCH_PASSES
-    assert reserved["reserved_usd"] == pytest.approx(
-        (reserved["input_bound"] * TOOL_SEARCH_PASSES * 0.1 + 100 * 0.5) / 1_000_000)
+    with pytest.raises(BudgetExceeded, match="sampling-pass limit"):
+        ValidationMiddleware(shared).handle(request(body(tools=tools)), lambda _: pytest.fail("sent"))
+    denied = json.loads(shared.path.read_text().splitlines()[-1])
+    assert denied["event"] == "denied" and "tool search" in denied["reason"]
+    assert shared.requests == shared.accounted_usd == 0 and not shared.holds
 
 
 def test_custom_tools_alone_keep_one_pass(tmp_path):
@@ -366,8 +368,23 @@ def test_other_server_tools_still_never_send(tmp_path, tools):
     assert shared.requests == 0
 
 
-def test_tool_search_usage_beyond_its_hold_stops_the_attempt(tmp_path):
+def test_single_message_iteration_reconciles_once(tmp_path):
     shared = ledger(tmp_path)
-    ticket = shared.reserve(body(tools=[SEARCH_TOOL, DEFERRED_TOOL]))
-    with pytest.raises(BudgetExceeded, match="exceeded its validation reservation"):
-        shared.reconcile(ticket, {"id": "msg", "usage": {"input_tokens": 1_000_000, "output_tokens": 10}})
+    ticket = shared.reserve(body())
+    usage = {"input_tokens": 30, "output_tokens": 10}
+    shared.reconcile(ticket, {"usage": {**usage, "iterations": [{"type": "message", **usage}]}})
+    assert not shared.holds
+    assert shared.accounted_usd == pytest.approx((30 * 0.1 + 10 * 0.5) / 1_000_000)
+
+
+def test_unexpected_five_pass_receipt_stops_even_with_iteration_details(tmp_path):
+    shared = ledger(tmp_path)
+    ticket = shared.reserve(body(tools=[DEFERRED_TOOL]))
+    hold = shared.accounted_usd
+    usage = {"input_tokens": 18880, "output_tokens": 250, "iterations": [
+        {"type": "message", "input_tokens": 3776, "output_tokens": 50} for _ in range(5)
+    ]}
+    with pytest.raises(BudgetExceeded, match="unbounded service iterations"):
+        shared.reconcile(ticket, {"id": "msg", "usage": usage})
+    assert shared.accounted_usd == hold and ticket in shared.holds
+    assert "unbounded service iterations" in shared.path.read_text()

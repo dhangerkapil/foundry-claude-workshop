@@ -343,7 +343,7 @@ def stage_runtime(destination: Path | None = None, *, model_role: str = "sonnet"
     # tenant settings, endpoints or the rest of the workshop package.
     package = runtime / "fsi_workshop"
     package.mkdir(exist_ok=True)
-    for name in ("__init__.py", "budget.py", "config.py"):
+    for name in ("__init__.py", "budget.py", "config.py", "thinking.py"):
         shutil.copyfile(root / "src" / "fsi_workshop" / name, package / name)
     model = get_config()[1].role(model_role)
     if model.provider != "anthropic" or model.input_cost_per_mtok <= 0 or model.output_cost_per_mtok <= 0:

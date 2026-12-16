@@ -26,9 +26,10 @@ honest. The validation ledger and the per-lab cost guards reserve whatever
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fsi_workshop.config import ModelSpec
+if TYPE_CHECKING:
+    from fsi_workshop.config import ModelSpec
 
 _FAMILY = re.compile(r"claude-(opus|sonnet|haiku)-")
 
@@ -45,19 +46,22 @@ BETWEEN_TOOLS_HEADROOM_TOKENS = 512
 ADAPTIVE_HEADROOM_TOKENS = 2048
 
 
-def model_family(spec: ModelSpec) -> str | None:
+def model_family(spec: ModelSpec | str) -> str | None:
     """``"opus"``, ``"sonnet"``, ``"haiku"`` or ``None`` from the model ID.
 
     A spec without a recognisable ID (including a duck-typed stand-in with
     neither attribute) is ``None``: no thinking override and the conservative
     adaptive headroom.
     """
-    name = getattr(spec, "model_id", None) or getattr(spec, "deployment", None)
+    # The standalone Messages container receives a model ID without the config package.
+    name = spec if isinstance(spec, str) else (
+        getattr(spec, "model_id", None) or getattr(spec, "deployment", None)
+    )
     match = _FAMILY.search(name) if isinstance(name, str) else None
     return match.group(1) if match else None
 
 
-def thinking_off(spec: ModelSpec) -> dict[str, Any]:
+def thinking_off(spec: ModelSpec | str) -> dict[str, Any]:
     """Keyword arguments that turn thinking off on ``spec``'s model.
 
     Returns ``{}`` where thinking cannot be turned off (Opus 5.5, or a model

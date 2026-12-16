@@ -113,13 +113,14 @@ else:
 
 With many tools, sending every definition on every turn costs input tokens and hurts tool selection. Mark rarely used tools with `defer_loading: true` and add a server-side tool search tool; Claude searches the catalog and only the matching definitions are loaded. Azure-hosted Claude deployments on Foundry accept `tool_search_tool_regex_20251119` and `tool_search_tool_bm25_20251119` (`config/compatibility.yaml`, row `tool-search`). The search runs on the API side; the matched tool still executes in your client.
 
-This cell makes one call and prints the block types. Expect a `server_tool_use` block for the search, its result block, then a client `tool_use` for the deferred tool.
+This cell builds the request shape and declines the live call. The pinned SDK exposes no service-side limit on search sampling passes. Each pass can bill the input again, so neither the $0.03 guard nor the validation ledger has an enforceable pre-send bound. A four-pass estimate cannot supply that guarantee. Record this limitation as untested tool search. The client-side loop above still runs.
 
 #%% code
 if not LIVE:
     print("Skipped because the Foundry client is unavailable.")
 else:
-    import anthropic
+    from fsi_workshop.validation_budget import ToolSearchUnbounded, bounded_tool_passes
+
     DEFERRED = [dict(t, defer_loading=True) for t in TOOLS] + [
         {"name": f"legacy_report_{i:02d}", "description": f"Synthetic placeholder report {i:02d} for branch operations; unrelated to fraud.",
          "input_schema": {"type": "object", "properties": {"branch": {"type": "string"}}, "required": ["branch"]}, "defer_loading": True}
@@ -127,21 +128,12 @@ else:
     ]
     SEARCH_TOOLS = [{"type": "tool_search_tool_regex_20251119", "name": "tool_search_tool_regex"}] + DEFERRED
     ts_guard = BudgetGuard(max_usd=0.03, max_requests=1, max_turns=1, label="nb22-tool-search")
-    TS_MAX_OUT = output_cap(model, 400)
-    ts_messages = [{"role": "user", "content": f"Look up fraud alert {alerts[0]['alert_id']}. Find the right tool first."}]
     try:
-        ts_guard.check_before_request(model, 3000, TS_MAX_OUT)
-        ts_msg = client.messages.create(model=model.deployment, max_tokens=TS_MAX_OUT, messages=ts_messages,
-                                        tools=SEARCH_TOOLS, **thinking_off(model))
-        ts_guard.record(model, ts_msg.usage)
-        print("stop_reason:", ts_msg.stop_reason, "| input_tokens:", ts_msg.usage.input_tokens)
-        for i, b in enumerate(ts_msg.content):
-            detail = getattr(b, "name", "") or (b.text[:200] if b.type == "text" else "")
-            print(f"[{i}] {b.type} {detail}")
-        loaded = [b.name for b in ts_msg.content if b.type == "tool_use"]
-        print("PASS: deferred tool selected after search" if set(loaded) & {"get_alert", "get_card_profile"} else "CHECK: no deferred fraud tool was called in this turn")
-    except anthropic.BadRequestError as exc:
-        print(f"FAIL: tool search rejected by this deployment: {str(exc)[:400]}")
+        # The same pre-send eligibility check is used by ValidationLedger.
+        bounded_tool_passes(SEARCH_TOOLS)
+    except ToolSearchUnbounded as exc:
+        print(f"NOT RUN: {exc}")
+        print("Tool search remains untested. No tool-search model request was sent.")
     print(ts_guard.summary())
 
 #%% md

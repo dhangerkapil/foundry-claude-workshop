@@ -36,11 +36,12 @@ from mcp.client.streamable_http import streamable_http_client
 
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.config import ModelSpec
+from fsi_workshop.thinking import thinking_off
 
 SCOPE = "https://ai.azure.com/.default"
 ROOT = Path(__file__).parent
 MAX_INPUT_BYTES = 12_000
-MAX_OUTPUT_TOKENS = 800
+MAX_OUTPUT_TOKENS = 800  # Total including thinking, also reserved in labs 49 and 50.
 app = ResponsesAgentServerHost()
 
 
@@ -130,17 +131,26 @@ async def handle_prompt(prompt: str) -> dict[str, Any]:
         ) as client:
             response = await client.messages.create(
                 model=os.environ["ANTHROPIC_MODEL"], max_tokens=MAX_OUTPUT_TOKENS,
+                **thinking_off(model),
                 system=system, messages=[{"role": "user", "content": prompt}],
             )
         guard.record(model, response.usage)
-        text = "".join(getattr(block, "text", "") for block in response.content)
+        text = "".join(block.text for block in response.content if block.type == "text").strip()
+        receipt = {
+            **toolbox,
+            "stop_reason": response.stop_reason,
+            "model": response.model,
+            "configured_deployment": model.deployment,
+            "input_tokens": response.usage.input_tokens,
+            "output_tokens": response.usage.output_tokens,
+            "claude_cost_usd": guard.usage.usd,
+            "compute_and_toolbox_cost_included": False,
+            "mutation_tools_exposed_to_model": [],
+        }
+        if response.stop_reason != "end_turn" or not text:
+            return {**receipt, "status": "incomplete", "money_moved": False, "released": False}
         result = sweep or {"status": "draft_for_human", "money_moved": False, "released": False}
-        return {**result, "draft": text, **toolbox,
-                "model": response.model, "input_tokens": response.usage.input_tokens,
-                "configured_deployment": model.deployment,
-                "output_tokens": response.usage.output_tokens,
-                "claude_cost_usd": guard.usage.usd, "compute_and_toolbox_cost_included": False,
-                "mutation_tools_exposed_to_model": []}
+        return {**receipt, **result, "draft": text}
 
 
 @app.response_handler

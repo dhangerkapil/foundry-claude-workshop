@@ -18,7 +18,7 @@ audience: facilitator
 
 ## Before (T-15)
 
-Run `python scripts/run_notebooks.py --match 15-pdf-documents --timeout 300` once. Pass condition: setup prints `role 'small' resolves to deployment : ...` and `wrote synthetic PDF to .artifacts\synthetic_claim_notice.pdf`; the probe cell prints either `PDF document block accepted: YES stop_reason=... latency_ms=...` followed by the extracted claim id and reserve, or `PDF document block accepted: NO`, `observed error type: ...` and the error text. Both outcomes are a pass: the cell is a compatibility probe and catches the error by design. Note which one you got, so you can tell the room before they run it.
+Run `python scripts/run_notebooks.py --match 15-pdf-documents --timeout 300` once. Confirm setup prints the small-role deployment and synthetic PDF path. Record either a complete `end_turn` extraction with both grounded fields true and `PDF document block accepted: YES`, or `PDF document block accepted: NO` with an HTTP 400 or 422 validation message identifying the PDF or document block. An inconclusive probe supplies no compatibility result.
 
 ## Talk track (under two minutes)
 
@@ -31,11 +31,11 @@ Avoid saying: "PDF support is confirmed on Foundry" (until today's run shows YES
 | # | Where to click | Exact cell | Behind the scenes | Point at | Say | Expected output | If it fails |
 |---|---|---|---|---|---|---|---|
 | 0 | 1. Matrix check | `import os` | Finds the repo root, removes `ANTHROPIC_API_KEY`, builds the Entra client for role `small`, and calls `write_synthetic_pdf` (`src/fsi_workshop/lab_notebook_helpers.py`), which hand-builds a one-page PDF stating "Claim C-104" and a 12500 USD water-damage reserve, and returns it base64-encoded | `write_synthetic_pdf(...)` | The PDF is synthetic and built in code; you can read its one line of text in the helper | `role 'small' resolves to deployment : ...`, then `wrote synthetic PDF to .artifacts\synthetic_claim_notice.pdf` | Config or sign-in error: re-run preflight from 00-setup; write error: check `.artifacts/` is writable |
-| 1 | 1. Matrix check, second code cell | `try:` | One Messages API call (`max_tokens=250`) with a `document` block (`source.type="base64"`, `media_type="application/pdf"`) and a text instruction to extract the claim id and reserve; any exception is caught and printed instead of failing the notebook | The `accepted: YES` or `NO` line | Either answer is a result; write it in your design record with the date | `PDF document block accepted: YES stop_reason=... latency_ms=...` plus text naming the claim id and reserve, or `PDF document block accepted: NO`, `observed error type: ...` and up to 1000 characters of the error | A 400 here is a probe result, not a broken run. A 429, 401 or 403 is not a PDF result: wait or re-run setup, then run again before recording anything |
+| 1 | 2. Send the PDF block | `try:` | One Messages request with a base64 PDF, `thinking_off(model)` and `output_cap(model, 400)` | The grounded fields and the final result | Check the claim and reserve before recording acceptance. Read the specific validation error before recording rejection. | Usage, answer, `grounded fields:` with C-104 and 12500 both true, then `PDF document block accepted: YES stop_reason=end_turn` and latency, or `PDF document block accepted: NO` with `observed HTTP status:` and the error detail | Unrelated 400 or 422, 401, 403, 429 and server errors print `PDF probe inconclusive` and propagate. Check access, service health or quota. A truncated or incorrect extraction also fails the cell. |
 
 ## Room risks and fallback ladder
 
-- The cell catches every exception, so a rate limit or an expired token also prints `accepted: NO`. Read `observed error type` before telling the room the PDF block was refused.
+- A network error or local budget refusal stops the cell. Leave the compatibility result open.
 - One call per learner; a PDF page is billed as input tokens, so input per call is larger than the text alone suggests.
 - Entra token expiry on idle kernels: re-run setup.
 

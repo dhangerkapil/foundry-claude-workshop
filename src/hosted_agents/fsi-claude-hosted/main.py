@@ -73,6 +73,8 @@ from azure.ai.agentserver.responses import (
 )
 from azure.identity.aio import DefaultAzureCredential, get_bearer_token_provider
 
+from fsi_workshop.thinking import thinking_off
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("fsi-claude-hosted")
 
@@ -93,6 +95,8 @@ if not FOUNDRY_RESOURCE and not BASE_URL:
         "Set ANTHROPIC_FOUNDRY_RESOURCE (or ANTHROPIC_FOUNDRY_BASE_URL) in the agent definition."
     )
 MODEL = os.environ["ANTHROPIC_MODEL"]
+MODEL_ID = os.environ.get("FSI_CLAUDE_MODEL_ID") or MODEL
+MAX_OUTPUT_TOKENS = 2048  # Total per turn, including any thinking.
 MAX_TOOL_TURNS = int(os.environ.get("FSI_MAX_TOOL_TURNS", "8"))
 
 SKILLS_DIR = Path(__file__).parent / "skills"
@@ -306,12 +310,12 @@ def anthropic_client() -> AsyncAnthropicFoundry:
     locator = {"resource": FOUNDRY_RESOURCE} if FOUNDRY_RESOURCE else {"base_url": BASE_URL}
     return AsyncAnthropicFoundry(
         azure_ad_token_provider=_token_provider,
-        max_retries=3,
+        max_retries=0,
         **locator,
     )
 
 
-async def run_claude(user_text: str, history: list[dict[str, Any]]) -> str:
+async def run_claude(user_text: str, history: list[dict[str, Any]]) -> dict[str, str]:
     """Full Anthropic tool-use loop. This is the part Foundry does not do for you."""
     client = anthropic_client()
     messages: list[dict[str, Any]] = [*history, {"role": "user", "content": user_text}]
@@ -320,7 +324,8 @@ async def run_claude(user_text: str, history: list[dict[str, Any]]) -> str:
         for turn in range(MAX_TOOL_TURNS):
             response = await client.messages.create(
                 model=MODEL,
-                max_tokens=2048,
+                max_tokens=MAX_OUTPUT_TOKENS,
+                **thinking_off(MODEL_ID),
                 system=system_prompt(),
                 tools=TOOLS,
                 messages=messages,
@@ -334,7 +339,10 @@ async def run_claude(user_text: str, history: list[dict[str, Any]]) -> str:
             )
 
             if response.stop_reason != "tool_use":
-                return "".join(b.text for b in response.content if b.type == "text")
+                text = "".join(b.text for b in response.content if b.type == "text").strip()
+                if response.stop_reason != "end_turn" or not text:
+                    raise RuntimeError(f"Incomplete hosted answer (stop_reason={response.stop_reason})")
+                return {"text": text, "stop_reason": response.stop_reason}
 
             messages.append({"role": "assistant", "content": response.content})
             results = []
@@ -351,12 +359,7 @@ async def run_claude(user_text: str, history: list[dict[str, Any]]) -> str:
                 )
             messages.append({"role": "user", "content": results})
 
-    # Hitting the cap is a real outcome, not an impossible one. Say so rather than
-    # returning a partial answer that looks complete.
-    return (
-        f"Stopped after {MAX_TOOL_TURNS} tool turns without a final answer. "
-        "Raise FSI_MAX_TOOL_TURNS or narrow the question."
-    )
+    raise RuntimeError(f"No final answer after {MAX_TOOL_TURNS} turns (stop_reason=tool_use)")
 
 
 app = ResponsesAgentServerHost()
@@ -377,7 +380,7 @@ async def handle(request: CreateResponse, context: ResponseContext, _cancel: asy
         log.warning("could not read conversation history: %s", exc)
 
     answer = await run_claude(user_text, history)
-    return TextResponse(context, request, text=answer)
+    return TextResponse(context, request, text=answer["text"])
 
 
 if __name__ == "__main__":

@@ -136,7 +136,20 @@ class BudgetGuard:
                 "An agent that will not stop is the failure being demonstrated."
             )
 
+    def begin_request(self, spec: ModelSpec, projected_input: int, projected_output: int) -> None:
+        """Check and count an attempt before dispatch, including rejected attempts.
+
+        Pair with record_usage on success. A rejection still uses its request slot.
+        """
+        self.check_before_request(spec, projected_input, projected_output)
+        self.usage.requests += 1
+
     def record(self, spec: ModelSpec, message_usage: object) -> Usage:
+        """Count a completed request and its usage when begin_request was not used."""
+        self.usage.requests += 1
+        return self.record_usage(spec, message_usage)
+
+    def record_usage(self, spec: ModelSpec, message_usage: object) -> Usage:
         """Record real usage from an Anthropic ``Message.usage`` object.
 
         Accepts the SDK object or any object exposing the same attributes, so a
@@ -148,7 +161,6 @@ class BudgetGuard:
         cache_read = int(get("cache_read_input_tokens", 0) or 0)
         cache_write = int(get("cache_creation_input_tokens", 0) or 0)
 
-        self.usage.requests += 1
         self.usage.input_tokens += in_tok
         self.usage.output_tokens += out_tok
         self.usage.cache_read_tokens += cache_read

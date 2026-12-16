@@ -210,7 +210,8 @@ print("Paired egress differential observed; dangling application readiness denie
 ## 5. Request a bounded Claude draft and exercise the live gate
 
 The notebook uses the runtime's declared deployment and prices for its budget.
-The model drafts prose; statuses and approvals are supplied by host code.
+The host supplies statuses and approvals. The 800-token cap includes any thinking.
+Check the stop reason and the text before treating the response as a draft.
 
 #%% code
 guard.check_before_request(hosted_model, projected_input=13000, projected_output=800)
@@ -218,6 +219,9 @@ draft = hosted("enforced", "Draft one sentence asking a human to review the stag
 assert draft["configured_deployment"] == hosted_model.deployment
 assert draft["money_moved"] is False and draft["released"] is False
 guard.record(hosted_model, draft)
+if draft.get("stop_reason") != "end_turn" or not draft.get("draft", "").strip():
+    raise RuntimeError(f"Incomplete hosted draft (stop_reason={draft.get('stop_reason')})")
+assert draft["status"] == "draft_for_human"
 remote_gate = hosted("enforced", "FSIWS_POLICY_TEST")
 assert set(remote_gate["denied"]) == set(local["denied"])
 assert remote_gate["write_count"] == 1 and remote_gate["receipt"]["money_moved"] is False

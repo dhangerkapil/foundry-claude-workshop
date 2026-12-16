@@ -24,6 +24,7 @@ REJECTED: claiming PDF support from memory, because this is exactly the class of
 
 #%% code
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -50,7 +51,7 @@ print("wrote synthetic PDF to .artifacts\\synthetic_claim_notice.pdf")
 #%% md
 ## 2. Send the PDF block
 
-Only an HTTP error from the endpoint counts as compatibility evidence here. Anything else (a local budget refusal, a network failure) stops the cell, because it says nothing about PDF support. When the block is accepted, the answer must be complete and must contain the claim ID and reserve printed in the PDF; otherwise the cell fails rather than reporting support.
+A 400 or 422 validation error that identifies the PDF or document block is evidence of rejection. Other errors stop the probe with an inconclusive result. For a positive result, check that the response finished and includes both facts from the PDF.
 
 #%% code
 try:
@@ -65,12 +66,25 @@ try:
             ]}],
         )
 except anthropic.APIStatusError as exc:
+    # Inspect only the service's error fields. The request itself mentions PDF.
+    error = exc.body
+    if isinstance(error, dict):
+        error = error.get("error", error)
+    if isinstance(error, dict):
+        detail = " ".join(str(error.get(key, "")) for key in ("message", "param", "code"))
+    else:
+        detail = error if isinstance(error, str) else ""
+    if exc.status_code not in (400, 422) or not re.search(
+        r"\bpdfs?\b|\bdocument[\s_-]+blocks?\b|\bcontent[.\[\]0-9]+document\b|['\"]document['\"]",
+        detail, re.IGNORECASE,
+    ):
+        print(f"PDF probe inconclusive (HTTP {exc.status_code})")
+        raise
     print("PDF document block accepted: NO")
     print(f"observed HTTP status: {exc.status_code} error type: {type(exc).__name__}")
-    print(str(exc)[:1000])
+    print(detail[:1000])
 else:
     answer = text_from(msg)
-    print(f"PDF document block accepted: YES stop_reason={msg.stop_reason} latency_ms={t['ms']:.0f}")
     print(f"usage input={msg.usage.input_tokens} output={msg.usage.output_tokens}")
     print(answer)
     if msg.stop_reason != "end_turn":
@@ -80,6 +94,7 @@ else:
     print(f"grounded fields: {found}")
     if not all(found.values()):
         raise AssertionError("The PDF was accepted but the answer does not contain the facts printed in it.")
+    print(f"PDF document block accepted: YES stop_reason={msg.stop_reason} latency_ms={t['ms']:.0f}")
 
 #%% md
 ## What this notebook did not cover
