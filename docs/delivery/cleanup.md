@@ -266,6 +266,32 @@ Be aware of these before you go looking for them.
 
 ## Recommended routine
 
+### Tools, MCP and skills pillar inventory
+
+The locations below use `<your-foundry-resource>` / `<project>`. T15's dated
+[validation receipt](../probes/tools-mcp-skills.md) distinguishes attempted,
+created and not-yet-created artifacts. Names are stable across repeated runs;
+do not make a new name merely to bypass a failed skill upload.
+
+| Artifact | Exact name or local path | Owner and retention / cost |
+| --- | --- | --- |
+| Toolbox and immutable versions | `fsiws-nb38-meridian-toolbox` | Facilitator; purpose=fsi-workshop; baseline and tool-search revision retained for review; no toolbox idle compute charge |
+| Automatic code-interpreter session | Service-assigned session opened by `fsiws-nb38-meridian-toolbox` | Facilitator; retain the execution receipt and check the region's session meter; this is separate from model token cost |
+| Credit procedure skill | `<original-project>/fsiws-nb39-credit-memo` and `<skills-project>/fsiws-nb39-credit-memo` | Facilitator; both package-upload probes returned HTTP 403 and left Creating registrations without readable versions. Retain failed-state evidence before owner-reviewed removal |
+| SAR procedure skill | `fsiws-nb39-sar-narrative` | Facilitator; attempted only after the credit skill is readable; no successful creation is implied by this inventory |
+| Skills toolbox and immutable versions | `fsiws-nb39-procedures` | Facilitator; created only after both referenced skill versions are readable; no idle compute charge |
+| Local MCP audit and subprocess diagnostics | `.artifacts/nb40/<run-id>/` | Learner; Public synthetic data only; no listener or cloud server remains after the stdio context closes |
+| Executed notebooks / raw probe receipts | `.artifacts/executed/`, `.artifacts/t15/` | Facilitator; ignored local evidence, review identifiers before sharing |
+| Additive Skills project | `<skills-project>` on `<your-foundry-resource>` | Facilitator; purpose=fsi-workshop. Created for the bounded storage experiment; retain until review, then remove only this new project by its private receipt ID |
+| Additive Skills storage account and service-created private container | `<fsiws-storage-account>` / `<service-created-container>` | Facilitator; purpose=fsi-workshop; Standard LRS, Hot. PUT requested public network Enabled, but first/final GET reported Disabled; anonymous/shared-key access disabled. Container timestamp 2026-12-15 05:25:46 UTC. Storage charges may apply; retain until review |
+| AAD project storage connection | `<skills-project>/fsiws-skills-storage` | Facilitator; purpose metadata=fsi-workshop; references only the new storage account. Remove only this new connection with its project after review |
+| Two new Blob Data Contributor role assignments | Scope: `<fsiws-storage-account>`; principals: new Skills project MI and mapped Foundry account MI | Facilitator; exact assignment IDs are in `.artifacts/t15/skills-environment/receipt.json`. Remove only these two grants after the experiment; retain existing assignments |
+| Capability host creation attempt | `<skills-project>/capabilityHosts/<skills-host>` | HTTP 400 rejected partial connection configuration; final exact-resource GET returned 404. No host exists to remove |
+
+Retain these artifacts until the evidence review is complete. Any later removal
+is an explicit owner decision for the exact artifact; the notebooks perform no
+deletion and do not modify an existing project's storage configuration.
+
 After a delivery:
 
 1. `python scripts/provision_foundry_agents.py --all` - see everything that is

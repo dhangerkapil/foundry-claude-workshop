@@ -1,0 +1,162 @@
+"""Safety boundaries and version pins for notebook 39; no Azure calls."""
+
+from types import SimpleNamespace
+
+import pytest
+
+from fsi_workshop import skills_lab as lab
+from fsi_workshop.foundry_agents import SkillProvisioningError
+
+
+def test_revisions_change_content_without_changing_skill_identity():
+    first, second = lab.procedures(1), lab.procedures(2)
+    assert [p.name for p in first] == [p.name for p in second]
+    assert all(a.sha256 != b.sha256 for a, b in zip(first, second, strict=True))
+    assert all("DRAFT FOR HUMAN REVIEW" in p.instructions for p in first + second)
+    with pytest.raises(ValueError, match="revision"):
+        lab.procedures(3)
+
+
+def test_evidence_excludes_inline_answers_and_protected_demographics():
+    cases = lab.scenario_inputs()
+    assert set(cases) == {lab.CREDIT_SKILL, lab.SAR_SKILL}
+    assert cases[lab.CREDIT_SKILL]["application_id"] == "LP-2026-0001"
+    assert cases[lab.SAR_SKILL]["alert_id"] == "AML-2026-5001"
+    assert "expected" not in cases[lab.SAR_SKILL]
+    assert "applicant" not in cases[lab.CREDIT_SKILL]
+    assert all(case["synthetic"] for case in cases.values())
+
+
+def test_publish_uses_existing_helper_and_captures_actual_versions(monkeypatch):
+    captured = []
+    client = object()
+
+    def create(name, **kwargs):
+        captured.append((name, kwargs))
+        return SimpleNamespace(version=str(10 + len(captured)))
+
+    monkeypatch.setattr(lab, "create_skill", create)
+    assert lab.publish_procedures(client) == {lab.CREDIT_SKILL: "11", lab.SAR_SKILL: "12"}
+    assert all(kwargs["client"] is client for _, kwargs in captured)
+    assert all(kwargs["wait_seconds"] == 30 for _, kwargs in captured)
+
+
+def test_storage_failure_stops_before_an_unrelated_skill_or_toolbox(monkeypatch):
+    attempted = []
+
+    def fail(name, **kwargs):
+        attempted.append(name)
+        raise SkillProvisioningError("Skill upload forbidden (403)")
+
+    monkeypatch.setattr(lab, "create_skill", fail)
+    with pytest.raises(SkillProvisioningError, match="403"):
+        lab.publish_procedures(object())
+    assert attempted == [lab.CREDIT_SKILL]
+
+
+@pytest.mark.parametrize("versions", [
+    {lab.CREDIT_SKILL: "1"},
+    {lab.CREDIT_SKILL: "@latest", lab.SAR_SKILL: "1"},
+    {lab.CREDIT_SKILL: "", lab.SAR_SKILL: "1"},
+])
+def test_toolbox_rejects_incomplete_or_moving_skill_pins(versions):
+    with pytest.raises(ValueError):
+        lab.stage_skill_toolbox(object(), versions)
+
+
+def test_toolbox_stages_immutable_references_without_promoting(monkeypatch):
+    captured = {}
+
+    def stage(name, **kwargs):
+        captured.update(kwargs)
+        assert name == lab.SKILLS_TOOLBOX
+        return SimpleNamespace(version="7")
+
+    monkeypatch.setattr(lab, "create_toolbox", stage)
+    assert lab.stage_skill_toolbox(
+        object(), {lab.CREDIT_SKILL: "3", lab.SAR_SKILL: "2"},
+    ) == "7"
+    assert captured["make_default"] is False
+    assert captured["tools"] == []
+    assert [(ref.name, ref.version) for ref in captured["skills"]] == [
+        (lab.CREDIT_SKILL, "3"), (lab.SAR_SKILL, "2"),
+    ]
+
+
+def response(*, requested_skill=lab.CREDIT_SKILL, failed=False, approval=False, loaded=True):
+    contents = [SimpleNamespace(
+        type="function_call", name="load_skill", call_id="call-1",
+        arguments={"skill_name": requested_skill},
+    )]
+    if loaded:
+        contents.append(SimpleNamespace(
+            type="function_result", call_id="call-1", result="DRAFT FOR HUMAN REVIEW",
+            exception="MCP resources/read failed" if failed else None,
+        ))
+    return SimpleNamespace(
+        messages=[SimpleNamespace(contents=contents)],
+        text="DRAFT FOR HUMAN REVIEW: evidence is incomplete.",
+        user_input_requests=[object()] if approval else [],
+        usage_details={"input_token_count": 150, "output_token_count": 40},
+    )
+
+
+def test_summary_requires_successful_matching_skill_load():
+    result = lab.summarize_response(response(), expected_skill=lab.CREDIT_SKILL)
+    assert result["loaded"] is True
+    assert result["input_tokens"] == 150
+    for bad in (response(loaded=False), response(failed=True), response(requested_skill=lab.SAR_SKILL)):
+        with pytest.raises(RuntimeError, match="No successful MCP"):
+            lab.summarize_response(bad, expected_skill=lab.CREDIT_SKILL)
+
+
+def test_unapproved_script_or_unlabelled_draft_is_not_success():
+    with pytest.raises(RuntimeError, match="approval"):
+        lab.summarize_response(response(approval=True), expected_skill=lab.CREDIT_SKILL)
+    bad = response()
+    bad.text = "Application approved"
+    with pytest.raises(RuntimeError, match="human-review label"):
+        lab.summarize_response(bad, expected_skill=lab.CREDIT_SKILL)
+
+
+def test_missing_usage_is_not_reported_as_zero_cost():
+    missing = response()
+    missing.usage_details = None
+    with pytest.raises(RuntimeError, match="omitted token usage"):
+        lab.summarize_response(missing, expected_skill=lab.CREDIT_SKILL)
+
+
+def test_injected_skill_text_cannot_expand_application_approval():
+    call = SimpleNamespace(
+        type="function_call", hosted=False, name="load_skill",
+        arguments={"skill_name": lab.CREDIT_SKILL},
+    )
+    assert lab.approve_procedure_read(call, skill_name=lab.CREDIT_SKILL)
+    # A malicious returned skill may ask the model to run a script, load another
+    # skill, or add an approval override. None changes this application boundary.
+    for name, arguments in (
+        ("run_skill_script", {"skill_name": lab.CREDIT_SKILL, "script_name": "approve.py"}),
+        ("load_skill", {"skill_name": "attacker-procedure"}),
+        ("load_skill", {"skill_name": lab.CREDIT_SKILL, "approved": True}),
+        ("read_skill_resource", {"skill_name": lab.CREDIT_SKILL, "resource_name": "../../secret"}),
+        ("submit_credit_decision", {"decision": "approved"}),
+    ):
+        call.name, call.arguments = name, arguments
+        assert not lab.approve_procedure_read(call, skill_name=lab.CREDIT_SKILL)
+    call.name = "load_skill"
+    call.arguments = {"skill_name": lab.CREDIT_SKILL}
+    call.hosted = True
+    assert not lab.approve_procedure_read(call, skill_name=lab.CREDIT_SKILL)
+    call.hosted = False
+    call.arguments = "not JSON"
+    assert not lab.approve_procedure_read(call, skill_name=lab.CREDIT_SKILL)
+
+
+async def test_unknown_skill_or_real_data_rejected_before_any_inference():
+    # The callable's validation happens before credentials or network sessions.
+    with pytest.raises(ValueError, match="Unknown"):
+        await lab.draft_with_mcp_skill("untrusted-skill", {"synthetic": True})
+    with pytest.raises(ValueError, match="synthetic"):
+        await lab.draft_with_mcp_skill(lab.CREDIT_SKILL, {"synthetic": False})
+    with pytest.raises(ValueError, match="bound"):
+        await lab.draft_with_mcp_skill(lab.CREDIT_SKILL, {"synthetic": True, "text": "x" * 12_001})

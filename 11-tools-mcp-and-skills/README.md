@@ -1,10 +1,15 @@
 # Tools, MCP and skills
 
-This pillar is **designed**. Its notebook names are reserved in the [lab catalog](../config/lab-catalog.yaml); implementations and live validation are still pending. There are no runnable notebooks in this folder yet.
+This pillar teaches versioned tool distribution, procedure loading and a narrow
+banking authorization boundary. Publication status comes from the
+[lab catalog](../config/lab-catalog.yaml); the
+[validation receipt](../docs/probes/tools-mcp-skills.md) distinguishes successful
+runs from unfinished service prerequisites. A built notebook may carry an explicit
+pending or blocked-live limitation; its publication is not evidence of a successful service run.
 
 | | |
 | --- | --- |
-| SDK | `anthropic, azure-ai-projects` |
+| SDK | `anthropic, azure-ai-projects, agent-framework, mcp` |
 | Runs where | Your machine and Foundry project tools; persistent toolboxes and skills |
 | Concept background | [07-tool-use.md](../docs/07-tool-use.md) |
 
@@ -14,7 +19,10 @@ S16/S05/S04/S06: Payment exceptions, fraud triage and credit or SAR drafting. Th
 
 ## Prerequisites
 
-Complete [setup and preflight](../00-setup/README.md), using Entra ID and synthetic data only. Complete the tool loop and Foundry Agent Service introductions; prepare a synthetic AI Search index and the D02 transactions.
+Complete [setup and preflight](../00-setup/README.md), using Entra ID and synthetic
+data only. Complete the client tool loop and Foundry Agent Service introductions.
+Use the Meridian D02 transactions, D03 AML cases and D04 loan packets. Notebook 38
+is designed to calculate a supplied snapshot in a Foundry sandbox; it needs no AI Search index.
 
 Use the complete workshop environment from the repository root so dependencies remain available across pillars:
 
@@ -23,21 +31,56 @@ uv sync --locked --python 3.13 --all-extras
 python -S scripts/check_pth.py --venv .venv
 ```
 
-The catalog's `requires_extras` names the declared dependency groups for each planned module. Resource prerequisites and service-specific packages will be verified by its implementation task; the skeleton does not claim they have been provisioned or tested.
+Notebooks 38 and 39 need `foundry`, `agent-framework` and `hosting`; the pinned
+Agent Framework re-exports `FoundryToolbox` from its hosting package even when the
+client runs locally. Notebook 40 uses the MCP package supplied by `agent-framework`.
+MCP 2.2 renamed the FastMCP class to `MCPServer`; the lab uses that supported name.
 
 Review the [compatibility matrix](../docs/compatibility.md) for model, hosting and maturity constraints and the [cleanup inventory](../docs/delivery/cleanup.md) before any later provisioning. New resource names, ownership and cleanup steps must be recorded there; notebooks must not contain deletion code.
 
-## Planned exercises
+## Exercises and trust boundaries
 
-These filenames are reservations, not download links. Catalog durations are estimates until the notebook has been run live.
+Use the generated notebook links below and check each dated validation receipt.
+Notebook 38 is built with **live run pending (T24)**: direct MCP interpreter
+evidence exists, but the complete SDK notebook has no successful end-to-end receipt.
+Notebook 39 is published with a blocked-live prerequisite; its successful live
+run is pending (T24) after storage is resolved, as noted below.
 
-| Reserved notebook | Planned outcome | Delivery |
+| Notebook | Outcome | Delivery |
 | --- | --- | --- |
-| `38-foundry-toolbox-for-claude.ipynb` | A versioned read-only toolbox promoted to a stable MCP endpoint. | Core |
+| `38-foundry-toolbox-for-claude.ipynb` | Versioned sandbox arithmetic over a synthetic snapshot, with explicit promotion and client approval. | Core; live run pending (T24) |
 | `39-foundry-skills-over-mcp.ipynb` | Versioned credit-memo and SAR-narrative instructions served as MCP resources. | Core |
 | `40-read-only-banking-mcp.ipynb` | A least-privilege banking MCP server over D02 with an auditable approval boundary. | Core |
 
 Legacy module 15 is retained as a mapping to module 26 (notebook 38), not a separate future notebook.
+
+Toolbox approval metadata is not server enforcement. Notebook 38 is designed to check a trusted
+client grant before executing its fixed calculation. Notebook 40 checks a trusted
+host's startup account grant on every MCP call; it rejects extra approval flags,
+overlarge requests and unknown/write tools. Its identity boundary is local OS
+process ownership, not a remotely authenticated banking user.
+
+Skills contain instructions, not permissions. Notebook 39 exposes only reviewed
+procedure reads to Claude and requires evidence that each pinned skill was loaded.
+The reference project's package-storage upload prerequisite currently prevents a
+successful skill-backed run. No fallback skill or model-only answer counts as
+completion. See the receipt for the route audit and current status.
+
+## Cost, evidence and cleanup
+
+All datasets are Public and synthetic, generated by the shared workshop generator.
+Claude outputs are drafts for accountable analysts. Notebook 40 has a USD 0.01
+model allowance; 38 and 39 report their model estimates separately from any
+service/session charges. Planning allowances are not Azure billing caps.
+Never retry an authorization failure as if it were transient.
+
+Facilitator run sheets:
+[38](../docs/facilitator/run-sheets/38-foundry-toolbox-for-claude.md),
+[39](../docs/facilitator/run-sheets/39-foundry-skills-over-mcp.md),
+[40](../docs/facilitator/run-sheets/40-read-only-banking-mcp.md).
+The [cleanup inventory](../docs/delivery/cleanup.md) records every created name;
+notebooks contain no deletion code. Executed outputs and local audit logs remain
+under ignored `.artifacts/` paths.
 
 ## Notebooks
 
@@ -45,7 +88,25 @@ Legacy module 15 is retained as a mapping to module 26 (notebook 38), not a sepa
 <!-- Regenerate with: python scripts/render_readme.py
      Source: config/lab-catalog.yaml + each notebook's own H1 -->
 
-**0 notebooks, about 0 minutes.**
+**Foundry Toolbox for Claude** - 1 notebook, 45 min. Example scenario: S16/S05: Payment exceptions and card-fraud triage - concept: [07-tool-use.md](../docs/07-tool-use.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`38-foundry-toolbox-for-claude.ipynb`](38-foundry-toolbox-for-claude.ipynb) | Foundry Toolbox for Claude |
+
+**Foundry Skills served to Claude over MCP** - 1 notebook, 45 min. Example scenario: S04/S06: Credit memo and SAR narrative drafting - concept: [07-tool-use.md](../docs/07-tool-use.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`39-foundry-skills-over-mcp.ipynb`](39-foundry-skills-over-mcp.ipynb) | Foundry Skills served to Claude over MCP |
+
+**Read-only core-banking MCP with an approval policy** - 1 notebook, 60 min. Example scenario: S16: Payment disputes and treasury investigations - concept: [07-tool-use.md](../docs/07-tool-use.md)
+
+| Notebook | What it covers |
+| --- | --- |
+| [`40-read-only-banking-mcp.ipynb`](40-read-only-banking-mcp.ipynb) | Read-only banking MCP with an approval policy |
+
+**3 notebooks, about 2.5 hours.**
 
 <!-- END GENERATED: track-index -->
 

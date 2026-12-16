@@ -164,7 +164,7 @@ issues:
   - id: foundry-toolbox-approval-not-enforced
     title: "Foundry Toolbox MCP does not block tools/call when require_approval=always"
     severity: degraded
-    affects: ["15"]
+    affects: ["15", "26"]
     observed: "2026-08-30"
     expires: "2027-01-13"
     evidence: >
@@ -173,7 +173,7 @@ issues:
       enforcement is entirely the client runtime's responsibility.
     workaround: >
       Enforce approval in the client. Notebook 24 demonstrates the application-layer
-      approval pattern; notebook 35 does not claim that Toolbox enforces approval.
+      approval pattern; notebook 38 blocks an unapproved fixed calculation in its trusted client before MCP dispatch. No notebook claims endpoint enforcement.
     review_note: >-
       The research provides no new approval-enforcement probe. Retain
       client-side enforcement and the explicit documentation-only evidence limitation.

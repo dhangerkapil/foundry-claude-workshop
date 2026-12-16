@@ -6,8 +6,8 @@
 # three hand-maintained copies of a lab list drift within a week.
 #
 # `state` is deliberately blunt:
-#   built     - notebooks exist and have been executed against a live endpoint
-#   drafted   - notebook specs exist but have not been live-validated end to end
+#   built     - generated notebooks are published; inspect their dated live receipts
+#   drafted   - notebook specs exist but are not yet published
 #   designed  - planned; may reserve notebook names and own unpublished WIP specs
 #   gated     - blocked on an external dependency named in `blocked_on`
 #
@@ -15,8 +15,9 @@
 # `planned_in` points at new designed modules implementing a legacy plan.
 # Neither field changes state or duplicates notebook ownership.
 #
-# Do not mark a lab `built` because the code was written. Mark it `built` when
-# someone ran it against a real deployment and read the output.
+# Build state is not a live-success claim. The 2026-12-15 team plan assigns
+# missing live runs to T24; label them live run pending (T24) in delivery evidence.
+# Release requires the sequential live-validation pass and review.
 
 meta:
   version: "0.1"
@@ -67,7 +68,7 @@ tracks:
   - id: tools-mcp-and-skills
     title: Tools, MCP and skills
     summary: 'S16/S05/S04/S06: Payment exceptions, fraud triage and credit or SAR drafting. Complete the tool
-      loop and Foundry Agent Service introductions; prepare a synthetic AI Search index and the D02 transactions.'
+      loop and Foundry Agent Service introductions; prepare synthetic D02 transactions, D03 AML cases and D04 loan packets.'
   - id: knowledge-and-iq
     title: Knowledge and IQ
     summary: 'S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Prepare
@@ -190,14 +191,13 @@ folders:
       description: 'S04: Credit memo and covenant monitoring. Designed; no notebooks published yet.'
   11-tools-mcp-and-skills/:
     blurb: tools, mcp and skills
-    sdk: anthropic, azure-ai-projects
+    sdk: anthropic, azure-ai-projects, agent-framework, mcp
     runs_where: Your machine and Foundry project tools; persistent toolboxes and skills
     area: tool-use
     concept_doc: docs/07-tool-use.md
     overview:
       group: agents
-      description: 'S16/S05/S04/S06: Payment exceptions, fraud triage and credit or SAR drafting. Designed; no
-        notebooks published yet.'
+      description: 'S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pending (T24); 39 storage prerequisite blocked; 40 executed with a draft requiring factual review.'
   12-knowledge-and-iq/:
     blurb: knowledge and iq
     sdk: anthropic, azure-search-documents, azure-ai-projects, azure-ai-contentunderstanding
@@ -299,7 +299,7 @@ phases:
   modules:
   - '25'
 - title: Phase 7 - Tools, MCP and skills
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pending (T24); 39 has a blocked storage prerequisite; 40 has a retained live receipt.
   modules:
   - '26'
   - '27'
@@ -642,7 +642,7 @@ labs:
     live_priority: self-paced
     state: designed
     concept_doc: docs/07-tool-use.md
-    planned_in: ["26"]
+    covered_by: "26"
     fsi_scenario: Read-only core-banking lookup
     deliverable: A governed tool surface with runtime-enforced approval.
 
@@ -820,16 +820,16 @@ labs:
     track: tools-mcp-and-skills
     path: 11-tools-mcp-and-skills/
     concept_doc: docs/07-tool-use.md
-    requires_extras: ["foundry", "search"]
+    requires_extras: ["foundry", "agent-framework", "hosting"]
     notebooks:
     - 38-foundry-toolbox-for-claude.ipynb
     tier: core
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S16/S05: Payment exceptions and card-fraud triage'
-    deliverable: A versioned read-only toolbox promoted to a stable MCP endpoint.
+    deliverable: A versioned toolbox for synthetic snapshot arithmetic promoted to a stable MCP endpoint.
     teaches:
     - Versioned MCP endpoints and default-version promotion
     - Tool search and controlled access to synthetic banking data
@@ -838,14 +838,14 @@ labs:
     track: tools-mcp-and-skills
     path: 11-tools-mcp-and-skills/
     concept_doc: docs/07-tool-use.md
-    requires_extras: ["foundry"]
+    requires_extras: ["foundry", "agent-framework", "hosting"]
     notebooks:
     - 39-foundry-skills-over-mcp.ipynb
     tier: core
     duration_min: 45
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S04/S06: Credit memo and SAR narrative drafting'
     deliverable: Versioned credit-memo and SAR-narrative instructions served as MCP resources.
     teaches:
@@ -856,19 +856,19 @@ labs:
     track: tools-mcp-and-skills
     path: 11-tools-mcp-and-skills/
     concept_doc: docs/07-tool-use.md
-    requires_extras: ["agent-sdk"]
+    requires_extras: ["agent-framework"]
     notebooks:
     - 40-read-only-banking-mcp.ipynb
     tier: core
     duration_min: 60
     duration_estimate: true
     live_priority: required
-    state: designed
+    state: built
     fsi_scenario: 'S16: Payment disputes and treasury investigations'
     deliverable: A least-privilege banking MCP server over D02 with an auditable approval boundary.
     teaches:
     - Read-only customer and transaction lookup
-    - Tool schemas, identity and runtime approval enforcement
+    - Tool schemas, OS process identity and per-call enforcement of a trusted host grant
   - id: '29'
     title: Foundry IQ knowledge base to Claude citations
     track: knowledge-and-iq

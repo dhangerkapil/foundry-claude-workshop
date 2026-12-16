@@ -79,10 +79,10 @@ The workshop is maintained as a living resource. Current coverage is measured by
 <!-- BEGIN GENERATED: completeness -->
 | | Count |
 | --- | ---: |
-| Capabilities documented in the matrix | 162 of 162 |
-| Capabilities exercised in a runnable notebook | 80 of 162 |
-| Modules built, with notebooks you can run | 26 of 39 |
-| Modules specified but not yet built | 13 |
+| Capabilities documented in the matrix | 163 of 163 |
+| Capabilities exercised in a runnable notebook | 84 of 163 |
+| Modules built, with notebooks you can run | 29 of 39 |
+| Modules specified but not yet built | 10 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
 | Matrix rows verified by a live probe rather than by reading docs | 16 |
 <!-- END GENERATED: completeness -->
@@ -117,6 +117,7 @@ near a customer system.
 |-- 07-safety-and-evaluation/    4 notebooks - injection, PII, grounding, refusals
 |-- 08-claude-agent-sdk/         4 notebooks - the Claude Code harness as a library
 |-- 09-foundry-agent-service/    3 notebooks - agents registered inside Foundry
+|-- 11-tools-mcp-and-skills/     3 notebooks - tools, mcp and skills
 |-- 14-hosted-and-voice-agents/  4 notebooks - hosted and voice agents
 |-- 15-evaluate-observe-improve/ 4 notebooks - evaluate, observe and improve
 |-- 16-secure-and-govern/        3 notebooks - secure and govern
@@ -151,6 +152,7 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `07-safety-and-evaluation/` | `anthropic` | Your machine, against the Foundry inference endpoint |
 | `08-claude-agent-sdk/` | `claude-agent-sdk` | Your machine, but through the Claude Code harness |
 | `09-foundry-agent-service/` | `azure-ai-projects` | **Inside Foundry** - persistent resources; usage-based charges |
+| `11-tools-mcp-and-skills/` | `anthropic, azure-ai-projects, agent-framework, mcp` | Your machine and Foundry project tools; persistent toolboxes and skills |
 | `14-hosted-and-voice-agents/` | `azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting` | Inside Foundry and Voice Live; persistent agents and active-session compute charges |
 | `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
 | `16-secure-and-govern/` | `anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment` | Your machine, a dedicated Audit-policy scope and optional AI Gateway |
@@ -331,6 +333,16 @@ The Claude Agent SDK, then agents registered in Foundry itself. 7 notebooks, abo
 | [`35-toolbox-and-skills.ipynb`](09-foundry-agent-service/35-toolbox-and-skills.ipynb) | Toolbox and Skills for Claude agents | Grounded fraud pattern lookup |
 | [`36-hosted-claude-agent.ipynb`](09-foundry-agent-service/36-hosted-claude-agent.ipynb) | Hosted agents: bring your own Claude runtime | Surveillance analyst assistant on a managed identity |
 
+### Phase 7 - Tools, MCP and skills
+
+Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pending (T24); 39 has a blocked storage prerequisite; 40 has a retained live receipt. 3 notebooks, about 2.5 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`38-foundry-toolbox-for-claude.ipynb`](11-tools-mcp-and-skills/38-foundry-toolbox-for-claude.ipynb) | Foundry Toolbox for Claude | S16/S05: Payment exceptions and card-fraud triage |
+| [`39-foundry-skills-over-mcp.ipynb`](11-tools-mcp-and-skills/39-foundry-skills-over-mcp.ipynb) | Foundry Skills served to Claude over MCP | S04/S06: Credit memo and SAR narrative drafting |
+| [`40-read-only-banking-mcp.ipynb`](11-tools-mcp-and-skills/40-read-only-banking-mcp.ipynb) | Read-only banking MCP with an approval policy | S16: Payment disputes and treasury investigations |
+
 ### Phase 10 - Hosted and voice agents
 
 Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Live run pending (T24). 4 notebooks, about 3.8 hours.
@@ -372,7 +384,7 @@ Built notebooks; current sources live run pending (T24). 2 notebooks, about 1.5 
 | [`60-claude-router-cost-per-case.ipynb`](17-operate-and-cost/60-claude-router-cost-per-case.ipynb) | Claude model router and cost per case | S20: Agent-estate FinOps and model selection |
 | [`61-quota-resilience-fallback.ipynb`](17-operate-and-cost/61-quota-resilience-fallback.ipynb) | Quota, resilience and fallback for Claude | S08: Peak-load contact-centre resilience |
 
-**Total: 49 notebooks, about 26 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+**Total: 52 notebooks, about 28.5 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 

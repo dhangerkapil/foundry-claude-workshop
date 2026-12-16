@@ -1,6 +1,7 @@
 # 07 - Tool use
 
 **Lab:** [Notebooks 22-25 - Tool use](../06-tool-use/README.md)
+**Pillar:** [Tools, MCP and skills](../11-tools-mcp-and-skills/README.md)
 **Read first:** [02 - The Messages API](02-messages-api.md)
 
 Tool use is where a Claude application stops being a text generator and starts being something a
@@ -38,20 +39,53 @@ and it predicts four separate "missing" rows:
 Once you know that, you can predict the answer for a feature you have not looked up yet, which is
 more useful than memorising four rows.
 
-### Diagnosing a misleading service response
+### Keep the two Skills APIs separate
 
-A live call to `beta.skills.create` against the Foundry endpoint returned **HTTP 500**, not the
-400 that the unsupported-feature documentation implies. A 500 reads as a service fault - so the
-natural response is to retry, check status pages, and open a support case, when the actual answer
-is "this is not supported here".
-
-Recorded as known issue `skill-create-returns-500`. Published documentation does not establish
-whether the observed 500 is tenant-specific or service-wide.
+The historical `skill-create-returns-500` receipt concerned Foundry project skill
+creation. It does not establish support for Anthropic's server-side Skills API.
+The current `azure-ai-projects` 2.12 GA path is `project.skills.create`; the
+[dated SDK probe](probes/foundry-sdk-2-12.md) returned a specific package-storage
+403 on both inline and ZIP uploads in the reference project. Registration remained
+in Creating with no readable version. This is an unmet project prerequisite, not
+evidence that a usable procedure reached Claude.
 
 **Do not confuse this with Agent SDK filesystem skills.** Those are a completely different
 mechanism - `SKILL.md` files loaded from the filesystem by the SDK - they are unaffected, they
-remain fully teachable on Foundry, and notebook 36 builds them. See
+remain a separate teachable path on Foundry. See
 [The Claude Agent SDK](09-agent-sdk.md).
+
+### Versioned Foundry toolboxes and skills
+
+Notebook 38 is designed to stage immutable toolbox versions, explicitly promote a
+default with `toolboxes.update(default_version=...)`, and connect a local Claude
+client through an exact version URL. It is built with **live run pending (T24)**;
+the complete SDK run remains unverified. Its Foundry code-interpreter calculator receives only a
+bounded Meridian snapshot and fixed code. This does not make Anthropic's
+server-side code execution available on Hosted on Azure.
+
+Tool search can return an MCP semantic error inside HTTP 200. Check the tool result
+before accepting a narrative. Toolbox `require_approval` metadata describes what a
+consumer should enforce; notebook 38's trusted client grant is the actual boundary.
+A denied call must never reach the MCP endpoint.
+
+Notebook 39 is built with an explicit blocked-live prerequisite: package storage
+returned HTTP 403, so no skill-backed inference has succeeded. Once that
+prerequisite is resolved, its code pins credit-memo and SAR procedure versions
+and reads them as MCP skill resources. The client supplies refreshing Entra credentials through the shared
+credential helper. Skill text is untrusted instruction content: it cannot acquire
+script access, change the system role or widen an approved tool set. The workshop
+requires a real load of both selected versions before accepting the drafts.
+
+Notebook 40 implements a read-only D02 MCP service following the FastMCP pattern
+with MCP 2.2's renamed `MCPServer` API. It checks raw arguments before coercion,
+limits postings to 20, projects only necessary fields, and audits denied writes as
+well as reads. A host-selected fixture is checked on every call. Local OS process
+ownership supplies its identity boundary; it is not a demonstration of remote
+banking-user authentication or a human approval service.
+
+See the [live/local evidence and limitations](probes/tools-mcp-skills.md) before
+delivery. Stop at each notebook's labelled minimum path if a prerequisite is
+missing; do not describe that stop as a complete live run.
 
 ---
 
@@ -144,9 +178,9 @@ for the Toolbox-over-MCP route.
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**21 tracked capabilities in this area.**
+**22 tracked capabilities in this area.**
 
-On Hosted on Azure: 8 native, 3 partial, 1 preview, 2 custom work, 1 conflicting sources, 6 missing.
+On Hosted on Azure: 8 native, 3 partial, 1 preview, 3 custom work, 1 conflicting sources, 6 missing.
 
 6 of these behave differently depending on hosting type: `agent-skills-api`, `code-execution`, `foundry-toolbox-tool-search`, `programmatic-tool-calling`, `web-fetch`, `web-search`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
@@ -162,11 +196,12 @@ On Hosted on Azure: 8 native, 3 partial, 1 preview, 2 custom work, 1 conflicting
 | `code-execution` | Missing | Native | extension<br>(self-paced extension) | Anthropic server-side code execution is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `computer-use-and-browser-use-toolsets` | Missing | Missing | excluded<br>(deliberately out of scope) | computer_toolset_20260801 and browser_toolset_20260801 unavailable; legacy beta computer-use versions remain |
 | `foundry-skills-over-mcp` | Conflicting sources | Conflicting sources | core<br>(taught in the main path) | Skills CRUD is GA in SDK 2.12 (.skills); Learn still says preview. Claude consumption through the MCP extension is inferred; shell skills are OpenAI-only. |
-| `foundry-toolbox-tool-search` | Partial | Not documented | core<br>(taught in the main path) | **Azure:** A Claude prompt agent searches and calls toolbox tools (probed 2026-12-15), but a zero-match tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way. **Anthropic:** Not probed; no Anthropic-hosted Claude 5.5 deployment on the validation resource. |
+| `foundry-toolbox-tool-search` | Partial | Not documented | core<br>(taught in the main path) | **Azure:** A Claude prompt agent searches and calls toolbox tools (probed 2026-12-15), but a zero-match tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way. Notebook 38 complete SDK live run pending (T24). **Anthropic:** Not probed; no Anthropic-hosted Claude 5.5 deployment on the validation resource. |
 | `mcp-connector-messages-api` | Preview | Preview | extension<br>(self-paced extension) | beta header mcp-client-2025-11-20; remote HTTP/SSE servers only |
 | `parallel-tool-use` | Native | Native | core<br>(taught in the main path) | multiple tool_use blocks in one assistant turn; application chooses execution order |
 | `partner-managed-mcp` | Custom work | Custom work | extension<br>(self-paced extension) | Snowflake, MongoDB, Databricks Genie, Cosmos DB and Oracle managed MCP; mixed GA/preview and service-specific entitlements. |
 | `programmatic-tool-calling` | Missing | Native | extension<br>(self-paced extension) | programmatic tool calling is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
+| `read-only-banking-mcp` | Custom work | Custom work | core<br>(taught in the main path) | Local MCP application pattern with a trusted startup grant enforced per call; OS process identity, not remote banking-user authentication. |
 | `text-editor-tool` | Native | Native | extension<br>(self-paced extension) | text_editor_20250728 for Claude 4+; client executes view/create/str_replace/insert |
 | `tool-choice-control` | Native | Native | core<br>(taught in the main path) | tool_choice controls auto, any, none or a named tool where supported |
 | `tool-search` | Native | Native | extension<br>(self-paced extension) | **Azure:** tool_search_tool_bm25_20251119 and tool_search_tool_regex_20251119, plus legacy aliases |
@@ -215,9 +250,27 @@ The deliverable is that loop, working, with the approval gate demonstrably in th
 | [`24-approval-before-action.ipynb`](../06-tool-use/24-approval-before-action.ipynb) | Approval before action for fraud tools |
 | [`25-tool-errors-and-limits.ipynb`](../06-tool-use/25-tool-errors-and-limits.ipynb) | Tool errors and turn ceilings |
 
-Also mapped to this area but not built: module 15, 26, 27, 28.
+**Foundry Toolbox for Claude** - 45 min, 1 notebook(s). Example scenario: S16/S05: Payment exceptions and card-fraud triage.
 
-**Total: 4 notebook(s), about 105 minutes.** Run them in order; each assumes the previous one's setup.
+| Notebook | What it covers |
+| --- | --- |
+| [`38-foundry-toolbox-for-claude.ipynb`](../11-tools-mcp-and-skills/38-foundry-toolbox-for-claude.ipynb) | Foundry Toolbox for Claude |
+
+**Foundry Skills served to Claude over MCP** - 45 min, 1 notebook(s). Example scenario: S04/S06: Credit memo and SAR narrative drafting.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`39-foundry-skills-over-mcp.ipynb`](../11-tools-mcp-and-skills/39-foundry-skills-over-mcp.ipynb) | Foundry Skills served to Claude over MCP |
+
+**Read-only core-banking MCP with an approval policy** - 60 min, 1 notebook(s). Example scenario: S16: Payment disputes and treasury investigations.
+
+| Notebook | What it covers |
+| --- | --- |
+| [`40-read-only-banking-mcp.ipynb`](../11-tools-mcp-and-skills/40-read-only-banking-mcp.ipynb) | Read-only banking MCP with an approval policy |
+
+Also mapped to this area but not built: module 15.
+
+**Total: 7 notebook(s), about 255 minutes.** Run them in order; each assumes the previous one's setup.
 
 <!-- END GENERATED: notebooks -->
 
@@ -226,6 +279,8 @@ Also mapped to this area but not built: module 15, 26, 27, 28.
 Carried over from the per-module lab guides. These are the details a facilitator and a risk reviewer ask for: what it costs, what data it touches, where you can safely stop, and whether you actually understood it.
 
 ### Prerequisites and cost ceiling
+
+#### Historical validation: notebooks 22-25 (2026-08-30, earlier line-up; re-measure in T24)
 
 | Item | Value |
 | --- | --- |
@@ -254,7 +309,23 @@ If time is short, run notebooks 23 and 24. Notebook 23 teaches the surprising en
 
 Safe stop point is after notebook 24. Notebook 25 is valuable, but it can be assigned as take-home work if the group has already understood that all tool errors and loop ceilings are application responsibilities.
 
-If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has explicitly budgeted for it. The verified environment has 40 RPM / 40,000 ITPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
+Historical fallback note (2026-08-30; not current deployment guidance): If Sonnet quota is exhausted, use the Opus deployment only if the facilitator has explicitly budgeted for it. The verified environment has 40 RPM / 40,000 ITPM for `claude-opus-5`, and Anthropic list pricing is higher than Sonnet.
+
+### Current tools, MCP and skills labs
+
+Notebooks 38 and 39 select the configured `sonnet` role. Notebook 38's complete
+interpreter-backed live run is pending (T24); notebook 39 is published with an
+explicit package-storage block and has no successful skill-backed inference.
+Their USD 0.50 and USD 0.25 planning allowances are not measured billing ceilings.
+Notebook 38 also incurs a separate sandbox session charge.
+
+Notebook 40 selects `small`; its 2026-12-15 run used Claude Haiku 5.5, Hosted on
+Azure, with 565 input and 326 output tokens and a configured-price estimate of
+USD 0.000219. Its per-run model allowance is USD 0.01. The draft still required
+factual correction, so transport success does not establish financial accuracy.
+See the [dated validation receipt](probes/tools-mcp-skills.md) and each
+[facilitator run sheet](../11-tools-mcp-and-skills/README.md#cost-evidence-and-cleanup)
+for the exact model, status, safe stop and unmeasured service charges.
 
 ### Knowledge check
 

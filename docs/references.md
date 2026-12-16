@@ -60,6 +60,19 @@ If a link has moved, that is a signal to re-verify the claim it supported - not 
 
 ---
 
+## Tools, MCP and skills
+
+| Topic | Primary source | Why it matters |
+| --- | --- | --- |
+| Versioned Toolbox | https://learn.microsoft.com/azure/foundry/agents/concepts/toolbox-overview | Stable/default versus immutable version endpoints |
+| Foundry Skills | https://learn.microsoft.com/azure/foundry/agents/how-to/tools/skills | Project procedures and MCP resource delivery; distinct from Anthropic Skills |
+| FastMCP teaching pattern | https://github.com/microsoft/LAB730-ignite-2026-healthcare-agents/tree/25b096fc08c520e60e65233dd54bc5dd30126aef/chapters/chapter2-foundation-models/answer-key/mcp | Typed stdio tool structure; MIT source, adapted independently for banking |
+| Banking investigation boundary | https://medius.microsoft.com/video/asset/CAPTION/THRSP1102 | 08:39-10:48 scenario inspiration: investigation tools and gateway traceability; no transcript copied |
+
+Pinned sample paths, revisions and licenses are in [NOTICE](../NOTICE.md) and the
+[source audit](probes/tools-mcp-source-audit.md). Source inspection does not replace
+the notebook's dated live evidence.
+
 ## Verification cadence
 
 Links are checked by CI on a scheduled basis. A link returning 404 is flagged as a failing check and must be resolved before the next release.

@@ -8,7 +8,7 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 **Treatment** is the curriculum category, not availability: **Core** is a lab every delivery includes. **Extension** is an optional lab that may need extra resources. **Demo** is shown by the facilitator. **Talk** is discussed only. **Out** is out of scope.
 
-**Lab availability:** labs 00 to 36 are built today. A lab marked *(planned)* is part of the Ignite 2026 upgrade and does not exist yet; don't scope a delivery on it until the [hands-on labs](../labs/) page lists it as built.
+**Lab availability:** the [hands-on labs](../labs/) page lists published notebooks. A lab marked *(planned)* is not yet published. Check each published lab's validation receipt before delivery; a built notebook can still have an explicitly documented live prerequisite.
 
 ## Claude on Foundry (pillar 2)
 
@@ -24,10 +24,11 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 | Announcement | Status | Treatment | Lab |
 |---|---|---|---|
-| Foundry Toolboxes: versioned MCP endpoint and version promotion | GA | Core | 38 *(planned)* |
-| Toolbox tool search | GA on Learn; Claude behaviour needs a probe | Core | 38 *(planned)* |
-| Foundry Skills attached to a toolbox | GA in the SDK; preview on Learn | Core | 39 *(planned)* |
-| Azure Connector Namespace (managed MCP) | GA | Extension | 40 *(planned)* |
+| Foundry Toolboxes: versioned MCP endpoint and version promotion | GA; complete SDK live run pending (T24) | Core | 38 |
+| Toolbox tool search | GA on Learn; Claude probe recorded, complete lab live run pending (T24) | Core | 38 |
+| Foundry Skills attached to a toolbox | GA in the SDK; preview on Learn; reference skill storage blocked | Core | 39 |
+| Read-only core-banking MCP with a host approval policy | Workshop implementation over synthetic D02 | Core | 40 |
+| Azure Connector Namespace (managed MCP) | GA | Talk | |
 | Web IQ for adverse media and regulatory scans | GA | Extension | 44 *(planned)* |
 | Computer use tool; skills with the shell tool | GA / preview, OpenAI models only | Out | |
 

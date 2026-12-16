@@ -1446,7 +1446,7 @@ capabilities:
       hosted_on_anthropic: native
     qualifier:
       both: GA versioned MCP endpoint; promote the default_version explicitly with toolboxes.update. Runtime
-        approval is still a separate control.
+        approval is still a separate control. Notebook 38 complete SDK live run pending (T24).
     scope: foundry-platform
     verification_method: probed
     source_urls:
@@ -1463,7 +1463,7 @@ capabilities:
       August approval/prompts findings remain historical until T9 re-probes them. This update imports that audit;
       it is not a new live probe. Historical 2026-08-31 note: prompts/list returned HTTP500; the recorded workaround
       is load_prompts=False. Approval must be enforced by the client runtime; treat any endpoint enforcement
-      observation as historical until T9 reproduces it.'
+      observation as historical until T9 reproduces it. T15 notebook 38 is built; complete SDK live run pending (T24). Direct legacy MCP discovery and one fixed signed interpreter result were observed on 2026-12-15 (J388), separately reconciled after a diagnostic matcher failure; no Claude request ran in that diagnostic. See docs/probes/tools-mcp-skills.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3006,7 +3006,7 @@ capabilities:
       hosted_on_anthropic: not_documented
     qualifier:
       hosted_on_azure: A Claude prompt agent searches and calls toolbox tools (probed 2026-12-15), but a zero-match
-        tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way.
+        tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way. Notebook 38 complete SDK live run pending (T24).
       hosted_on_anthropic: Not probed; no Anthropic-hosted Claude 5.5 deployment on the validation resource.
     scope: foundry-platform
     verification_method: probed
@@ -3018,7 +3018,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The research records
       GA platform tool search and an unresolved Claude zero-match behavior. Platform GA does not establish a
-      passing current Claude tool-search loop. This update imports that audit; it is not a new live probe.'
+      passing current Claude tool-search loop. This update imports that audit; it is not a new live probe. T15 notebook 38 is built; complete SDK live run pending (T24). The complete notebook must verify positive/no-match search and the bounded Claude calculation together; earlier direct and prompt-agent probes are separate evidence. See docs/probes/tools-mcp-skills.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       T7 (2026-12-15) direct MCP tools/call of tool_search with an unmatched query returned HTTP 200
@@ -3056,14 +3056,15 @@ capabilities:
       moves beta.skills to skills; Learn and samples lag. Skills can attach to toolboxes and use the MCP skills
       extension, but a Claude end-to-end probe is still pending. This update imports that audit; it is not a
       new live probe.'
-    live_verified: 2026-09-01
+    live_verified: 2026-12-15
     live_evidence: >-
-      Historical preview CRUD receipt from known issue skill-create-returns-500:
-      Foundry project beta.skills.create_version() and REST /skills/{name}/versions
-      returned HTTP 500. The current GA .skills path has not been reprobed.
-      This receipt concerns project Skills creation, not Claude consumption over
-      MCP or the Anthropic Agent Skills API; it does not resolve the conflicting
-      API attribution in the older agent-skills-api catalog receipt.
+      T15 own-name GA inline upload on 2026-12-15 returned 403 forbidden:
+      the configured storage account denied the package upload. GET then
+      returned 409 Creating with no readable skill. T7 also tested ZIP upload.
+      See docs/probes/tools-mcp-skills.md for exact sanitized error, route audit
+      and source revisions. Claude consumption of Foundry skills over MCP remains
+      unverified; successful notebook 39 live run pending (T24) after resolving package storage.
+      This is not evidence about Anthropic server-side Skills support.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4455,3 +4456,33 @@ capabilities:
     next_review: 2027-01-28
     research_refs:
     - '5.9: Cost Management by CCU; Foundry Monitor tab'
+
+  - capability: read-only-banking-mcp
+    area: tool-use
+    status:
+      hosted_on_azure: custom
+      hosted_on_anthropic: custom
+    qualifier:
+      both: Local MCP application pattern with a trusted startup grant enforced per call; OS process identity, not remote banking-user authentication.
+    scope: claude-model-api
+    verification_method: live-probe-and-local-tests
+    source_urls:
+      - https://github.com/microsoft/LAB730-ignite-2026-healthcare-agents/blob/25b096fc08c520e60e65233dd54bc5dd30126aef/chapters/chapter2-foundation-models/answer-key/mcp/medimageparse-server/server.py
+      - https://medius.microsoft.com/video/asset/CAPTION/THRSP1102
+    source_pin: LAB730 25b096fc08c520e60e65233dd54bc5dd30126aef FastMCP pattern; independent Meridian policy implementation in notebook 40.
+    last_verified: 2026-12-15
+    evidence: >-
+      AgentBus J245 executed notebook 40 successfully on 2026-12-15 UTC in
+      290.16 seconds: actual MCP stdio reads, denied account/write/self-approval/
+      over-limit calls, seven-record audit chain, and Entra-authenticated Claude
+      Haiku 5.5 (Hosted on Azure) returned end_turn with 565 input / 326 output
+      tokens and no cache use. Recorded configured-price estimate USD 0.000219;
+      the expected temperature HTTP 400 returned no usage, not proof of zero billing.
+      J216 passed 15 tests including a Jupyter stderr regression. MCP 2.2 uses
+      MCPServer (renamed FastMCP). Local OS process identity is not remote Entra
+      MCP authentication. The live draft misordered two amounts and still needed
+      factual review; control-path success is not a correctness guarantee.
+      Raw evidence remains ignored; public receipt: docs/probes/tools-mcp-skills.md.
+    workshop_treatment: core
+    owner: kapil-dhanger
+    next_review: 2027-01-29
