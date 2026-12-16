@@ -13,6 +13,8 @@ control belongs in an Azure budget with an action group, which
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TypedDict
 
@@ -166,6 +168,55 @@ class BudgetGuard:
             f"in {u.input_tokens:,} out {u.output_tokens:,}{cache_note} | "
             f"~${u.usd:.4f} of ${self.max_usd:.2f} ceiling"
         )
+
+
+@dataclass
+class OtpmPacer:
+    """Keep one process's ``max_tokens`` reservations inside a deployment's OTPM.
+
+    Anthropic-style limiters reserve output tokens per minute from each
+    request's ``max_tokens`` when it starts, so a cap above the deployment's
+    OTPM can never be admitted, and two large caps sent inside one minute
+    return 429. ``cap`` clamps a wanted ``max_tokens`` to the OTPM;
+    ``wait_for`` sleeps until this process's reservations from the last
+    ``window_s`` seconds leave room for the next one. It only sees this
+    process's requests: other learners on the same deployment still count.
+    """
+
+    window_s: float = 60.0
+    clock: Callable[[], float] = time.monotonic
+    sleep: Callable[[float], None] = time.sleep
+    _sent: dict[str, list[tuple[float, int]]] = field(default_factory=dict)
+
+    @staticmethod
+    def cap(spec: ModelSpec, wanted: int) -> int:
+        """``wanted`` clamped to the spec's OTPM (unchanged when OTPM is unset)."""
+        return min(wanted, spec.otpm) if spec.otpm else wanted
+
+    def note(self, spec: ModelSpec, max_tokens: int) -> None:
+        """Record a request already sent (for example outside the pacer)."""
+        self._sent.setdefault(spec.deployment, []).append((self.clock(), max_tokens))
+
+    def wait_for(self, spec: ModelSpec, max_tokens: int) -> float:
+        """Sleep until ``max_tokens`` fits, record it, and return seconds waited."""
+        waited = 0.0
+        if spec.otpm:
+            if max_tokens > spec.otpm:
+                raise ValueError(
+                    f"max_tokens={max_tokens} exceeds {spec.deployment}'s OTPM "
+                    f"{spec.otpm}; clamp it with OtpmPacer.cap first"
+                )
+            sent = self._sent.setdefault(spec.deployment, [])
+            while True:
+                now = self.clock()
+                sent[:] = [(t, n) for t, n in sent if now - t < self.window_s]
+                if sum(n for _, n in sent) + max_tokens <= spec.otpm:
+                    break
+                delay = sent[0][0] + self.window_s - now + 0.5
+                self.sleep(delay)
+                waited += delay
+        self.note(spec, max_tokens)
+        return waited
 
 
 def _attr_getter(obj: object):

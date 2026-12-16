@@ -102,18 +102,28 @@ for off_value in ("disabled", "between_tools"):
 
 Higher effort means more thinking, and thinking spends `max_tokens`. A cap sized for the answer alone truncates the higher efforts: on 2026-12-16 `effort="max"` stopped at a 4,000-token cap on Haiku 5.5. So each effort gets its own cap. A response that still stops at `max_tokens` is recorded as **truncated** and left out of the comparison: it is a measured result, not a crash, and it is never compared as if it were a complete answer.
 
+There is a second ceiling: output tokens per minute (OTPM). The deployment reserves each request's whole `max_tokens` against its OTPM when the request starts, and `config/models.yaml` sets 8,000 OTPM per 5.5 deployment. A 16,000 cap could never be admitted, so every cap is clamped to the deployment's OTPM (`OtpmPacer.cap`), and `max` gets 8,000, the most one request can ask for. Two large caps also cannot share one minute, so `OtpmPacer.wait_for` sleeps until this notebook's own reservations from the last minute leave room (expect about two minutes of waiting in this cell). It sees only this kernel's requests: other learners on the same deployment still count, so stagger the room.
+
 The notebook's ceiling is eight requests, and the three probes above have used three. So the ladder runs three efforts (`low`, `high`, `max`) and leaves two requests for the per-model comparison below. `medium` and `xhigh` sit between these points; `xhigh` is documented as equivalent to `max`.
 
 #%% code
-from fsi_workshop.budget import BudgetExceeded
+from fsi_workshop.budget import BudgetExceeded, OtpmPacer
 
-EFFORT_CAPS = {"low": 2000, "high": 8000, "max": 16000}
+# Wanted caps; max is clamped to the deployment's OTPM (8,000 in config/models.yaml).
+EFFORT_CAPS = {effort: OtpmPacer.cap(model, wanted)
+               for effort, wanted in {"low": 2000, "high": 8000, "max": 16000}.items()}
+pacer = OtpmPacer()
+# The legacy probe (1,088) and the two off probes (16 each) ran moments ago on this deployment.
+pacer.note(model, 1088 + 16 + 16)
 rows = []
 
 
 def run_effort(spec, effort, cap):
     """One adaptive-thinking request at ``effort``; record it, complete or not."""
     guard.check_before_request(spec, projected_input=200, projected_output=cap)
+    waited = pacer.wait_for(spec, cap)
+    if waited:
+        print(f"OTPM pacing: waited {waited:.0f}s so max_tokens={cap} fits {spec.otpm} output tokens per minute")
     request = dict(
         model=spec.deployment,
         max_tokens=cap,
@@ -132,6 +142,7 @@ def run_effort(spec, effort, cap):
             print(f"rate limit during effort={effort}; waiting {seconds}s and retrying once")
             time.sleep(seconds)
             guard.check_before_request(spec, projected_input=200, projected_output=cap)
+            pacer.wait_for(spec, cap)
             msg = client.messages.create(**request)
     guard.record(spec, msg.usage)
     usd = estimate_usd(spec, msg.usage.input_tokens, msg.usage.output_tokens)
