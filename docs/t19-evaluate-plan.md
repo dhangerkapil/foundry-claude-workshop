@@ -37,7 +37,7 @@ only as clearly labelled historical evidence.
    hand off the remaining validation, including uncertain-operation reconciliation.
    Discover an existing GPT-5.5-or-later judge deployment read-only first. The
    optimizer separately requires a model its service supports: select GPT-5.5 or
-   later within the documented GPT-5.x range. Judge eligibility does not establish
+   later within the documented GPT generation-5 range. Judge eligibility does not establish
    optimizer support.
    If a compatible deployment is absent, add a new `fsiws-` deployment without
    changing an existing deployment. Record the action, intended undo and cleanup

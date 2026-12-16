@@ -32,7 +32,7 @@ provenance and retains `optimizer_provenance_required` in its release hold.
 ```mermaid
 flowchart LR
     D[Public synthetic Meridian D05] --> S[Freeze training and held-out split]
-    S -->|Training only| O[Foundry optimizer: GPT-5.x]
+    S -->|Training only| O[Foundry optimizer: GPT-5.5+]
     O --> C[Candidate Claude instructions]
     S -->|Held-out only| E[Claude answers and GPT judge]
     C --> E
@@ -52,7 +52,7 @@ a deployed agent.
 
 - Python 3.13 with the `foundry`, `eval`, and `notebooks` extras, an Entra sign-in,
   and the `small` Claude role configured in your local models file.
-- A verified GPT-5.x deployment for the optimizer and judge. A newer GPT judge alone
+- A verified GPT-5.5 or later generation-5 deployment for the optimizer and judge. A newer GPT judge alone
   does not establish optimizer support. The helper rejects GPT-6 as the optimizer.
 - A project storage connection for the versioned training dataset and permission
   to create workshop-owned agents and evaluators.
@@ -80,7 +80,7 @@ as Internal and Restricted to teach access rules. No real customer data is used.
 | `ANTHROPIC_FOUNDRY_RESOURCE` or `ANTHROPIC_FOUNDRY_BASE_URL` | Claude locator, with the configured models file | One locator |
 | `FSI_WORKSHOP_MODELS_CONFIG` | Shared model-role configuration path; defaults to `config/models.yaml` | Optional |
 | `FOUNDRY_PROJECT_ENDPOINT` | Project endpoint; falls back to the local models configuration | Optional |
-| `FSIWS_JUDGE_DEPLOYMENT` | Verified GPT-5.x deployment | Yes |
+| `FSIWS_JUDGE_DEPLOYMENT` | Verified GPT-5.5 or later generation-5 deployment | Yes |
 | `FSIWS_JUDGE_MODEL_ID` | Actual model identity, for example `gpt-5.5`; not an alias | Yes |
 | `FSIWS_JUDGE_INPUT_USD_PER_MTOK` | Verified judge input-token price | Yes |
 | `FSIWS_JUDGE_OUTPUT_USD_PER_MTOK` | Verified judge output-token price | Yes |
@@ -177,7 +177,7 @@ judge_spec = ModelSpec(
 )
 release.require_gpt_judge(judge_spec)
 if MODE == "optimizer" and not judge_spec.model_id.startswith(("gpt-5.", "gpt-5-")) and judge_spec.model_id != "gpt-5":
-    raise ValueError("The sourced optimizer requires GPT-5.x; a newer judge is not a substitute")
+    raise ValueError("The sourced optimizer requires GPT-5.5 or later within generation 5; a newer judge is not a substitute")
 project = AIProjectClient(
     endpoint=os.environ.get("FOUNDRY_PROJECT_ENDPOINT") or cfg.foundry.project_endpoint,
     credential=get_credential(),

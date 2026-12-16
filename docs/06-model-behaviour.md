@@ -75,9 +75,14 @@ No beta header is required.
 
 On the 5.5 family, `xhigh` is equivalent to `max`, as Microsoft Learn states ("the `xhigh` level
 produces the same result as `max`"). That is not true of every model. Anthropic describes them as
-**distinct levels with different model support** on older models - Opus 4.6 and Sonnet 4.6
-support `max` but not `xhigh`, and `xhigh` is "a newer level; some models that support `max`
-don't support `xhigh`".
+**distinct levels with different model support** in earlier model documentation.
+Use the current deployment's supported levels.
+
+Historical source note retained 2026-12-16 from the earlier workshop
+documentation; original verification date not recorded: Opus 4.6 and Sonnet 4.6
+were described as supporting `max` but not `xhigh`. The quoted source called
+`xhigh` "a newer level; some models that support `max` don't support `xhigh`".
+This is preserved documentation history, not a new live probe.
 
 So do not carry effort settings over from an older model without checking. Notebook 18 sends all
 five levels to your deployment and prints which ones it accepts.
@@ -183,7 +188,7 @@ On Hosted on Azure: 4 native, 3 partial, 4 preview, 1 missing.
 | `claude-task-budgets` | Preview | Preview | core<br>(taught in the main path) | Beta; constrain a long credit-memo run with a task token budget. |
 | `effort` | Native | Native | core<br>(taught in the main path) | output_config.effort; low\|medium\|high\|xhigh\|max; default high; no beta header |
 | `effort-xhigh-vs-max` | Native | Native | core<br>(taught in the main path) | On the 5.5 family, xhigh is equivalent to max; verify each deployment before reusing older-model effort settings. |
-| `extended-thinking-legacy` | Partial | Partial | core<br>(taught in the main path) | model-dependent: rejected with 400 on Claude 4.7+ including Haiku 5.5 and Sonnet 5.5 (probed); deprecated on 4.6; required on Haiku 4.5 |
+| `extended-thinking-legacy` | Partial | Partial | core<br>(taught in the main path) | rejected with 400 on Haiku 5.5 and Sonnet 5.5 (probed); Opus 5.5 documented but not sent |
 | `fast-mode` | Missing | Missing | excluded<br>(deliberately out of scope) | Direct Claude API fast-mode switch: historical pricing evidence says first-party only. Separate Azure-hosted claude-opus-5-5-fast is tracked in its own row; this API-switch evidence was not reverified by T8. |
 | `interleaved-thinking` | Partial | Partial | gated<br>(has a prerequisite or caveat) | extended-thinking-only interaction; model-dependent |
 | `long-running-thinking-requests` | Partial | Partial | gated<br>(has a prerequisite or caveat) | thinking budgets above 32k can hit networking timeouts; batch guidance unavailable on Foundry |

@@ -132,7 +132,8 @@ A least-privilege custom role for inference is documented, if a customer wants t
 { "permissions": [ { "dataActions": [ "Microsoft.CognitiveServices/accounts/providers/*" ] } ] }
 ```
 
-Two naming notes. The role family was renamed - `Azure AI User` became `Foundry User` - and both names remain visible while the rename rolls out; Anthropic's own Claude Code page still says `Azure AI User`. And `Claude Mythos 5` and `Mythos Preview` support **Entra ID only**, so those models could never have used the key path anyway.
+Two naming notes. The role family was renamed - `Azure AI User` became `Foundry User` - and both names remain visible while the rename rolls out; Anthropic's own Claude Code page still says `Azure AI User`. The workshop uses **Entra ID only** on all current 5.5 deployments, independent
+of whether a model family also supports other authentication methods.
 
 ## Troubleshooting
 

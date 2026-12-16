@@ -136,8 +136,16 @@ Without all four, **everything is silently allowed**. The code runs, the middlew
 nothing is blocked, and the attendee concludes it works. That is a worse lesson than not teaching
 it at all - it actively builds false confidence in a control that is not functioning.
 
-So it is demonstrated on a recorded golden path. Note also that the sample ships against
-an older OpenAI model (history: `gpt-4o-mini` at the audited revision), so a Claude port is real work rather than a base-URL change.
+So it is demonstrated on a recorded golden path. The audited sample targets
+OpenAI; a Claude port needs its own middleware and inference validation, not
+only a base-URL change. Current control deployments must satisfy the workshop's
+GPT 5.5-or-later policy.
+
+Historical source note retained 2026-12-16 from the earlier workshop
+documentation; original verification date not recorded: the Purview sample at
+the audited revision was described as targeting `gpt-4o-mini`. This preserves
+the earlier sample observation, not a live DLP-enforcement result or a current
+deployment recommendation.
 
 ---
 

@@ -247,19 +247,20 @@ def render(data: dict) -> str:
             "record what it did. Where the two disagree, the observation wins "
             "and the disagreement is stated rather than smoothed over.")
         add("")
-        dep = next((c.get("live_deployments") for c in live if c.get("live_deployments")), None)
-        if dep:
-            add(f"Probed against {_esc(dep)}. Behaviour is model-specific and "
-                "version-specific; re-run the probes in "
-                "the capability notebooks against your own deployment before "
-                "relying on any of it.")
-            add("")
+        add("Each observation belongs to its recorded model and SDK versions. "
+            "Historical probe environments below are evidence of those runs, "
+            "not current deployment recommendations. Re-run the capability "
+            "notebooks against your configured models before relying on them.")
+        add("")
         for c in sorted(live, key=lambda r: r["capability"]):
             add(f"### `{c['capability']}`")
             add("")
             when = _esc(c.get("live_verified")) or _esc(c.get("last_verified"))
             add(f"*Observed {when}.* {_esc(c['live_evidence'])}")
             add("")
+            if c.get("live_deployments"):
+                add(f"Historical probe environment ({when}): {_esc(c['live_deployments'])}.")
+                add("")
 
     # --- evidence ---------------------------------------------------------
     add("## Evidence and verification method")

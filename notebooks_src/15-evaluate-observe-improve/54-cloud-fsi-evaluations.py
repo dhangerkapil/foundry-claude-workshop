@@ -156,7 +156,7 @@ print(guard.summary())
 #%% md
 ## 3. Exercise a model-specific failure
 
-Claude 5.x on the reference hosting rejects `temperature`. The helper sends one
+Claude 5.5 on the reference hosting rejects `temperature`. The helper sends one
 32-token request with `temperature=0` and requires HTTP 400. A successful response is
 a failed negative test that requires revisiting the compatibility evidence.
 

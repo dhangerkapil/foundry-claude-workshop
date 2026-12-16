@@ -23,7 +23,7 @@ uv sync --locked --python 3.13 --all-extras
 python -S scripts/check_pth.py --venv .venv
 ```
 
-The catalog's `requires_extras` names each module's dependencies. Notebook 53 needs an existing project-connected Application Insights resource and read-only query permission, plus a verified GPT-5.5-or-later judge. Reuse the connection without changing it; if absent, the facilitator provisions a dedicated `fsiws-appi` and additive connection and records them in the cleanup inventory. Notebook 54 reuses that judge by workshop policy. Notebook 56 separately selects GPT-5.5 or a later service-supported model within the documented GPT-5.x optimizer range; a deployment suitable for Insights is not automatically suitable for optimization.
+The catalog's `requires_extras` names each module's dependencies. Notebook 53 needs an existing project-connected Application Insights resource and read-only query permission, plus a verified GPT-5.5-or-later judge. Reuse the connection without changing it; if absent, the facilitator provisions a dedicated `fsiws-appi` and additive connection and records them in the cleanup inventory. Notebook 54 reuses that judge by workshop policy. Notebook 56 separately selects GPT-5.5 or a later service-supported model within the documented GPT generation-5 optimizer range; a deployment suitable for Insights is not automatically suitable for optimization.
 
 ASSERT and ACS are installed through the separate [governance project](../governance/README.md), not these root extras. ACS execution requires Linux x86_64; use its Python 3.13 environment for the runtime-policy or release-gate exercises.
 

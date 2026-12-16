@@ -118,7 +118,7 @@ On Hosted on Azure: 1 native, 2 missing.
 | --- | --- | --- | --- | --- |
 | `foundry-content-filtering` | Missing | Missing | core<br>(taught in the main path) | No built-in deployment-time content filtering for either Claude hosting version; app-layer checks are required. |
 | `foundry-guardrails` | Missing | Missing | core<br>(taught in the main path) | Deployment guardrails cover Foundry Models sold by Azure, not Claude. Hosted-agent rai_config is tracked separately as foundry-hosted-agent-rai-config. |
-| `refusal-stop-reason` | Native | Native | core<br>(taught in the main path) | behavioural; Fable 5 and Opus 5 |
+| `refusal-stop-reason` | Native | Native | core<br>(taught in the main path) | handle stop_reason explicitly; validate refusal behavior on the selected 5.5 deployment |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 

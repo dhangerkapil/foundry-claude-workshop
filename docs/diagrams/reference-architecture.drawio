@@ -382,7 +382,7 @@
         <mxCell id="c126" value="Ongoing monitoring of&#xa;agent runs" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c124">
           <mxGeometry x="12" y="34.4" width="209.3" height="40.4" as="geometry" />
         </mxCell>
-        <mxCell id="c127" value="GPT-5+ judge" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c124">
+        <mxCell id="c127" value="GPT-5.5+ judge" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c124">
           <mxGeometry x="12" y="80.8" width="133.3" height="26" as="geometry" />
         </mxCell>
         <mxCell id="c128" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c115">
@@ -430,7 +430,7 @@
         <mxCell id="c142" value="GPT judge" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="130" y="1620" width="105.5" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="c143" value="Marks a feature that uses the small GPT control and judge deployment. The Foundry IQ planner, Content Understanding and memory need GPT models.&#xa;Cloud evaluations need a GPT judge (preview alternatives exist), and Agent Insights needs a GPT-5 or later judge.&#xa;The agent optimizer (extension notebook 56, not drawn) needs gpt-5.x or DeepSeek." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="c143" value="Marks a feature that uses the small GPT control and judge deployment. The Foundry IQ planner, Content Understanding and memory need GPT models.&#xa;Cloud evaluations need a GPT judge (preview alternatives exist), and Agent Insights uses a GPT-5.5+ judge in this workshop.&#xa;The agent optimizer (extension notebook 56, not drawn) uses GPT-5.5+ within generation 5 in this workshop." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
           <mxGeometry x="247.5" y="1623" width="1312.5" height="59.6" as="geometry" />
         </mxCell>
         <mxCell id="c144" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1" parent="1">

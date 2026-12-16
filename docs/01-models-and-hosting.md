@@ -112,12 +112,14 @@ reading it will abandon a perfectly good `westus3` deployment.
 
 **A note on model names before the numbers.** The workshop roles resolve to the Claude 5.5
 line-up: `opus` is `claude-opus-5-5`, `sonnet` is `claude-sonnet-5-5`, and `small` is
-`claude-haiku-5-5`. All three are GA on both hosting types. You will also see **Claude Fable**
-and **Claude Mythos** in the compatibility matrix and in later deep dives. `claude-fable-5-2` is
-an Anthropic-hosted preview and `claude-mythos-5-2` a gated research preview; neither is
-deployable Hosted on Azure, so in this workshop they appear only as matrix rows and caveats,
-never as a model you call. `claude-opus-5-5-fast` is a separate, optional deployment that
-Foundry retires on 2027-01-15; no role points at it.
+`claude-haiku-5-5`. All three are GA on both hosting types.
+`claude-opus-5-5-fast` is a separate, optional deployment that Foundry retires on
+2027-01-15; no role points at it.
+
+Historical catalog note (2026-12-14): `claude-fable-5-2` was listed as an
+Anthropic-hosted preview and `claude-mythos-5-2` as a gated research preview.
+These entries are retained only in dated evidence and are outside the
+workshop's 5.5-or-later model policy.
 
 **Quota facts that change your plan:**
 
@@ -181,10 +183,10 @@ the pool, and the next event fails in a way that looks nothing like the cause. A
 
 Two rows in this area carry **conflicting first-party sources**:
 
-- `claude-code-default-deployments` - a current Learn example uses Opus 4.6 and Sonnet 4.6,
-  which the model table makes Anthropic-hosted-only; the official hosted-agent sample pins Opus
-  4.7, same problem. **Always export actual deployment names and fail startup if they do not
-  resolve.** Do not trust a sample's default model.
+- `claude-code-default-deployments` - the dated compatibility evidence records
+  upstream samples whose model defaults did not match Azure hosting.
+  **Export verified 5.5-or-later deployment names and fail startup if they do
+  not resolve.** Do not trust a sample's default model.
 - `foundry-base-url-examples` - canonical Claude clients use
   `https://{resource}.services.ai.azure.com/anthropic`, but one Agent Framework example uses
   `/models/anthropic`. Prefer resource configuration over a hand-written base URL.

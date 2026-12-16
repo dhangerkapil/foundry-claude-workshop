@@ -7,7 +7,7 @@ needs:
   - Python 3.13 and configured Claude 5.5-or-later small role
   - Verified GPT-5.5-or-later judge with explicit token prices
   - Linux x86_64 governance environment with ASSERT, ACS and OPA
-  - Optimizer mode requires GPT-5.5 or later within the supported GPT-5.x range, project storage and additive permissions
+  - Optimizer mode requires GPT-5.5 or later within the supported GPT generation-5 range, project storage and additive permissions
 capacity:
   local_model_requests_per_run_max: 9
   optimizer_jobs_per_run_max: 1
@@ -30,13 +30,13 @@ records generated teaching material and offline acceptance. Do not claim optimiz
 availability or a successful Claude target until retained live evidence proves it.
 **Needs:** Claude 5.5-or-later `small`, a verified GPT-5.5-or-later judge with explicit prices, and a Linux
 x86_64 governance environment with ASSERT, ACS and OPA. Optimizer mode additionally
-needs GPT-5.5 or later within the service-supported GPT-5.x range, reachable project dataset storage
+needs GPT-5.5 or later within the service-supported GPT generation-5 range, reachable project dataset storage
 and permission to create the workshop-owned resources.
 
 ## Before the session
 
 Sync the main and isolated governance environments. Populate the documented judge
-deployment, actual model ID and price variables. Verify GPT-5.5 or later within the supported GPT-5.x range; the
+deployment, actual model ID and price variables. Verify GPT-5.5 or later within the supported GPT generation-5 range; the
 presence of a GPT-6 judge is insufficient for the optimizer path. In the validation
 tenant, select local mode before execution as described below; do not repeat a
 known blocked optimizer submission. Retain the error or complete local receipt.

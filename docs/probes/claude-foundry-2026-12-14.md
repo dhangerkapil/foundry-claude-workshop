@@ -20,7 +20,10 @@ The project name was transposed in the brief: `GET …/accounts/<your-foundry-re
 | `publicNetworkAccess` | `Enabled` |
 | Anthropic endpoint | `https://<your-foundry-resource>.services.ai.azure.com/anthropic` |
 
-## Claude deployments (`az cognitiveservices account deployment list`)
+## Historical deployment snapshot (2026-12-14)
+
+Read using `az cognitiveservices account deployment list`. Older deployments
+are recorded for inventory provenance and are outside the workshop model policy.
 
 `model.version` is the hosting type: `1` = Hosted on Anthropic, `2` = Hosted on Azure.
 
@@ -42,7 +45,9 @@ Before T6 there was **no Haiku 5.5 deployment**. Non-Claude deployments relevant
 - Result `Succeeded`; `rateLimits`: 50 requests / 60 s, 50,000 tokens / 60 s.
 - Undo: `az cognitiveservices account deployment delete -g <resource-group> -n <your-foundry-resource> --deployment-name fsiws-claude-haiku-5-5 --subscription <subscription-id>`.
 
-## Quota (`az cognitiveservices usage list -l eastus2`, before the Haiku deployment)
+## Historical quota snapshot (2026-12-14, before the Haiku deployment)
+
+Read using `az cognitiveservices usage list -l eastus2`.
 
 | Quota row | Used | Limit |
 |---|---|---|

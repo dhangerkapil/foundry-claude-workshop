@@ -37,8 +37,9 @@ The API version made no difference. Microsoft Learn's
 explains the router error: model router routes only to Claude deployments of
 the Anthropic-hosted version (`1`) on Global Standard, and not to the
 Azure-hosted version `2` that every Claude 5.5 deployment on this resource uses.
-The resource's only version-1 Claude deployment is Sonnet 4.6, which is not in
-the router's model pool.
+Historical deployment snapshot (2026-12-15): the resource's only version-1
+Claude deployment was Sonnet 4.6, which was excluded from the router's model
+pool. It is not a workshop model choice.
 
 ## Why no eligible deployment was added
 

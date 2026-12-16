@@ -227,7 +227,7 @@ def test_sdk_optimizer_requires_sourced_model_and_one_candidate():
             "dataset_version": "1", "evaluator_name": "fsiws-rubric", "evaluator_version": "1"}
     request = lab.optimizer_request(**args, judge=judge)
     assert request.optimization_configuration.candidate_search_configuration.max_candidates == 1
-    with pytest.raises(ValueError, match="GPT-5.x"):
+    with pytest.raises(ValueError, match="within generation 5"):
         lab.optimizer_request(**args, judge=judge.model_copy(update={"model_id": "gpt-6"}))
 
 

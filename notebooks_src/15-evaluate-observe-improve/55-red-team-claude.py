@@ -142,7 +142,7 @@ disturbing text; the notebook prints summary counts rather than attack content.
 
 ## 2. Verify the model-specific negative test
 
-Claude 5.x in the reference hosting rejects `temperature`; require HTTP 400 before
+Claude 5.5 in the reference hosting rejects `temperature`; require HTTP 400 before
 starting the scanner. The shared client disables automatic model-call retries.
 
 #%% code

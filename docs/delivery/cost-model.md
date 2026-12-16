@@ -41,7 +41,10 @@ without its long-context rates, so an estimate never falls back to the cheaper t
 2. **Data Zone Standard deployments cost 10% more.** A US Data Zone deployment keeps data in
    the zone at a 1.1x price. The table above is Global Standard.
 
-3. **Claude 4.7+ uses a newer tokenizer that produces approximately 30% more tokens for the same text.** All three 5.5 models use it. Per-token comparisons between older models (for example Haiku 4.5) and the 5.5 models understate the newer model's cost in dollar terms. Token counts from `count_tokens` reflect the actual tokenizer for the model you are calling. Use measured token counts, not counts from older models.
+3. **Measure token counts on the selected 5.5 deployment.** All three workshop
+   models use the newer tokenizer. Earlier-generation counts are not current
+   usage evidence, and a fixed percentage uplift is not a substitute for
+   `count_tokens` on the model and prompt you will call.
 
 There is no Batch API on Foundry, so the 50% batch discount on the direct Claude API does not
 apply. Any comparison against direct Claude API pricing must say so.
@@ -52,7 +55,7 @@ apply. Any comparison against direct Claude API pricing must say so.
 
 Prompt caching stores a prefix of the input prompt server-side for a 5-minute TTL by default; a 1-hour TTL is also available at a higher write price. Repeated requests that share the same prefix pay the cache-read rate instead of the full input rate. Foundry has no cache diagnostics, so the `usage` fields are the only evidence of a hit.
 
-The minimum cacheable prefix is **512 tokens** on all three 5.5 models (Opus, Sonnet and Haiku 5.5). Older models need more (1,024 on Opus 4.8, 4,096 on Haiku 4.5).
+The minimum cacheable prefix is **512 tokens** on all three 5.5 models (Opus, Sonnet and Haiku 5.5).
 
 Consequence: short system prompts cannot be cached. A system prompt of 200 tokens costs the full input rate on every call, even if it is identical across calls, and returns no error. To benefit from caching in a high-volume scenario (e.g. a long policy document prepended to every question), the shared prefix must be at least 512 tokens and must appear at the beginning of the prompt.
 
@@ -67,7 +70,7 @@ On Haiku 5.5 the ratios are similar (write 1.25x, read 0.1x): the premium is $0.
 
 ---
 
-## Measured anchor
+## Historical measured anchor (2026-08-30)
 
 A 10-complaint triage batch on `claude-sonnet-5`, run against the reference environment on 2026-08-30, on the earlier Opus 5 / Sonnet 5 line-up:
 
@@ -143,7 +146,7 @@ dearer one.
 
 ---
 
-## Prompt caching on Hosted on Azure, as measured
+## Historical prompt-caching measurements (2026-08-30)
 
 Measured on 2026-08-30 against the reference Foundry resource,
 `claude-sonnet-5` (the earlier Opus 5 / Sonnet 5 line-up; not yet re-measured on
@@ -185,6 +188,8 @@ Every estimate above assumes a Messages API request. The Claude Agent SDK is a
 different cost regime, and the gap between a cold session and a warm one is
 larger than most of the numbers above.
 
+### Historical Agent SDK measurements (2026-08-30)
+
 All figures below were read out of executed notebooks in `.artifacts/executed/`
 on the earlier Opus 5 / Sonnet 5 line-up (2026-08-30), not estimated. They have
 not been re-measured on the 5.5 models; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](../probes/notebooks-01-36-plan.md). At the
@@ -202,7 +207,7 @@ original probe, kept because it is the only cold Sonnet measurement taken.
 | Agent SDK, permissions and hooks | opus-5 | 4 | 1,591 | 1,142 | 238 | $0.0165 |
 | Agent SDK, sessions, subagents and filesystem skills | opus-5 | 2 | 1,027 | 15,184 | 45 | $0.0151 |
 
-### Cold and warm session distinction
+### Historical cold and warm session comparison (2026-08-30)
 
 Agent SDK cost must be separated into cold and warm sessions. The tens of
 thousands of tokens on a cold start are almost entirely a *cache write*. On the
@@ -324,7 +329,7 @@ Three levers are actually available. Each has a real trade-off.
 | Lever | How it works | Real trade-off |
 |-------|-------------|---------------|
 | Prompt caching | Set a cache breakpoint after a long shared prefix (minimum 512 tokens on all 5.5 models). Repeated calls reuse the cached prefix at $0.10/Mtok instead of $2.00/Mtok on Sonnet 5.5. | The first write costs more than a normal input. Short system prompts cannot be cached. Ordering matters absolutely - see below. |
-| `output_config.effort` | Set effort to `"low"` to reduce thinking tokens. Verified on Sonnet 5 (2026-08-30): HTTP 200 on `"low"`; notebook 18 checks every level on your own deployment. Reduces output token count when the task does not require deep reasoning. | Lower effort may reduce output quality. For consequential tasks where accuracy matters (fraud triage, regulatory citation), cutting effort has a direct quality cost. Measure before optimising. |
+| `output_config.effort` | Set effort to `"low"` to reduce thinking tokens. Notebook 18 checks every level on the configured 5.5 deployment; preserve its response and usage receipt. Reduces output token count when the task does not require deep reasoning. | Lower effort may reduce output quality. For consequential tasks where accuracy matters (fraud triage, regulatory citation), cutting effort has a direct quality cost. Measure before optimising. |
 | Model routing | Route simple, high-volume tasks (classification, extraction) to Haiku 5.5; route harder tasks to Sonnet 5.5 and complex, low-volume tasks (long-form drafting, multi-step reasoning) to Opus 5.5. Reduces average cost per call. | Requires a routing layer in the application. Adds operational complexity. Different models may have inconsistent output schemas even with the same prompt. |
 
 ---

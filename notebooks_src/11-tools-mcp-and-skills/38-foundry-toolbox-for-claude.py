@@ -149,7 +149,7 @@ print("Estimated model USD:", result["estimated_usd"])
 ## 4. Failure injection and model-specific negative test
 
 The unmatched search in step 3 teaches the distinction between transport success
-and an unusable tool result. For a separate Claude 5.x negative control, the next
+and an unusable tool result. For a separate Claude 5.5 negative control, the next
 cell deliberately supplies `temperature`. In the reference hosting configuration,
 the service rejects that sampling parameter with HTTP 400. If this changes, fail
 the assertion and update the compatibility evidence; do not silently discard it.

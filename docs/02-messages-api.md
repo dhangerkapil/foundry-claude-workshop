@@ -111,10 +111,9 @@ If you want more deterministic behaviour on current models, the lever is
 `POST /anthropic/v1/messages/count_tokens` is free and has its own rate limits. Use it for cost
 preflight rather than estimating from character counts.
 
-You have to, because **there are two tokenizer generations live at the same time**. Every Claude 5.5
-model uses the newer tokenizer (history: introduced with the 4.7 generation), which produces roughly **30% more tokens for the same text**.
-Applied to the Azure-hosted set: the workshop's Opus 5.5, Sonnet 5.5 and Haiku 5.5 roles are all
-new-tokenizer; Haiku 4.5 (retiring on Foundry 2027-02-22) is old-tokenizer.
+The workshop's Opus 5.5, Sonnet 5.5 and Haiku 5.5 roles use the newer tokenizer.
+Token counts from an earlier generation are not a measurement of the current
+deployment. Use `count_tokens` for the exact model and prompt you will call.
 
 The consequence is concrete. If a workload still mixes an older model with the 5.5 line-up,
 a flat +30% correction to your cost model is wrong for part of it. Calibrate a per-model
@@ -125,9 +124,12 @@ baseline with a real `count_tokens` call. Notebooks 02-05 do this on the `small`
 128K output tokens. Read the Sonnet 5.5 and Haiku 5.5 limits from the current Learn model table
 rather than assuming they match Opus. Haiku 5.5 has a pricing boundary at 100K prompt tokens:
 above it the long-context rates apply to the whole request (see
-[the cost model](delivery/cost-model.md)). There is **no 1M beta header any more** - and since
-2026-05-01, a Sonnet 4.5 request over 200K that still carries `context-1m-2025-08-07` returns an
-error. Delete that header from old code.
+[the cost model](delivery/cost-model.md)). There is **no 1M beta header any more**.
+Remove `context-1m-2025-08-07` from migrated code.
+
+Historical transition (2026-05-01): Sonnet 4.5 requests over 200K that still
+carried `context-1m-2025-08-07` began returning an error. This is migration
+history, not a current workshop model choice.
 
 ---
 
@@ -182,12 +184,12 @@ On Hosted on Azure: 5 native, 3 partial, 1 preview, 5 missing.
 | `messages-api` | Native | Native | core<br>(taught in the main path) | POST /anthropic/v1/messages; anthropic-version 2026-10-21 (the anthropic 2.x default) and 2023-06-01 both accepted on Hosted on Azure |
 | `messages-history-multiturn` | Native | Native | core<br>(taught in the main path) | stateless multi-turn via prior user and assistant messages |
 | `one-million-context` | Partial | Partial | core<br>(taught in the main path) | model-dependent; no beta header; standard pricing |
-| `sampling-controls-current-models` | Partial | Partial | core<br>(taught in the main path) | model-dependent; current 4.7+ models reject legacy sampling settings |
+| `sampling-controls-current-models` | Partial | Partial | core<br>(taught in the main path) | model-dependent; unsupported sampling settings require a negative test on each selected 5.5 deployment |
 | `server-side-fallback` | Missing | Missing | core<br>(taught in the main path) | fallbacks parameter unavailable on Foundry; use client-side fallback |
 | `stop-reason-values` | Native | Native | core<br>(taught in the main path) | end_turn, max_tokens, stop_sequence, tool_use, pause_turn, refusal and related values |
 | `stop-sequences` | Native | Native | demo<br>(shown, not run by learners) | stop_sequences request parameter; stop_sequence echoed when used |
 | `token-counting` | Native | Native | core<br>(taught in the main path) | POST /anthropic/v1/messages/count_tokens; free, separate rate limits |
-| `tokenizer-generation` | Partial | Partial | core<br>(taught in the main path) | two tokenizer generations coexist in the Azure-hosted model set |
+| `tokenizer-generation` | Partial | Partial | core<br>(taught in the main path) | measure token counts per selected 5.5 model; older-generation ratios are historical |
 | `usage-and-cost-admin-api` | Missing | Missing | demo<br>(shown, not run by learners) | not supported on Microsoft Foundry; use Azure billing and monitoring |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).

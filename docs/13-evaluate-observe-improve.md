@@ -66,7 +66,7 @@ and [red-team probe](probes/2026-12-15-cloud-red-team.md). Do not repeat those j
 here. A cloud-capable project needs storage reachable through trusted-service
 public access or properly configured private endpoints, not only a role change.
 
-For the optimizer, select GPT-5.5 or a later service-supported model within the documented GPT-5.x range. Its use against a
+For the optimizer, select GPT-5.5 or a later service-supported model within the documented GPT generation-5 range. Its use against a
 hosted Claude target remains inferred and must be probed. The extension keeps a
 held-out evaluation set and human approval after candidate generation. ASSERT
 and ACS provide separate test and policy gates, not a platform guarantee that an
@@ -91,7 +91,7 @@ On Hosted on Azure: 1 native, 4 partial, 2 preview, 2 custom work, 1 conflicting
 | `azure-monitor-pii-redaction` | Preview | Preview | demo<br>(shown, not run by learners) | Preview redaction for captured prompts/traces; model-independent. Prefer not collecting sensitive content in the first place. |
 | `foundry-agent-insights` | Partial | Partial | core<br>(taught in the main path) | GA SDK2.11; Claude target via traces, Workshop GPT-5.5+ judge required. Treat cost and data movement as separate prerequisites. |
 | `foundry-agent-observability` | Partial | Partial | core<br>(taught in the main path) | OTel GenAI conventions through App Insights Agents; mixed GA/preview. Claude external-agent traces supported. |
-| `foundry-agent-optimizer` | Conflicting sources | Conflicting sources | extension<br>(self-paced extension) | Book of News GA versus Learn limited preview. GPT5.x/DeepSeek optimizer; hosted Claude target inferred. Includes insights/skills/voice optimization variants. |
+| `foundry-agent-optimizer` | Conflicting sources | Conflicting sources | extension<br>(self-paced extension) | Book of News GA versus Learn limited preview. Workshop optimizer must be GPT-5.5 or later within the service-supported family; hosted Claude target inferred. Includes insights/skills/voice optimization variants. |
 | `foundry-ai-red-teaming` | Custom work | Custom work | core<br>(taught in the main path) | Cloud agent target and local callback; scheduled runs preview. Claude callback integration inferred. Redteam environment requires compatible Python. |
 | `foundry-audio-evaluators` | Partial | Partial | extension<br>(self-paced extension) | Announced voice evaluation; gpt-realtime judge required. Claude cascaded voice can be a target, not the audio judge. |
 | `foundry-cloud-evaluations` | Partial | Partial | core<br>(taught in the main path) | Claude outputs/targets supported; Azure OpenAI GPT judge. Built-in and quality rubric GA; safety/task rubrics preview; multi-turn maturity conflicts; scheduled/continuous rules vary. |

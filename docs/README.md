@@ -206,9 +206,15 @@ credential-management burden and a leak risk.
 REJECTED: teaching the legacy `/assistants` surface in Foundry Agent Service. A live probe
 showed it accepts a Claude agent at create time and then fails the **run** with
 `invalid_deployment`; an identical GPT control run succeeded, isolating the cause to the
-model. The recorded probe used GPT-4o, while notebook 34 selects an available GPT deployment.
+model. Notebook 34 selects a configured GPT 5.5-or-later control deployment;
+its current full notebook receipt remains pending in T24.
 That is a late and confusing failure. Notebook 34 reproduces it deliberately and then
 teaches the `/agents` surface, which works.
+
+Historical control probe (2026-09-01): the recorded legacy `/assistants`
+comparison used GPT-4o and succeeded while the Claude run returned
+`invalid_deployment`. That control result is preserved in
+`assistants-api-rejects-claude`; it is not evidence of a current 5.5 run.
 
 ---
 
@@ -327,7 +333,7 @@ These exclusions are deliberate and have defined reasons.
 
 | Not covered | Why |
 | --- | --- |
-| Foundry computer-use tool | OpenAI-only. Anthropic's client-executed computer-use tool on Claude 5.x is a different surface and remains outside the workshop labs. |
+| Foundry computer-use tool | OpenAI-only. Anthropic's client-executed computer-use tool on Claude is a different surface and remains outside the workshop labs. |
 | Fine-tuning | No Claude fine-tuning path exists on any primary source. We teach prompting, RAG, tools and evaluation instead. |
 | Provisioned throughput | Only Global Standard and Data Zone Standard are documented. Do not promise reserved capacity. |
 | Claude managed agents | A separate Anthropic hosted-agent product, distinct from the Claude Agent SDK. Explained, not built. |
@@ -348,7 +354,7 @@ standalone notebooks do not exist. Do not plan a delivery around them.
 
 Foundry's Claude support moves. Between drafts of this material, structured outputs went GA
 and the parameter moved from `output_format` to `output_config.format`; the 1M-context beta
-header was removed; Sonnet 4.5 began rejecting requests over 200K that still carried it.
+header was removed, and requests carrying that retired header could fail.
 Material written as a snapshot would be wrong within a quarter and would not tell you which
 part had gone stale.
 

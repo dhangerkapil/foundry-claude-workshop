@@ -101,7 +101,8 @@ The Foundry endpoint mediates all requests - the repo never calls `api.anthropic
 
 ## Hosted on Azure vs Hosted on Anthropic
 
-The reference environment uses Hosted on Azure deployments (`claude-opus-5` and `claude-sonnet-5` in East US 2). Hosted on Azure means inference runs on Microsoft infrastructure. Hosted on Anthropic means inference runs on Anthropic infrastructure via a routed connection.
+The workshop's current role configuration uses Opus, Sonnet and Haiku 5.5;
+verify each deployment's hosting version and region before sending data. Hosted on Azure means inference runs on Microsoft infrastructure. Hosted on Anthropic means inference runs on Anthropic infrastructure via a routed connection.
 
 The hosting choice affects:
 

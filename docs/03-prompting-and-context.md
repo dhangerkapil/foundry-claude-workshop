@@ -30,8 +30,18 @@ returned.**
 | Model | Minimum cacheable tokens |
 | --- | ---: |
 | Opus 5.5, Sonnet 5.5, Haiku 5.5 (the workshop roles) | 512 |
-| Older models, for example Opus 4.8 | 1,024 |
+
+### Historical cache thresholds (2026-08-30)
+
+The earlier model documentation used these thresholds. They are preserved for
+migration history and do not select the workshop's current roles.
+
+| Earlier model | Minimum cacheable tokens |
+| --- | ---: |
+| Opus 4.8 | 1,024 |
 | Haiku 4.5 | 4,096 |
+
+### Current cache configuration
 
 The workshop records the value per role as `cache_min_tokens` in `config/models.yaml`, and
 notebook 07 prints it before relying on caching.
@@ -74,8 +84,9 @@ on every change. Vary effort *between* workloads, not *within* a cached conversa
 mid-conversation `{"role": "system"}` *message*, and the cached prefix survives. Anthropic lists
 it as available on the 5.x models on both hosting types; Microsoft Learn still labels it beta
 for Hosted on Azure. The workshop has not probed it on the 5.5 deployments, so confirm it on your
-own deployment before you design around it. Older models did not all support it (Sonnet 5 did
-not, for example).
+own deployment before you design around it. The dated compatibility evidence
+retains the earlier model-specific restrictions; they do not prove current
+deployment behavior.
 
 ### Foundry API boundary
 

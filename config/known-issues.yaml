@@ -54,13 +54,13 @@ meta:
 
 issues:
   - id: agent-sdk-cold-start-saturates-deployment
-    title: "Simultaneous Agent SDK cold starts saturate the deployment; warm sessions are 11x cheaper"
+    title: "Simultaneous Agent SDK cold starts can saturate capacity; remeasure cold and warm usage on 5.5"
     severity: degraded
     affects: ["13"]
     observed: "2026-08-31"
     expires: "2027-01-13"
     evidence: >
-      Measured on claude-opus-5, the deployment the Agent SDK labs use.
+      Historical measurement: 2026-08-31; claude-opus-5 was the deployment then used by the Agent SDK labs.
       COLD: one claude_agent_sdk.query() with allowed_tools=[] and a one-line
       question consumed input_tokens 2 + cache_creation_input_tokens 17742 for
       total_cost_usd 0.1123475.
@@ -82,8 +82,9 @@ issues:
     workaround: >
       Do not cue an Agent SDK cell in unison - that is the whole mitigation,
       because the cost is concentrated in simultaneous cold starts. Run Agent SDK
-      labs on claude-opus-5 (40,000 ITPM) and keep the segment continuous rather
-      than breaking mid-lab. Plan as though every learner pays their own cold
+      labs on an operator-verified 5.5 deployment with enough measured ITPM and
+      RPM for the bounded session. Keep the segment continuous rather than
+      breaking mid-lab. Plan as though every learner pays their own cold
       start. See the Agent SDK subsection in workshop/facilitator-guide.
     review_note: >-
       Research section 13 retains staggered cold starts. The August model,
@@ -140,7 +141,7 @@ issues:
     owner: workshop-maintainer
 
   - id: temperature-removed-in-sdk-1x
-    title: "Claude 5.x rejects temperature on both API versions; the SDK dropped the kwarg in 1.0.0"
+    title: "Haiku 5.5 rejects temperature on both API versions; the SDK dropped the kwarg in 1.0.0"
     severity: cosmetic
     affects: ["02", "03"]
     observed: "2026-08-30"
@@ -186,7 +187,7 @@ issues:
     observed: "2026-09-01"
     expires: "2027-01-13"
     evidence: >
-      POST /assistants with model=claude-sonnet-5 returns HTTP 200 and a
+      Historical probe: 2026-09-01; POST /assistants with model=claude-sonnet-5 returned HTTP 200 and a
       server-minted assistant id. Creating a thread and run against it ends with
       status=failed, last_error.code=invalid_deployment, message "Requested API
       is currently not supported". An available GPT control created in the same

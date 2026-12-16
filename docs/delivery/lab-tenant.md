@@ -18,7 +18,7 @@ Both planning documents assume attendees run `azd up` against their own subscrip
 
 **Many subscriptions an attendee can reach are ineligible or unsuitable.** Pay-as-you-go is supported, but its default quota is too small for the thirty-person concurrent profile below. Excluded categories include free trial, student, credit-based subscriptions, CSP, and Enterprise accounts in South Korea; Marketplace-wide purchase restrictions can exclude other benefit subscriptions. Check the current offer and quota rather than assuming an MSDN/Visual Studio benefit can purchase it.
 
-**Quota makes per-attendee subscriptions worse, not better, unless they are Enterprise.** Pay-as-you-go gives 40 RPM on the Opus and Sonnet 5 tier. Across thirty people that is one request each per forty-five seconds. Free trial is zero across all listed model and deployment-type combinations, which fails as a *quota* error rather than a permissions error - a diagnostic that will consume an hour of a facilitator's morning.
+**Quota makes per-attendee subscriptions worse, not better, unless they are Enterprise.** The published default for Opus, Sonnet and Haiku 5.5 is 40 RPM per model and version; preflight must verify the actual allocation. Across thirty people that is one request each per forty-five seconds. Free trial is zero across all listed model and deployment-type combinations, which fails as a *quota* error rather than a permissions error - a diagnostic that will consume an hour of a facilitator's morning.
 
 The conclusion is not that self-provisioning should be discouraged. It is that
 **it cannot be the default path**. The workshop therefore uses a
@@ -63,13 +63,21 @@ The same fact kills the intuitive quota mitigation. Deploying into a second regi
 
 ## 3. Sizing
 
-Verified quota, per subscription, per model, shared across regions:
+Size the current 5.5 deployments from the RPM, ITPM and OTPM returned by
+preflight and the approved subscription allocation. The current pay-as-you-go
+default is 40 RPM, 40K ITPM and 8K OTPM per model and version. Historical tier
+figures below are retained for the original design's provenance, not as a
+current capacity reservation.
+
+### Historical sizing table (2026-09-03 verification)
 
 | Tier | Opus 5 / 4.8 and Sonnet 5 | Sonnet 4.6 / 4.5 and Haiku 4.5 | Fable 5 / 5.1 |
 | --- | --- | --- | --- |
 | Enterprise & MCA-E | 10,000 RPM · 10M ITPM · 2M OTPM | 10,000 RPM · 10M ITPM · 2M OTPM | 4,000 RPM · 4M ITPM · 800K OTPM |
 | Pay-as-you-go | 40 RPM · 40K ITPM · 8K OTPM | 80 RPM · 80K ITPM · 16K OTPM | 0 |
 | Free Trial | 0 | 0 | 0 |
+
+### Current cohort sizing
 
 **For the stated thirty-person simultaneous profile, Enterprise/MCA-E quota or an approved equivalent increase is mandatory.** Pay-as-you-go is a supported subscription type, so do not call it platform-ineligible; it is operationally insufficient here. At 40 RPM, 40,000 ITPM, and 8,000 OTPM, a synchronized structured-extraction exercise exceeds all three limits.
 
@@ -132,7 +140,9 @@ Three distinct grants that are easy to conflate. Only the first is needed by lea
 
 The third is the hosted-agent path's (notebook 36) most likely failure and deserves its own callout. Foundry authorises at two levels - project scope governs agent orchestration, account scope governs model inference. `azd deploy` grants only project scope. Without the account-scope grant the agent starts cleanly and then returns `401 Unauthorized` on its first model call, which reads as a code bug and is not one.
 
-The official hosted-agent sample also pins an older Hosted-on-Anthropic-only model in `ANTHROPIC_MODEL` (history: `claude-opus-4-7` at the sample revision the workshop audited). The workshop's Hosted-on-Azure path must override it with an actually deployed model, verify the deployment before packaging, and then grant the runtime identity below. Inside the hosted container, the sample derives `ANTHROPIC_FOUNDRY_BASE_URL` from the injected `FOUNDRY_PROJECT_ENDPOINT`; learners must not set a second base URL there.
+The audited hosted-agent sample pinned an older Hosted-on-Anthropic-only
+model in `ANTHROPIC_MODEL`; its exact name remains in the dated compatibility
+evidence. The workshop's Hosted-on-Azure path must override it with an actually deployed model, verify the deployment before packaging, and then grant the runtime identity below. Inside the hosted container, the sample derives `ANTHROPIC_FOUNDRY_BASE_URL` from the injected `FOUNDRY_PROJECT_ENDPOINT`; learners must not set a second base URL there.
 
 ```bash
 # 1. get the agent's runtime identity

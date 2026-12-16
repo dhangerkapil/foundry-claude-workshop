@@ -317,12 +317,14 @@ cheaper** on the same deployment.
 
 Three operational caveats:
 
-- **Harness size is not a constant.** An earlier probe on `claude-sonnet-5` (earlier line-up, history)
+- **Historical harness measurement (2026-08-30).** The probe on `claude-sonnet-5`
   measured 2,452 + 29,877 rather than 2 + 17,742. It varies with SDK
   configuration. Treat any cold figure as an order of magnitude.
-- **The Opus cold start costs more while sending fewer tokens**, because Opus 5
-  was $5/$25 per million against Sonnet's $2/$10 (Opus 5.5 is $4/$20). On the
-  5.5 line-up every model has the same default 40,000 ITPM, so pick the model
+- **Historical price comparison (2026-08-30).** The Opus cold start cost more
+  while sending fewer tokens because Opus 5 was $5/$25 per million against
+  Sonnet's $2/$10.
+- On the 5.5 line-up, Opus 5.5 is $4/$20 and every model has the same default
+  40,000 ITPM, so pick the model
   for quality and price, not for quota headroom. Every invocation still consumes RPM,
   and generated tokens count toward OTPM.
 - **The cache is short.** Every measured run reported

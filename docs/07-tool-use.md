@@ -215,7 +215,7 @@ On Hosted on Azure: 8 native, 3 partial, 1 preview, 3 custom work, 1 conflicting
 | `partner-managed-mcp` | Custom work | Custom work | extension<br>(self-paced extension) | Snowflake, MongoDB, Databricks Genie, Cosmos DB and Oracle managed MCP; mixed GA/preview and service-specific entitlements. |
 | `programmatic-tool-calling` | Missing | Native | extension<br>(self-paced extension) | programmatic tool calling is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `read-only-banking-mcp` | Custom work | Custom work | core<br>(taught in the main path) | Local MCP application pattern with a trusted startup grant enforced per call; OS process identity, not remote banking-user authentication. |
-| `text-editor-tool` | Native | Native | extension<br>(self-paced extension) | text_editor_20250728 for Claude 4+; client executes view/create/str_replace/insert |
+| `text-editor-tool` | Native | Native | extension<br>(self-paced extension) | text_editor_20250728; client executes view/create/str_replace/insert; verify the selected 5.5 deployment |
 | `tool-choice-control` | Native | Native | core<br>(taught in the main path) | tool_choice controls auto, any, none or a named tool where supported |
 | `tool-search` | Native | Native | extension<br>(self-paced extension) | **Azure:** tool_search_tool_bm25_20251119 and tool_search_tool_regex_20251119, plus legacy aliases |
 | `tool-use-client-side` | Native | Native | core<br>(taught in the main path) | custom tools plus bash, text editor, memory |

@@ -51,10 +51,6 @@ meta:
   - claude-opus-5-5-fast
   - claude-sonnet-5-5
   - claude-haiku-5-5
-  - claude-opus-5
-  - claude-opus-4-8
-  - claude-sonnet-5
-  - claude-haiku-4-5
   status_enum:
   - native
   - partial
@@ -697,13 +693,14 @@ capabilities:
   - capability: extended-thinking-legacy
     area: model-behaviour
     status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
-    qualifier: {both: "model-dependent: rejected with 400 on Claude 4.7+ including Haiku 5.5 and Sonnet 5.5 (probed); deprecated on 4.6; required on Haiku 4.5"}
+    qualifier: {both: "rejected with 400 on Haiku 5.5 and Sonnet 5.5 (probed); Opus 5.5 documented but not sent"}
     scope: claude-model-api
     verification_method: probed
     source_urls: [https://platform.claude.com/docs/en/build-with-claude/extended-thinking]
     source_pin: ""
     last_verified: 2026-12-15
     evidence: >-
+      Historical evidence: 2026-12-15 record of earlier-model documentation; not a current deployment recommendation.
       "Claude 4.7 and later models do not support it and reject requests that use it, returning a 400
       error." Error string: '"thinking.type.enabled" is not supported for this model. Use
       "thinking.type.adaptive" and "output_config.effort" to control thinking behavior.'
@@ -769,7 +766,7 @@ capabilities:
   - capability: sampling-controls-current-models
     area: messages-api
     status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
-    qualifier: {both: "model-dependent; current 4.7+ models reject legacy sampling settings"}
+    qualifier: {both: "model-dependent; unsupported sampling settings require a negative test on each selected 5.5 deployment"}
     scope: claude-model-api
     verification_method: fetched
     source_urls:
@@ -778,6 +775,7 @@ capabilities:
     source_pin: "Microsoft Learn fetched 2026-08-30"
     last_verified: 2026-08-30
     evidence: >-
+      Historical evidence: 2026-08-30; applies only to the recorded models, not a current deployment recommendation.
       The current Foundry model table says Opus 5, Opus 4.8 and Sonnet 5 do not support non-default
       temperature or top_k and require top_p=0.99 when supplied. Earlier models have different rules.
       Legacy tutorials that set temperature=0 can fail with 400. Central model-capability configuration
@@ -838,6 +836,7 @@ capabilities:
     source_pin: ""
     last_verified: 2026-08-30
     evidence: >-
+      Historical evidence: 2026-08-30; applies only to the recorded models, not a current deployment recommendation.
       Hierarchy tools -> system -> messages; a change at one level invalidates it and everything below.
       Tool definitions invalidate everything. Web-search toggle, citations toggle and speed invalidate
       system and messages. tool_choice and images invalidate messages. Changing output_config.effort
@@ -1140,6 +1139,7 @@ capabilities:
     source_pin: ""
     last_verified: 2026-08-30
     evidence: >-
+      Historical evidence: 2026-08-30; applies only to the recorded models, not a current deployment recommendation.
       1M on Fable 5, Opus 5, Opus 4.8, Opus 4.7, Opus 4.6, Sonnet 5 and Sonnet 4.6. 200K on
       Haiku 4.5 and Sonnet 4.5. BREAKING CHANGE - since 2026-05-01, Sonnet 4.5 requests over 200K
       carrying the context-1m-2025-08-07 header return an error. No 1M beta header exists any more.
@@ -1152,7 +1152,7 @@ capabilities:
   - capability: refusal-stop-reason
     area: safety-and-evaluation
     status: {hosted_on_azure: native, hosted_on_anthropic: native}
-    qualifier: {both: "behavioural; Fable 5 and Opus 5"}
+    qualifier: {both: "handle stop_reason explicitly; validate refusal behavior on the selected 5.5 deployment"}
     scope: claude-model-api
     verification_method: fetched
     source_urls: [https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback]
@@ -1383,6 +1383,7 @@ capabilities:
     source_pin: ""
     last_verified: 2026-08-31
     evidence: >-
+      Historical evidence: 2026-08-31; applies only to the recorded models, not a current deployment recommendation.
       Superseded by a live probe. The documentation-only reading was too pessimistic. Two distinct
       surfaces behave differently and the distinction is the teaching point. The legacy /assistants
       surface accepts a create call with a Claude deployment and then fails the RUN with
@@ -1408,6 +1409,7 @@ capabilities:
     source_pin: ""
     last_verified: 2026-12-15
     evidence: >-
+      Historical evidence: 2026-12-15 record of an earlier-model baseline; not a current deployment recommendation.
       Live probing verifies support beyond the current model enumeration. Claude prompt agents
       create and run on the v1 /agents surface against a claude-sonnet-5
       deployment, and six workshop agents from notebook 34 were still resolvable at re-verification. Function
@@ -1652,6 +1654,7 @@ capabilities:
     source_pin: "README.md blob 85be45c14928bed22a32feeaa7e52498a1f5303c"
     last_verified: 2026-08-31
     evidence: >-
+      Historical evidence: 2026-08-31; applies only to the recorded models, not a current deployment recommendation.
       PROBED. Deployed src/hosted_agents/fsi-claude-agent-sdk to this project as
       fsi-hosted-agent-sdk with dependency_resolution remote_build, runtime python_3_13,
       cpu 1 / memory 2Gi. Version 3 is active and returns a correct, skill-formatted
@@ -1991,6 +1994,7 @@ capabilities:
     source_pin: ""
     last_verified: 2026-08-30
     evidence: >-
+      Historical evidence: 2026-08-30; applies only to the recorded models, not a current deployment recommendation.
       One current Microsoft Learn example uses Opus 4.6 and Sonnet 4.6, which the model table makes
       Hosted-on-Anthropic-only. The official hosted-agent sample similarly pins Opus 4.7. Always export
       actual deployment names for the selected hosting version and fail startup if they do not resolve.
@@ -2039,7 +2043,7 @@ capabilities:
       any RBAC change while the data plane propagates, 2-5 minutes for a new agent identity.
       Base URL is https://{resource}.services.ai.azure.com/anthropic; the /models/anthropic form in one
       Agent Framework example is a documentation defect. resource and base_url are mutually exclusive.
-      Claude Mythos 5 and Mythos Preview support Entra ID only.
+      Historical evidence: 2026-08-30 source note only; Claude Mythos 5 and Mythos Preview support Entra ID only. Those models are not workshop choices.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2093,13 +2097,14 @@ capabilities:
   - capability: tokenizer-generation
     area: messages-api
     status: {hosted_on_azure: partial, hosted_on_anthropic: partial}
-    qualifier: {both: "two tokenizer generations coexist in the Azure-hosted model set"}
+    qualifier: {both: "measure token counts per selected 5.5 model; older-generation ratios are historical"}
     scope: claude-model-api
     verification_method: fetched
     source_urls: [https://platform.claude.com/docs/en/about-claude/pricing]
     source_pin: ""
     last_verified: 2026-08-30
     evidence: >-
+      Historical evidence: 2026-08-30; applies only to the recorded models, not a current deployment recommendation.
       "Claude 4.7 and later models ... use a newer tokenizer ... approximately 30% more tokens for the
       same text. The exact increase depends on the content and workload shape. Claude Sonnet 4.6 and
       earlier models use the previous tokenizer." Applied to the Azure-hosted set - Opus 5, Opus 4.8
@@ -2156,7 +2161,7 @@ capabilities:
   - capability: text-editor-tool
     area: tool-use
     status: {hosted_on_azure: native, hosted_on_anthropic: native}
-    qualifier: {both: "text_editor_20250728 for Claude 4+; client executes view/create/str_replace/insert"}
+    qualifier: {both: "text_editor_20250728; client executes view/create/str_replace/insert; verify the selected 5.5 deployment"}
     scope: claude-model-api
     verification_method: fetched
     source_urls:
@@ -3980,7 +3985,7 @@ capabilities:
     source_pin: Upgrade research 2026-12-14, section 5.7; footnotes l-eval, s-ap-insights, s-ap-changelog
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Agent Insights
-      evaluates Claude external-agent traces but requires a GPT-5-or-later judge. Claude is the target, not the
+      evaluates Claude external-agent traces with a separate GPT judge. Workshop policy requires GPT-5.5 or later. Claude is the target, not the
       supported judge deployment. This update imports that audit; it is not a new live probe. T19 has no completed Agent Insights result; live run pending (T24). Workshop judge selection now requires GPT-5.5 or later under O5. See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: core
     owner: kapil-dhanger
@@ -4120,7 +4125,7 @@ capabilities:
       hosted_on_azure: conflict
       hosted_on_anthropic: conflict
     qualifier:
-      both: Book of News GA versus Learn limited preview. GPT5.x/DeepSeek optimizer; hosted Claude target inferred.
+      both: Book of News GA versus Learn limited preview. Workshop optimizer must be GPT-5.5 or later within the service-supported family; hosted Claude target inferred.
         Includes insights/skills/voice optimization variants.
     scope: foundry-platform
     verification_method: fetched

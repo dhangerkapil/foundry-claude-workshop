@@ -20,8 +20,9 @@ behave differently for Claude:
                    Creating a Claude-backed assistant returns HTTP 200 and the
                    agent shows up. Every RUN then fails with
                        invalid_deployment: "Requested API is currently not supported"
-                   Verified live, with a same-project gpt-4o control that
-                   succeeded at the same moment. See probe_assistants_api().
+                   Historical control evidence is retained in the dated
+                   compatibility record. See probe_assistants_api(); current
+                   workshop control deployments must satisfy the 5.5 policy.
 
     /agents      - the newer versioned Agents API, driven through
                    ``responses.create``. This one RUNS Claude, including

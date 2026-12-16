@@ -81,7 +81,7 @@ def test_kql_identifier_injection_is_rejected(agent, trace):
 @pytest.mark.parametrize("model", ["claude-sonnet-5-5", "unknown", "not-a-judge", "gpt-5.5evil"])
 def test_non_gpt55_judge_is_rejected_before_submission(model):
     project = Mock()
-    with pytest.raises(ValueError, match="GPT-5"):
+    with pytest.raises(ValueError, match="operator-verified"):
         lab.analyze_traces(project, AGENT, "judge-alias", model, operation_id="0" * 32)
     project.agent_insight_monitors.create.assert_not_called()
 

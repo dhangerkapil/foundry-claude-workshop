@@ -160,7 +160,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Model role | `small` (resolves to `claude-haiku-5-5` in the reference environment) |
 | Default quota | 40 RPM, 40,000 ITPM and 8,000 OTPM per model and version (the 5.x pay-as-you-go default); preflight reads your deployment's own values |
 | Batch guard in notebook 13 | `BudgetGuard(max_usd=0.074, max_requests=len(rows))` |
-| Measured batch spend (earlier line-up) | approximately $0.0655 over 10 completed requests on `claude-sonnet-5` |
+| Historical batch spend (2026-08-30) | approximately $0.0655 over 10 completed requests on `claude-sonnet-5` |
 | Measured batch tokens (earlier line-up) | 14,690 input tokens and 3,614 output tokens |
 | Measured batch stop point (earlier line-up) | stopped before record 11 when projected spend exceeded the $0.07 printed ceiling |
 

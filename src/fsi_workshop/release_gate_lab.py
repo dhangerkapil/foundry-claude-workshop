@@ -140,7 +140,7 @@ def optimizer_request(
 
     require_gpt_judge(judge)
     if not re.match(r"^gpt-5(?:[.\-]|$)", judge.model_id):
-        raise ValueError("The sourced optimizer path requires GPT-5.x; a newer GPT judge is not evidence of support")
+        raise ValueError("The sourced optimizer path requires GPT-5.5 or later within generation 5; a newer GPT judge is not evidence of support")
     if not agent_name.startswith("fsiws-") or not dataset_name.startswith("fsiws-"):
         raise ValueError("Use workshop-owned fsiws- agent and training dataset names")
     settings = models.AgentOptimizationConfiguration(
@@ -178,7 +178,7 @@ def prepare_optimizer(
 
     require_gpt_judge(judge)
     if not re.match(r"^gpt-5(?:[.\-]|$)", judge.model_id):
-        raise ValueError("Optimizer requires a sourced GPT-5.x model; GPT-6 is not established")
+        raise ValueError("Optimizer requires a sourced GPT-5.5 or later model within generation 5; GPT-6 is not established")
     validate_split(split["training"], split["heldout"])
     fingerprint = digest({"split": split["sha256"], "claude": claude.deployment,
                           "judge": judge.deployment, "instructions": BASELINE_INSTRUCTIONS})

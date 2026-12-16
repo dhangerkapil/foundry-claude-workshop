@@ -189,7 +189,7 @@ def single_turn_rows(conversation: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def unsupported_sampling_probe(client: Any, model: ModelSpec, guard: BudgetGuard) -> dict[str, Any]:
-    """Demonstrate the Claude 5.x temperature rejection with one bounded request."""
+    """Demonstrate the Claude 5.5 temperature rejection with one bounded request."""
     from anthropic import BadRequestError
 
     guard.check_before_request(model, 256, 32)

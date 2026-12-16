@@ -96,7 +96,7 @@ HTTP 400 under both API versions:
 ```
 
 **Say:**
-"This is not a bug. On the Claude 5 generation, `temperature` has been removed in favour of `output_config.effort`. The SDK and the platform both enforce it, and setting the older API version header does not bring it back. A slide saying 'temperature is deprecated' is easy to ignore. A live 400 is not."
+"This is not a bug. The current SDK omits `temperature`, and the recorded Haiku 5.5 HTTP probe rejected it under both API-version headers. Use supported thinking and effort controls for the selected model. A slide describing an unsupported parameter is easy to ignore. A live rejection is not."
 
 Repeat for `top_k` if time allows.
 

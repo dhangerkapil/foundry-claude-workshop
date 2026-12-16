@@ -449,11 +449,12 @@ Recurring themes to expect:
   are Anthropic-hosted only. Most return `400` on an Azure-hosted deployment;
   Skills creation returned `500` in the reference project, which is recorded as
   an observed diagnostic finding rather than the documented response.
-- **Newer Claude models reject legacy parameters.** `temperature` and `top_k`
-  are rejected on Opus 5 and Sonnet 5. In `anthropic` 1.0.0 they are not even in
-  the method signature, so you get a client-side `TypeError` before any request
-  leaves your machine. `thinking.type: "enabled"` is also rejected; those models
-  want `"adaptive"` plus `output_config.effort`.
+- **Use the parameters supported by the selected 5.5 deployment.** The current
+  `anthropic` 2.x method signature omits `temperature` and `top_k`, so passing
+  them raises `TypeError` before a request leaves your machine. The recorded
+  Haiku 5.5 probe also rejected `temperature` over raw HTTP. Use adaptive
+  thinking and `output_config.effort` where supported; notebook 18 checks the
+  selected models explicitly.
 - **Structured outputs and citations are mutually exclusive.** Use the two-pass
   cite-then-structure pattern.
 - **There is no built-in content filter on a Claude model deployment.** Direct
@@ -499,8 +500,10 @@ The deployment resource returned the RPM and input-token allocation shown
 above. For output-heavy workloads, also check the current subscription-tier
 OTPM in [Microsoft Learn](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models?tabs=pay-go#rate-limits-by-subscription-type).
 
-**The Claude Agent SDK is a different cost regime, and its cold and warm costs
-differ by a factor of fifteen.** Measured, not estimated:
+### Historical Agent SDK measurements (2026-08-30)
+
+These token counts and costs were measured on the earlier deployments below.
+They are preserved as history; the 5.5 measurements remain pending in T24.
 
 | Path | Deployment | Uncached input | Cache read | Cost |
 | --- | --- | ---: | ---: | ---: |
@@ -517,8 +520,10 @@ simultaneous cold starts.** The cache is `ephemeral_5m`, so a break makes the
 room cold again. Whether one learner's cache warms another's session was **not**
 verified - plan as though everyone pays their own cold start.
 
-Stagger the starts, run Agent SDK notebooks on Opus, and keep the segment
-continuous. Preflight treats insufficient headroom as a **failure**, not a
+### Plan the current Agent SDK session
+
+Stagger starts, choose an approved 5.5 deployment with the headroom preflight
+reports, and keep the segment continuous. Preflight treats insufficient headroom as a **failure**, not a
 warning, because discovering it live in front of a customer is the worst
 possible time. Mitigations are in the
 [facilitator guide](docs/facilitator/README.md).

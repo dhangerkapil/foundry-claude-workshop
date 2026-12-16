@@ -21,8 +21,9 @@ comes from **live probes rather than published pages**.
 Claude is absent from the Learn model enumeration for prompt agents. Reading only the
 documentation, you would conclude Claude agents are not supported.
 
-**They are.** A live probe created and ran Claude prompt agents on the v1 `/agents` surface
-against a `claude-sonnet-5` deployment (earlier line-up, history; re-verify on the 5.5 deployments in T24). **Function calling, code interpreter and web search all
+**Historical evidence (2026-12-15 record of the earlier-model baseline):** the
+recorded probe created and ran Claude prompt agents on the v1 `/agents` surface
+against a `claude-sonnet-5` deployment. The 5.5 notebook rerun remains pending in T24. **Function calling, code interpreter and web search all
 executed.** Six workshop agents created by notebook 34 across repeated probe runs were still
 resolvable at re-verification - a single clean run of the notebook registers four.
 
@@ -47,10 +48,12 @@ The legacy `/assistants` surface **accepts a create call with a Claude deploymen
 fails the **run** with `invalid_deployment`. The failure is late, and the error arrives after
 you have already built a working-looking agent.
 
-An identical GPT-4o control run on the same surface **succeeded**, which isolates the cause to the
-model rather than to the request. That control is what turns "something is broken" into a
-diagnosis, and notebook 34 reproduces both sides deliberately. Recorded as known issue
-`assistants-api-rejects-claude`.
+Historical probe (2026-09-01): an identical GPT-4o control run on the same
+surface succeeded, isolating the cause to the model rather than the request.
+It is retained as known issue `assistants-api-rejects-claude`.
+
+Notebook 34 reproduces both sides with a configured GPT 5.5-or-later control;
+the current full notebook receipt remains pending in T24.
 
 **Use the v1 `/agents` surface. The legacy `/assistants` surface is incompatible with Claude runs.**
 
@@ -190,7 +193,9 @@ the same deployment.
 These were all found by probing, and each one costs an hour if you meet it cold.
 
 **The sample's default model does not exist on Azure hosting.** The official sample's
-`azure.yaml` pins `ANTHROPIC_MODEL` to an older Hosted-on-Anthropic-**only** model (history: `claude-opus-4-7` at the audited revision).
+`azure.yaml` in the audited revision pinned `ANTHROPIC_MODEL` to an older
+Hosted-on-Anthropic-only model. The dated compatibility record preserves that
+sample defect and its exact model name.
 Override it with your deployment name. This is the same class of defect as
 `claude-code-default-deployments` in [Models and hosting](01-models-and-hosting.md).
 

@@ -97,12 +97,16 @@ The numbers above assume a Messages API request of about 2,500 tokens. The Claud
 
 History: the token counts below were read out of executed notebooks on the earlier line-up (`claude-sonnet-5` and `claude-opus-5`, Hosted on Azure, 2026-08-30); re-measure on 5.5 in T24. The "measured cost" column is what those runs billed at the earlier prices. The last column re-prices the same input-side tokens at the Claude 5.5 list prices in `config/models.example.yaml` (Opus 5.5 $4/$20, Sonnet 5.5 $2/$10 per million, cache write 1.25x, Opus cache read $0.20); output tokens were not recorded per row, so add them on top.
 
+#### Historical measurements and price-only projections (2026-08-30)
+
 | Path | Earlier deployment | Uncached input | Cache write | Cache read | Measured cost (earlier prices) | Input-side cost at 5.5 prices |
 |------|-----------|---------------:|------------:|-----------:|-----:|-----:|
 | Messages API (notebooks 02-05) | sonnet-5 | ~300 | 0 | 0 | ~$0.001 | ~$0.0006 (Sonnet 5.5) |
 | Agent SDK, **cold** session | sonnet-5 | 2,452 | 29,877 | 0 | $0.0800 | $0.0796 (Sonnet 5.5) |
 | Agent SDK, **cold** session | opus-5 | 2 | 17,742 | 0 | $0.1123 | **$0.0887** (Opus 5.5) |
 | Agent SDK, **warm** session, same working directory | opus-5 | 2 | 0 | 17,742 | $0.0101 | **$0.0036** (Opus 5.5) |
+
+#### Current session planning
 
 The Claude Code harness ships a large system prompt and tool schema on every cold session. On the next session in the same working directory that same harness arrives as a cache read.
 
@@ -192,7 +196,7 @@ Explanation: the Foundry resource has `disableLocalAuth: true`. The platform its
 
 Learners expect `temperature` to be a universal parameter.
 
-Explanation: on the Claude 5 generation models, sampling parameters have been removed in favour of `output_config.effort`. In `anthropic` 2.x, `messages.create()` no longer has `temperature`, `top_p` or `top_k`: passing one raises `TypeError` before any request is sent. A raw HTTPS call still gets HTTP 400 from the platform under both `anthropic-version` values, with different messages: "deprecated for this model" under `2023-06-01`, a schema error ("Extra inputs are not permitted") under `2026-10-21`. The replacement is `output_config.effort`. It is not a soft warning. Show the error live; it is more convincing than a slide. Notebook 04, the failure-modes notebook, covers this deliberately.
+Explanation: on the current Claude 5.5 models, sampling parameters have been removed in favour of `output_config.effort`. In `anthropic` 2.x, `messages.create()` no longer has `temperature`, `top_p` or `top_k`: passing one raises `TypeError` before any request is sent. A raw HTTPS call still gets HTTP 400 from the platform under both `anthropic-version` values, with different messages: "deprecated for this model" under `2023-06-01`, a schema error ("Extra inputs are not permitted") under `2026-10-21`. The replacement is `output_config.effort`. It is not a soft warning. Show the error live; it is more convincing than a slide. Notebook 04, the failure-modes notebook, covers this deliberately.
 
 ### Which model each role uses
 
