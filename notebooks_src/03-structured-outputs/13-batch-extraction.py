@@ -51,7 +51,7 @@ print(f"records: {len(rows)}")
 records = []
 for i, row in enumerate(rows, 1):
     try:
-        guard.check_before_request(model, projected_input=2200, projected_output=500)
+        guard.check_before_request(model, projected_input=2200, projected_output=700)
     except BudgetExceeded as exc:
         print(f"stopping before record {i}: {type(exc).__name__}: {exc}")
         print("The budget cap is part of the lab. Raise it deliberately for a full-dataset run.")

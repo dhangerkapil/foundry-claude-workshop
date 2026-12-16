@@ -23,11 +23,16 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
+import hashlib
+import json
 import platform
+import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "WORKSHOP-VALIDATION-REPORT.md"
@@ -84,8 +89,7 @@ GATES: list[tuple[str, list[str], str]] = [
     (
         "Relative markdown links resolve",
         [sys.executable, "scripts/check_links.py"],
-        "A cross-reference points at a file that does not exist. Learners will "
-        "hit a 404 mid-lab.",
+        "A cross-reference points at a file that does not exist. Learners will hit a 404 mid-lab.",
     ),
     (
         "Executed notebooks produced real output",
@@ -139,17 +143,26 @@ def _dataset_inventory() -> list[str]:
         return [f"Inventory unavailable: {exc}. Install the package with `pip install -e .`."]
     _groups, inventory = build_artifacts()
     problems = check_committed()
-    lines = ["| Dataset | Path | Committed | Generator inventory | Labs |",
-             "| --- | --- | --- | --- | --- |"]
-    lines += [f"| {row.dataset} | `data/{row.path}` | {_committed_size(ROOT / 'data' / row.path)}"
-              f" | {row.size} | {row.labs} |" for row in inventory]
+    lines = [
+        "| Dataset | Path | Committed | Generator inventory | Labs |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    lines += [
+        f"| {row.dataset} | `data/{row.path}` | {_committed_size(ROOT / 'data' / row.path)}"
+        f" | {row.size} | {row.labs} |"
+        for row in inventory
+    ]
     lines.append("")
     if problems:
-        lines.append(f"**{len(problems)} committed file(s) differ from the generator** "
-                     f"(first: `{problems[0]}`). Run `python -m fsi_workshop.generate_data`.")
+        lines.append(
+            f"**{len(problems)} committed file(s) differ from the generator** "
+            f"(first: `{problems[0]}`). Run `python -m fsi_workshop.generate_data`."
+        )
     else:
-        lines.append("Every committed data and schema file matches the generator "
-                     "(`python -m fsi_workshop.generate_data --check`).")
+        lines.append(
+            "Every committed data and schema file matches the generator "
+            "(`python -m fsi_workshop.generate_data --check`)."
+        )
     return lines
 
 
@@ -159,8 +172,263 @@ def _dataset_inventory() -> list[str]:
 SKIP_MARKER = "SKIPPED, not passed"
 
 
-def main() -> int:
-    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+def _stamp(value: Any) -> dt.datetime:
+    stamp = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        raise ValueError("receipt timestamps must include a timezone")
+    return stamp.astimezone(dt.UTC)
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _private_evidence(root: Path, relative: str, expected_hash: str) -> Path:
+    """Read only this checkout's ignored receipts; never include their contents."""
+    path = (root / relative).resolve()
+    if not path.is_relative_to((root / ".artifacts").resolve()):
+        raise ValueError("evidence must be inside this checkout's .artifacts directory")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_hash) or _digest(path) != expected_hash:
+        raise ValueError("evidence SHA256 does not match")
+    return path
+
+
+def _cell(value: Any) -> str:
+    """Keep imported table cells on one line; raw receipt logs are never rendered."""
+    return (
+        str(value).replace("|", "&#124;").replace("\n", " ").replace("\r", " ").replace("<", "&lt;")
+    )
+
+
+def _public_model(model: dict[str, Any]) -> str:
+    name, version = str(model.get("model", "")), str(model.get("version", ""))
+    match = re.fullmatch(r"(?:claude-(?:opus|sonnet|haiku)-|gpt-)(\d+)[.-](\d+)(?:-fast)?", name)
+    if not match or tuple(map(int, match.groups())) < (5, 5):
+        raise ValueError("receipt model must name a resolved 5.5-or-later model")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", version):
+        raise ValueError("receipt model version is missing or invalid")
+    return f"{name} ({version})"
+
+
+def _accepted_notebook(row: dict[str, Any], ledger: dict[str, Any], root: Path) -> None:
+    """Reject a claimed pass without a current, complete, hash-bound execution."""
+    if row.get("candidate_commit") != ledger["candidate"]["commit"]:
+        raise ValueError("notebook candidate does not match the ledger")
+    start, end, recorded = (
+        _stamp(row.get("started_at")),
+        _stamp(row.get("finished_at")),
+        _stamp(ledger["recorded_at"]),
+    )
+    if not recorded - dt.timedelta(days=14) <= start <= end <= recorded:
+        raise ValueError("notebook dates are stale, reversed or later than the ledger")
+    source = root / row["path"]
+    if row.get("source_sha256") != _digest(source):
+        raise ValueError("published notebook changed since execution")
+    evidence = _private_evidence(root, row.get("evidence_path", ""), row.get("evidence_sha256", ""))
+    actual, published = (
+        json.loads(evidence.read_text(encoding="utf-8")),
+        json.loads(source.read_text(encoding="utf-8")),
+    )
+
+    def code(nb: dict[str, Any]) -> list[dict[str, Any]]:
+        return [
+            c
+            for c in nb.get("cells", [])
+            if c.get("cell_type") == "code" and "".join(c.get("source", [])).strip()
+        ]
+
+    cells, expected = code(actual), code(published)
+    if not cells or [c.get("source") for c in cells] != [c.get("source") for c in expected]:
+        raise ValueError("executed code does not match the published notebook")
+    if any(c.get("execution_count") is None for c in cells):
+        raise ValueError("executed notebook has unexecuted code cells")
+    if any(o.get("output_type") == "error" for c in cells for o in c.get("outputs", [])):
+        raise ValueError("executed notebook contains an uncaught error")
+    acceptance = row.get("acceptance", {})
+    if row.get("runner_exit_code") != 0 or row.get("check_executed_exit_code") != 0:
+        raise ValueError("runner and executed-output audit must both succeed")
+    if (
+        acceptance.get("full_notebook") is not True
+        or acceptance.get("required_cells_skipped") != 0
+        or acceptance.get("uncaught_errors") != 0
+    ):
+        raise ValueError("full-notebook acceptance is missing")
+    if row["number"] == 27:
+        if row.get("mode") != "local_by_design" or acceptance.get("model_sends") != 0:
+            raise ValueError("notebook 27 requires local execution with zero model sends")
+    elif row["number"] == 1:
+        if (
+            row.get("mode") != "control_plane"
+            or acceptance.get("control_plane_evidence") is not True
+        ):
+            raise ValueError("notebook 01 requires actual control-plane evidence")
+    elif (
+        row.get("mode") != "real_service"
+        or acceptance.get("network_evidence") is not True
+        or not row.get("models")
+    ):
+        raise ValueError("real-service evidence and resolved models are required")
+    for model in row.get("models", []):
+        _public_model(model)
+
+
+def _receipt_section(ledger: dict[str, Any], root: Path = ROOT) -> tuple[list[str], bool]:
+    """Render only allow-listed metadata, with pending and failed runs preserved."""
+    if ledger.get("schema_version") != 1:
+        raise ValueError("unsupported receipt-ledger schema_version")
+    candidate = ledger.get("candidate", {})
+    if not all(
+        re.fullmatch(r"[0-9a-f]{40}", str(candidate.get(k, ""))) for k in ("commit", "tree")
+    ):
+        raise ValueError("candidate commit and tree must be full Git hashes")
+    recorded = _stamp(ledger.get("recorded_at"))
+    if recorded > dt.datetime.now(dt.UTC) + dt.timedelta(minutes=5):
+        raise ValueError("ledger timestamp is in the future")
+    published = list(root.glob("[0-9][0-9]-*/*.ipynb"))
+    expected = {int(p.name[:2]): p.relative_to(root).as_posix() for p in published}
+    rows = ledger.get("notebooks", [])
+    numbers = [r.get("number") for r in rows]
+    if (
+        len(rows) != 62
+        or len(published) != 62
+        or set(numbers) != set(range(1, 63))
+        or set(expected) != set(range(1, 63))
+    ):
+        raise ValueError(
+            "ledger and published inventory must each contain notebooks 01-62 exactly once"
+        )
+    if any(r.get("path") != expected[r["number"]] for r in rows):
+        raise ValueError("ledger notebook paths do not match the published inventory")
+    statuses = {"pending", "passed", "failed", "blocked", "unverified"}
+    if any(r.get("status") not in statuses for r in rows):
+        raise ValueError("unknown notebook receipt status")
+    rendered, accepted = [], 0
+    for row in sorted(rows, key=lambda r: r["number"]):
+        status = row["status"].upper()
+        reason = ""
+        if status == "PASSED":
+            try:
+                _accepted_notebook(row, ledger, root)
+                accepted += 1
+            except OSError:
+                status, reason = "UNVERIFIED", "private evidence or source file is unavailable"
+            except (ValueError, TypeError, KeyError) as exc:
+                status, reason = "UNVERIFIED", str(exc)
+        models = []
+        for model in row.get("models", []):
+            try:
+                models.append(_public_model(model))
+            except ValueError:
+                models.append("unresolved model")
+        usage = row.get("usage", {})
+        meters = [
+            str(usage[k]) if type(usage.get(k)) is int and usage[k] >= 0 else "unknown"
+            for k in (
+                "input_tokens",
+                "output_tokens",
+                "cache_read_input_tokens",
+                "cache_creation_input_tokens",
+            )
+        ]
+        amount = row.get("estimated_usd")
+        cost = (
+            f"{amount:.6f}"
+            if type(amount) in (int, float) and 0 <= amount < float("inf")
+            else "unknown"
+        )
+        mode = (
+            row.get("mode")
+            if row.get("mode")
+            in {"real_service", "local_by_design", "control_plane", "fallback", "pending"}
+            else "unknown"
+        )
+        date = (
+            _stamp(row["finished_at"]).date().isoformat() if row.get("finished_at") else "pending"
+        )
+        rendered.append(
+            f"| {row['number']:02d} | `{row['path']}` | {status} | {date} | {mode} | {_cell(', '.join(models) or 'not recorded')} | {' / '.join(meters)} | {cost} | {_cell(reason or 'See private receipt ledger')} |"
+        )
+    lines = [
+        "## Current notebook execution receipts",
+        "",
+        f"**{accepted}/62 notebooks have accepted current full-run evidence.** Recorded {recorded.isoformat()}.",
+        "",
+        f"Candidate `{candidate['commit']}`; tree `{candidate['tree']}`.",
+        "",
+        "A successful runner exit alone is insufficient: accepted rows require matching source and executed-notebook hashes, all code cells executed, no uncaught errors, and the recorded service acceptance. Notebook 01 uses control-plane evidence; 27 is local by design. Fallbacks do not satisfy a required real-service run. Token and cost gaps remain unknown. USD values are token-derived estimates, not invoices.",
+        "",
+        "| Notebook | Published path | Result | UTC date | Mode | Resolved model (version) | Tokens: input / output / cache read / cache write | Estimated USD | Evidence disposition |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        *rendered,
+        "",
+    ]
+    environment = ledger.get("environment", {})
+    python = str(environment.get("python", "unknown"))
+    python = python if re.fullmatch(r"[A-Za-z0-9 ._-]{1,40}", python) else "unknown"
+    lines += [
+        "### Recorded execution environment",
+        "",
+        f"Python: `{python}`.",
+        "",
+        "| Package | Version |",
+        "| --- | --- |",
+    ]
+    for name, version in sorted(environment.get("packages", {}).items()):
+        if re.fullmatch(r"[A-Za-z0-9._-]+", name) and re.fullmatch(
+            r"[A-Za-z0-9.+_-]+", str(version)
+        ):
+            lines.append(f"| {name} | {version} |")
+    lines += [
+        "",
+        "### Recorded matrix, site and security gates",
+        "",
+        "Only SHA256-verified private output files back these exit codes. Raw logs and environment identifiers are not copied into this report. An exit of zero is reported as a command result, not independent proof of notebook acceptance.",
+        "",
+        "| Gate | Python | UTC date | Exit code | Receipt |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    gates_valid = True
+    for gate in ledger.get("gates", []):
+        try:
+            _private_evidence(root, gate.get("output_path", ""), gate.get("sha256", ""))
+            timestamp = _stamp(gate["recorded_at"]).isoformat()
+            if type(gate.get("exit_code")) is not int or _stamp(gate["recorded_at"]) > recorded:
+                raise ValueError("invalid gate receipt")
+            receipt = "SHA256 verified"
+            gates_valid &= gate["exit_code"] == 0
+        except (ValueError, OSError, KeyError, TypeError):
+            receipt, timestamp, gates_valid = "UNVERIFIED", "unknown", False
+        # Labels and version strings are short names, never command lines or logs.
+        label = str(gate.get("label", "unknown"))
+        label = label if re.fullmatch(r"[A-Za-z0-9 .()/+_-]{1,100}", label) else "invalid label"
+        python = str(gate.get("python", "unknown"))
+        python = python if re.fullmatch(r"[A-Za-z0-9 ._-]{1,40}", python) else "unknown"
+        exit_code = gate.get("exit_code") if type(gate.get("exit_code")) is int else "unknown"
+        lines.append(f"| {label} | {python} | {timestamp} | {exit_code} | {receipt} |")
+    if not ledger.get("gates"):
+        lines.append(
+            "| No external gate receipts supplied | unknown | unknown | unknown | pending |"
+        )
+    lines.append("")
+    return lines, accepted == 62 and gates_valid
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--receipt-ledger", type=Path, help="Version-1 private notebook and gate receipt ledger"
+    )
+    parser.add_argument("--output", type=Path, default=OUT, help="Report destination")
+    args = parser.parse_args(argv)
+    receipt_lines, receipts_complete = [], True
+    if args.receipt_ledger:
+        try:
+            receipt_lines, receipts_complete = _receipt_section(
+                json.loads(args.receipt_ledger.read_text(encoding="utf-8"))
+            )
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            parser.error(f"invalid receipt ledger: {exc}")
+    now = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC")
     results = []
     for label, argv, meaning in GATES:
         print(f"running: {label} ...", flush=True)
@@ -175,20 +443,26 @@ def main() -> int:
     add = lines.append
 
     add("<!-- GENERATED FILE - DO NOT EDIT.")
-    add("     Regenerate with: python scripts/validation_report.py -->")
+    add(
+        "     Regenerate with: python scripts/validation_report.py [--receipt-ledger <private-ledger.json>] -->"
+    )
     add("")
     add("# Workshop validation report")
     add("")
-    add(f"**{passed} of {total} offline gates passed.** "
+    add(
+        f"**{passed} of {total} offline gates passed.** "
         + (f"{skipped} skipped for lack of evidence. " if skipped else "")
         + f"Generated {now} on {platform.system()} {platform.release()}, "
-        f"Python {platform.python_version()}.")
+        f"Python {platform.python_version()}."
+    )
     add("")
-    add("This report covers the checks that run without credentials and without "
-        "spending money. It does not, and cannot, tell you that the live labs "
-        "work against your deployment - only `python -m fsi_workshop.cli "
-        "preflight` and an actual notebook run can do that. Both sections "
-        "matter; neither substitutes for the other.")
+    add(
+        "The offline checks below run without credentials or model calls. "
+        "When a private receipt ledger is supplied, the current notebook section "
+        "is derived from those saved executions. Offline gates, saved execution "
+        "receipts and historical observations have separate scopes; none proves "
+        "that a different deployment will work."
+    )
     add("")
 
     add("## Offline gates")
@@ -205,12 +479,14 @@ def main() -> int:
         add(f"| {label} | {verdict} | {meaning} |")
     add("")
     if skipped:
-        add("A **SKIP** means the gate had nothing to check, not that it passed. "
+        add(
+            "A **SKIP** means the gate had nothing to check, not that it passed. "
             "`.artifacts/executed/` is gitignored, so a fresh clone has no "
             "execution evidence until someone runs the notebooks against a live "
             "endpoint. Run `python scripts/run_notebooks.py` to produce it, or "
             "`python scripts/check_executed.py --require` to make its absence a "
-            "hard failure in CI.")
+            "hard failure in CI."
+        )
         add("")
 
     failures = [r for r in results if r[3] != 0]
@@ -218,8 +494,10 @@ def main() -> int:
         add("### Failure detail")
         add("")
         for label, argv, _meaning, code, out in failures:
-            add(f"**{label}** - `{' '.join(argv[1:] if argv[0] == sys.executable else argv)}` "
-                f"exited {code}.")
+            add(
+                f"**{label}** - `{' '.join(argv[1:] if argv[0] == sys.executable else argv)}` "
+                f"exited {code}."
+            )
             add("")
             add("```text")
             add(_tail(out))
@@ -240,19 +518,34 @@ def main() -> int:
 
     add("## Synthetic datasets")
     add("")
-    add("Measured from the committed files when this report ran, next to the inventory "
+    add(
+        "Measured from the committed files when this report ran, next to the inventory "
         "the generator declares. The dated row under Live validation is a separate, "
-        "historical observation of the original datasets.")
+        "historical observation of the original datasets."
+    )
     add("")
     for line in _dataset_inventory():
         add(line)
     add("")
 
-    add("## Live validation")
+    if receipt_lines:
+        lines.extend(receipt_lines)
+    else:
+        add("## Current notebook execution receipts")
+        add("")
+        add(
+            "**Pending: no current receipt ledger was supplied.** The historical "
+            "36-notebook observations below do not validate the current 62-notebook candidate."
+        )
+        add("")
+
+    add("## Historical live observations (August–September 2026)")
     add("")
-    add("Live results are recorded by hand because they cost money and depend "
-        "on your own deployment, quota and region. Anything in this section is "
-        "a human observation, not a machine result.")
+    add(
+        "These retained observations were recorded by hand for the earlier "
+        "36-notebook workshop. They are historical evidence, not current validation "
+        "of the 62-notebook candidate or the current model lineup."
+    )
     add("")
     add("Reproduce with:")
     add("")
@@ -265,49 +558,73 @@ def main() -> int:
     add("")
     add("| Check | Last observed | Result |")
     add("| --- | --- | --- |")
-    add("| Full published notebook path | 2026-09-01 | 36/36 executed cleanly against the reference project |")
-    add("| Live Sonnet endpoint smoke suite | 2026-09-01 | 4/4 passed after the final dependency install |")
+    add(
+        "| Full published notebook path | 2026-09-01 | 36/36 executed cleanly against the reference project |"
+    )
+    add(
+        "| Live Sonnet endpoint smoke suite | 2026-09-01 | 4/4 passed after the final dependency install |"
+    )
     add("| Preflight, class size 1 | 2026-09-01 | 33 PASS, 1 WARN (no Haiku deployment) |")
-    add("| Preflight, class size 12 on Sonnet | 2026-08-30 | FAIL - 125% of TPM. "
-        "This is the expected, correct behaviour. |")
-    add("| Foundry Agent Service path, notebooks 34-36 | 2026-09-01 | Prompt agents, Toolbox MCP, and both hosted-agent containers executed live |")
-    add("| `07-cache-ordering` probe | 2026-08-30 | Cache hit proven; "
-        "volatile-first proven to never hit |")
-    add("| Synthetic data generation (original datasets) | 2026-08-30 | 44 complaints, 24 KYC, "
-        "30 fraud alerts |")
+    add(
+        "| Preflight, class size 12 on Sonnet | 2026-08-30 | FAIL - 125% of TPM. "
+        "This is the expected, correct behaviour. |"
+    )
+    add(
+        "| Foundry Agent Service path, notebooks 34-36 | 2026-09-01 | Prompt agents, Toolbox MCP, and both hosted-agent containers executed live |"
+    )
+    add(
+        "| `07-cache-ordering` probe | 2026-08-30 | Cache hit proven; "
+        "volatile-first proven to never hit |"
+    )
+    add(
+        "| Synthetic data generation (original datasets) | 2026-08-30 | 44 complaints, 24 KYC, "
+        "30 fraud alerts |"
+    )
     add("")
-    add("The class-size-12 failure is not a defect. The reference deployment has "
+    add(
+        "The class-size-12 failure is not a defect. The reference deployment has "
         "20,000 TPM on Sonnet and a synchronised class of 12 needs roughly "
         "25,000. Preflight is supposed to refuse. If you change it to a warning "
         "you have not fixed anything, you have only moved the discovery to the "
-        "middle of a customer session.")
+        "middle of a customer session."
+    )
     add("")
 
     add("## Validation scope and exclusions")
     add("")
     add("The validation claim excludes the following:")
     add("")
-    add("- Catalog modules marked `designed` do not have standalone notebooks and "
-        "are outside the 36-notebook execution claim. A `covered_here` reference "
+    add(
+        "- Catalog modules marked `designed` do not have standalone notebooks and "
+        "were outside the historical 36-notebook execution claim. A `covered_here` reference "
         "means the material is folded into a shipped notebook, not that the "
-        "standalone roadmap module exists.")
-    add("- The capability coverage gate proves that claimed core and extension "
+        "standalone roadmap module exists."
+    )
+    add(
+        "- The capability coverage gate proves that claimed core and extension "
         "topics are present. It does not prove teaching depth or model quality; "
-        "the attendee review remains a separate human check.")
-    add("- Microsoft documents no built-in content filtering for direct Claude "
+        "the attendee review remains a separate human check."
+    )
+    add(
+        "- Microsoft documents no built-in content filtering for direct Claude "
         "model-deployment calls. Hosted-agent guardrails are a separate preview "
-        "surface. The workshop builds application-layer controls for direct calls.")
-    add("- Microsoft documents CCU conversion from Anthropic's published model "
+        "surface. The workshop builds application-layer controls for direct calls."
+    )
+    add(
+        "- Microsoft documents CCU conversion from Anthropic's published model "
         "rates. Private-offer discounts, currency conversion and tax are outside "
-        "the workshop estimate.")
-    add("- Nothing here has been run against a Hosted-on-Anthropic deployment. "
+        "the workshop estimate."
+    )
+    add(
+        "- Nothing here has been run against a Hosted-on-Anthropic deployment. "
         "Every Anthropic-hosted status in the compatibility matrix comes from "
-        "documentation, not observation.")
+        "documentation, not observation."
+    )
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"\nwrote {OUT.relative_to(ROOT)}  ({passed}/{total} gates passed)")
-    return 0 if not failures else 1
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"\nwrote {args.output.name}  ({passed}/{total} gates passed)")
+    return 0 if not failures and receipts_complete else 1
 
 
 if __name__ == "__main__":

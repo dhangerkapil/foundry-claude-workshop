@@ -1,3 +1,5 @@
+[Workshop hub](https://dhangerkapil.github.io/foundry-claude-workshop/) · [Workshop guide](https://dhangerkapil.github.io/foundry-claude-workshop/guide/)
+
 # 🤖 Claude on Microsoft Foundry - Immersion Workshop
 
 Hands-on notebooks for building AI systems with **Anthropic Claude models

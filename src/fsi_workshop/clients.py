@@ -32,6 +32,7 @@ from anthropic import AnthropicFoundry, AsyncAnthropicFoundry
 
 from fsi_workshop.auth import FOUNDRY_SCOPE, assert_no_key_credentials, token_provider
 from fsi_workshop.config import FoundrySpec, ModelsConfig, ModelSpec, get_config
+from fsi_workshop.validation_budget import validation_client_options
 
 # Retries are handled by the SDK. The default of 2 is too low for a classroom
 # where 20-40 learners share a 40 RPM deployment and 429s are expected rather
@@ -85,6 +86,7 @@ def build_client(
     assert_no_key_credentials()
     spec = foundry or get_config()[1].foundry
     headers = _header_kwargs(spec, kwargs)
+    max_retries = validation_client_options(max_retries, kwargs)
     return AnthropicFoundry(
         azure_ad_token_provider=token_provider(scope),
         max_retries=max_retries,
@@ -107,6 +109,7 @@ def build_async_client(
     assert_no_key_credentials()
     spec = foundry or get_config()[1].foundry
     headers = _header_kwargs(spec, kwargs)
+    max_retries = validation_client_options(max_retries, kwargs)
     return AsyncAnthropicFoundry(
         azure_ad_token_provider=token_provider(scope),
         max_retries=max_retries,

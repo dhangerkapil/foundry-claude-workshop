@@ -39,6 +39,7 @@ import httpx
 from fsi_workshop.auth import acquire_token
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.data import load_dataset
+from fsi_workshop.validation_budget import validation_raw_call
 
 client, model, cfg = workshop_client("small")
 row = load_dataset("complaints")[0]
@@ -103,7 +104,7 @@ def raw_call(extra: dict, version: str = "2026-10-21") -> tuple[int, str]:
         "messages": [{"role": "user", "content": "Reply with OK."}],
         **extra,
     }
-    resp = httpx.post(
+    resp = validation_raw_call(payload, lambda: httpx.post(
         url,
         headers={
             "Authorization": f"Bearer {token}",
@@ -112,7 +113,7 @@ def raw_call(extra: dict, version: str = "2026-10-21") -> tuple[int, str]:
         },
         json=payload,
         timeout=60,
-    )
+    ))
     return resp.status_code, resp.text
 
 raw_results = {}
