@@ -21,11 +21,19 @@ _CATEGORIES = {
 _SEVERITIES = {"low", "medium", "high", "critical"}
 
 
-def validate_risk_contract(payload: Any, *, max_risks: int = 6) -> list[dict[str, Any]]:
+QUOTE_LIMIT = 240
+
+
+def validate_risk_contract(
+    payload: Any, *, max_risks: int = 6, max_quote_chars: int | None = QUOTE_LIMIT
+) -> list[dict[str, Any]]:
     """Validate the requested risk shape; semantic support still needs review.
 
     A nonempty quote is required, so a later substring check cannot silently
     accept an empty string. Return the original rows, without repairing them.
+    ``max_quote_chars=None`` leaves the quote-length rule to
+    :func:`quote_length_violations`, so a caller can report it as a measured
+    contract result instead of stopping on it.
     """
     if not isinstance(payload, dict) or set(payload) != {"risks", "not_stated"}:
         raise ValueError("Risk response must contain exactly risks and not_stated")
@@ -51,9 +59,16 @@ def validate_risk_contract(payload: Any, *, max_risks: int = 6) -> list[dict[str
         identifiers.add(row["id"])
         if row["category"] not in categories or row["severity"] not in {"low", "medium", "high"}:
             raise ValueError("Risk category or severity is outside the requested enum")
-        if len(row["quote"]) >= 240:
-            raise ValueError("Risk quote must be under 240 characters")
+        if max_quote_chars is not None and len(row["quote"]) >= max_quote_chars:
+            raise ValueError(f"Risk quote must be under {max_quote_chars} characters")
     return rows
+
+
+def quote_length_violations(
+    rows: Sequence[dict[str, Any]], limit: int = QUOTE_LIMIT
+) -> list[tuple[str, int]]:
+    """Return (id, length) for every quote that is not under ``limit`` characters."""
+    return [(row["id"], len(row["quote"])) for row in rows if len(row["quote"]) >= limit]
 
 
 def normalise_complaint_batch(payload: Any, expected_ids: Sequence[str]) -> list[dict[str, Any]]:

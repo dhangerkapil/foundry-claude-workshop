@@ -7,6 +7,7 @@ import pytest
 from fsi_workshop.prompt_checks import (
     disclosure_check,
     normalise_complaint_batch,
+    quote_length_violations,
     validate_risk_contract,
 )
 
@@ -36,6 +37,24 @@ def test_risk_contract_rejects_empty_quotes_and_malformed_fields(field, value):
     payload["risks"][0][field] = value
     with pytest.raises(ValueError):
         validate_risk_contract(payload)
+
+
+def test_quote_length_can_be_measured_instead_of_raised():
+    payload = risk_payload()
+    payload["risks"][0]["quote"] = "q" * 240
+    with pytest.raises(ValueError, match="under 240"):
+        validate_risk_contract(payload)
+    rows = validate_risk_contract(payload, max_quote_chars=None)
+    assert quote_length_violations(rows) == [("credit-risk", 240)]
+    payload["risks"][0]["quote"] = "q" * 239
+    assert quote_length_violations(validate_risk_contract(payload)) == []
+
+
+def test_measured_mode_still_rejects_malformed_shape():
+    payload = risk_payload()
+    payload["risks"][0]["quote"] = ""
+    with pytest.raises(ValueError):
+        validate_risk_contract(payload, max_quote_chars=None)
 
 
 def test_risk_contract_rejects_missing_fields_duplicates_and_empty_or_excessive_rows():
