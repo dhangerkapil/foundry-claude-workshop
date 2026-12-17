@@ -41,6 +41,8 @@ Prerequisites: Python 3.13; the locked `notebooks`, `foundry` and `telemetry` ex
 
 Use Entra ID only through the shared refreshing credential helper. No API keys are read. The connection string retrieved from the project identifies the ingestion destination; the exporter receives an Entra credential. Never print this string, tokens or endpoint names.
 
+Before running, verify that the signed-in exporter identity has `Microsoft.Insights/Telemetry/Write` on the connected Application Insights component. The **Monitoring Metrics Publisher** role on that component supplies this permission. Query access is separate. If ingestion returns HTTP 403, check the identity, role propagation and allowed network path before continuing.
+
 | Variable | Purpose | Required |
 | --- | --- | --- |
 | `FOUNDRY_PROJECT_ENDPOINT` | Microsoft Foundry project endpoint, or local model configuration value | Yes |

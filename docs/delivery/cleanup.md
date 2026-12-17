@@ -509,6 +509,29 @@ read-only and must not be retired as part of these labs.
 | Local release comparison | `.artifacts/56-release-gate/local/` | Authored proposal is explicitly distinguished from optimizer output; absence of optimizer provenance permanently holds this comparison |
 | Local evidence | `.artifacts/evaluate/`, `.artifacts/nb54/`, `.artifacts/nb55/`, `.artifacts/56-release-gate/` | Synthetic outputs, request/operation IDs and human review packet remain gitignored; local cleanup is an explicit owner action |
 
+**Notebook 53 telemetry grant, 17 December 2026.** The signed-in workshop
+user could read logs but lacked `Microsoft.Insights/Telemetry/Write`. Public
+ingestion was enabled. The component response omitted `DisableLocalAuth`.
+The workshop kept Entra authentication and left network settings, policy,
+the project connection and existing grants unchanged.
+
+The facilitator added **Monitoring Metrics Publisher** on the connected
+Application Insights component only. The assignment ID is
+`98a433d9-a429-5d1e-82bf-96bedeb31c7d`. The private receipt
+`.artifacts/t109/grant-20261217T135423Z.json` records the full resource ID,
+principal, creation and readback. Retain the grant through the workshop.
+After the last run, use the same component ID as notebook 53 to remove just
+this assignment. Check the displayed scope, role and principal against the
+receipt before running the delete command.
+
+```powershell
+$grant = Get-Content -Raw .artifacts/t109/grant-20261217T135423Z.json | ConvertFrom-Json
+$id = "$env:APP_INSIGHTS_RESOURCE_ID/providers/Microsoft.Authorization/roleAssignments/98a433d9-a429-5d1e-82bf-96bedeb31c7d"
+if (!$grant.confirmed -or $id -ne $grant.assignmentId) { throw "Check the workshop component and receipt" }
+az role assignment list --scope $env:APP_INSIGHTS_RESOURCE_ID --query "[?name=='98a433d9-a429-5d1e-82bf-96bedeb31c7d'].{scope:scope,role:roleDefinitionName,principal:principalId}"
+az role assignment delete --ids $id
+```
+
 Cloud evaluation and red-team probes in the validation tenant failed at project
 storage before target invocation. Their earlier probe resources are tracked in
 their own rows; these lab patterns must not be mistaken for completed runs.

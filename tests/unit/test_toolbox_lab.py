@@ -58,13 +58,14 @@ def legacy_toolbox_sdk(monkeypatch):
             events.append("client_exit")
 
     class Wrapper:
-        def __init__(self, *, mcp_client, allowed_tools, load_prompts, name):
+        def __init__(self, *, mcp_client, allowed_tools, load_prompts, name, tool_result_content):
             # Only a negotiated client may be wrapped. No second HTTP transport
             # or dynamic authentication configuration can be supplied here.
             assert isinstance(mcp_client, Client)
             assert events[-1] == "client_enter"
             options["allowed_tools"] = allowed_tools
             options["load_prompts"] = load_prompts
+            options["tool_result_content"] = tool_result_content
 
         async def __aenter__(self):
             enter_stage("wrapper_enter")
@@ -88,7 +89,7 @@ def test_toolbox_uses_legacy_negotiation_and_limits_discovery(legacy_toolbox_sdk
 
     asyncio.run(exercise())
     assert sdk.options == {"mode": "legacy", "allowed_tools": ["tool_search", "call_tool"],
-                           "load_prompts": False}
+                           "load_prompts": False, "tool_result_content": "content_only"}
     assert sdk.events == ["auth", "transport_create", "client_enter", "wrapper_enter", "body",
                           "wrapper_exit", "client_exit", "transport_close"]
 
@@ -273,6 +274,63 @@ def test_wrong_or_ambiguous_movement_fails_closed(result):
     calculation = lab.ApprovedCalculation(Remote(), "meridian_arithmetic", [400, -50], approved=True)
     with pytest.raises(RuntimeError, match="independently checked"):
         asyncio.run(calculation.calculate())
+
+
+def test_foundry_interpreter_stdout_survives_sdk_content_selection():
+    """Replay the two competing result fields from the 17 Dec direct MCP call."""
+    pytest.importorskip("agent_framework")
+    from agent_framework import MCPStreamableHTTPTool
+    from mcp.types import CallToolResult
+
+    raw = CallToolResult.model_validate({
+        "content": [{"type": "text", "annotations": {"audience": ["assistant"]},
+                     "text": "content_type='execution_output' text='MERIDIAN_NET_MOVEMENT_CENTS=+10968202\\n'"}],
+        "structuredContent": {"container_id": "cntr_redacted"},
+        "isError": False,
+    })
+    assert not raw.is_error
+    cents = [275473, 7754426, -7390246, 318878, 10009671]
+
+    class Replay:
+        def __init__(self, mode):
+            self.sdk = MCPStreamableHTTPTool(name="receipt", url="https://example.invalid/mcp",
+                                             tool_result_content=mode)
+
+        async def call_tool(self, tool_name, **kwargs):
+            return self.sdk._parse_tool_result_from_mcp(raw)
+
+    async def exercise():
+        old = lab.ApprovedCalculation(Replay("structured_first"), "meridian_arithmetic", cents, approved=True)
+        with pytest.raises(RuntimeError, match="container_id") as exc:
+            await old.calculate()
+        assert "cntr_redacted" not in str(exc.value)
+        call = lab.ApprovedCalculation(Replay("content_only"), "meridian_arithmetic", cents, approved=True)
+        assert await call.calculate() == "MERIDIAN_NET_MOVEMENT_CENTS=10968202"
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("result, expected", [
+    ([SimpleNamespace(type="image", text="MERIDIAN_NET_MOVEMENT_CENTS=350")], "['image']"),
+    ([SimpleNamespace(type="text")], "ValueError"),
+    ([], "<empty or non-text>"),
+    ("sensitive-output MERIDIAN_NET_MOVEMENT_CENTS=351", "MERIDIAN_NET_MOVEMENT_<redacted>"),
+    (TimeoutError("sensitive-output"), "TimeoutError"),
+])
+def test_interpreter_failure_preserves_safe_context_for_the_host(result, expected):
+    class Remote:
+        async def call_tool(self, tool_name, **kwargs):
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+    call = lab.ApprovedCalculation(Remote(), "meridian_arithmetic", [350], approved=True)
+    with pytest.raises(RuntimeError) as exc:
+        asyncio.run(call.calculate())
+    assert call.error is exc.value and call.calls == 1
+    message = str(call.error)
+    assert "content_types=" in message and "elapsed=" in message and expected in message
+    assert "sensitive-output" not in message and exc.value.__suppress_context__
 
 
 def test_plausible_prose_is_not_an_interpreter_receipt():

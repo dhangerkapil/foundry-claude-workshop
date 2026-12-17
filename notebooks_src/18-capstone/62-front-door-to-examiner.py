@@ -41,7 +41,7 @@ Text equivalent: the notebook starts from the synthetic D01 crosswalk rows for a
 
 - Complete [setup](../00-setup/README.md) with the `small` role pointing at a Claude Haiku 5.5 deployment and nonzero prices in `config/models.yaml`.
 - Recommended: the core notebooks 37-61 in order. The capstone reuses their helpers and reports whatever local evidence they left in `.artifacts/`; missing evidence is listed as missing, never filled in.
-- **Cost ceiling: USD 0.06 per learner per run.** One `BudgetGuard(max_usd=0.05, max_requests=2)` covers the drafts (6,000 projected input tokens and up to 1,024 output tokens each on Haiku). The lab 60 helper's `BudgetGuard(max_usd=0.01, max_requests=1)` covers the unsupported-parameter probe (128 output tokens on Haiku). SDK retries are disabled and no cell retries a failed draft. Steps 1, 2, 4, 7 and 8 make no model call.
+- **Cost ceiling: USD 0.06 per learner per run.** One `BudgetGuard(max_usd=0.05, max_requests=2)` covers both drafts. Each projects 6,000 input tokens. Haiku can use up to 1,024 output tokens for the hold note and 3,072 for the SAR. The lab 60 helper's `BudgetGuard(max_usd=0.01, max_requests=1)` covers the unsupported-parameter probe (128 output tokens on Haiku). SDK retries are disabled and no cell retries a failed draft. Steps 1, 2, 4, 7 and 8 make no model call.
 - The helper accounts for thinking and limits each request to the configured output tokens per minute (OTPM). The guard reserves that cap before sending and records actual usage even when a reply is incomplete. A transport failure leaves the reservation in place and usage unknown.
 - Live receipt: **pending (T24)**. Record the date, model and the printed cost lines when you run it.
 
@@ -180,6 +180,8 @@ Alert `AML-2026-5001` (rule TM-STR-01) found eight cash deposits just below the 
 
 Then two people decide through the lab 46 authority check: an analyst tries to approve (refused, the SAR needs the BSA officer), and the BSA officer approves. This is the **safe stop point**.
 
+The 17 December 2026 run used all 1,024 SAR output tokens for thinking and stopped before any narrative appeared. This step allows 2,048 tokens of headroom alongside the 1,024-token answer budget. The 150-word limit and the check for all eight IDs still apply.
+
 Check for `end_turn`, visible text, `grounding: ok` and `narrative from: claude`. A missing, incomplete or ungrounded draft leads to a labelled template. Its grounding result applies only to the template. Expect `refused` for the analyst and `released_to_case_file` for the BSA officer.
 
 #%% code
@@ -196,7 +198,8 @@ if MODEL_ACCESS:
             "Draft a SAR narrative of at most 150 words for an investigator, using only the evidence. "
             "Copy every transaction ID from the evidence into the narrative, each in its own square brackets. "
             "Include the literal IDs even when using source citations. Do not add any other IDs. "
-            "Recommend nothing and state that a BSA officer decides.")
+            "Recommend nothing and state that a BSA officer decides.",
+            sar_narrative=True)
     except BudgetExceeded as exc:
         sar_draft = capstone.not_made(f"budget refused: {exc}")
     except APIError as exc:

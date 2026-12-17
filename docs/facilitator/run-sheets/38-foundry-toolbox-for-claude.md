@@ -33,6 +33,10 @@ Claude returns measured usage, and the unsupported sampling request returns HTTP
 Look for the signed `MERIDIAN_NET_MOVEMENT_CENTS` line. The host normalizes grouping
 and converts explicitly labelled USD to cents before comparing with its independent
 sum. Stop on a missing label, conflicting amounts or an incorrect sign.
+The 17 December 2026 direct MCP check returned the signed amount in text and
+only a container ID in `structuredContent`. The SDK wrapper uses `content_only`
+to preserve stdout. On failure record the error class, content types, redacted
+excerpt and elapsed time. A container ID alone cannot verify the calculation.
 Use the source and retained diagnostic evidence for preparation;
 an empty runner match or a partial diagnostic is not a pass.
 

@@ -72,6 +72,9 @@ async def open_foundry_toolbox(credential: Any, url: str):
             async with MCPStreamableHTTPTool(
                 name="meridian-foundry-toolbox", mcp_client=client, load_prompts=False,
                 allowed_tools=["tool_search", "call_tool"],
+                # Foundry puts stdout in content and only a container ID in
+                # structuredContent. The SDK default prefers the latter.
+                tool_result_content="content_only",
             ) as toolbox:
                 yield toolbox
     finally:
@@ -200,7 +203,13 @@ def snapshot_cents() -> list[int]:
 def _text(result: Any) -> str:
     if isinstance(result, str):
         return result
-    return "\n".join(str(getattr(item, "text", "") or "") for item in result)
+    parts = []
+    for item in result:
+        text = getattr(item, "text", None)
+        if getattr(item, "type", "text") != "text" or not isinstance(text, str):
+            raise ValueError("Expected MCP text content")
+        parts.append(text)
+    return "\n".join(parts)
 
 
 def _search_matches(result: Any) -> list[dict[str, Any]]:
@@ -272,6 +281,27 @@ def _movement_cents(output: str) -> int | None:
     return sign * (100 * amount + int((fraction or ".00")[1:]))
 
 
+def _interpreter_diagnostic(result: Any, output: str) -> str:
+    """Describe a failure without copying code, identifiers or arbitrary service text."""
+    types = []
+    if isinstance(result, str):
+        types.append("text")
+    elif isinstance(result, list):
+        for item in result[:5]:
+            kind = getattr(item, "type", None)
+            types.append(kind if kind in ("text", "image", "audio", "resource", "data") else "unknown")
+    excerpt = "<no response>" if result is None else "<empty or non-text>"
+    if output:
+        excerpt = "<redacted>"
+        if re.search(r'"container_id"\s*:', output):
+            excerpt = '{"container_id": "<redacted>"}'
+        elif "MERIDIAN_NET_MOVEMENT_" in output:
+            excerpt = "MERIDIAN_NET_MOVEMENT_<redacted>"
+        if "content_type='execution_output'" in output:
+            excerpt = "execution_output " + excerpt
+    return f"content_types={types}, chars={len(output)}, excerpt={excerpt}"
+
+
 class ApprovedCalculation:
     """One fixed-code operation; model text cannot supply code or grant approval."""
 
@@ -282,7 +312,7 @@ class ApprovedCalculation:
         self.approved = approved
         self.calls = 0
         self.result = ""
-        self.error: Exception | None = None
+        self.error: RuntimeError | None = None
 
     async def calculate(self) -> str:
         """Calculate the approved synthetic snapshot once through Foundry MCP."""
@@ -294,6 +324,8 @@ class ApprovedCalculation:
             f"signed_cents = {list(self.cents)!r}\n"
             'print("MERIDIAN_NET_MOVEMENT_CENTS={:+d}".format(sum(signed_cents)))'
         )
+        result = None
+        started = time.monotonic()
         try:
             result = await self.toolbox.call_tool(
                 "call_tool", name=self.remote_name, arguments={"code": code},
@@ -304,8 +336,15 @@ class ApprovedCalculation:
                 raise RuntimeError("Interpreter result does not contain the independently checked signed net movement")
             return f"MERIDIAN_NET_MOVEMENT_CENTS={expected}"
         except Exception as exc:
-            self.error = exc
-            raise
+            # The agent may catch a tool exception and continue. Preserve the
+            # same safe failure for the host, even when the agent returns text.
+            detail = _interpreter_diagnostic(result, self.result)
+            self.error = RuntimeError(
+                "Foundry interpreter execution failed to return the independently checked "
+                f"signed net movement ({type(exc).__name__}, {detail}, "
+                f"elapsed={time.monotonic() - started:.2f}s)"
+            )
+            raise self.error from None
 
 
 async def run_toolbox_demo(version: str, *, approved: bool = False) -> dict[str, Any]:
@@ -370,7 +409,7 @@ async def run_toolbox_demo(version: str, *, approved: bool = False) -> dict[str,
                         timeout=120,
                     )
             if calculation.error is not None:
-                raise RuntimeError("Foundry interpreter execution failed") from calculation.error
+                raise calculation.error from None
             if calculation.calls != 1 or not calculation.result:
                 raise RuntimeError("Claude did not execute the required MCP-backed calculation")
             calls = [content.name for message in response.messages for content in message.contents

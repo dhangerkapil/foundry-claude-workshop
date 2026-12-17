@@ -137,6 +137,12 @@ compares the result with its own sum of five postings before Claude sees it.
 Grouping commas and an explicit plus sign are valid. A labelled USD amount is
 converted to cents exactly. Missing, ambiguous or incorrect amounts stop the lab.
 
+Foundry returns interpreter output in the MCP `content` list. Its separate
+`structuredContent` can contain only a container ID. The wrapper selects
+`content_only` so the host checks the printed amount. On failure, keep the
+error class, content types, redacted excerpt and elapsed time. Do not paste
+raw service output or identifiers into a shared notebook.
+
 #%% code
 denied = demonstrate_approval_denial()
 assert denied["network_calls"] == denied["interpreter_calls"] == 0

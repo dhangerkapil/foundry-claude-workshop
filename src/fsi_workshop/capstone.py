@@ -61,7 +61,7 @@ from fsi_workshop.payment_controls import (
     outcome,
     reference_verdict,
 )
-from fsi_workshop.thinking import output_cap, thinking_off
+from fsi_workshop.thinking import ADAPTIVE_HEADROOM_TOKENS, output_cap, thinking_off
 
 ANCHOR = "A1"
 ARTIFACT_DIR = Path(".artifacts") / "62-capstone"
@@ -269,7 +269,7 @@ def not_made(reason: str, *, attempted: bool = False) -> dict[str, Any]:
 
 def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[dict[str, Any]],
                 instruction: str, *, max_tokens: int | None = None, projected_input: int = 6000,
-                require_citations: bool = False) -> dict[str, Any]:
+                require_citations: bool = False, sar_narrative: bool = False) -> dict[str, Any]:
     """One Messages call over search_result blocks with citations; no retries, budget first.
 
     The worst-case cost is reserved in the guard before transmission. On success the
@@ -281,7 +281,13 @@ def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[d
     """
     if getattr(client, "max_retries", None) != 0:
         raise ValueError("disable SDK retries so each attempt is budgeted")
-    cap = OtpmPacer.cap(spec, output_cap(spec, 1_024))
+    answer_tokens = 1_024
+    allowance = output_cap(spec, answer_tokens)
+    if sar_narrative:
+        # On 17 Dec Haiku reported all 1,024 SAR tokens as thinking even
+        # with thinking disabled. Allow adaptive headroom once, then clamp.
+        allowance = max(allowance, answer_tokens + ADAPTIVE_HEADROOM_TOKENS)
+    cap = OtpmPacer.cap(spec, allowance)
     if max_tokens is not None:
         if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
             raise ValueError("max_tokens must be a positive integer")

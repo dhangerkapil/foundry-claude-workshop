@@ -35,6 +35,13 @@ Use the locked Python 3.13 workshop kernel with `notebooks`, `foundry` and `tele
 
 The learner needs telemetry write/query and agent/monitor-management permissions. The project identity needs model invocation and trace-content access; protected content may require Privileged Monitoring Data Reader. Reuse the connection read-only; if absent, provision dedicated `fsiws-appi` additively before the session and record it in the cleanup inventory. Never modify an existing connection for this lab.
 
+Verify `Microsoft.Insights/Telemetry/Write` for the signed-in exporter on the
+connected component. Monitoring Metrics Publisher at component scope supplies
+this data permission. Subscription Owner and log read access alone do not.
+For HTTP 403, confirm the exporter identity and allowed ingestion network,
+allow role propagation, and verify a synthetic span by trace ID before the lab.
+Keep the notebook's separate three-span ingestion check for the real run.
+
 The Claude ceiling is $0.10/two requests. The cloud judge and Azure Monitor have separate costs and are not bounded by the local guard. A measured full-run receipt is pending. Do not promise a total spend ceiling until the dated validation row supplies one. The Insights monitor is always disabled for scheduling.
 
 The Microsoft OpenTelemetry distribution creates the provider using its supported

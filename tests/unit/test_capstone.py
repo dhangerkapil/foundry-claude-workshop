@@ -233,6 +233,35 @@ def test_draft_reserves_the_otpm_clamped_thinking_cap_before_send() -> None:
     assert client.calls[0]["max_tokens"] == 2000 and "thinking" not in client.calls[0]
 
 
+def test_sar_reserves_headroom_after_thinking_only_response() -> None:
+    # J853 on 17 Dec: 1,707 input, 1,024 output, all thinking. This is
+    # a lower bound on the total required, not a completed draft.
+    model = _spec().model_copy(update={"otpm": 8000})
+    client = _Client([])
+    client.reply.content = [SimpleNamespace(type="thinking")]
+    client.reply.usage = SimpleNamespace(input_tokens=1707, output_tokens=1024,
+                                         output_tokens_details=SimpleNamespace(thinking_tokens=1024))
+    client.reply.stop_reason = "max_tokens"
+    guard = BudgetGuard(max_usd=cap.estimate_usd(model, 6000, 3071))
+    with pytest.raises(BudgetExceeded):
+        cap.cited_draft(client, model, guard, [], "SAR", sar_narrative=True)
+    assert not client.calls
+    guard.max_usd = cap.estimate_usd(model, 6000, 3072)
+    draft = cap.cited_draft(client, model, guard, [], "SAR", sar_narrative=True)
+    assert client.calls[0]["max_tokens"] == 3072
+    assert not draft["made"] and draft["text"] == "" and draft["stop_reason"] == "max_tokens"
+    assert guard.usage.output_tokens == 1024 and guard.usage.input_tokens == 1707
+    assert guard.usage.usd == pytest.approx(cap.estimate_usd(model, 1707, 1024))
+
+
+@pytest.mark.parametrize("otpm,limit,expected", [(2000, None, 2000), (8000, 400, 400)])
+def test_sar_respects_deployment_and_caller_limits(otpm, limit, expected) -> None:
+    client = _Client([])
+    model = _spec().model_copy(update={"otpm": otpm})
+    cap.cited_draft(client, model, BudgetGuard(), [], "SAR", sar_narrative=True, max_tokens=limit)
+    assert client.calls[0]["max_tokens"] == expected
+
+
 def test_failed_transmission_keeps_its_reservation() -> None:
     guard = BudgetGuard(max_usd=0.05, max_requests=2)
     client = _Failing({1})
@@ -353,7 +382,7 @@ def test_notebook_drafts_require_completion_before_citations_and_grounding(
 
     client.messages.create = send
     ns = _run_notebook(monkeypatch, tmp_path, model_access=True, client=client)
-    assert [c["max_tokens"] for c in client.calls] == [1024, 1024, 128]
+    assert [c["max_tokens"] for c in client.calls] == [1024, 3072, 128]
     prompt = client.calls[0]["messages"][0]["content"][-1]["text"]
     assert "at least one native search result citation" in prompt and "Do not mention any alert" in prompt
     sections = ns["pack"]["sections"]
