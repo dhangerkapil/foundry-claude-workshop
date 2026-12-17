@@ -18,23 +18,14 @@ versioned document rather than a paragraph pasted into a system prompt.
 
 ## Before you start
 
-The facilitator must, once per project:
+The facilitator prepares the [dedicated Search toolbox](../docs/facilitator/run-sheets/35-toolbox-and-skills.md)
+once per project. It searches four synthetic pattern definitions and works
+without a skill upload. The general provisioning script targets a different toolbox.
 
-1. Create an Entra-authenticated project connection (credential type `AAD` or
-   `AgenticIdentityToken_Preview`) whose target is the Toolbox MCP endpoint
-   printed in the first cell, grant its identity access to the toolbox, and set
-   its **name** in `.env` as `FSI_TOOLBOX_MCP_CONNECTION=<connection name>`.
-   API-key, custom-key and unauthenticated connections are refused.
-2. Provision the shared Toolbox and agents:
-
-```powershell
-python scripts/provision_foundry_agents.py
-```
-
-The script is idempotent, does not delete existing agents, and stops before
-creating any Toolbox-bound agent when `FSI_TOOLBOX_MCP_CONNECTION` is missing or
-is not Entra-authenticated. If it has not run, the first Toolbox lookup below
-fails because there is nothing to retrieve.
+Set `FSI_TOOLBOX_MCP_CONNECTION=fsiws-nb35-fraud-user-mcp` in `.env`, or use the name
+of your project's equivalent Entra connection. Its identity needs access to the
+toolbox at the URL printed below. Check the served index and the connection
+before running section 3, the only section that calls a model.
 
 #%% code
 import json, os, sys
@@ -48,7 +39,9 @@ from fsi_workshop.foundry_agents import (
     create_prompt_agent, list_skills, project_client, run_agent,
     toolbox_mcp_tool, toolbox_mcp_url,
 )
-TOOLBOX_NAME = "fsiws-claude-toolbox"  # created by scripts/provision_foundry_agents.py
+from fsi_workshop.toolbox_binding import check_toolbox_connection
+TOOLBOX_NAME = "fsiws-nb35-fraud-toolbox"
+SEARCH_INDEX = "fsiws-nb35-fraud-patterns"
 print("toolbox MCP endpoint:")
 print(" ", toolbox_mcp_url(TOOLBOX_NAME))
 print()
@@ -59,8 +52,8 @@ print("about the request being rejected rather than about the version.")
 #%% md
 ## 1. What is already in the project
 
-Run `python scripts/provision_foundry_agents.py` once before this lab. It
-creates the toolbox and the agents used below.
+Check the toolbox's default version for the fraud index. Section 3 creates
+or reuses the agent that calls this version.
 
 ### A silent failure worth knowing before you debug one
 
@@ -85,7 +78,19 @@ all_versions = [v.version for v in client.toolboxes.list_versions(TOOLBOX_NAME)]
 print(f"{TOOLBOX_NAME}: versions {all_versions}, serving default {default}")
 version = client.toolboxes.get_version(TOOLBOX_NAME, default)
 print()
-print(json.dumps(version.as_dict(), indent=2))
+definition = version.as_dict()
+indexes = [
+    index
+    for item in definition.get("tools", [])
+    if item["type"] == "azure_ai_search"
+    for index in item["azure_ai_search"]["indexes"]
+]
+if len(definition["tools"]) != 1 or len(indexes) != 1 or indexes[0].get("index_name") != SEARCH_INDEX:
+    raise RuntimeError(f"The served toolbox must search {SEARCH_INDEX}. Check the default version.")
+# Keep the subscription and project path out of the displayed connection ID.
+search_id = indexes[0]["project_connection_id"]
+indexes[0]["project_connection_id"] = ".../" + search_id.rsplit("/", 1)[-1]
+print(json.dumps(definition, indent=2))
 
 #%% md
 ## 2. Toolbox authentication - the part that costs an afternoon
@@ -106,9 +111,15 @@ One more constraint: on older runtimes `description` was accepted on an MCP tool
 at **create** time and rejected at **run** time with
 `Unknown parameter: 'tools[0].description'`, so the helper leaves it out.
 
-The cell below resolves the connection named in `FSI_TOOLBOX_MCP_CONNECTION` to
-its service ID, reading only non-secret metadata (`include_credentials=False`),
-and refuses anything that is not Entra-authenticated.
+This lab uses `UserEntraToken`. Foundry calls the toolbox as the signed-in user.
+Each user needs permission to access the toolbox. The toolbox then uses its
+own Azure AI Search connection to read the synthetic index. Give each identity
+only the access it needs.
+
+The cell reads connection metadata with `include_credentials=False`. The SDK
+omits the audience, so the helper also reads the Azure Resource Manager (ARM)
+connection properties. It checks the RemoteTool category, Entra credential
+type, exact target and `https://ai.azure.com` audience before any model call.
 
 REJECTED: storing a bearer token in the agent definition, even "just for the
 lab". It fails silently after an hour and exposes a credential to every reader
@@ -122,11 +133,8 @@ if not connection_name:
         "Entra-authenticated Toolbox connection (see 'Before you start')."
     )
 connection = client.connections.get(connection_name, include_credentials=False)
-auth_kind = getattr(getattr(connection, "credentials", None), "type", None)
-auth_kind = getattr(auth_kind, "value", auth_kind)
+auth_kind = check_toolbox_connection(connection, TOOLBOX_NAME)
 print(f"connection {connection_name!r}: credential type {auth_kind}")
-if auth_kind not in {"AAD", "AgenticIdentityToken_Preview"}:
-    raise RuntimeError("The Toolbox connection must use Entra authentication, not keys.")
 
 tool = toolbox_mcp_tool(
     TOOLBOX_NAME, server_label="fsi_toolbox", project_connection_id=connection.id,
@@ -145,9 +153,9 @@ print("  description   - rejected at run time on older runtimes")
 #%% md
 ## 3. A Claude agent calling the Toolbox
 
-The toolbox holds an `azure_ai_search` tool grounded on an existing example index.
-Watch the `output_types` in the result: `mcp_list_tools` shows the agent
-discovering the toolbox, then each `mcp_call` is a real grounded lookup.
+The `azure_ai_search` tool looks up synthetic fraud indicators. Check that
+`mcp_list_tools` appears, that at least one `mcp_call` succeeded, and that the
+answer matches the retrieved record. A failed call can appear in a completed run.
 
 #%% code
 create_prompt_agent(
@@ -185,6 +193,7 @@ print("output types:", grounded.output_types)
 print()
 print("mcp_list_tools present:", "mcp_list_tools" in grounded.output_types)
 print("mcp_call count:        ", grounded.output_types.count("mcp_call"))
+print("run and tool calls OK:", grounded.ok)
 if "mcp_call" not in grounded.output_types:
     print()
     print("WARNING: no tool call happened. The answer above is model recall.")

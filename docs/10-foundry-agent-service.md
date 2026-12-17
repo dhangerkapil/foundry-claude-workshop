@@ -317,10 +317,11 @@ reproduction of the `/assistants` failure with a GPT control. The lesson is as m
 diagnosis as about agents: when a platform fails on one model and not another, the control run is
 what tells you which.
 
-**Notebook 35 - grounded fraud pattern lookup.** A workshop Toolbox grounded on Azure AI Search, attached
-to a Claude agent over MCP, plus a skill exposed as an MCP resource. Because Anthropic ships no
-embeddings model ([Messages API](02-messages-api.md)), the retrieval side is a separate Foundry
-model - this lab is where that mixed-model architecture becomes concrete rather than a caveat.
+**Notebook 35 - grounded fraud pattern lookup.** Claude calls a dedicated Toolbox
+over MCP. Azure AI Search uses a simple text query over four synthetic pattern
+definitions. This lookup needs no embedding deployment. Learners inspect the
+skills attached to the served version, which can be empty when skill package
+storage is unavailable.
 
 **Notebook 36 - surveillance analyst assistant on a managed identity.** Two containers deployed into
 the project, both serving Agent Skills, invoked over the Responses protocol. The deployed agent
@@ -455,26 +456,25 @@ REJECTED: switching the whole lab to Opus by default, because the verified Sonne
 | --- | --- |
 | Model role | `sonnet` (resolves to `claude-sonnet-5-5` in the reference environment) |
 | Deployments | `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, each at the default 40 RPM / 40,000 ITPM / 8,000 OTPM (subscription-wide per model and version) |
-| Authentication | Entra token via `DefaultAzureCredential` |
+| Authentication | Workshop Entra credential chain and a `UserEntraToken` RemoteTool connection. Read access to ARM connection properties is required to verify the audience. |
 | API-key fallback | None. The reference Foundry resource has `disableLocalAuth: true` |
-| Required provisioning | `scripts/provision_foundry_agents.py` creates or refreshes the toolbox and agents |
-| Measured cost | Not captured in the executed notebook |
-| Measured tokens | Captured for the grounded MCP run - read the token counts printed by its final cell |
-| Cost ceiling | No numeric lab-level ceiling was captured in the executed notebook |
-
-Do not quote a fabricated cost table. The executed notebook captured token counts for the grounded run and configuration output for the toolbox. It did not capture billing totals.
+| Required provisioning | The [facilitator run sheet](facilitator/run-sheets/35-toolbox-and-skills.md) describes the dedicated toolbox, index and two connections. Section 3 creates or reuses the prompt agent. |
+| Usage | Read the token counts in the grounded run summary. Setup checks alone provide no model usage evidence. |
+| Limits | `run_agent` caps output tokens and tool calls. The lab has no fixed dollar ceiling. |
 
 #### Data classification
 
 Synthetic and workshop-scoped. The Azure AI Search index contains synthetic fraud-pattern reference content. Do not point the workshop toolbox at real case notes, customer records, suspicious-activity material or non-public fraud investigations in a shared project.
 
-The lab stores only a reference to an Entra-authenticated project connection (`project_connection_id`) in the agent definition; no token is persisted. The facilitator creates that connection and sets `FSI_TOOLBOX_MCP_CONNECTION` before provisioning.
+The agent stores the connection ID (`project_connection_id`). Set `FSI_TOOLBOX_MCP_CONNECTION=fsiws-nb35-fraud-user-mcp` before starting the lab. Keep tokens out of the agent definition.
 
 #### Minimum live path and safe stop point
 
-If time is short, run the endpoint-shape cell, the MCP tool-definition cell, the grounded MCP run and the output-type check. Those cells teach the required MCP URL, the connection-based auth field and the evidence that the tool was actually called.
-
-Safe stop point is after `mcp_call count` prints greater than zero. The skills and tool-search cells are important, but they can be discussed from this README if the live endpoint is slow.
+Run the first three code cells in order to check the endpoint, served Search tool
+and connection. Stop here for a demonstration without inference. For the live
+path, continue through the output-type check. Require a successful run,
+`mcp_list_tools`, at least one error-free `mcp_call` and an answer that matches
+the retrieved card-testing indicators.
 
 If the Toolbox call returns 401 or 403, check the connection, not the agent: confirm `FSI_TOOLBOX_MCP_CONNECTION` names an Entra-authenticated connection and that its identity can reach the toolbox. Do not paste a token into the agent definition and do not add API-key auth; the reference resource has no API-key fallback.
 

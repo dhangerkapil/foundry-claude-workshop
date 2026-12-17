@@ -50,10 +50,10 @@ After provisioning and one full run of notebooks 34-36 against a project - that 
 |---|---|---|
 | Prompt agents | `fsi-analyst-tools`, `fsi-quant-code`, `fsi-fraud-triage`, `fsi-credit-memo-opus` | created by `scripts/provision_foundry_agents.py` |
 | Prompt agents | `fsi-nb34-fraud-analyst`, `fsi-nb34-tools`, `fsi-nb34-quant`, `fsi-nb34-research` | created by notebook 34 as delegates run cells - four per clean run, more if the probe cells are re-run |
-| Prompt agent | `fsi-nb35-grounded-fraud` | created by notebook 35 to demonstrate a toolbox-grounded agent |
+| Prompt agent | `fsiws-nb35-grounded-fraud` | Notebook 35 creates or reuses this agent in section 3. The prerequisite checks do not create it. |
 | Hosted agent | `fsi-hosted-analyst` | deployed by the facilitator for notebook 36 (Messages API container); CPU and memory are billed while a session is active |
 | Hosted agent | `fsi-hosted-agent-sdk` | deployed by the facilitator for notebook 36 (Claude Agent SDK container); same active-session meter |
-| Toolbox | `fsi-claude-toolbox` | created by `scripts/provision_foundry_agents.py`, used by notebook 35; one new version per provisioning run |
+| Toolbox | `fsiws-nb35-fraud-toolbox` | Notebook 35 uses a dedicated Azure AI Search toolbox. See the [removal order](#notebook-35-search-and-mcp). |
 | Skill | `fsi-fraud-triage-procedure` | attempted by provisioning; creation returns HTTP 500 and leaves it stuck in `Creating` - see the un-cleanable leftovers below |
 | Assistants | `fsi-assistants-probe-<deployment>` | created by the legacy-API incompatibility demo in notebook 34, one per deployment probed |
 | Model deployment | `fsiws-claude-haiku-5-5` | `claude-haiku-5-5` version 2 (Hosted on Azure), GlobalStandard, capacity 50, tag `purpose=fsi-workshop`; created additively on the reference Foundry account on 2026-12-14 for the `small` role (AgentBus T6). Pay-per-token; holds 50 units of Haiku 5.5 quota while it exists |
@@ -93,6 +93,57 @@ Two things to know before you count them:
   count grows. `list_versions` is where the sprawl actually shows up.
 - **Toolbox versions behave the same way**, and creating one does not promote it.
   See `create_toolbox(..., make_default=True)` in `src/fsi_workshop/foundry_agents.py`.
+
+## Notebook 35 Search and MCP
+
+The facilitator added these resources on 17 December 2026. Retain the evidence
+and check for consumers before removing anything. In a shared project, use
+the exact names and assignment IDs from the private setup receipts under
+`.artifacts/t106/`. Remove the resources in this order.
+
+1. Retire any lab versions of `fsiws-nb35-grounded-fraud` created during delivery.
+   Unset `FSI_TOOLBOX_MCP_CONNECTION` for the lab.
+2. Remove the project connection `fsiws-nb35-fraud-user-mcp` (`RemoteTool`,
+   `UserEntraToken`). Check the retained connection below before retiring its target.
+3. Remove `fsiws-nb35-fraud-toolbox` including its default version 1. Remove the
+   dedicated `CognitiveSearch` project connection `fsiws-nb35-fraud-search` (`AAD`).
+4. At the scope of index `fsiws-nb35-fraud-patterns` only, revoke the new
+   `Search Index Data Reader` and `Reader` assignments for the Foundry project
+   and account managed identities. Match the four IDs in `reader-*.json`,
+   `project-schema-*.json` and `account-read-*.json` before revoking them.
+5. Delete only `fsiws-nb35-fraud-patterns` and its four synthetic definitions.
+   Keep the existing `fsiws-iq-261214` service, its policy index, the original
+   `fsiws-claude-toolbox` version 1 and default, and `fsiws-t9-toolbox-mcp`.
+   The existing Search service continues to incur its hourly charge.
+
+### Retained connection awaiting cleanup
+
+The unused `fsiws-nb35-fraud-mcp` connection (`RemoteTool`,
+`AgenticIdentityToken`) remains in the project. It is keyless and has no
+idle charge. It was created during setup and has no notebook consumer.
+Attempts J757 and J760 to remove it through ARM versions `2026-11-01` and
+`2025-06-01` returned HTTP 502, `KeyVaultErrorException` with `Forbidden`
+for the Foundry service identity. A subsequent GET returned HTTP 200.
+No vault permissions were changed.
+
+Once the vault owner resolves access, verify the exact connection and target
+in the workshop project. From the repository root, the facilitator can retry
+this one removal with the workshop environment loaded. Confirm a subsequent
+GET returns HTTP 404.
+
+```powershell
+$binding = python -c "import sys; sys.path.insert(0, 'scripts/probes'); from _common import project_arm_id; from fsi_workshop.foundry_agents import toolbox_mcp_url; print(project_arm_id()); print(toolbox_mcp_url('fsiws-nb35-fraud-toolbox'))"
+if ($LASTEXITCODE -ne 0 -or $binding.Count -ne 2) { throw "Check the workshop project settings" }
+$projectId, $target = $binding
+$uri = "https://management.azure.com$projectId/connections/fsiws-nb35-fraud-mcp?api-version=2026-11-01"
+$props = az rest --method get --url $uri --query properties | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $props.authType -ne "AgenticIdentityToken" -or
+    $props.target -cne $target -or $props.metadata.purpose -ne "fsi-workshop") {
+    throw "Stop. The connection does not match the retained workshop resource."
+}
+az rest --method delete --url $uri
+az rest --method get --url $uri
+```
 
 ## Cost while artefacts and sessions exist
 
@@ -257,6 +308,7 @@ Claude and router deployments on the isolated account (rejected).
 
 Be aware of these before you go looking for them.
 
+- **Unused notebook 35 connection.** See [the failed removals and scoped retry](#retained-connection-awaiting-cleanup) for `fsiws-nb35-fraud-mcp`.
 - **Skills stuck in `Creating`.** Skill creation returns HTTP 500 (September) or a
   package-storage HTTP 403 on the GA path (December) in this project
   (see `config/known-issues.yaml`). A failed create leaves the skill in state
@@ -320,7 +372,7 @@ After a delivery:
    idle timeout. Delete only for explicit ownership, retention, or hygiene reasons.
 4. Leave the prompt agents and the toolbox if the same project runs the workshop
    again. Provisioning is idempotent and will reuse them.
-5. Delete the `fsi-nb34-*` and `fsi-nb35-*` agents only when the version count gets noisy.
+5. Check the notebook 34 agent versions and `fsiws-nb35-grounded-fraud` individually before retiring unused versions.
    They are free to keep. The same applies to any `fsi-lab22-*` or `fsi-lab23-*` agents left
    over from deliveries that ran before the renumbering - they are inert, and clearing them is
    the one piece of housekeeping worth doing when a project has hosted several workshops.
