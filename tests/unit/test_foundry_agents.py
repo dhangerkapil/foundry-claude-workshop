@@ -217,9 +217,13 @@ def source(tmp_path):
 def test_project_client_defaults_to_ga_and_accepts_explicit_preview(monkeypatch) -> None:
     import azure.identity
 
+    from fsi_workshop import auth
+
     credential = object()
     calls: list[dict[str, Any]] = []
-    monkeypatch.setattr(azure.identity, "DefaultAzureCredential", lambda: credential)
+    monkeypatch.setattr(azure.identity, "DefaultAzureCredential",
+                        lambda **_: pytest.fail("project_client must use the tenant-pinned chain"))
+    monkeypatch.setattr(auth, "get_credential", lambda: credential)
     monkeypatch.setattr(agents, "_require_sdk", lambda: lambda **kwargs: calls.append(kwargs))
     agents.project_client()
     agents.project_client(allow_preview=True)
@@ -286,10 +290,19 @@ def test_run_binds_agent_endpoint_and_closes_only_its_response_client() -> None:
     assert (result.input_tokens, result.output_tokens) == (11, 7)
     assert client.openai_requests == [{"agent_name": "fsiws-triage"}]
     assert client.response_client.requests == [
-        {"input": "Explain the alert.", "conversation": "conversation-example"}
+        {"input": "Explain the alert.", "conversation": "conversation-example",
+         "max_output_tokens": agents.AGENT_RUN_MAX_OUTPUT_TOKENS,
+         "max_tool_calls": agents.AGENT_RUN_MAX_TOOL_CALLS}
     ]
     assert client.response_client.closed
     assert not client.closed
+
+
+def test_run_caps_are_overridable() -> None:
+    client = ProjectClient()
+    agents.run_agent("triage", "Explain.", client=client, max_output_tokens=256, max_tool_calls=2)
+    request = client.response_client.requests[0]
+    assert (request["max_output_tokens"], request["max_tool_calls"]) == (256, 2)
 
 
 @pytest.mark.parametrize("connection", [None, "", "   "])

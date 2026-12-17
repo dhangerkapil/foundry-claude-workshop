@@ -213,7 +213,10 @@ def agent_options() -> ClaudeAgentOptions:
         # safety boundary is allowed_tools above - the agent can read two domain
         # lookups and nothing else. It has no shell, no file write, no network.
         permission_mode="dontAsk",
+        # Bounded run: turns, spend per session and output tokens per response.
         max_turns=12,
+        max_budget_usd=0.12,
+        env={"CLAUDE_CODE_MAX_OUTPUT_TOKENS": "4096"},
     )
 
 

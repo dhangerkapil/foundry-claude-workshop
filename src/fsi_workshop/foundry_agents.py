@@ -119,13 +119,19 @@ def project_client(*, allow_preview: bool = False) -> Any:
     Opt in only for preview configuration such as RAI attachment or hosted
     egress credential rules. Supplied clients must have the same opt-in when
     callers attach these preview fields.
+
+    The credential is the workshop chain (``auth.get_credential``), which pins
+    ``AZURE_TENANT_ID``. A bare ``DefaultAzureCredential`` asks the Azure CLI for
+    a token in the CLI's *default* tenant, so a learner whose default is another
+    tenant is refused with a permissions error for an identity they do not
+    recognise.
     """
-    from azure.identity import DefaultAzureCredential
+    from fsi_workshop.auth import get_credential
 
     client_cls = _require_sdk()
     return client_cls(
         endpoint=project_endpoint(),
-        credential=DefaultAzureCredential(),
+        credential=get_credential(),
         allow_preview=allow_preview,
     )
 
@@ -245,24 +251,39 @@ def create_prompt_agent(
             client.close()
 
 
+# Per-run bounds for agent-bound Responses calls. The agent definition has no
+# output cap, so each run carries one; the agent endpoint accepts and echoes both.
+AGENT_RUN_MAX_OUTPUT_TOKENS = 2048
+AGENT_RUN_MAX_TOOL_CALLS = 8
+
+
 def run_agent(
     suffix: str,
     prompt: str,
     *,
     conversation_id: str | None = None,
     client: Any = None,
+    max_output_tokens: int = AGENT_RUN_MAX_OUTPUT_TOKENS,
+    max_tool_calls: int = AGENT_RUN_MAX_TOOL_CALLS,
 ) -> AgentRun:
     """Run a registered Foundry agent and return a flattened result.
 
     Errors are captured rather than raised. A lab that demonstrates a failure
     mode needs the failure printed next to the success, not a traceback that
     stops the notebook.
+
+    Every run is bounded: ``max_output_tokens`` caps the answer and
+    ``max_tool_calls`` caps the built-in tool calls the agent may make.
     """
     owns_client = client is None
     client = client or project_client()
     name = agent_name(suffix)
     try:
-        body: dict[str, Any] = {"input": prompt}
+        body: dict[str, Any] = {
+            "input": prompt,
+            "max_output_tokens": max_output_tokens,
+            "max_tool_calls": max_tool_calls,
+        }
         if conversation_id:
             body["conversation"] = conversation_id
         with client.get_openai_client(agent_name=name) as openai_client:
@@ -941,17 +962,24 @@ def activate_agent(suffix: str, version: str, client: Any = None) -> Any:
             client.close()
 
 
-def run_hosted_agent(suffix: str, prompt: str, *, client: Any = None) -> str:
+def run_hosted_agent(
+    suffix: str,
+    prompt: str,
+    *,
+    client: Any = None,
+    max_output_tokens: int = AGENT_RUN_MAX_OUTPUT_TOKENS,
+) -> str:
     """Invoke a hosted agent.
 
     Both prompt and hosted agents use ``get_openai_client(agent_name=...)``,
-    targeting ``/agents/{name}/endpoint/protocols/openai/responses``.
+    targeting ``/agents/{name}/endpoint/protocols/openai/responses``. The
+    request carries ``max_output_tokens``; the container keeps its own limits.
     """
     owns_client = client is None
     client = client or project_client()
     try:
         with client.get_openai_client(agent_name=agent_name(suffix)) as oai:
-            return oai.responses.create(input=prompt).output_text
+            return oai.responses.create(input=prompt, max_output_tokens=max_output_tokens).output_text
     finally:
         if owns_client:
             client.close()
