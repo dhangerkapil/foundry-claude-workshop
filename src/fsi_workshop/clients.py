@@ -26,6 +26,7 @@ If a resource ever rejects it, set ``foundry.anthropic_version: "2023-06-01"`` i
 
 from __future__ import annotations
 
+import os
 from typing import Any, TypedDict
 
 from anthropic import AnthropicFoundry, AsyncAnthropicFoundry
@@ -38,6 +39,20 @@ from fsi_workshop.validation_budget import validation_client_options
 # where 20-40 learners share a 40 RPM deployment and 429s are expected rather
 # than exceptional. Notebook 04 shows the 429 and this number is why it recovers.
 DEFAULT_MAX_RETRIES = 5
+
+# Validation runs (T101 / Kapil's decision C3) turn SDK retries off so a live
+# notebook makes one attempt per request. Unset, the classroom default applies.
+MAX_RETRIES_ENV = "FSI_WORKSHOP_MAX_RETRIES"
+
+
+def default_max_retries() -> int:
+    """``FSI_WORKSHOP_MAX_RETRIES`` when set to a non-negative integer, else 5."""
+    value = os.environ.get(MAX_RETRIES_ENV, "").strip()
+    if not value:
+        return DEFAULT_MAX_RETRIES
+    if not value.isdigit():
+        raise ValueError(f"{MAX_RETRIES_ENV} must be a non-negative integer, got {value!r}")
+    return int(value)
 
 # Claude on Foundry can think for a long time on an adaptive-effort request.
 # The SDK default would abort a legitimate long reasoning turn.
@@ -71,7 +86,7 @@ def build_client(
     foundry: FoundrySpec | None = None,
     *,
     scope: str = FOUNDRY_SCOPE,
-    max_retries: int = DEFAULT_MAX_RETRIES,
+    max_retries: int | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     **kwargs: Any,
 ) -> AnthropicFoundry:
@@ -86,6 +101,8 @@ def build_client(
     assert_no_key_credentials()
     spec = foundry or get_config()[1].foundry
     headers = _header_kwargs(spec, kwargs)
+    if max_retries is None:
+        max_retries = default_max_retries()
     max_retries = validation_client_options(max_retries, kwargs)
     return AnthropicFoundry(
         azure_ad_token_provider=token_provider(scope),
@@ -101,7 +118,7 @@ def build_async_client(
     foundry: FoundrySpec | None = None,
     *,
     scope: str = FOUNDRY_SCOPE,
-    max_retries: int = DEFAULT_MAX_RETRIES,
+    max_retries: int | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     **kwargs: Any,
 ) -> AsyncAnthropicFoundry:
@@ -109,6 +126,8 @@ def build_async_client(
     assert_no_key_credentials()
     spec = foundry or get_config()[1].foundry
     headers = _header_kwargs(spec, kwargs)
+    if max_retries is None:
+        max_retries = default_max_retries()
     max_retries = validation_client_options(max_retries, kwargs)
     return AsyncAnthropicFoundry(
         azure_ad_token_provider=token_provider(scope),

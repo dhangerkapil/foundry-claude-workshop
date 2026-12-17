@@ -8,9 +8,10 @@ No sample code is copied; the API surface is recorded in
 Three things this module does once, so the notebook can teach them:
 
 1. ``foundry_chat_client`` builds ``AnthropicFoundryClient`` (import path
-   ``agent_framework.foundry``) with an Entra ``azure_ad_token_provider`` and an
-   explicit ``base_url``. The client also reads ``ANTHROPIC_FOUNDRY_API_KEY``
-   from the environment, so key variables are asserted absent first.
+   ``agent_framework.foundry``) over the shared ``build_async_client`` (Entra
+   ``azure_ad_token_provider``, explicit ``base_url``, the shared retry policy).
+   The client also reads ``ANTHROPIC_FOUNDRY_API_KEY`` from the environment, so
+   key variables are asserted absent first.
 2. Two read-only function tools over the synthetic Meridian credit policy
    (``data/synthetic/loan_packets/credit_policy.md``): a section lookup and a
    DSCR calculator.
@@ -29,8 +30,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Protocol
 
-from fsi_workshop.auth import FOUNDRY_SCOPE, assert_no_key_credentials, token_provider
+from fsi_workshop.auth import FOUNDRY_SCOPE, assert_no_key_credentials
 from fsi_workshop.budget import BudgetExceeded, BudgetGuard
+from fsi_workshop.clients import build_async_client
 from fsi_workshop.config import ModelSpec, get_config, repo_root
 from fsi_workshop.thinking import output_cap, thinking_off
 
@@ -244,11 +246,10 @@ def foundry_chat_client(role: str = "small", *, scope: str = FOUNDRY_SCOPE) -> t
     assert_no_key_credentials()
     _settings, cfg = get_config()
     spec = cfg.role(role)
-    client = AnthropicFoundryClient(
-        model=spec.deployment,
-        base_url=cfg.foundry.anthropic_base_url + "/",
-        azure_ad_token_provider=token_provider(scope),
-    )
+    # Reuse the shared async client so Agent Framework labs get the same retry
+    # policy (FSI_WORKSHOP_MAX_RETRIES), timeout and validation hooks as direct labs.
+    native = build_async_client(cfg.foundry, scope=scope)
+    client = AnthropicFoundryClient(model=spec.deployment, anthropic_client=native)
     return client, spec
 
 
