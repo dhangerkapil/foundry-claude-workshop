@@ -7,14 +7,14 @@ needs: [Claude Opus 5.5 deployment (role opus; the Agent SDK model), Claude Sonn
 capacity: {rpm_per_learner: 3, itpm_per_learner: 35000, cold_start: true}
 tasks: [ORC-003]
 zt: [AI_184, AI_188]
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 31: Streaming client and in-process MCP tools
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes.
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -42,7 +42,7 @@ Avoid saying: "this run demonstrates compaction or context editing" (the cell st
 - 240-second child-process time-out on a slow host.
 - Tenant mismatch on the Agent SDK's Azure CLI profile, as in notebook 30.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the streaming session and tool call were not run; only the tool and server definitions were read).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the streaming session and tool call were not run; only the tool and server definitions were read).
 
 ## Questions for the room and evidence
 
@@ -50,7 +50,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Who reviews the tool allow-list, and where does it live?
 - What would you alert on: context size, cost per session, or turn count?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). No open check for notebook 31 is listed in the plan's "Open checks for the live run"; related known issue: `agent-sdk-cold-start-saturates-deployment` in `config/known-issues.yaml`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). No open check for notebook 31 is listed in the plan's "Open checks for the live run"; related known issue: `agent-sdk-cold-start-saturates-deployment` in `config/known-issues.yaml`.
 
 ## Cleanup
 

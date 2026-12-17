@@ -6,11 +6,13 @@ needs: [Claude small role, Entra ID inference access, agent-framework extra, D01
 capacity: {requests_per_learner: 18, max_output_tokens: 700, cold_start: false}
 tasks: []
 zt: []
-last_verified: PENDING
+last_verified: 2026-12-17
 by: claude
 ---
 
 # 47 - A harness agent with skills: research and portfolio-risk assistant
+
+**Accepted on 2026-12-17.** The corrected session completed the request-cap exercise. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-1)
 
@@ -68,7 +70,7 @@ visible.
 
 The 2026-12-17 live attempt failed in the request-cap cell because the capped
 agent lacked a session. The offline regression test uses a simulated tool call.
-Live verification of the fix is pending.
+The next run at `15cbece` passed with a session.
 
 Probe receipts persist under `.artifacts/t17/` (gitignored). No Azure resource is
 created. See [cleanup](../../delivery/cleanup.md).

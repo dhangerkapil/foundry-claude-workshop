@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 4, itpm_per_learner: 5120, cold_start: false}
 tasks: [CLD-004]
 zt: []
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 20: Prompt caching measured on a 10-K excerpt
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 35 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -44,14 +44,14 @@ Avoid saying: "caching saved us X on our Foundry bill" (the notebook estimates f
 - Each call sends about five thousand characters of input; four calls per learner across a full room is the heaviest input load in this lab folder.
 - Saving estimates depend on the rates in `config/models.yaml`; if they are wrong, the dollar line is wrong.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (cache write, read and invalidation on this endpoint today).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (cache write, read and invalidation on this endpoint today).
 
 ## Questions for the room and evidence
 
 - Which part of your prompts is stable enough to cache, and what in it changes per request without anyone noticing (dates, IDs, whitespace)?
 - What would you need to see before claiming caching savings on an invoice rather than an estimate?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). The `prompt-caching` and `prompt-cache-invalidation` rows in [config/compatibility.yaml](../../../config/compatibility.yaml) are documentation-derived. Anthropic's cache diagnostics are not available on Foundry, so the `usage` fields are the only evidence.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). The `prompt-caching` and `prompt-cache-invalidation` rows in [config/compatibility.yaml](../../../config/compatibility.yaml) are documentation-derived. Anthropic's cache diagnostics are not available on Foundry, so the `usage` fields are the only evidence.
 
 ## Cleanup
 

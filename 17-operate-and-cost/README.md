@@ -1,9 +1,6 @@
 # Operate and cost
 
-Both notebooks retain live evidence for their earlier sources from **2026-12-15**
-with Claude Haiku 5.5. Notebook 60's model-coverage grouping correction and
-notebook 61's stop-reason reporting are **live run pending (T24)**. The catalog and generated index below remain the
-publication authority. Positive Messages routing has not succeeded in the reference
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted direct-call runs for 60 and 61 on 17 December 2026. Positive Messages routing has not succeeded in the reference
 environment; its dated T9 HTTP 400 result is reused as availability evidence.
 Notebook 60 rejects Auto locally before transmission and makes no new Auto call.
 The separate 2026-12-15 21:41 UTC validation attempt found no free router quota

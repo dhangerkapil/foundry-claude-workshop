@@ -7,14 +7,14 @@ needs: [synthetic complaints dataset with pii_in_narrative rows]
 capacity: {rpm_per_learner: 0, itpm_per_learner: 0, cold_start: false}
 tasks: [EVL-005]
 zt: [AI_102]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 27: PII redaction and two-sided input checks
 
-**Current source: live run pending (T24).** There is no live receipt of this notebook in the T24 sequence yet; T11's 2026-12-15 attempts never completed (host overload), and the offline build `--check` and `--lint` pass. Duration 20 minutes. The notebook makes no model call and needs no Azure sign-in: every cell is local pattern matching over synthetic data.
+**Accepted on 2026-12-16.** Redaction runs locally by design. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -42,7 +42,7 @@ Avoid saying: "redacted data is safe" (redaction helps logging and prompting but
 - The regexes are deliberately simple; learners may find shapes they miss (non-US formats, spaced card numbers). Treat that as a good discussion, not a fault.
 - No model, no Azure: this notebook works even when the endpoint is down.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the notebook and tell the room what was not shown.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the notebook and tell the room what was not shown.
 
 ## Questions for the room and evidence
 
@@ -50,7 +50,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Which of your logs or traces would hold a raw prompt today?
 - Would you redact, tokenise or drop identifiers before a model call, and what does the model then lose?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md); data notes in [data handling](../../governance/data-handling.md). No open check for notebook 27 is listed in the plan's "Open checks for the live run". Known issue `no-foundry-content-filter-for-claude` in [known issues](../../../config/known-issues.yaml) is why this two-sided scan is the control.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md); data notes in [data handling](../../governance/data-handling.md). No open check for notebook 27 is listed in the plan's "Open checks for the live run". Known issue `no-foundry-content-filter-for-claude` in [known issues](../../../config/known-issues.yaml) is why this two-sided scan is the control.
 
 ## Cleanup
 

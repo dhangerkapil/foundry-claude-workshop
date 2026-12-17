@@ -7,14 +7,14 @@ needs: [Claude Opus 5.5 deployment (role opus; the Agent SDK model), Claude Sonn
 capacity: {rpm_per_learner: 2, itpm_per_learner: 35000, cold_start: true}
 tasks: [ORC-001, ORC-002]
 zt: [AI_006]
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 30: Claude Agent SDK on Microsoft Foundry
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes. The cost figures in the notebook's markdown (about 32,000 input-related tokens for a cold session) are a history reference recorded before the 5.5 refresh; the live cell prints its own numbers.
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -44,7 +44,7 @@ Avoid saying: "the harness costs exactly 100x" or quoting the markdown's referen
 - The child process has a 240-second time-out; an overloaded host or a slow first token can exceed it.
 - A break of more than a few minutes between learners' runs returns the cache to cold, so the second row may not show reuse.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the harness cost was not measured today; only the environment and the SDK source were shown).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the harness cost was not measured today; only the environment and the SDK source were shown).
 
 ## Questions for the room and evidence
 
@@ -52,7 +52,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - How would you budget a room or a batch job where every first session is a cold start?
 - Where in your estate would a stray `ANTHROPIC_API_KEY` override Entra ID without anyone noticing?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). Open check for the live run: `agent_sdk_env()` now returns the native Foundry block; the old cell read `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_SMALL_FAST_MODEL` and would have raised `KeyError`, so T24 must confirm the rewritten environment cell. Related known issue: `agent-sdk-cold-start-saturates-deployment` in `config/known-issues.yaml`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). The live run confirmed the native Foundry environment cell. Related known issue: `agent-sdk-cold-start-saturates-deployment` in `config/known-issues.yaml`.
 
 ## Cleanup
 

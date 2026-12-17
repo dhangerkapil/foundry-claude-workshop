@@ -17,15 +17,17 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 56 - Release gate
 
+**Accepted on 2026-12-17.** The local exercise ran. The optimizer release remains on hold. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
 **Scenario:** S20, Meridian model change review. **Time:** 60 minutes.
 **Mode:** facilitator demo followed by hands-on evidence review.
-**Status:** extension notebook; **live run pending (T24)**. Catalog `built` status
+**Status:** extension notebook. Catalog `built` status
 records generated teaching material and offline acceptance. Do not claim optimizer
 availability or a successful Claude target until retained live evidence proves it.
 **Needs:** Claude 5.5-or-later `small`, a verified GPT-5.5-or-later judge with explicit prices, and a Linux
@@ -99,7 +101,7 @@ No endpoint or resource IDs belong in published screenshots or committed output.
 The optimizer maturity claim remains conflicting (announcement GA versus Learn
 limited preview). A failed service prerequisite leaves optimizer validation
 unverified. The explicit local path and notebook publication do not remove the
-optimizer-provenance release hold. Live run pending (T24) remains explicit. If a resource
+optimizer-provenance release hold. If a resource
 creation has no confirmed receipt, reconcile the exact recorded pending resource
 before resuming; do not repeat creation to clear the error.
 Fallback order: resume the retained operation; inspect its exact terminal error;
@@ -108,7 +110,7 @@ the local mechanics explicitly and mark the cloud exercise unverified.
 
 The [evidence ledger](../../probes/evaluate-observe-improve.md) records the real
 ASSERT/ACS control preflight. It does not establish held-out model results or
-optimizer provenance. T24 owns the remaining live validation.
+optimizer provenance.
 
 ## Human approval boundary
 

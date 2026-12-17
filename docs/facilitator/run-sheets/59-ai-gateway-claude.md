@@ -3,7 +3,7 @@
 **Scenario:** S20, Meridian governed model and MCP access. **Time:** 45 minutes.
 **Mode:** facilitator demo. Steps 1 to 4 and the failure injection are offline; step 5 is one live Claude call. No APIM v2 or AI Gateway was provisioned for this workshop (cost and provisioning time), so the gateway policies are built and checked locally but **not live validated**.
 **Needs:** the `small` role on a Claude Haiku 5.5 deployment. Creates no Azure resources.
-**ZT AI cross-references by ID only** (from the research mapping, section 8.6): model and platform governance AI_069, AI_105; monitoring and detection AI_089, AI_104; identity for agents AI_003. Token quota (RPM/ITPM/OTPM) and cost attribution are not covered by ZT and are authored here. **Last verified:** local policy checks 2026-12-15. **Live run pending (T24)** for the step 5 Claude call (see Evidence).
+**ZT AI cross-references by ID only** (from the research mapping, section 8.6): model and platform governance AI_069, AI_105; monitoring and detection AI_089, AI_104; identity for agents AI_003. Token quota (RPM/ITPM/OTPM) and cost attribution are not covered by ZT and are authored here. **Earlier checks:** local policy checks 2026-12-15.
 
 ## Before (T-1 day)
 
@@ -42,4 +42,4 @@ Avoid: "The gateway stops all overspend." It only sees traffic routed through it
 - Local: the helper's quota outcomes, cost-control gap and chargeback match the D08 answer key exactly; both policies parse as well-formed XML; unit tests in `tests/unit/test_ai_gateway.py` cover the fail-closed guards.
 - Not validated: the policies have not been imported into an APIM v2 tier or AI Gateway. Attribute names follow the Learn pages for `llm-token-limit`, `llm-emit-token-metric` and `authentication-managed-identity`, but a live import may surface schema or expression differences.
 - T9 probe 12 (2026-12-15) found no API Management instance in the validation subscription; none was created for this lab.
-- Live run pending (T24): the step 5 Claude call on the workshop Foundry project (record date, model, tokens and cost here when it runs).
+- **Accepted on 2026-12-17.** The Claude call ran live. Gateway checks were local. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).

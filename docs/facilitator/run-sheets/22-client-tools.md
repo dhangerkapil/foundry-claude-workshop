@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 7, itpm_per_learner: 7000, cold_start: false}
 tasks: [TLS-001, TLS-010]
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 22: Client-side tools for card-fraud alert triage
 
-**Live validation of this revision is pending T101.** Allow 25 minutes for the client loop and one tool-search request.
+**Accepted on 2026-12-17.** Objective 4 ran live. Regex search selected a deferred tool. The service did not report the pass count. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts). Allow 25 minutes for the client loop and one tool-search request.
 
 ## Before (T-15)
 
@@ -59,7 +59,7 @@ For a fallback, use recorded output from the facilitator’s T-15 run, switch to
 - How many turns would you allow a fraud triage loop before a human takes over?
 - At what catalogue size would tool search pay for itself in input tokens?
 
-The [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) tracks the pending T101 run. See [tool use](../../07-tool-use.md) and the `tool-search` row in the [compatibility matrix](../../../config/compatibility.yaml).
+The [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records the 17 December search. See [tool use](../../07-tool-use.md) and the `tool-search` row in the [compatibility matrix](../../../config/compatibility.yaml).
 
 ## Cleanup
 

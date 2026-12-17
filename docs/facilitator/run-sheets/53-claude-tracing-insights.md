@@ -91,4 +91,4 @@ Inspect `.artifacts/evaluate/nb53.json`, the `fsiws-trace-<20-hex-run-id>.json` 
 
 The workshop owner reviews the exact unique registration, disabled monitor, on-demand run and telemetry retention through [cleanup](../../delivery/cleanup.md). No deletion runs from the notebook. If `fsiws-appi` was newly provisioned, record that resource and its linked workspace separately. Existing connections remain unchanged.
 
-For T24 automation: `python scripts/run_notebooks.py --match 53-claude-tracing-insights --timeout 1200`. All required service failures exit nonzero. Read counts/status aloud; the Mermaid diagram has a full prose equivalent and no conclusion depends on colour.
+For automation: `python scripts/run_notebooks.py --match 53-claude-tracing-insights --timeout 1200`. All required service failures exit nonzero. Read counts/status aloud; the Mermaid diagram has a full prose equivalent and no conclusion depends on colour.

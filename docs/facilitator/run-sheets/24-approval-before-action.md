@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 5, itpm_per_learner: 4500, cold_start: false}
 tasks: [TLS-002]
 zt: [AI_184, AI_185]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 24: Approval before action for fraud tools
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes. No card is ever blocked: the model can only request approval, and the execution demo runs on an in-memory ledger with a stub function.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -43,7 +43,7 @@ Avoid saying: "the model decided to block the card" (it can only request), "this
 - Learners may expect to see a card blocked by Claude; be clear that the only "blocked" status comes from the stub in step 3.
 - The card id in a model-written `request_card_block` comes from the model; the ledger records it but does not verify it, so a human checker must.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 3 still runs offline).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 3 still runs offline).
 
 ## Questions for the room and evidence
 
@@ -51,7 +51,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - What should happen when a checker approves a request an hour after the alert was resolved?
 - Where would you store the approval ledger so that it survives a restart and an audit?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [tool use](../../07-tool-use.md). No open check for notebook 24 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab. The memory tool note in the notebook is prose, not exercised here.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [tool use](../../07-tool-use.md). No open check for notebook 24 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab. The memory tool note in the notebook is prose, not exercised here.
 
 ## Cleanup
 

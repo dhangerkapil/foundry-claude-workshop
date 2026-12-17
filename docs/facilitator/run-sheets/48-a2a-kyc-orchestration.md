@@ -6,11 +6,13 @@ needs: [Claude small role, Entra ID inference access, agent-framework extra, D03
 capacity: {requests_per_learner: 12, max_output_tokens: 700, cold_start: false}
 tasks: []
 zt: []
-last_verified: PENDING
+last_verified: 2026-12-17
 by: claude
 ---
 
 # 48 (extension) - A2A: a KYC orchestrator with sanctions and adverse-media agents
+
+**Accepted on 2026-12-17.** The A2A transport ran in memory. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-1)
 
@@ -23,7 +25,7 @@ incomplete; the skill/card negative test prints `failed` then `error`; the
 unsupported-parameter probe prints `status 400`.
 
 Use the workshop `.venv` kernel with the `agent-framework` extra (exact pins as in
-notebook 45). Live run pending (T24): this lab has passed offline tests only.
+notebook 45).
 
 ## Talk track (under two minutes)
 
@@ -67,7 +69,7 @@ steps 1-2 and the skill/card negative test (not the parameter probe) and say pre
 
 ## Evidence and retention
 
-Live run pending (T24). Offline evidence: `tests/unit/test_a2a_kyc.py`.
+Offline evidence: `tests/unit/test_a2a_kyc.py`.
 
 No Azure resource is created and nothing is written to disk. See
 [cleanup](../../delivery/cleanup.md).

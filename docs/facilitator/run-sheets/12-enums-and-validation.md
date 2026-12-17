@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 2, itpm_per_learner: 4096, cold_start: false}
 tasks: [CLD-005]
 zt: []
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 12: Enums, required fields and one validation retry
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -40,14 +40,14 @@ Avoid saying: "the retry fixes the answer" or "schema-valid means approved".
 - Entra token expiry on idle kernels: re-run setup.
 - Most runs may show no retry at all; that is fine, point at the `if errors:` branch and explain it.
 
-Ladder: re-run after diagnosing; recorded output pending T24, so use the facilitator's own T-15 run; then demo-only; then skip the live slice and tell the room the retry and label comparison were explained, not shown.
+Ladder: re-run after diagnosing; use the facilitator's own T-15 run; then demo-only; then skip the live slice and tell the room the retry and label comparison were explained, not shown.
 
 ## Questions for the room and evidence
 
 - How many retries would your risk owners accept, and who pays for them?
 - Which field mismatches should route a case to a human even when validation passes?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
+For background, see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
 
 ## Cleanup
 

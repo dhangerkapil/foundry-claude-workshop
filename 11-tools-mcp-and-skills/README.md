@@ -41,15 +41,12 @@ Review the [compatibility matrix](../docs/compatibility.md) for model, hosting a
 ## Exercises and trust boundaries
 
 Use the generated notebook links below and check each dated validation receipt.
-Notebook 38 is built with **live run pending (T24)**: direct MCP interpreter
-evidence exists, but the complete SDK notebook has no successful end-to-end receipt.
-Notebook 39 is published with a blocked-live prerequisite; its successful live
-run is pending (T24) after storage is resolved, as noted below.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 38 and 40 on 17 December 2026. Defer 39 until the [Skills storage prerequisites](../docs/delivery/skills-prerequisites.md) are met.
 
 | Notebook | Outcome | Delivery |
 | --- | --- | --- |
-| `38-foundry-toolbox-for-claude.ipynb` | Versioned sandbox arithmetic over a synthetic snapshot, with explicit promotion and client approval. | Core; live run pending (T24) |
-| `39-foundry-skills-over-mcp.ipynb` | Versioned credit-memo and SAR-narrative instructions served as MCP resources. | Core |
+| `38-foundry-toolbox-for-claude.ipynb` | Versioned sandbox arithmetic over a synthetic snapshot, with explicit promotion and client approval. | Core, accepted |
+| `39-foundry-skills-over-mcp.ipynb` | Versioned credit-memo and SAR-narrative instructions served as MCP resources. | Deferred |
 | `40-read-only-banking-mcp.ipynb` | A least-privilege banking MCP server over D02 with an auditable approval boundary. | Core |
 
 Legacy module 15 is retained as a mapping to module 26 (notebook 38), not a separate future notebook.

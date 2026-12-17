@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC on the Fo
 capacity: {rpm_per_learner: 6, itpm_per_learner: 6144, cold_start: false}
 tasks: [CLD-003]
 zt: [AI_025]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 09: regression cases for prompt drift
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload: kernel start-up and Azure CLI token calls timed out), and the offline build `--check` and `--lint` pass. Duration 20 minutes. Three regression cases, each one `count_tokens` and one Messages call with a per-case `max_tokens` (`output_cap(model, 2600)`, `output_cap(model, 300)` and `output_cap(model, 1800)`: 2600, 300 and 1800 on a Haiku 5.5 small role, plus thinking headroom on Sonnet or Opus; `src/fsi_workshop/thinking.py`) and the role's thinking-off setting (`thinking_off(model)`), under a `BudgetGuard` of $0.05 and five requests.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -47,7 +47,7 @@ Avoid saying: "the model cannot leak its system prompt" (the check detects the c
 - The injection case never prints its answer (only hashes and booleans), so the room cannot read a leaked prompt off the screen. If you need the text for discussion, a scratch cell `print(answer)` after cell 4 shows it with no extra model call (the injection case runs last).
 - The `says_not_stated` check is a substring match on "not stated"; a correct decline in other words scores FAIL. Show the detail line and discuss the check, not the model.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
 
 ## Questions for the room and evidence
 
@@ -55,7 +55,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - How do you keep a harness fault (truncation, parsing) from being reported as a model regression?
 - Where does your real prompt-injection defence live, if not in the prompt?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [prompting and context](../../03-prompting-and-context.md). The plan lists 09 as "to review" in slice B; no open check for this notebook is listed in the plan or `config/known-issues.yaml`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [prompting and context](../../03-prompting-and-context.md). The plan lists 09 as "to review" in slice B; no open check for this notebook is listed in the plan or `config/known-issues.yaml`.
 
 ## Cleanup
 

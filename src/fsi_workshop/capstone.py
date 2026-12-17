@@ -306,15 +306,27 @@ def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[d
     guard.usage.requests -= 1  # record() counts the request again with its real usage
     guard.usage.usd -= reserved
     guard.record(spec, msg.usage)
-    text_parts, cites = [], []
-    for block in msg.content:
-        if block.type != "text":
-            continue
-        text_parts.append(block.text)
+    parts = [block for block in msg.content if block.type == "text"]
+    text = "".join(block.text for block in parts)
+    if require_citations:
+        # A hold note can span several native citation blocks. Cut the joined
+        # reply at a reviewer heading, even when the heading spans two blocks.
+        aside = re.search(
+            r"(?im)^[ \t>*_#-]*(?:note for (?:you|the reviewer)|reviewer(?:'s)? note|not for the file)\b",
+            text,
+        )
+        if aside:
+            text = text[:aside.start()].rstrip()
+    cites = []
+    offset = 0
+    for block in parts:
+        if offset >= len(text):
+            break  # citations on a separate reviewer comment cannot support the file note
+        offset += len(block.text)
         for c in getattr(block, "citations", None) or []:
             cites.append({"source": getattr(c, "source", None), "title": getattr(c, "title", None)})
     draft = {"made": True, "usage": "reported", "model": msg.model, "stop_reason": msg.stop_reason,
-             "text": "".join(text_parts), "citations": cites, "input_tokens": msg.usage.input_tokens,
+             "text": text, "citations": cites, "input_tokens": msg.usage.input_tokens,
              "output_tokens": msg.usage.output_tokens}
     if msg.stop_reason != "end_turn":
         reason = f"stop_reason={msg.stop_reason}"

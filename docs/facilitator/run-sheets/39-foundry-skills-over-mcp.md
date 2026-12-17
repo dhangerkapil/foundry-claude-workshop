@@ -8,11 +8,13 @@ tasks: [TLS-008, TLS-009]
 zt: [AI_171]
 last_verified: pending
 last_live_attempt: 2026-12-15
-live_status: blocked
+live_status: not run
 by: codex
 ---
 
 # Run sheet: 39 - Foundry Skills served to Claude over MCP
+
+**Not run on 2026-12-17.** Linked storage blocked package upload. Check the [prerequisites](../../delivery/skills-prerequisites.md) before scheduling this lab. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 **Status: published with blocked-live limitation. Last live attempt:
 2026-12-15 UTC. No successful end-to-end run.** The exact source-revision-1
@@ -30,7 +32,7 @@ an underwriter and BSA officer. **Time box:** 45 minutes, pending delivery dry r
 Source: [notebook specification](../../../notebooks_src/11-tools-mcp-and-skills/39-foundry-skills-over-mcp.py).
 The notebook is built for inspection and prerequisite diagnosis; publication
 does not establish a successful skill run.
-Successful live run pending (T24): resolve the storage prerequisite and validate
+For a future live run, resolve the storage prerequisite and validate
 the complete notebook before release.
 [Pillar context](../../../11-tools-mcp-and-skills/README.md).
 

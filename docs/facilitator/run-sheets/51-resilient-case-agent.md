@@ -13,16 +13,14 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 51 - Resume a durable AML case with qualified memory
 
-**Live validation:** live run pending (T24). Source review and local tests do not establish service behavior.
+**Accepted on 2026-12-17.** The completed draft ended at 920 output tokens. Memory has a separate meter. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
-**Delivery status:** live verification pending. Do not call this extension
-verified until the fresh and resumed execution receipts have been reviewed.
 Four is the intended number of model-bearing operations: one memory update,
 one memory search, one Claude draft capped at 2,048 output tokens on Haiku 5.5 and one small negative request. Service
 management and polling calls are additional.
@@ -85,7 +83,7 @@ stage is not safe to resubmit; reconcile its operation and preserve the case.
 
 ## Evidence and known issues
 
-Live date, model versions and measured cost are pending. Consult the
+See the validation report for the run date, model and Claude cost. Consult the
 [memory source audit](../../probes/memory-source-audit.md),
 [compatibility matrix](../../compatibility.md) and
 [known issues](../../../config/known-issues.yaml). Hashes detect accidental

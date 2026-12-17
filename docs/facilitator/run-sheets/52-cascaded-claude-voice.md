@@ -18,11 +18,11 @@ by: codex
 
 # 52 - Cascaded Claude voice: facilitator run sheet
 
-**Live validation:** live run pending (T24). Source review and local tests do not establish service behavior.
+**Held on 2026-12-17.** The recorder missed realtime usage for two responses. The USD 0.001392 reservation covers both. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
-Status: source published; live run pending (T24). Do not advertise this as a
+Do not advertise this as a
 successfully delivered voice lab until the receipt contains playable audio and a live
-unauthenticated denial. Positive step-up is a labelled local fixture. Source publication does not establish service availability or lift T24's release gate.
+unauthenticated denial. Positive step-up is a labelled local fixture. Source publication does not establish service availability.
 
 ## Before
 
@@ -33,7 +33,7 @@ the Entra sign-in. Do not print endpoint identifiers or credentials. D06
 DOB/SSN/OTP lines. Windows synthesizes it with an installed system voice. Elsewhere
 provide a synthetic PCM16, mono, 24000-Hz WAV via `FSIWS_VOICE_INPUT_WAV`.
 
-T24 acceptance command after provisioning:
+Acceptance command after provisioning:
 `python scripts/run_notebooks.py --match 52-cascaded-claude-voice --timeout 300`.
 Pass condition: 1/1 notebook completed, output WAV nonempty/playable, both caller
 and assistant transcripts captured, unverified ticket denied live and local verified fixture
@@ -82,7 +82,7 @@ text-only answer, synthetic tone, or an agent appearing in the portal as a voice
 
 ## Evidence, costs and known issues
 
-Documentation and SDK audited 2026-12-15. End-to-end date/model/usage: pending.
+Documentation and SDK audited 2026-12-15. Realtime Claude usage is missing for the 17 December run.
 Claude-token estimate ceiling USD 0.50, at most four requests shared by the notebook;
 voice recognition/synthesis are separate meters. One turn, input <=15 s and output
 <=45 s, <=2 model responses, <=120 s. The normally three sent requests include the

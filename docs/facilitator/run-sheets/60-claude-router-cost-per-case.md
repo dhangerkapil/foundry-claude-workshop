@@ -6,14 +6,15 @@ needs: [Claude Haiku 5.5 deployment, Entra inference RBAC, configured model pric
 capacity: {rpm_per_learner: 2, itpm_per_learner: 8192, cold_start: false}
 tasks: [OPS-001]
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 audience: facilitator
 ---
 
 # Notebook 60: routing constraints and cost per case
 
-**Current source: live run pending (T24)** after the D08 grouping and direct answer changes.
+**Accepted on 2026-12-17.** The direct call ran. This result does not establish router availability. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
 The dated direct-call receipt below verifies the earlier source only.
 The separate 2026-12-15 21:41 UTC router preflight found zero available quota at
 four regional usage endpoints. No resources or model requests were created;

@@ -18,9 +18,9 @@ by: codex
 
 # 50 - Routines with human approval
 
-**Live validation:** live run pending (T24). Source review and local tests do not establish service behavior.
+**Held on 2026-12-17.** The draft was readable. Dispatch usage was inaccessible because storage returned HTTP 403. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
-**Delivery status:** source published; live run pending (T24). Do not present configuration or mocked tests as a completed
+Do not present configuration or mocked tests as a completed
 service run. The schedule is **08:00 UTC**, not facilitator local time.
 
 ## Before (T-30 minutes)

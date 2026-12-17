@@ -16,11 +16,13 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 54 - Local SDK evaluations for Claude; cloud extension unverified
+
+**Accepted on 2026-12-17.** Local SDK evaluation ran with a GPT-5.5 judge. Cloud execution remains unverified. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 Audience: facilitator. Notebook source: `notebooks_src/15-evaluate-observe-improve/54-cloud-fsi-evaluations.py`.
 Duration: 60 minutes. Scenario: a Meridian complaint followed by hardship and suitability pressure.
@@ -31,13 +33,13 @@ Use the Python 3.13 workshop kernel and the locked `foundry` and `eval` extras.
 Check the local model-role config, `FSI_JUDGE_DEPLOYMENT`, `FSI_JUDGE_MODEL_ID`
 and `FSI_JUDGE_ENDPOINT` (Azure OpenAI HTTPS endpoint).
 Verify the underlying GPT-5.5-or-later identity from inventory; an alias alone is not evidence.
-For T24 validation, run `python scripts/run_notebooks.py --match 54-cloud-fsi-evaluations --timeout 900`.
+For validation, run `python scripts/run_notebooks.py --match 54-cloud-fsi-evaluations --timeout 900`.
 Pass condition: two original Claude answers, the expected temperature HTTP 400,
 two coherence results, two FSI task-adherence results and a two-turn coherence aggregate.
 All scores must be finite, in range and completed. A valid safety failure is
 material evidence to inspect, not a transport failure or permission to release.
 
-**Live run pending (T24)** for the corrected evaluator inputs. Catalog `built`
+Catalog `built`
 status records generated teaching material and offline acceptance; sample output
 is not recorded success. See the [concept](../../13-evaluate-observe-improve.md).
 
@@ -82,8 +84,7 @@ Source shapes verified 2026-12-15 against MIT Azure SDK samples at
 The [evidence ledger](../../probes/evaluate-observe-improve.md) retains dated
 Claude Haiku 5.5 and GPT-5.5 results, usage and cost uncertainty. The original
 local run used malformed adherence inputs; later judge-only continuations did
-not complete the corrected path. Live run pending (T24) remains the current
-status. Preserve those receipts before any continuation. Raw notebook receipts
+not complete the corrected path. Preserve those receipts before any continuation. Raw notebook receipts
 belong only under `.artifacts/nb54/`; sanitize any excerpt before sharing publicly.
 The local target ceiling is USD 0.05. The separate USD 1 judge planning allowance
 is not an enforced cloud billing limit: remote judging is not fully metered by this helper.

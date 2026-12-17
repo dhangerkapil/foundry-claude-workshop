@@ -36,8 +36,12 @@ or establish that selected networks would persist.
 
 ## Why the firewall settings stayed unchanged
 
-The review found no documented route for both operations using only
-`publicNetworkAccess=Enabled` with `defaultAction=Deny` and exceptions.
+Foundry documents selected networks with the trusted-services exception
+for a related operation, creating a dataset container. The inherited
+Azure Policy `Modify` assignment governs public network access, and the storage
+experiment read back `Disabled` after requesting `Enabled`. The team therefore
+did not apply that configuration to shared storage. A client uploading
+a package would also need its own permitted path to Blob storage.
 Do not enable all networks or change the shared project's default connections.
 
 - **Packages.** [Storage exceptions can survive disabling public access](https://learn.microsoft.com/en-us/azure/storage/common/storage-network-security-limitations).

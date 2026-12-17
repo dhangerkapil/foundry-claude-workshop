@@ -7,14 +7,14 @@ needs: [Claude Sonnet 5.5 deployment (role sonnet; both containers are deployed 
 capacity: {rpm_per_learner: 10, itpm_per_learner: 40000, cold_start: true}
 tasks: [HST-002]
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 36: Hosted agents - bring your own Claude runtime
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 40 minutes. Learners do not deploy: `DEPLOY_FROM_NOTEBOOK` is `False`, and the facilitator deploys both containers before the session. The capacity row is an estimate: each invocation runs a tool loop inside the container (the Messages API container allows up to 8 turns at `max_tokens=2048`; the Agent SDK container allows 12 turns and starts the Claude Code harness), and the notebook does not print per-turn usage. The Messages archive includes the shared thinking controls for the configured model ID. The 2048-token limit includes any thinking. A truncated answer, blank final text or exhausted tool loop fails the invocation. Check the container log for `stop_reason` before using the result.
+**Accepted on 2026-12-17.** The hosted agent uses `max_retries=0`. Check the stored responses and container logs before repeating a call. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -55,7 +55,7 @@ Avoid saying: "hosted agents are a free upgrade" (they add a container to patch 
 - Container log streaming (`get_session_log_stream`) blocks; never run it in the same kernel as the invoke.
 - Warm sessions bill CPU and memory until the idle timeout; the T-15 run and the session itself both start that meter.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (no hosted invocation ran today; sections 2, 3 and 8 are local and still teach the boundary, the skill economics and the bundled CLI).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (no hosted invocation ran today; sections 2, 3 and 8 are local and still teach the boundary, the skill economics and the bundled CLI).
 
 ## Questions for the room and evidence
 
@@ -63,7 +63,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - For a regulated review path, which container would you build, and why does "why did it call that tool" matter?
 - How would you prove a skill was applied in production, rather than echoed or ignored?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Foundry Agent Service](../../10-foundry-agent-service.md). The `rai_config` result quoted in the notebook comes from [the hosted RAI probe](../../probes/2026-12-15-hosted-rai-config.md). Related known issues in `config/known-issues.yaml`: `hosted-agent-needs-aiohttp-and-rbac`, `hosted-agent-rbac-account-scope`, `version-create-does-not-promote`, `agent-sdk-skills-dot-claude-path` and `agent-sdk-skill-body-leaks-into-reply`. No open check for notebook 36 is listed in the plan's "Open checks for the live run".
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Foundry Agent Service](../../10-foundry-agent-service.md). The `rai_config` result quoted in the notebook comes from [the hosted RAI probe](../../probes/2026-12-15-hosted-rai-config.md). Related known issues in `config/known-issues.yaml`: `hosted-agent-needs-aiohttp-and-rbac`, `hosted-agent-rbac-account-scope`, `version-create-does-not-promote`, `agent-sdk-skills-dot-claude-path` and `agent-sdk-skill-body-leaks-into-reply`. No open check for notebook 36 is listed in the plan's "Open checks for the live run".
 
 ## Cleanup
 

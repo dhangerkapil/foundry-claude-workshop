@@ -6,16 +6,15 @@ needs: [Sonnet role, Entra ID, Foundry toolbox and sandbox permissions, locked h
 capacity: {max_function_calls: 1, max_output_tokens_per_turn: 600, max_iterations: 3, cold_start: true}
 tasks: [TLS-003, TLS-004, TLS-005]
 zt: [AI_001, AI_002, AI_170]
-last_verified: pending
-live_status: live run pending (T24)
+last_verified: 2026-12-17
+live_status: accepted
 by: codex
 ---
 
 # 38 - Foundry Toolbox for Claude
 
 **Scenario:** S16/S05, Meridian payments operations. **Time:** 45 minutes.
-**State:** built; live run pending (T24). There is no successful
-end-to-end receipt yet; do not present the conditional outputs below as observed results.
+**Accepted on 2026-12-17.** The signed interpreter result matched the local total of 10,968,202 cents. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-1)
 
@@ -24,7 +23,7 @@ Python 3.13 environment with `foundry`, `agent-framework`, `hosting` and `notebo
 Check the [evidence](../../probes/tools-mcp-skills.md) and
 [cleanup inventory](../../delivery/cleanup.md) before provisioning.
 
-During T24 live validation and before delivery, run
+Before delivery, run
 `python scripts/run_notebooks.py --match 38-foundry-toolbox-for-claude` from the
 repository root. Pass condition: one of one notebooks succeeds, staging preserves
 the default, promotion reads back, the denied fixture makes no MCP call, one

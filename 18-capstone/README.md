@@ -1,10 +1,7 @@
 # Capstone: front door to examiner
 
 One built notebook follows anchor customer A1, Tidewater Provisions LLC, from
-onboarding to the examiner evidence pack and a workshop board export. Its
-offline steps are covered by unit tests; the two cited Claude drafts and the
-parameter probe are **live run pending (T24)**. The catalog and generated index
-below remain the publication authority.
+onboarding to the examiner evidence pack and a workshop board export. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records a cited hold note and grounded SAR on 17 December 2026. A later offline fix removes the labelled reviewer comment from the exported file note.
 
 | | |
 | --- | --- |

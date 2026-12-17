@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC on the Fo
 capacity: {rpm_per_learner: 4, itpm_per_learner: 4096, cold_start: false}
 tasks: [CLD-003]
 zt: [AI_025]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 06: prompt contracts for grounded risk analysis
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload: kernel start-up and Azure CLI token calls timed out), and the offline build `--check` and `--lint` pass. Duration 20 minutes. Two Messages calls over the same synthetic filing (vague, then contracted), each with `max_tokens=2600` and a `count_tokens` pre-check, under a `BudgetGuard` of $0.05 and four requests.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -44,7 +44,7 @@ Avoid saying: "every quote is verified as true" (the check proves a span appears
 - `BudgetGuard` allows four requests; a learner who re-runs both calls twice hits `BudgetExceeded`. Restart the kernel.
 - The notebook prose cites one earlier run where the naive check failed every quote; this run may differ. Present whatever the counts show.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
 
 ## Questions for the room and evidence
 
@@ -52,7 +52,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Where else in your pipelines does an exact-match check on model text quietly fail?
 - What should happen downstream when `not_stated` is non-empty?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [prompting and context](../../03-prompting-and-context.md). The plan lists 06 as "to review" in slice B; no open check for this notebook is listed in the plan or `config/known-issues.yaml`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [prompting and context](../../03-prompting-and-context.md). The plan lists 06 as "to review" in slice B; no open check for this notebook is listed in the plan or `config/known-issues.yaml`.
 
 ## Cleanup
 

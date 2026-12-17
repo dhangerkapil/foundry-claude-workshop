@@ -3,7 +3,7 @@
 **Scenario:** S20, Meridian governed agent estate (with S16 payment maker-checker identities). **Time:** 40 minutes.
 **Mode:** live-all for steps 1 to 3 and 5; step 4 is facilitator-led unless learners hold policy rights on their own `fsiws-gov-rg`.
 **Needs:** the `small` role on a Claude Haiku 5.5 deployment; Reader on the Foundry resource; for step 4, Resource Policy Contributor on a dedicated `fsiws-gov-rg`. Creates at most one resource group and one Audit policy assignment, neither with a running cost.
-**ZT AI cross-references by ID only** (from the research mapping, section 8.6): identity for agents AI_003, AI_017; registry and inventory AI_001, AI_118; model and platform governance AI_069, AI_105. **Last verified:** 2026-12-15, partial: built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2 read and the Audit assignment created; steps 1 and 2 run offline. **Live run pending (T24)** for step 3 (the deployment list timed out on the saturated validation host), step 5 (Claude) and the complete notebook.
+**ZT AI cross-references by ID only** (from the research mapping, section 8.6): identity for agents AI_003, AI_017; registry and inventory AI_001, AI_118; model and platform governance AI_069, AI_105. **Earlier checks:** 2026-12-15, partial: built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2 read and the Audit assignment created; steps 1 and 2 run offline.
 
 ## Before (T-1 day)
 
@@ -43,5 +43,5 @@ Avoid: "Azure Policy approves Claude." The built-in policy allows publishers or 
 ## Evidence
 
 - Validation 2026-12-15: the built-in definition was read (mode `Microsoft.CognitiveServices.Data`, parameters `effect`, `allowedPublishers`, `allowedAssetIds`; Audit, Deny and Disabled allowed). The Audit assignment was created at a dedicated `fsiws-gov-rg` (enforcement Default). The rule mirror over the validation resource's deployments found the non-Anthropic, non-OpenAI publishers non-compliant, and older Claude versions compliant with the policy but outside the inventory. 22 unit tests cover the fail-closed checks and the Audit-only guard.
-- Live run pending (T24): step 3 against the workshop Foundry resource (on 2026-12-15 `az cognitiveservices account deployment list` timed out after 600 s on the saturated validation host), step 5 on Claude Haiku 5.5 with date, tokens and cost, and the complete notebook.
+- **Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 - The management-plane deployment list does not include the `publisher` or `assetId` aliases the policy reads; the mirror uses `model.format` and labels it.

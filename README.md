@@ -11,10 +11,11 @@ analysis, card-fraud alerts, claims review, credit memos, and trade surveillance
 They are concrete examples of patterns that transfer to other industries. Every
 dataset is synthetic.
 
-> **Version 0.2.0 is a release candidate.** Live validation of the 62 notebooks
-> is pending. Check the [validation report](WORKSHOP-VALIDATION-REPORT.md) for
-> execution evidence and the [compatibility matrix](docs/compatibility.md) for
-> deployment requirements before planning a workshop.
+> **Version 0.2.0 is a release candidate.** On 16 and 17 December 2026,
+> reviewers accepted 59 of 62 notebooks. Defer 39 until Skills storage is
+> available. Treat 50 and 52 as demonstrations with incomplete usage evidence.
+> See the [validation report](WORKSHOP-VALIDATION-REPORT.md) and
+> [deployment requirements](docs/compatibility.md) before planning a session.
 
 ---
 
@@ -354,7 +355,7 @@ Beta Claude features for long agent runs on Hosted on Azure - compaction, task b
 
 ### Phase 7 - Tools, MCP and skills
 
-Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pending (T24); 39 has a blocked storage prerequisite; 40 has a retained live receipt. 3 notebooks, about 2.5 hours.
+Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Defer 39 until Skills storage is available. 3 notebooks, about 2.5 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -364,7 +365,7 @@ Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pend
 
 ### Phase 8 - Knowledge and IQ
 
-Designed pillar; publish each notebook only after its implementation and live validation. 4 notebooks, about 3.5 hours.
+Search, permission filters, loan intake and a local Web IQ provenance exercise. 4 notebooks, about 3.5 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -375,7 +376,7 @@ Designed pillar; publish each notebook only after its implementation and live va
 
 ### Phase 9 - Agent Framework and workflows
 
-Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent. Live run pending (T24). 4 notebooks, about 4.2 hours.
+Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent. 4 notebooks, about 4.2 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -386,7 +387,7 @@ Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with ch
 
 ### Phase 10 - Hosted and voice agents
 
-Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Live run pending (T24). 4 notebooks, about 3.8 hours.
+Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Usage evidence incomplete for 50 and 52. 4 notebooks, about 3.8 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -397,7 +398,7 @@ Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 
 
 ### Phase 11 - Evaluate, observe and improve
 
-Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision. Live run pending (T24). 4 notebooks, about 3.8 hours.
+Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision. 4 notebooks, about 3.8 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -408,7 +409,7 @@ Trace and evaluate Claude, test adversarial behavior, and prepare a held-out rel
 
 ### Phase 12 - Secure and govern
 
-Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls. Live run pending (T24). 3 notebooks, about 2.2 hours.
+Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls. 3 notebooks, about 2.2 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -418,7 +419,7 @@ Enforce payment maker-checker policy outside the model, audit agent identity and
 
 ### Phase 13 - Operate and cost
 
-Built notebooks; current sources live run pending (T24). 2 notebooks, about 1.5 hours.
+Estimate cost per case and test quota and fallback behavior. 2 notebooks, about 1.5 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -427,7 +428,7 @@ Built notebooks; current sources live run pending (T24). 2 notebooks, about 1.5 
 
 ### Phase 14 - Capstone: front door to examiner
 
-One anchor customer from onboarding to the examiner evidence pack and a board export, reusing the earlier labs' helpers. Live run pending (T24). 1 notebooks, about 1.5 hours.
+One anchor customer from onboarding to the examiner evidence pack and a board export, reusing the earlier labs' helpers. 1 notebooks, about 1.5 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -506,7 +507,7 @@ OTPM in [Microsoft Learn](https://learn.microsoft.com/en-us/azure/foundry/foundr
 ### Historical Agent SDK measurements (2026-08-30)
 
 These token counts and costs were measured on the earlier deployments below.
-They are preserved as history; the 5.5 measurements remain pending in T24.
+For the December Opus 5.5 cold and warm sessions, see the [new measurements](WORKSHOP-VALIDATION-REPORT.md#cost-and-capacity).
 
 | Path | Deployment | Uncached input | Cache read | Cost |
 | --- | --- | ---: | ---: | ---: |

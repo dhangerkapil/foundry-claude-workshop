@@ -6,11 +6,13 @@ needs: [Claude small role, Entra ID inference access, locked MCP 2.x SDK, D02 fi
 capacity: {requests_per_learner: 2, max_output_tokens: 664, cold_start: false}
 tasks: [TLS-002, TLS-006]
 zt: [AI_184, AI_185, AI_186, AI_187]
-last_verified: 2026-12-15
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 40 - Read-only banking MCP
+
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-1)
 

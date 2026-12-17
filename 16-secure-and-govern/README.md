@@ -1,6 +1,6 @@
 # Secure and govern
 
-This pillar provides three notebooks, generated from the specs in [`notebooks_src/16-secure-and-govern/`](../notebooks_src/16-secure-and-govern/), with facilitator run sheets in [docs/facilitator/run-sheets](../docs/facilitator/run-sheets/). **Live run pending (T24).** Catalog `built` status records generated notebooks and offline acceptance; it does not establish a successful run of every cell against the workshop project. Evidence recorded so far (2026-12-15): ACS 0.3.1b1 verdicts in WSL matched the reference evaluator on all reference and malformed cases (notebook 57), one live Claude tool-loop call on claude-haiku-5-5 (notebook 57, before the F89 fix), and the Audit-only approved-models assignment at the dedicated `fsiws-gov-rg` (notebook 58). Notebook 59 is a facilitator demo: no APIM v2 or AI Gateway was provisioned, so its gateway policies are checked locally only. Release v0.2.0 remains gated on T24's sequential live validation.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 57 to 59 on 17 December 2026. Notebook 58 uses Audit policy. Notebook 59 checks gateway policies locally. No gateway was provisioned.
 
 | | |
 | --- | --- |
@@ -31,7 +31,7 @@ Review the [compatibility matrix](../docs/compatibility.md) for model, hosting a
 
 ## Exercises
 
-Use the generated notebook links below. Catalog durations remain estimates until live validation is recorded.
+Use the generated notebook links below. Durations include teaching time.
 
 | Notebook | Intended outcome | Delivery |
 | --- | --- | --- |

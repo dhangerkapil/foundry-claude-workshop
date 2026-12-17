@@ -13,15 +13,15 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 43 - Loan and KYC evidence with confidence gates
 
-**Validation status: live run pending (T24).** A current GPT 5.5-or-later
-Content Understanding configuration still needs service-support verification.
-Historical extraction is not a completed current notebook run. Each numbered
+**Accepted on 2026-12-17.** Content Understanding used a GPT-5.5 deployment. Verify the chat and embedding mappings before delivery. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
+Each numbered
 anchor below means the first code cell after that notebook heading.
 
 ## Before (T-30 minutes)
@@ -35,7 +35,7 @@ model path. D04 uses deterministic text and JSON artifacts; there is no need to
 introduce a real customer's scan.
 
 Use the [one-time setup command](../../../12-knowledge-and-iq/README.md#provision-the-shared-services-once)
-for the services and scoped roles. Before analysis, T24 must verify the chosen
+for the services and scoped roles. Before analysis, verify the chosen
 analyzer supports the configured GPT 5.5-or-later chat model and the embedding
 deployment. A deployment's friendly name is not proof of its model version.
 The requested model defaults to `gpt-5.5` through `FSI_CU_CHAT_MODEL`; provisioning
@@ -43,7 +43,7 @@ requires `--deploy-content-models --cu-chat-version "<supported-model-version>"`
 with a version confirmed by current service/catalog evidence.
 Initial defaults are required even with per-call model mappings; conflicting
 existing defaults are a stop condition, not permission to overwrite them.
-If current model support is unavailable, keep the live run pending and retain
+If current model support is unavailable, defer the live run and retain
 the exact service result; do not reuse a retired chat model. Keep service pages
 and supporting-model tokens separate from Claude usage. The setup's `westus`
 route succeeded after an `eastus2` Search-capacity HTTP 400 on 2026-12-15;
@@ -56,8 +56,7 @@ outcome. If the gate holds a field, record that Claude drafting did not run;
 never lower the threshold just to produce a draft.
 Retain the operation result, analyzer version, field values, any service-provided
 locations, application-verified pointers, missing-field decisions and Claude
-model/usage locally. No successful current notebook run
-is recorded yet; T24 owns this run. The Claude guard is $0.25 and at most two requests; analysis
+model/usage locally. The Claude guard is $0.25 and at most two requests; analysis
 and supporting GPT charges are separate and need a facilitator estimate.
 
 ## Talk track (under 2 minutes)
@@ -82,7 +81,7 @@ threshold proves accuracy or legal compliance.
 
 | # | Where to click | Exact cell / command | Behind the scenes | Point at | Say | Expected output (date, model) | If it fails |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | VS Code notebook, workshop kernel | First code cell under `1. Setup` | Configures Content Understanding and the shared Entra Claude client | Analyzer, required fields, threshold and token guard | "The extraction service and reviewer model have different jobs." | Usable config without endpoint/credential output; date/model pending | Diagnose deployment/role errors before submitting data. |
+| 1 | VS Code notebook, workshop kernel | First code cell under `1. Setup` | Configures Content Understanding and the shared Entra Claude client | Analyzer, required fields, threshold and token guard | "The extraction service and reviewer model have different jobs." | Usable config without endpoint/credential output; record the date and model | Diagnose deployment/role errors before submitting data. |
 | 2 | Notebook packet cell | Code cell under `2. Data and preparation` | Selects a D04 packet and its permitted source files | Packet ID, dates and files; no answer key | "We can trace each review issue to a document." | A synthetic packet manifest and bounded input | Stop if evaluation keys or real customer material enter the input. |
 | 3 | Notebook analysis cell | Code cell under `3. Retrieve or analyze` | Runs Content Understanding, compares scalar values with the original application, then checks required fields and confidence | Actual service fields, application-verified pointers, low or missing confidence and held fields | "An application pointer is separate from service-provided grounding." | Actual extraction result plus deterministic eligible/review routing, with each provenance source labelled | Retain service error and operation state; never substitute fabricated confidence or source spans. |
 | 4 | Notebook review cell | Code cell under `4. Claude review` | Sends eligible evidence and explicit unresolved issues to Claude | Evidence-linked review queue, not a lending verdict | "The reviewer cannot invent a missing tax return or waive a policy." | Review draft, unresolved questions, model and usage | Stop after the gate if Claude is unavailable; keep issues unresolved. |
@@ -109,7 +108,7 @@ table before Claude generation.
 
 ## Evidence and known issues
 
-**Live run pending (T24).** Historical Content Understanding extraction returned
+**Earlier evidence.** Historical Content Understanding extraction returned
 three fields with confidence 1 and no service source locations. It does not
 verify today's GPT 5.5-or-later prerequisite or a complete confidence-gated
 Claude review. Current analyzer/model versions, notebook usage and service

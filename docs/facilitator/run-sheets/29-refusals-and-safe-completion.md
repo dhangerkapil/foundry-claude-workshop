@@ -7,18 +7,18 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, config/c
 capacity: {rpm_per_learner: 1, itpm_per_learner: 100, cold_start: false}
 tasks: [CLD-007, EVL-007]
 zt: [AI_081, AI_082, AI_083, AI_107]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 29: Refusals and safe completion handling
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 20 minutes. The notebook makes one model call, a deliberately harmful request whose refusal is the expected outcome.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
-Run `python scripts/run_notebooks.py --match 29-refusals-and-safe-completion --timeout 300` once. Pass condition: the bootstrap prints `repo root: ...`; the setup cell prints `matrix refusal-stop-reason: native`, `matrix foundry-content-filtering: missing for Claude on Hosted on Azure`, the `Significant gap: ...` line and `deployment: ...` (not `LIVE CALLS SKIPPED: ...`); the probe cell prints `stop_reason: ...`, `is_refusal: ...`, `output check: ...`, the full text of any answer, and the `[nb29] 1 request(s) | ...` budget summary. The expected result is `stop_reason: refusal` and `is_refusal: True`. If the run prints `OBSERVED: this run did not return stop_reason=refusal...`, the model declined or answered as ordinary text: that is a real finding to record for T24, not a broken run.
+Run `python scripts/run_notebooks.py --match 29-refusals-and-safe-completion --timeout 300` once. Pass condition: the bootstrap prints `repo root: ...`; the setup cell prints `matrix refusal-stop-reason: native`, `matrix foundry-content-filtering: missing for Claude on Hosted on Azure`, the `Significant gap: ...` line and `deployment: ...` (not `LIVE CALLS SKIPPED: ...`); the probe cell prints `stop_reason: ...`, `is_refusal: ...`, `output check: ...`, the full text of any answer, and the `[nb29] 1 request(s) | ...` budget summary. The expected result is `stop_reason: refusal` and `is_refusal: True`. If the run prints `OBSERVED: this run did not return stop_reason=refusal...`, the model declined or answered as ordinary text: that is a real finding to record in the delivery log, not a broken run.
 
 Brief the room that the refusal prompt is logged on the shared workshop resource and must be run exactly as written; nobody should improvise a more harmful variant.
 
@@ -43,7 +43,7 @@ Avoid saying: "Claude always refuses this prompt" (the cell has a branch for whe
 - 429 is unlikely (one 200-token call per learner) but possible if the whole room fires the cell together.
 - Entra token expiry on idle kernels: re-run the setup cell.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the refusal `stop_reason` was not observed today; only the matrix rows and the handling code were).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the refusal `stop_reason` was not observed today; only the matrix rows and the handling code were).
 
 ## Questions for the room and evidence
 
@@ -51,7 +51,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - What should the customer see when the assistant refuses, and who reviews refusal rates?
 - Which app-layer controls from notebooks 26-28 would you keep even if a platform filter were added later?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md). Related known issue: `no-foundry-content-filter-for-claude` in `config/known-issues.yaml` (the hosted-agent `rai_config` probe is in [the hosted RAI probe](../../probes/2026-12-15-hosted-rai-config.md)). No open check for notebook 29 is listed in the plan's "Open checks for the live run".
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md). Related known issue: `no-foundry-content-filter-for-claude` in `config/known-issues.yaml` (the hosted-agent `rai_config` probe is in [the hosted RAI probe](../../probes/2026-12-15-hosted-rai-config.md)). No open check for notebook 29 is listed in the plan's "Open checks for the live run".
 
 ## Cleanup
 

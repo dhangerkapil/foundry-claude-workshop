@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small) with rpm and tpm set in config/
 capacity: {rpm_per_learner: 2, itpm_per_learner: 1500, cold_start: false}
 tasks: [FND-005, OPS-005, OPS-006]
 zt: []
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 21: Token counting and shared limits
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 25 minutes. The notebook makes one `count_tokens` call and one normal request with a 120-token output cap; it does not trigger a 429.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -43,7 +43,7 @@ Avoid saying: "this proves the room fits" (the table assumes everyone fires at o
 - `count_tokens` failing silently degrades to the 2,200-token fallback; the printed line says so.
 - The default pay-as-you-go figures in the notebook's prose (40 RPM, 40,000 ITPM, 8,000 OTPM) can differ from what `config/models.yaml` declares; the printed values are the config's.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
 
 ## Questions for the room and evidence
 
@@ -51,7 +51,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Where does the RPM and ITPM figure in your capacity plan come from today: the deployment, the docs, or a guess?
 - How would you price a migration if the same prose produces more tokens on a newer tokenizer?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). No open check for notebook 21 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). No open check for notebook 21 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab.
 
 ## Cleanup
 

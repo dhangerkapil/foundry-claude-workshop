@@ -163,7 +163,7 @@ On Hosted on Azure: 3 partial, 3 preview, 2 custom work.
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `a2a-orchestration` | Partial | Partial | extension<br>(self-paced extension) | A2A v1 tool GA and works Claude-to-Claude between prompt agents (probed on Hosted on Azure); Agent Framework A2AAgent beta exercised offline in notebook 48 (in-memory ASGI, live run pending T24); hosted passthrough preview not probed. |
+| `a2a-orchestration` | Partial | Partial | extension<br>(self-paced extension) | A2A v1 tool GA and works Claude-to-Claude between prompt agents (probed on Hosted on Azure); Agent Framework A2AAgent beta exercised offline in notebook 48 (in-memory ASGI, accepted 2026-12-17); hosted passthrough preview not probed. |
 | `agent-framework-anthropic-provider` | Preview | Preview | core<br>(taught in the main path) | Core framework 1.27 and foundry 2.0 are GA; the Claude AnthropicFoundryClient adapter remains beta (1.0.0b261112). Pin subpackages exactly. |
 | `agent-framework-claude-agent` | Preview | Preview | extension<br>(self-paced extension) | agent-framework-claude; wraps the Claude Agent SDK; requires the Claude Code CLI |
 | `agent-framework-core` | Partial | Partial | core<br>(taught in the main path) | Framework1.27 and foundry2.0 GA; orchestration and declarative packages are distinct from the beta Claude adapter. |

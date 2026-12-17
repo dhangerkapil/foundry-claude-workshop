@@ -6,7 +6,7 @@ needs: [Claude small role, Entra ID inference access, agent-framework extra, D04
 capacity: {requests_per_learner: 5, max_output_tokens: 600, cold_start: false}
 tasks: []
 zt: []
-last_verified: PENDING
+last_verified: 2026-12-17
 by: claude
 ---
 
@@ -59,7 +59,7 @@ no Claude call ran. Use recorded output only with its date and model visible.
 
 ## Evidence and retention
 
-Live run pending (T24). Offline tests pass; no live receipt yet.
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 Probe receipts persist under `.artifacts/t17/` (gitignored). No Azure resource is
 created. See [cleanup](../../delivery/cleanup.md).

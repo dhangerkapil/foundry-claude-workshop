@@ -10,7 +10,7 @@ Getting JSON a downstream system can consume: prompt contracts, tool-schema enfo
 
 **Read the deep dive first.** A notebook that runs is not the same as a notebook you understand.
 
-> **Live validation status (2026-12-15).** These notebooks were updated for the Claude 5.5 models and the 2026-10-21 API version. The live re-run against the workshop project is pending and is tracked in AgentBus task T24 (live run pending (T24)). The notebooks ship without outputs; the dated model evidence they teach from is in [config/compatibility.yaml](../config/compatibility.yaml) and [docs/probes/](../docs/probes/).
+> **Validation on 16 and 17 December 2026.** Reviewers accepted notebooks 10 to 13. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) lists each run, model and cost. Published copies omit outputs.
 
 ## Before you start
 

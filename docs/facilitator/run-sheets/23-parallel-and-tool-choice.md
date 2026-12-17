@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 3, itpm_per_learner: 2400, cold_start: false}
 tasks: [TLS-001]
 zt: []
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 23: Parallel tool use and tool choice for fraud triage
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 25 minutes. The notebook observes what the endpoint returns for three `tool_choice` settings; it never executes the tools.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -42,7 +42,7 @@ Avoid saying: "Claude always calls tools in parallel", "a specific `tool_choice`
 - Results vary run to run, so two learners can see different `OBSERVED:` lines; that is the point, not a fault.
 - Because no tools run, the final answer is never produced; learners who want the full loop go back to notebook 22.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
 
 ## Questions for the room and evidence
 
@@ -50,7 +50,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - When would you force a specific tool, and what would you do if the reply contains other tool calls as well?
 - Should web search ever be enabled for fraud triage at your bank?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [tool use](../../07-tool-use.md). No open check for notebook 23 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab. The web search note in the notebook (`web_search_20250305` only on Azure-hosted Claude) is prose from the [compatibility matrix](../../../config/compatibility.yaml), not exercised here.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [tool use](../../07-tool-use.md). No open check for notebook 23 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab. The web search note in the notebook (`web_search_20250305` only on Azure-hosted Claude) is prose from the [compatibility matrix](../../../config/compatibility.yaml), not exercised here.
 
 ## Cleanup
 

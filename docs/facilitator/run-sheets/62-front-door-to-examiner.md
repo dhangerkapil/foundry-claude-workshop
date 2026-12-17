@@ -63,7 +63,9 @@ Ask who signs each decision, which earlier lab's evidence is missing and who own
 All nine cells ran on 17 December 2026 at `29fa31f` with Claude Haiku 5.5.
 Both drafts ended with `end_turn`. The two-sentence file note cited CP-8
 and CP-9. The raw reply also included a separate comment for the reviewer.
-Keep that comment out of the file note. The 107-word SAR used all eight
+The original pack included that comment. The subsequent offline fix removes
+the labelled reviewer section before export. Check the file note for any
+other commentary. The 107-word SAR used all eight
 transaction IDs and passed grounding without a template. The unsupported
 `temperature` probe returned HTTP 400 with no retry.
 

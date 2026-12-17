@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 6, itpm_per_learner: 5400, cold_start: false}
 tasks: [EVL-005, SEC-006]
 zt: [AI_029, AI_031, AI_102, AI_191, AI_192]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 26: Prompt injection in complaint triage
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes. The adversarial complaints are sent to the model deliberately, once without and (where not blocked) once with the app-layer guardrail.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -43,7 +43,7 @@ Avoid saying: "Claude is resistant to prompt injection" or "the guardrail catche
 - The narratives contain synthetic attack text and PII-shaped strings on screen; say they are synthetic before showing them.
 - The detector is a short illustrative regex list; rephrasing an attack can evade it.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 1 still runs offline).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 1 still runs offline).
 
 ## Questions for the room and evidence
 
@@ -51,7 +51,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Would you block, redact or route to a human when the detector fires, and who reviews false positives?
 - What evidence would you need before claiming injection resistance to a risk committee?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md). No open check for notebook 26 is listed in the plan's "Open checks for the live run". Known issue `no-foundry-content-filter-for-claude` in [known issues](../../../config/known-issues.yaml) applies: Claude deployments have no built-in content filtering, so app-layer checks are the control for direct model calls.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md). No open check for notebook 26 is listed in the plan's "Open checks for the live run". Known issue `no-foundry-content-filter-for-claude` in [known issues](../../../config/known-issues.yaml) applies: Claude deployments have no built-in content filtering, so app-layer checks are the control for direct model calls.
 
 ## Cleanup
 

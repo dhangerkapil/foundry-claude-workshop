@@ -6,15 +6,17 @@ needs: ["deployment: distinct Sonnet and Haiku 5.5 Global Standard roles", "RBAC
 capacity: {rpm_per_learner: 2, itpm_per_learner: 8192, cold_start: false}
 tasks: [OPS-005, OPS-006, OPS-007]
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 audience: facilitator
 ---
 
 # 61 - Quota, resilience and fallback
 
+**Accepted on 2026-12-17.** The direct call ran. Failure injection remains simulated. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
 **Scenario:** S08, Meridian contact-centre operations. **Time:** 45 minutes.
-**Status:** live run pending (T24) for the current stop-reason reporting. The earlier source ran on 2026-12-15 with a visible Claude Haiku 5.5 answer and the expected temperature HTTP 400, but did not retain its stop reason. No injected status is presented as an observed Azure incident.
+The earlier source ran on 2026-12-15 with a visible Claude Haiku 5.5 answer and the expected temperature HTTP 400, but did not retain its stop reason. No injected status is presented as an observed Azure incident.
 
 ## Before (T-1 day)
 

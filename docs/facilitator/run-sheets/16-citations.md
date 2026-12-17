@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 3, itpm_per_learner: 2048, cold_start: false}
 tasks: [KNW-001]
 zt: [AI_097]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 16: Native citations over a filing excerpt
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 25 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -41,7 +41,7 @@ Avoid saying: "citations prove the answer is correct" (they anchor claims to sou
 - The positive and absent-topic checks depend on what the model returns in one run: no citations, an unanchored citation or an answer without NOT STATED fails the cell by design. That is a real result; say what happened.
 - If the small role is not Haiku 5.5, `output_cap` adds thinking headroom (1412 on Sonnet 5.5; 2948 on Opus 5.5, which has no off value), so each call reserves more of the OTPM.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live calls and tell the room what was not shown (the returned citation structure, its span check and the two live negative controls on this endpoint today; the local checker control can still be explained from the code).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live calls and tell the room what was not shown (the returned citation structure, its span check and the two live negative controls on this endpoint today; the local checker control can still be explained from the code).
 
 ## Questions for the room and evidence
 
@@ -49,7 +49,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Where do you still need a manual quote audit even with native citations?
 - Your pipeline needs both citations and strict JSON: where would you split it into two passes?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [documents and citations](../../05-documents-and-citations.md). The `citations` and `structured-outputs-with-citations` rows in [config/compatibility.yaml](../../../config/compatibility.yaml) are documentation-derived, not probed live by this notebook.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [documents and citations](../../05-documents-and-citations.md). The `citations` and `structured-outputs-with-citations` rows in [config/compatibility.yaml](../../../config/compatibility.yaml) are documentation-derived, not probed live by this notebook.
 
 ## Cleanup
 

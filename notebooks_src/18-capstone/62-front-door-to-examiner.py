@@ -133,7 +133,7 @@ On 17 December 2026 a hold note reached the 1,024-token cap with 947 thinking to
 
 The relationship manager needs a two-sentence note explaining the hold. The policy text is passed as `search_result` blocks built by the lab 41 helper (`search_result_blocks`), so Claude can cite it. Here the sections come from a local stand-in shaped like the lab 41 Foundry IQ response; lab 41 does the live retrieval. The note may say the packet is on hold; it must not mention the alert, which would tip off the customer.
 
-The note requires `end_turn`, visible text and at least one native citation. Every citation must name a supplied `synthetic-policy/...` source. A policy name typed into the note alone does not count. Check the model id, note, citations and guard's cost line. If Claude adds a separate comment for the reviewer, keep that comment out of the file note. Offline, or after a failed or incomplete call, the cell prints `hold note made: False` with the reason and continues. Do not rerun it.
+The note requires `end_turn`, visible text and at least one native citation. Every citation must name a supplied `synthetic-policy/...` source. A policy name typed into the note alone does not count. The helper removes a separate "Note for you" or "Reviewer note" section before the file note enters the examiner pack. Check the wording for other commentary, then check the model id, citations and guard's cost line. Offline, or after a failed or incomplete call, the cell prints `hold note made: False` with the reason and continues. Do not rerun it.
 
 #%% code
 credit_blocks = capstone.policy_blocks({"loan_packets/credit_policy.md": ["CP-8", "CP-9"]})
@@ -146,7 +146,7 @@ if MODEL_ACCESS:
             "for the internal file explaining why loan packet " + packet_id + " cannot be approved yet and "
             "who decides next. Cite the supplied credit policy using at least one native search result citation. "
             "Use only the supplied sources for citations. Do not mention any alert, case or investigation, "
-            "and do not draft customer wording.",
+            "and do not draft customer wording. Return only the two file-note sentences, with no reviewer comments.",
             require_citations=True)
     except BudgetExceeded as exc:  # refused before sending: nothing was spent
         hold_note = capstone.not_made(f"budget refused: {exc}")

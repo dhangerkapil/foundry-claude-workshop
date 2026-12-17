@@ -7,14 +7,14 @@ needs: [Claude Opus 5.5 deployment (role opus; the Agent SDK model), Claude Sonn
 capacity: {rpm_per_learner: 3, itpm_per_learner: 35000, cold_start: true}
 tasks: [ORC-003, ORC-004]
 zt: [AI_184, AI_188]
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 32: Permissions, hooks and sandbox boundaries
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 35 minutes.
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -43,7 +43,7 @@ Avoid saying: "the model tried to write and we blocked it" (the denial shown is 
 - `.artifacts/` must be writable on each learner's machine; synced or read-only folders fail the case-note write.
 - 240-second child-process time-out on a slow host.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the live `Read` and the hook events from a real run were not shown; only the policy code and its deterministic exercise were).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the live `Read` and the hook events from a real run were not shown; only the policy code and its deterministic exercise were).
 
 ## Questions for the room and evidence
 
@@ -51,7 +51,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Where would the hook audit trail go in your estate, and who reads it?
 - What isolation would you put around the agent process, given that `cwd` is not a security boundary?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). Durable maker-checker approval is notebook 24. No open check for notebook 32 is listed in the plan's "Open checks for the live run"; related known issue: `agent-sdk-cold-start-saturates-deployment` in `config/known-issues.yaml`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). Durable maker-checker approval is notebook 24. No open check for notebook 32 is listed in the plan's "Open checks for the live run"; related known issue: `agent-sdk-cold-start-saturates-deployment` in `config/known-issues.yaml`.
 
 ## Cleanup
 

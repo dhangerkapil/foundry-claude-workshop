@@ -13,14 +13,15 @@ capacity:
   cold_start: false
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 42 - Need-to-know retrieval
 
-**Validation status: live run pending (T24).** The built artifact has no clean
-current notebook-runner receipt yet. Run the first code cell after each named
+**Accepted on 2026-12-17.** The exercise used synthetic identities. It did not test user delegation. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
+Run the first code cell after each named
 numbered heading. The permitted delivery mode uses synthetic push-ACL principals,
 not two authenticated Entra users.
 
@@ -44,8 +45,7 @@ Run `python scripts/run_notebooks.py --match 42-document-level-acls --timeout 60
 Required evidence: **1 of 1** notebook executions plus **both persona result
 sets** and the deny-path check. A real two-user run must retain separate
 authenticated-user evidence. If using synthetic push-ACL IDs, explicitly record
-that token validation, group resolution and delegation were not tested. No
-successful current notebook-runner pass is recorded yet; T24 owns this run.
+that token validation, group resolution and delegation were not tested.
 The Claude guard is $0.25 with at most two
 requests; the shared Search service cost is separate.
 
@@ -63,7 +63,7 @@ fallback as full end-to-end identity isolation.
 
 | # | Where to click | Exact cell / command | Behind the scenes | Point at | Say | Expected output (date, model) | If it fails |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | VS Code notebook, workshop kernel | First code cell under `1. Setup` | Initializes Entra client and states identity mode | Live-users or synthetic-claims label | "We name the authentication evidence before testing access." | Selected mode and configuration without principal IDs; date/model pending | Stop if the mode is ambiguous or claims come from untrusted user text. |
+| 1 | VS Code notebook, workshop kernel | First code cell under `1. Setup` | Initializes Entra client and states identity mode | Live-users or synthetic-claims label | "We name the authentication evidence before testing access." | Selected mode and configuration without principal IDs; record the date and model | Stop if the mode is ambiguous or claims come from untrusted user text. |
 | 2 | Notebook data cell | Code cell under `2. Data and preparation` | Maps D05 logical ACL groups to test principals and pushes permission fields | Teller versus credit-officer group membership | "Permission metadata is separate from policy prose." | Complete mapping with no accidental public wildcard | Unknown or empty mappings must fail closed. |
 | 3 | Notebook retrieval cell | Code cell under `3. Retrieve or analyze` | Queries Search separately with the two trusted claim sets | Document IDs present in one result set and absent in the other | "Compare the evidence before any model call." | Both expected allowed sets; denied IDs absent | Preserve exact query/response locally and inspect permission semantics. |
 | 4 | Notebook review cell | Code cell under `4. Claude review` | Supplies the credit officer's checked evidence for one draft; the teller's separate source set was checked before generation | Model-visible source IDs and the selected persona | "The credit draft receives only that persona's allowed sources." | Cited draft using only credit-officer IDs and recorded token usage | Stop after retrieval if generation is unavailable; do not broaden permissions. |
@@ -87,11 +87,10 @@ stop point is the inspected two-persona retrieval comparison before generation.
 
 ## Evidence and known issues
 
-**Live run pending (T24).** Historical direct code-cell evidence matched the
+**Earlier evidence.** Historical direct code-cell evidence matched the
 teller's 13 and credit officer's 7 source IDs, but its draft was truncated and
 is not a completed-answer pass. Test-user creation returned HTTP 403 on
-2026-12-15; no user was created. Current measured notebook usage is pending,
-and authentication, group resolution and delegation remain untested by the
+2026-12-15; no user was created. The validation report records the Claude estimate. Authentication, group resolution and delegation remain untested by the
 synthetic fallback. No task/Zero Trust mapping is assigned. Review the
 [dated validation ledger](../../probes/knowledge-iq.md),
 [compatibility matrix](../../compatibility.md),

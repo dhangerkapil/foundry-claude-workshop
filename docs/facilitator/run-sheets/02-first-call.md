@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC on the Fo
 capacity: {rpm_per_learner: 1, itpm_per_learner: 512, cold_start: false}
 tasks: [CLD-001, FND-002]
 zt: [AI_077]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 02: your first Entra-authenticated Claude call on Microsoft Foundry
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload: kernel start-up and Azure CLI token calls timed out), and the offline build `--check` and `--lint` pass. Duration 10 minutes. The notebook makes one Messages API call; every other cell reads the response or runs locally.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -51,7 +51,7 @@ Avoid saying: "this response shows the model is accurate" (agreement with one an
 - 429 if the whole room fires the call cell together; one call per learner keeps this low, stagger by table if it appears.
 - The block list differs between learners (adaptive thinking). Present that as expected, not as inconsistency.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
 
 ## Questions for the room and evidence
 
@@ -59,7 +59,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Where in your codebase does something index `content[0]`?
 - The analyst flagged `requires_human_review` and regulatory flags; the prompt never asked for them. Who notices that gap in production?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Messages API](../../02-messages-api.md). Known issue `temperature-removed-in-sdk-1x` in `config/known-issues.yaml` (sampling parameters rejected client-side and with HTTP 400 on the platform) backs the "no temperature" point; no open check for this notebook is listed in the plan.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Messages API](../../02-messages-api.md). Known issue `temperature-removed-in-sdk-1x` in `config/known-issues.yaml` (sampling parameters rejected client-side and with HTTP 400 on the platform) backs the "no temperature" point; no open check for this notebook is listed in the plan.
 
 ## Cleanup
 

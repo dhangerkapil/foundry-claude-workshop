@@ -4,8 +4,7 @@ This pillar teaches Microsoft Agent Framework on Claude in Microsoft Foundry: an
 with tools, sessions and middleware (45), a checkpointed AML-to-SAR workflow where the
 analyst decides (46), a skills harness with an advisor approval gate (47) and, as an
 extension, A2A delegation between a KYC orchestrator and two specialist A2A agents (48).
-Notebooks 45-48 are built and pass their offline tests; **live run pending (T24)** for
-all four. Publication is not evidence of a successful service run.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 45 to 48 on 17 December 2026. The A2A exercise uses an in-memory transport.
 
 | | |
 | --- | --- |
@@ -34,7 +33,7 @@ Review the [compatibility matrix](../docs/compatibility.md) for model, hosting a
 
 ## Exercises
 
-Catalog durations are estimates until the notebooks have been run live (T24).
+Catalog durations include teaching time.
 
 | Notebook | Outcome | Delivery |
 | --- | --- | --- |

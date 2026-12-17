@@ -315,7 +315,8 @@ removed. Keep exact IDs in ignored receipts and public rows sanitized.
 After live and offline acceptance, add the v0.2.0 CHANGELOG entry, bump both
 `pyproject.toml` and `src/fsi_workshop/__init__.py`, reconcile locks/exports if
 needed, audit NOTICE source licenses/paths/SHAs, put the Workshop hub link at the
-top of README and prepare `docs/agentbus-pr-description.md`. The PR description
+top of README and prepare the local draft `docs/agentbus-pr-description.md`.
+Keep it excluded from Git. The lead uses it as the PR body. The draft
 states behavior, validation receipts and remaining limitations without turning
 built-only evidence into live claims. Recheck links and version consistency.
 

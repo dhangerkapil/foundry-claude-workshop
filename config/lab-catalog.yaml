@@ -15,9 +15,7 @@
 # `planned_in` points at new designed modules implementing a legacy plan.
 # Neither field changes state or duplicates notebook ownership.
 #
-# Build state is not a live-success claim. The 2026-12-15 team plan assigns
-# missing live runs to T24; label them live run pending (T24) in delivery evidence.
-# Release requires the sequential live-validation pass and review.
+# See WORKSHOP-VALIDATION-REPORT.md for dated outcomes and service limitations.
 
 meta:
   version: "0.1"
@@ -189,7 +187,7 @@ folders:
     concept_doc: docs/06-model-behaviour.md
     overview:
       group: agents
-      description: 'S04: Credit memo and covenant monitoring. Live run pending (T24).'
+      description: 'S04: Credit memo and covenant monitoring.'
   11-tools-mcp-and-skills/:
     blurb: tools, mcp and skills
     sdk: anthropic, azure-ai-projects, agent-framework, mcp
@@ -198,7 +196,7 @@ folders:
     concept_doc: docs/07-tool-use.md
     overview:
       group: agents
-      description: 'S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pending (T24); 39 storage prerequisite blocked; 40 executed with a draft requiring factual review.'
+      description: 'S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Defer 39 until Skills storage is available.'
   12-knowledge-and-iq/:
     blurb: knowledge and iq
     sdk: anthropic, azure-search-documents, azure-ai-projects, azure-ai-contentunderstanding
@@ -208,7 +206,7 @@ folders:
     overview:
       group: agents
       description: 'S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Notebooks
-        41-44 built; 41 verified 2026-12-15; 42-44 live run pending (T24). Web IQ retrieval not demonstrated.'
+        41-44 accepted on 17 December 2026. Web IQ retrieval not demonstrated.'
   13-agent-framework-and-workflows/:
     blurb: agent framework and workflows
     sdk: agent-framework-anthropic, agent-framework-core, agent-framework-a2a
@@ -218,7 +216,7 @@ folders:
     overview:
       group: agents
       description: 'S09/S06/S13/S02: Agent Framework on Claude, AML-to-SAR workflow, harness research assistant and
-        A2A KYC orchestration. Notebooks 45-48 built; live run pending (T24).'
+        A2A KYC orchestration. 45-48 accepted, with A2A transport in memory.'
   14-hosted-and-voice-agents/:
     blurb: hosted and voice agents
     sdk: azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting
@@ -228,7 +226,7 @@ folders:
     overview:
       group: agents
       description: 'S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation.
-        Source published; live run pending (T24).'
+        49 and 51 accepted. Usage evidence incomplete for 50 and 52.'
   15-evaluate-observe-improve/:
     blurb: evaluate, observe and improve
     sdk: azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation
@@ -237,7 +235,7 @@ folders:
     concept_doc: docs/13-evaluate-observe-improve.md
     overview:
       group: agents
-      description: 'S20/S01/S19: Model-risk evidence, complaints and suitability review. Live run pending (T24).'
+      description: 'S20/S01/S19: Model-risk evidence, complaints and suitability review.'
   16-secure-and-govern/:
     blurb: secure and govern
     sdk: anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment
@@ -246,7 +244,7 @@ folders:
     concept_doc: docs/14-secure-and-govern.md
     overview:
       group: agents
-      description: 'S16/S20: Payment maker-checker and governed agent estate. Live run pending (T24).'
+      description: 'S16/S20: Payment maker-checker and governed agent estate.'
   17-operate-and-cost/:
     blurb: operate and cost
     sdk: anthropic, azure-ai-projects
@@ -255,7 +253,7 @@ folders:
     concept_doc: docs/15-operate-and-cost.md
     overview:
       group: agents
-      description: 'S20/S08: Cost per case and resilient contact-centre operations. Current notebook sources live run pending (T24).'
+      description: 'S20/S08: Cost per case and resilient contact-centre operations. Direct calls verified. Router availability remains limited.'
   18-capstone/:
     blurb: 'capstone: front door to examiner'
     sdk: anthropic, azure-ai-projects, agent-framework-core
@@ -265,7 +263,7 @@ folders:
     overview:
       group: agents
       description: 'S01-S20: Tidewater Provisions from onboarding to the examiner evidence pack and a board
-        export. Live run pending (T24).'
+        export.'
 phases:
 - title: Phase 1 - Ground yourself
   intro: What you are actually running, and how to talk to it.
@@ -300,52 +298,52 @@ phases:
   modules:
   - '25'
 - title: Phase 7 - Tools, MCP and skills
-  intro: Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pending (T24); 39 has a blocked storage prerequisite; 40 has a retained live receipt.
+  intro: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Defer 39 until Skills storage is available.
   modules:
   - '26'
   - '27'
   - '28'
 - title: Phase 8 - Knowledge and IQ
-  intro: Designed pillar; publish each notebook only after its implementation and live validation.
+  intro: Search, permission filters, loan intake and a local Web IQ provenance exercise.
   modules:
   - '29'
   - '30'
   - '31'
   - '32'
 - title: Phase 9 - Agent Framework and workflows
-  intro: Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent. Live run pending (T24).
+  intro: Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent.
   modules:
   - '33'
   - '34'
   - '35'
   - '36'
 - title: Phase 10 - Hosted and voice agents
-  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Live run pending (T24).
+  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Usage evidence incomplete for 50 and 52.
   modules:
   - '37'
   - '38'
   - '39'
   - '40'
 - title: Phase 11 - Evaluate, observe and improve
-  intro: Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision. Live run pending (T24).
+  intro: Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision.
   modules:
   - '41'
   - '42'
   - '43'
   - '44'
 - title: Phase 12 - Secure and govern
-  intro: Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls. Live run pending (T24).
+  intro: Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls.
   modules:
   - '45'
   - '46'
   - '47'
 - title: Phase 13 - Operate and cost
-  intro: Built notebooks; current sources live run pending (T24).
+  intro: Estimate cost per case and test quota and fallback behavior.
   modules:
   - '48'
   - '49'
 - title: 'Phase 14 - Capstone: front door to examiner'
-  intro: One anchor customer from onboarding to the examiner evidence pack and a board export, reusing the earlier labs' helpers. Live run pending (T24).
+  intro: One anchor customer from onboarding to the examiner evidence pack and a board export, reusing the earlier labs' helpers.
   modules:
   - '50'
 
@@ -922,7 +920,7 @@ labs:
     fsi_scenario: 'S03/S02: Loan packet intake and KYC review'
     deliverable: A confidence-gated packet extraction and Claude review routed to an underwriter.
     teaches:
-    - Content Understanding with supported GPT 5.5+ deployments; live run pending (T24)
+    - Content Understanding with supported GPT 5.5+ deployments
     - Evidence-linked extraction and human review of low-confidence fields
   - id: '32'
     title: Web IQ adverse media and regulatory change
@@ -938,7 +936,7 @@ labs:
     live_priority: extension
     state: built
     fsi_scenario: 'S02/S10: EDD screening and regulatory-change monitoring'
-    deliverable: Dated Web IQ setup evidence and a labelled local provenance exercise with Claude review live run pending (T24); retrieval not demonstrated.
+    deliverable: Dated Web IQ setup evidence and a labelled local provenance exercise with Claude review; retrieval not demonstrated.
     teaches:
     - Web IQ onboarding prerequisites and exact-host provenance checks on a local synthetic fixture
     - Separate service evidence, local exercises and human review; no adverse-media or regulatory-search claim
@@ -1010,7 +1008,7 @@ labs:
     live_priority: extension
     state: built
     fsi_scenario: 'S02/S15: KYC specialist coordination and mandate-bound negotiation'
-    deliverable: A KYC orchestrator that delegates sanctions and adverse-media checks to A2A agents (Agent Framework A2AExecutor and A2AAgent on a2a-sdk, carried in memory; a networked A2A server is a stretch step, live run pending T24).
+    deliverable: A KYC orchestrator that delegates sanctions and adverse-media checks to A2A agents (Agent Framework A2AExecutor and A2AAgent on a2a-sdk, carried in memory; a networked A2A server is a stretch step).
     teaches:
     - A2A connections and delegated task boundaries
     - Specialist-agent evidence and human routing decisions

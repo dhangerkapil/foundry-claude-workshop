@@ -1,6 +1,6 @@
 # Claude advanced
 
-This pillar provides notebook 37 and its facilitator run sheet. **Live run pending (T24).** Catalog `built` status records the generated notebook and offline acceptance; it does not establish a successful end-to-end service run. Feature acceptance on Hosted on Azure was probed live on 2026-12-15 and is recorded in [the probe note](../docs/probes/2026-12-15-long-running-claude.md); the full notebook run is T24's sequential live validation.
+Notebook 37 passed on 17 December 2026 using the classroom path paced for 50,000 input tokens per minute. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) and the [separate compaction probe](../docs/probes/2026-12-15-long-running-claude.md).
 
 | | |
 | --- | --- |

@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, anthropi
 capacity: {rpm_per_learner: 3, itpm_per_learner: 512, cold_start: false}
 tasks: [KNW-001]
 zt: [AI_097]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 17: Search result blocks, and the citations-on-user-text 400
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 20 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -42,14 +42,14 @@ Avoid saying: "the 400 proves our citation shape is valid" (the cell only claims
 - The negative cell only catches `BadRequestError`; a 429 or token error stops the cell with a traceback.
 - Three calls per learner, all small; the control call is the only negative-cell request expected to produce a model answer.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the search-result answer and the version-dependent 400 were not demonstrated today).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the search-result answer and the version-dependent 400 were not demonstrated today).
 
 ## Questions for the room and evidence
 
 - Does any of your code echo a previous answer's citations back into the next user turn?
 - If you upgrade the SDK, which request fields would you check first for version-dependent rejections?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [documents and citations](../../05-documents-and-citations.md). Open check for the live run: the `search_result_location` citation shape on user text is built from the API reference, not yet probed; the live run must show that the 400 names the citations rule and is not a schema error about the shape. The `search-result-blocks` row in [config/compatibility.yaml](../../../config/compatibility.yaml) cites a notebook 41 run, not this notebook.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [documents and citations](../../05-documents-and-citations.md). Check during rehearsal: the `search_result_location` citation shape on user text is built from the API reference, not yet probed; the live run must show that the 400 names the citations rule and is not a schema error about the shape. The `search-result-blocks` row in [config/compatibility.yaml](../../../config/compatibility.yaml) cites a notebook 41 run, not this notebook.
 
 ## Cleanup
 

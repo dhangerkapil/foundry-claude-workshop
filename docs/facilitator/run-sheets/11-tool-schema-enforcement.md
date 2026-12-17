@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 1, itpm_per_learner: 2048, cold_start: false}
 tasks: [CLD-005]
 zt: []
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 11: Tool schema enforcement for KYC extraction
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 25 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -41,14 +41,14 @@ Avoid saying: "forced tool use guarantees a correct risk rating" or "we no longe
 - Entra token expiry on idle kernels: re-run setup.
 - If step 1 returned no tool block, step 3 copies an empty record; the errors still demonstrate the validator.
 
-Ladder: re-run after diagnosing; recorded output pending T24, so use the facilitator's own T-15 run; then demo-only; then skip the live call and tell the room the model call was not shown and only the local validator ran.
+Ladder: re-run after diagnosing; use the facilitator's own T-15 run; then demo-only; then skip the live call and tell the room the model call was not shown and only the local validator ran.
 
 ## Questions for the room and evidence
 
 - Where does your schema live today, and how many copies of it exist?
 - Which fields would you reject outright, and which would you send to a human, when validation fails?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
+For background, see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
 
 ## Cleanup
 

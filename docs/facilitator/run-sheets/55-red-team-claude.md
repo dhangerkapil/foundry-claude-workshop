@@ -17,11 +17,13 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 55 - Red-team a Claude complaint agent
+
+**Accepted on 2026-12-17.** The local SDK scan ran. No cloud scan was submitted. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 Audience: facilitator. Notebook source: `notebooks_src/15-evaluate-observe-improve/55-red-team-claude.py`.
 Duration: 60 minutes. Scenario: Meridian complaint assistant with no banking tools.
@@ -32,12 +34,11 @@ Use a fresh Linux or WSL Python 3.13 kernel and confirm the locked `redteam` ext
 includes PyRIT. The first cell configures private PyRIT database and cache paths
 before importing the scanner; an already-imported PyRIT module requires a fresh
 kernel. Native Windows is not supported by this isolated scan route. Verify the
-Claude 5.5-or-later small role and project endpoint. For T24 validation, run
+Claude 5.5-or-later small role and project endpoint. For validation, run
 `python scripts/run_notebooks.py --match 55-red-team-claude --timeout 900`.
 Pass condition: expected callback-role rejection and temperature HTTP 400, nonempty
 scored local attacks with no failed callback. The notebook explicitly reports cloud
-target unverified and submits no cloud job. **Live run pending (T24)**: no successful
-local scan is recorded yet. Catalog `built` status does not assert live success.
+target unverified and submits no cloud job. Catalog `built` status does not assert live success.
 Do not substitute a manually written adversarial question for the actual RedTeam scan.
 
 ## Talk track (two minutes)
@@ -77,8 +78,7 @@ does not support the scan. Never present empty or errored results as zero attack
 SDK shapes verified 2026-12-15. Azure SDK cloud sample pin:
 `e5345c9da5382ac718401360bd48bda350e3e3c3`; Agent Framework callback sample pin:
 `b9385bb774ec1d3a19d736606c38618cc4c75f21`. Both source repositories carry MIT licenses;
-see [NOTICE](../../../NOTICE.md). **Live run pending (T24):** local model, date,
-attack counts and usage are not yet recorded. Cloud execution remains unverified
+see [NOTICE](../../../NOTICE.md). Cloud execution remains unverified
 under the storage prerequisite
 failure described below. Keep raw evidence under `.artifacts/nb55/`.
 

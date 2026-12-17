@@ -1,6 +1,6 @@
 # Hosted and voice agents
 
-Four notebook sources and their supporting runtime cover hosted payment review, routines, durable case memory and cascaded voice. **Live run pending (T24)** for all four. The published code and local checks do not establish service availability, egress enforcement or a successful audio exchange.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 49 and 51 on 17 December 2026. Hold 50 because dispatch usage was unreadable and 52 because realtime usage was missing. The voice step-up remains a local fixture.
 
 | | |
 | --- | --- |
@@ -23,7 +23,7 @@ uv sync --locked --python 3.13 --all-extras
 python -S scripts/check_pth.py --venv .venv
 ```
 
-The catalog's `requires_extras` names each module's dependency groups. The complete locked environment also supplies the Projects SDK voice transport. T24 must verify the documented resource prerequisites and each live path before release.
+The catalog's `requires_extras` names each module's dependency groups. The complete locked environment also supplies the Projects SDK voice transport. Recheck the resource prerequisites before delivery.
 
 The `hosting` extra supplies the hosted-agent runtime packages. The voice extension needs Voice Live service access and the Projects SDK synchronous WebSocket transport. Memory needs a verified GPT-5.5-or-later control deployment and text-embedding-3-large.
 
@@ -31,7 +31,7 @@ Review the [compatibility matrix](../docs/compatibility.md) for model, hosting a
 
 ## Exercises
 
-All four live runs remain pending (T24). Durations are teaching estimates until timed live execution.
+Durations are teaching estimates.
 
 | Notebook | Outcome | Delivery |
 | --- | --- | --- |

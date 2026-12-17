@@ -7,18 +7,14 @@ needs: [Claude Sonnet 5.5 deployment (role sonnet), Foundry project access to re
 capacity: {rpm_per_learner: 4, itpm_per_learner: 10000, cold_start: false}
 tasks: [HST-001]
 zt: [AI_001, AI_118]
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 35: Toolbox and Skills for Claude agents
 
-**Full notebook run pending.** On 17 December 2026 the first three code cells
-and a direct MCP lookup passed without inference. The lookup returned the
-workshop's synthetic card-testing definition. This verifies the retrieval path.
-Section 3 still needs its own agent response and usage receipt. Duration is
-30 minutes. Skill creation remains blocked by a package-storage HTTP 403.
+**Accepted on 2026-12-17.** The agent listed and called the MCP tool. Skills upload remains blocked by linked storage. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -82,7 +78,7 @@ Avoid saying: "the skill is attached and working" (skill creation is blocked by 
 - Grounding can silently fail: read the output types and the summary's `ERROR:` line before the answer. `mcp_call` in the output types is present even when the call failed (`status=completed` with an `ERROR:` line); only a run with no error (`grounded.ok` true) and an answer that matches the retrieved results counts as grounded.
 - All learners share `fsiws-nb35-grounded-fraud`; the helper reuses the matching version, but concurrent runs share Sonnet 5.5 RPM and ITPM.
 
-Ladder: diagnose the failure -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (no grounded MCP call was observed today; only the tool definition and authentication pattern were shown).
+Ladder: diagnose the failure -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (no grounded MCP call was observed today; only the tool definition and authentication pattern were shown).
 
 ## Questions for the room and evidence
 
@@ -90,7 +86,7 @@ Ladder: diagnose the failure -> recorded output (pending T24; use the facilitato
 - Which MCP auth field does this lab use, which is rejected outright, and why is a stored raw token worse than a project connection?
 - What would change control need to see for a skill, and why does immutability matter?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Foundry Agent Service](../../10-foundry-agent-service.md). Probes: [skills create](../../probes/2026-12-15-skills-create.md) and [toolbox zero match](../../probes/2026-12-15-toolbox-zero-match.md). Related known issues in `config/known-issues.yaml`: `skill-create-returns-500`, `toolbox-tool-search-ends-run`, `version-create-does-not-promote` and `foundry-toolbox-approval-not-enforced`. No open check for notebook 35 is listed in the plan's "Open checks for the live run".
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Foundry Agent Service](../../10-foundry-agent-service.md). Probes: [skills create](../../probes/2026-12-15-skills-create.md) and [toolbox zero match](../../probes/2026-12-15-toolbox-zero-match.md). Related known issues in `config/known-issues.yaml`: `skill-create-returns-500`, `toolbox-tool-search-ends-run`, `version-create-does-not-promote` and `foundry-toolbox-approval-not-enforced`. No open check for notebook 35 is listed in the plan's "Open checks for the live run".
 
 ## Cleanup
 

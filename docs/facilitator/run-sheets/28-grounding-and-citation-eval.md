@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 3, itpm_per_learner: 2700, cold_start: false}
 tasks: [EVL-007]
 zt: [AI_081, AI_082, AI_083]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 28: Grounding and citation evaluation for complaint answers
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes. The last cell raises `AssertionError` on purpose if any answer is truncated, uncited or quotes text that is not in its source.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -43,7 +43,7 @@ Avoid saying: "this proves the answers are correct" (it checks quotes exist, not
 - The model may wrap JSON in prose or fences; `extract_json` handles both, but a non-JSON reply fails the coverage assertion.
 - Overlap warnings are expected on correct answers (uncalibrated threshold); say so before the room sees them.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 1 still runs offline).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 1 still runs offline).
 
 ## Questions for the room and evidence
 
@@ -51,7 +51,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Would you block an answer with a missing quote, or send it to a reviewer?
 - How would you calibrate an overlap threshold before using it as a gate?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md). No open check for notebook 28 is listed in the plan's "Open checks for the live run". Known issues in [known issues](../../../config/known-issues.yaml): `groundedness-threshold-uncalibrated` (the overlap checker warned on every measured row, including correct cited answers) and `no-foundry-content-filter-for-claude`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [safety and evaluation](../../08-safety-and-evaluation.md). No open check for notebook 28 is listed in the plan's "Open checks for the live run". Known issues in [known issues](../../../config/known-issues.yaml): `groundedness-threshold-uncalibrated` (the overlap checker warned on every measured row, including correct cited answers) and `no-foundry-content-filter-for-claude`.
 
 ## Cleanup
 

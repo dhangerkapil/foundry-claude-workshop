@@ -2,7 +2,7 @@
 
 Use retrieved evidence to prepare a policy answer or an underwriter's review. The access decision happens before Claude sees the evidence; an accountable person owns the business decision afterwards.
 
-**Validation status:** notebook 41 has a verified live run from **2026-12-15**. Notebooks **42-44: live run pending (T24)**. The catalog records built teaching artifacts; `built` does not claim live validation. The run sheets distinguish notebook execution, historical service probes and local negative tests. The workshop release remains gated on T24's sequential live-validation pass.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 41 to 44 on 17 December 2026. Notebook 42 uses synthetic identities and 44 uses a local fixture. Live Web IQ retrieval remains unverified.
 
 | | |
 | --- | --- |
@@ -24,7 +24,7 @@ Complete [setup and preflight](../00-setup/README.md). Use Entra ID only, the lo
 | --- | --- | --- |
 | 41 | Search service, index and knowledge source; Search SDK 12.1 and REST 2026-10-01 | The minimal reasoning, extractive path has no GPT planner call. GPT planning above minimal effort is an optional extension; Claude is the separate answer writer. |
 | 42 | Document permission fields and two test identities where tenant permissions allow them | Push-ACL tests with synthetic user/group IDs exercise filtering but do not prove two authenticated Entra users are isolated. |
-| 43 | Content Understanding resource, analyzer configuration supporting a GPT 5.5-or-later deployment, embedding deployment and D04 text files; current configuration still needs validation in T24 | Content Understanding extracts fields; Claude reviews only eligible evidence. Missing confidence, insufficient confidence or an unmatched application value routes to a person. |
+| 43 | Content Understanding resource, analyzer configuration supporting a GPT 5.5-or-later deployment, embedding deployment and D04 text files; verify the configuration before delivery | Content Understanding extracts fields; Claude reviews only eligible evidence. Missing confidence, insufficient confidence or an unmatched application value routes to a person. |
 | 44 | Current mode: local D05 provenance exercise plus Entra-authenticated Claude review; no Web IQ call | A live service call needs a paid subscription and Scope; a recorded service run needs genuine dated evidence. The local fixture demonstrates neither. |
 
 Use the complete workshop environment from the repository root so dependencies remain available across pillars:
@@ -73,7 +73,7 @@ CONTENT_UNDERSTANDING_ENDPOINT=https://<fsiws-content-name>.cognitiveservices.az
 
 The setup probe on **2026-12-15** received HTTP 400 for Search creation in `eastus2` because of regional capacity; the additive `westus` route succeeded. This is a dated setup observation, not a guarantee of future capacity or an end-to-end notebook verification.
 
-Content Understanding requires **initial default model mappings even when a request supplies per-call mappings**. For the current workshop, the analyzer must support a **GPT 5.5-or-later** chat deployment and `text-embedding-3-large`. T24 must verify that support and the deployment's actual model before notebook 43 runs; a successful historical extraction with an older model does not establish current readiness. Do not substitute a model name in an unsupported mapping or overwrite conflicting defaults. Keep page/token costs separate from the Claude guard.
+Content Understanding requires **initial default model mappings even when a request supplies per-call mappings**. For the current workshop, the analyzer must support a **GPT 5.5-or-later** chat deployment and `text-embedding-3-large`. Verify that support and the deployment's actual model before running notebook 43; a successful historical extraction with an older model does not establish current readiness. Do not substitute a model name in an unsupported mapping or overwrite conflicting defaults. Keep page/token costs separate from the Claude guard.
 
 After confirming service support and the exact available model version, the
 facilitator may repeat the setup command with
@@ -88,7 +88,7 @@ The historical Content Understanding text probe supplied confidence scores but n
 
 ## Exercises and run sheets
 
-The catalog controls which artifacts are built. Durations are facilitated teaching estimates, not measured service latency. Notebook 41's recorded execution took 545.62 seconds; complete timed live notebook runs for 42-44 remain with T24.
+The catalog controls which artifacts are built. Durations are facilitated teaching estimates, not measured service latency. Notebook 41's recorded execution took 545.62 seconds; the December sweep covered all four notebooks.
 
 | Notebook | Observable outcome | Delivery and guide |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Legacy module 11 is retained as a mapping to module 29 (notebook 41), not a sepa
 
 ## Run and verify
 
-Select the workshop Python environment and run each notebook from the top after its service prerequisites pass. T24 owns the remaining sequential live-validation runs. The automated runner keeps executed copies under `.artifacts/executed/` and fails on an uncaught cell error:
+Select the workshop Python environment and run each notebook from the top after its service prerequisites pass. The automated runner keeps executed copies under `.artifacts/executed/` and fails on an uncaught cell error:
 
 ```powershell
 python scripts/run_notebooks.py --match 12-knowledge-and-iq --timeout 600
@@ -113,7 +113,7 @@ Stop safely after inspecting the allowed extractive evidence in 41/42 or the con
 
 ## Cost and delivery controls
 
-The Claude token-budget guard is **$0.25 per learner per notebook**, with at most two requests; it is not a total Azure billing ceiling. Notebook 41's verified **2026-12-15** Claude Haiku 5.5 draft used **1,718 input / 899 output tokens**, estimated at **USD 0.0006213** using the configured rates. This is not an invoice. Measured current notebook receipts for 42-44 remain pending in T24. Search capacity, Content Understanding analysis, its supporting models and Web IQ charges are separate; the facilitator must record their region-specific estimate and shared allocation before delivery. An idle Search service can continue billing after the notebook exits.
+The Claude token-budget guard is **$0.25 per learner per notebook**, with at most two requests; it is not a total Azure billing ceiling. Notebook 41's verified **2026-12-15** Claude Haiku 5.5 draft used **1,718 input / 899 output tokens**, estimated at **USD 0.0006213** using the configured rates. This is not an invoice. The validation report lists the December measurements. Search capacity, Content Understanding analysis, its supporting models and Web IQ charges are separate; the facilitator must record their region-specific estimate and shared allocation before delivery. An idle Search service can continue billing after the notebook exits.
 
 Use the shared budget helper, small inputs and explicit output-token limits. Back off on 429; do not run a synchronized retry loop. Do not enable the optional GPT planner or paid Web IQ path merely to work around a failed minimal path.
 

@@ -28,7 +28,7 @@ That is right for a sample and wrong for a workshop.
 - **The project is shared.** Other people's agents live in it. A teardown loop that
   matches on a name prefix is one typo away from deleting something that was not ours.
 - **The artefacts are the evidence.** "Claude runs on the Agents API" is a claim.
-  A running `fsi-nb34-fraud-analyst` you can open, inspect and re-run is proof.
+  A running `fsiws-nb34-fraud-analyst` you can open, inspect and re-run is proof.
 
 REJECTED: teardown at the end of each notebook, because the artefact is the
 deliverable. The cost is that the project fills up. That cost is real and this page
@@ -48,14 +48,14 @@ After provisioning and one full run of notebooks 34-36 against a project - that 
 
 | Artefact | Names | Notes |
 |---|---|---|
-| Prompt agents | `fsi-analyst-tools`, `fsi-quant-code`, `fsi-fraud-triage`, `fsi-credit-memo-opus` | created by `scripts/provision_foundry_agents.py` |
-| Prompt agents | `fsi-nb34-fraud-analyst`, `fsi-nb34-tools`, `fsi-nb34-quant`, `fsi-nb34-research` | created by notebook 34 as delegates run cells - four per clean run, more if the probe cells are re-run |
+| Prompt agents | `fsiws-analyst-tools`, `fsiws-quant-code`, `fsiws-fraud-triage`, `fsiws-credit-memo-opus` | created by `scripts/provision_foundry_agents.py` |
+| Prompt agents | `fsiws-nb34-fraud-analyst`, `fsiws-nb34-tools`, `fsiws-nb34-quant`, `fsiws-nb34-research` | created by notebook 34 as delegates run cells - four per clean run, more if the probe cells are re-run |
 | Prompt agent | `fsiws-nb35-grounded-fraud` | Notebook 35 creates or reuses this agent in section 3. The prerequisite checks do not create it. |
-| Hosted agent | `fsi-hosted-analyst` | deployed by the facilitator for notebook 36 (Messages API container); CPU and memory are billed while a session is active |
-| Hosted agent | `fsi-hosted-agent-sdk` | deployed by the facilitator for notebook 36 (Claude Agent SDK container); same active-session meter |
+| Hosted agent | `fsiws-hosted-analyst` | deployed by the facilitator for notebook 36 (Messages API container); CPU and memory are billed while a session is active |
+| Hosted agent | `fsiws-hosted-agent-sdk` | deployed by the facilitator for notebook 36 (Claude Agent SDK container); same active-session meter |
 | Toolbox | `fsiws-nb35-fraud-toolbox` | Notebook 35 uses a dedicated Azure AI Search toolbox. See the [removal order](#notebook-35-search-and-mcp). |
 | Skill | `fsiws-fraud-triage-procedure` | Linked storage blocked the package upload (HTTP 403). GET returned HTTP 409 `Creating` with no versions. Keep the registration and see the [skills prerequisite](skills-prerequisites.md). |
-| Assistants | `fsi-assistants-probe-<deployment>` | created by the legacy-API incompatibility demo in notebook 34, one per deployment probed |
+| Assistants | `fsiws-assistants-probe-<deployment>` | created by the legacy-API incompatibility demo in notebook 34, one per deployment probed |
 | Model deployment | `fsiws-claude-haiku-5-5` | `claude-haiku-5-5` version 2 (Hosted on Azure), GlobalStandard, capacity 50, tag `purpose=fsi-workshop`; created additively on the reference Foundry account on 2026-12-14 for the `small` role (AgentBus T6). Pay-per-token; holds 50 units of Haiku 5.5 quota while it exists |
 | Search service | `fsiws-iq-261214` | T16, created 2026-12-15 in West US, Basic, one replica and partition, Entra-only; **continues hourly billing while provisioned**. Facilitator owns explicit manual removal after retaining evidence. Exact resource ID is in ignored provisioning receipts |
 | Search index / knowledge source / knowledge base | `fsiws-policy-v1` / `fsiws-policy-source-v1` / `fsiws-policy-kb-v1` | Notebooks 41-42 create dedicated objects when absent; synthetic current D05 policies only, minimal extractive mode. Inspect before manually removing these exact objects; never prefix-match shared resources |
@@ -301,29 +301,29 @@ Delete one agent version:
 from fsi_workshop.foundry_agents import project_client
 
 with project_client() as p:
-    p.agents.delete_version(agent_name="fsi-nb34-tools", agent_version="1", force=True)
+    p.agents.delete_version(agent_name="fsiws-nb34-tools", agent_version="1", force=True)
 ```
 
 Delete an agent and all of its versions:
 
 ```python
 with project_client() as p:
-    p.agents.delete(agent_name="fsi-nb34-tools")
+    p.agents.delete(agent_name="fsiws-nb34-tools")
 ```
 
 Delete the hosted agents (do these two):
 
 ```python
 with project_client() as p:
-    p.agents.delete(agent_name="fsi-hosted-analyst")
-    p.agents.delete(agent_name="fsi-hosted-agent-sdk")
+    p.agents.delete(agent_name="fsiws-hosted-analyst")
+    p.agents.delete(agent_name="fsiws-hosted-agent-sdk")
 ```
 
 Delete a toolbox:
 
 ```python
 with project_client() as p:
-    p.toolboxes.delete("fsi-claude-toolbox")
+    p.toolboxes.delete("fsiws-claude-toolbox")
 ```
 
 Legacy assistants from notebook 34's incompatibility demo use the other API entirely:
@@ -332,7 +332,7 @@ Legacy assistants from notebook 34's incompatibility demo use the other API enti
 with project_client() as p:
     oai = p.get_openai_client()
     for a in oai.beta.assistants.list().data:
-        if a.name and a.name.startswith("fsi-assistants-probe"):
+        if a.name and a.name.startswith("fsiws-assistants-probe"):
             oai.beta.assistants.delete(a.id)
 ```
 
@@ -487,7 +487,7 @@ After a delivery:
    of agents, skills and toolboxes against the creation receipts.
 2. `python scripts/deploy_hosted_agent.py --status` - see which hosted agents exist
    and how many versions each has. Read-only.
-3. Decide whether to retain `fsi-hosted-analyst` and `fsi-hosted-agent-sdk`.
+3. Decide whether to retain `fsiws-hosted-analyst` and `fsiws-hosted-agent-sdk`.
    Registered but unserved agents have no managed-hosting compute charge after the
    idle timeout. Delete only for explicit ownership, retention, or hygiene reasons.
 4. Leave the prompt agents and the toolbox if the same project runs the workshop
@@ -709,6 +709,22 @@ Notebook 62 creates no Azure resources, deployments, agents, indexes or budgets.
 | `.artifacts/62-capstone/examiner-pack.json` | Notebook 62 step 7 | Learner; synthetic evidence pack with section digests, local and gitignored; remove after the debrief |
 | `.artifacts/62-capstone/board-import.json` | Notebook 62 step 8 | Learner; import into the board, then remove; the board's own clear-data control removes the browser copy |
 | `.artifacts/executed/18-capstone/62-front-door-to-examiner.ipynb` | Notebook runner | Facilitator; raw output stays local and is never published |
+
+## Inventory on 17 December 2026
+
+Read-only listings from 17:14 to 17:19 UTC confirmed six workshop resources
+in the mapped group and none in the governance group. The earlier group label
+in the brief matched no group. The listings left all resources in place.
+
+| Scope | Current observation | Delivery decision |
+| --- | --- | --- |
+| Shared Foundry account and project | Two Opus, one Sonnet and one Haiku deployment on Claude 5.5 version 2, plus a GPT-5.5 judge on version 2026-04-24 | Retain the shared services. Review token consumption and active hosted sessions separately. |
+| Content Understanding | GPT-5.5 version 2026-04-24 and text-embedding-3-large version 1 are present. The GPT deployment is new since the 16 December inventory. | Keep the [notebook 43 resources](#notebook-43-content-understanding) for delivery. Budget for pages, model calls and embeddings. |
+| Search, Web IQ and the router test account | Search and Web IQ remain present. The dedicated router account has zero deployments. | Search incurs hourly charges. Check the Web IQ billing association before use. Retain the router account for review. |
+
+Resource lists do not enumerate policy assignments, sessions or agents.
+Use the dated cleanup records for the validation runs and the earlier
+project inventory for the objects it covered.
 
 ## Inventory on 16 December 2026
 

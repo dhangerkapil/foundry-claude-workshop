@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small) with cache_min_tokens set in co
 capacity: {rpm_per_learner: 9, itpm_per_learner: 8192, cold_start: false}
 tasks: [CLD-003, CLD-004]
 zt: [AI_025]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 07: cache ordering, stable text first or no cache hit
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload: kernel start-up and Azure CLI token calls timed out), and the offline build `--check` and `--lint` pass. Duration 15 minutes. Four Messages calls with `cache_control` (`max_tokens=250` each) and five `count_tokens` calls, under a `BudgetGuard` of $0.05 and six requests.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -44,7 +44,7 @@ Avoid saying: "adding cache_control guarantees a cache hit" (below the minimum o
 - A re-run more than five minutes later starts cold again; a re-run within five minutes may show a read on stable-first call 1. Explain rather than hide it.
 - Cache diagnostics are not available on Foundry, per the notebook; the usage fields are the only evidence.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown.
 
 ## Questions for the room and evidence
 
@@ -52,7 +52,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - When would the 1-hour TTL be worth its higher write price for your analysts?
 - How would you alert on a cache hit rate that silently drops to zero after a prompt edit?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [prompting and context](../../03-prompting-and-context.md). Slice B of the plan records the 5.5 edits for this notebook (512-token minimum, 1-hour TTL, no cache diagnostics); no open check for this notebook is listed in the plan or `config/known-issues.yaml`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [prompting and context](../../03-prompting-and-context.md). Slice B of the plan records the 5.5 edits for this notebook (512-token minimum, 1-hour TTL, no cache diagnostics); no open check for this notebook is listed in the plan or `config/known-issues.yaml`.
 
 ## Cleanup
 

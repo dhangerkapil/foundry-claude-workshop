@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, writable
 capacity: {rpm_per_learner: 1, itpm_per_learner: 2048, cold_start: false}
 tasks: [KNW-001]
 zt: [AI_097]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 15: PDF document blocks on the Foundry endpoint
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 20 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -39,14 +39,14 @@ Avoid saying: "PDF support is confirmed on Foundry" (until today's run shows YES
 - One call per learner; a PDF page is billed as input tokens, so input per call is larger than the text alone suggests.
 - Entra token expiry on idle kernels: re-run setup.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (whether this endpoint accepts a PDF document block today).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (whether this endpoint accepts a PDF document block today).
 
 ## Questions for the room and evidence
 
 - If the endpoint refused the PDF, would you pre-extract text or convert pages to images, and what would each lose?
 - Who in your organisation should own the record of which input types each hosting path accepts?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [documents and citations](../../05-documents-and-citations.md). The `vision-and-pdf` row in [config/compatibility.yaml](../../../config/compatibility.yaml) is documentation-derived (`verification_method: fetched`), not probed live.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [documents and citations](../../05-documents-and-citations.md). The `vision-and-pdf` row in [config/compatibility.yaml](../../../config/compatibility.yaml) is documentation-derived (`verification_method: fetched`), not probed live.
 
 ## Cleanup
 

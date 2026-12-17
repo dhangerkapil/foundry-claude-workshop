@@ -1,6 +1,6 @@
 # Evaluate, observe and improve
 
-This pillar provides four notebook implementations and facilitator run sheets. **Live run pending (T24).** Catalog `built` status records generated notebooks and offline acceptance; it does not establish a successful service run. The [evidence ledger](../docs/probes/evaluate-observe-improve.md) retains partial live results, failures and cost uncertainty. Release v0.2.0 remains gated on T24's sequential live validation.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 53 to 56 on 17 December 2026. Notebook 53 analyzed one trace. Evaluation uses local SDK execution where cloud storage is unavailable. The optimizer decision remains a hold.
 
 | | |
 | --- | --- |
@@ -31,7 +31,7 @@ Review the [compatibility matrix](../docs/compatibility.md) for model, hosting a
 
 ## Exercises
 
-Use the generated notebook links below. Catalog durations remain estimates until live validation is recorded.
+Use the generated notebook links below. Durations include teaching time.
 
 | Notebook | Intended outcome | Delivery |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ Azure Monitor export disabled, version 1.6.0 also enables console trace output;
 the notebook selects it explicitly. Console and Azure export contain the same
 selectively redacted synthetic spans. Automatic content capture, logging, metrics
 and SDK statistics remain disabled. An isolated check of the real pinned SDKs passed
-with zero network or credential calls. Live ingestion and Insights remain pending (T24).
+with zero network or credential calls. On 17 December, the service ingested all three spans and Insights analyzed one trace.
 
 The intended notebook 53 sequence traces a real synthetic D05 policy answer, queries that exact trace,
 and only then requests Insights. Notebook 54 sends original Claude conversation

@@ -7,14 +7,14 @@ needs: [Claude Opus 5.5 deployment (role opus; the Agent SDK model), Claude Sonn
 capacity: {rpm_per_learner: 1, itpm_per_learner: 35000, cold_start: true}
 tasks: [ORC-004]
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 33: Sessions, plugins and subagents
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes. The notebook makes one bounded `query()` call; the subagent, plugin, skill and resume/fork options are constructed, but no subagent handoff and no forked second call are executed.
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -41,7 +41,7 @@ Avoid saying: "the subagent ran" or "we resumed the session" (both are construct
 - Skills must sit in `.claude/skills/<name>/SKILL.md` to be discovered; a plain `skills/` folder is ignored silently (known issue `agent-sdk-skills-dot-claude-path`, shown in notebook 36).
 - `.artifacts/` must be writable on each learner's machine.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (no session id was produced today; the options were only read in source).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (no session id was produced today; the options were only read in source).
 
 ## Questions for the room and evidence
 
@@ -49,7 +49,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - What should a resumed or forked session be allowed to inherit, and who decides?
 - How would you version and review a skill file before it reaches production agents?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). No open check for notebook 33 is listed in the plan's "Open checks for the live run"; related known issues: `agent-sdk-cold-start-saturates-deployment` and `agent-sdk-skills-dot-claude-path` in `config/known-issues.yaml`.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Agent SDK](../../09-agent-sdk.md). No open check for notebook 33 is listed in the plan's "Open checks for the live run"; related known issues: `agent-sdk-cold-start-saturates-deployment` and `agent-sdk-skills-dot-claude-path` in `config/known-issues.yaml`.
 
 ## Cleanup
 

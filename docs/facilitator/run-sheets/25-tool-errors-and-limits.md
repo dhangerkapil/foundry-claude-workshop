@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC]
 capacity: {rpm_per_learner: 4, itpm_per_learner: 3200, cold_start: false}
 tasks: [TLS-002]
 zt: [AI_184, AI_185]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 25: Tool errors and turn ceilings
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 25 minutes. The four diagnostic tools fail on purpose; the failures are the content.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -41,7 +41,7 @@ Avoid saying: "Claude handled the error safely" (this notebook prints the `tool_
 - Forced `tool_choice` should always produce a `tool_use` block; if one does not, the cell prints no dict for that tool rather than failing.
 - Learners may read the printed `tool_result` blocks as the model's handling; say that the next turn is not run here.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 3 still runs offline).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (step 3 still runs offline).
 
 ## Questions for the room and evidence
 
@@ -49,7 +49,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - What does your fraud platform tell the analyst when a lookup times out: nothing, a retry, or a flag on the case?
 - What turn ceiling would you set for a triage loop, and who is alerted when it fires?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [tool use](../../07-tool-use.md). No open check for notebook 25 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [tool use](../../07-tool-use.md). No open check for notebook 25 is listed in the plan's "Open checks for the live run", and no entry in `config/known-issues.yaml` affects this lab.
 
 ## Cleanup
 

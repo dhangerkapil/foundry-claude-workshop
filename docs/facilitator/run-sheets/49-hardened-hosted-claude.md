@@ -14,15 +14,15 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 49 - Harden a hosted Claude payment reviewer
 
-**Live validation:** live run pending (T24). Source review and local tests do not establish service behavior.
+**Accepted on 2026-12-17.** Enforced egress blocked Application Insights. The lead accepted the stored-response evidence. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
-**Delivery status:** source published; live run pending (T24). Do not present the source
+Do not present the source
 audit, local tests or deployment submission as an end-to-end pass. The complete
 all-in cost is not yet measured; Claude's shared USD 0.50/four-request guard does
 not include warm hosted compute or interpreter sessions.

@@ -25,7 +25,10 @@ No further changes beyond the 0.2.0 candidate below.
 
 ## [0.2.0] - Unreleased
 
-Prepared on 2026-12-16. Package metadata is 0.2.0. Live validation is pending.
+The [16 and 17 December validation](WORKSHOP-VALIDATION-REPORT.md) covers
+62 notebooks. Reviewers accepted 59, including the local exercise in 27.
+Notebook 39 could not run because storage blocked the Skills upload.
+Notebooks 50 and 52 remain on hold for missing usage evidence.
 
 ### Added
 
@@ -36,7 +39,7 @@ Prepared on 2026-12-16. Package metadata is 0.2.0. Live validation is pending.
 - A workshop hub and guide, nine-pillar task board, local JSON/CSV import and
   export, roadmap report and read-only readiness assessment.
 - Meridian synthetic datasets D01–D08, a facilitator run sheet for every lab,
-  customer and facilitator site editions, editable diagrams and a customer deck.
+  customer and facilitator site editions and editable diagrams.
 - Optional direct-Messages validation reservations shared by the client
   factories, plus immutable execution receipts and a report that distinguishes
   current execution evidence, incomplete checks and historical observations.
@@ -50,10 +53,12 @@ Prepared on 2026-12-16. Package metadata is 0.2.0. Live validation is pending.
   governance environment and startup-hook inspection before governed imports.
 - D08 and notebook 58 identify unapproved deployments of approved models as
   `unapproved_deployment`, checked against the synthetic answer key. D08 prices
-  remain illustrative; the GPT-5.5 rate is a placeholder pending live validation.
+  remain illustrative. Verify the GPT-5.5 rate against the delivery agreement.
 
 ### Fixed
 
+- Notebook 62 now excludes a labelled reviewer aside from the examiner's
+  file note. An offline export test covers the change after the live run.
 - Updated the contributor reference environment to the Claude 5.5 line-up.
 - Hosting detection resolves deployment aliases through actual ARM model,
   version and SKU evidence. Unknown, mixed and contradictory evidence cannot

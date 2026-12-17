@@ -6,7 +6,7 @@ needs: [Claude small role, Entra ID inference access, agent-framework extra, D03
 capacity: {requests_per_learner: 4, max_output_tokens: 500, cold_start: false}
 tasks: []
 zt: []
-last_verified: PENDING
+last_verified: 2026-12-17
 by: claude
 ---
 
@@ -60,7 +60,7 @@ that is a real model error worth showing: point at the refused approval.
 
 ## Evidence and retention
 
-Live run pending (T24). Offline tests pass; no live receipt yet.
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 Checkpoints persist under `.artifacts/46-aml-sar/` and probe receipts under
 `.artifacts/t17/` (both gitignored). No Azure resource is created. See

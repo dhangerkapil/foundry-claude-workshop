@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, configur
 capacity: {rpm_per_learner: 8, itpm_per_learner: 1024, cold_start: false}
 tasks: [CLD-001, CLD-006, CLD-007]
 zt: [AI_077, AI_107]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 18: Adaptive thinking and effort
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. The per-model "off" matrix in the notebook comes from the separate 2026-12-15 raw-HTTPS probe, not from a run of this notebook. Duration 35 minutes.
+**Accepted on 2026-12-16.** Allow time for output-token pacing. The reference run waited 57 seconds before an 8,000-token request. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -46,7 +46,7 @@ Avoid saying: "higher effort gives better answers" (quality is not evaluated) or
 - Re-running cells can exhaust the eight-request guard and stop the run with `BudgetExceeded`.
 - Learners whose small role maps to another model see different off results; that is the lesson, not a bug.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the per-effort measurements; the off matrix still stands on the 2026-12-15 probe).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the per-effort measurements; the off matrix still stands on the 2026-12-15 probe).
 
 ## Questions for the room and evidence
 
@@ -54,7 +54,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Which of your workloads justify `high` or above, given the output-token ceiling you share?
 - What would you need beyond one run to claim one effort level is cheaper for the same quality?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). The off matrix is from [the 2026-12-15 thinking-modes probe](../../probes/2026-12-15-thinking-modes.md) (raw HTTPS on Hosted on Azure), not from this notebook. Open check for the live run: the two 16-token off calls on the small role and the legacy probe share the eight-attempt guard. See the `adaptive-thinking`, `extended-thinking-legacy` and `effort` rows in [config/compatibility.yaml](../../../config/compatibility.yaml).
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). The off matrix is from [the 2026-12-15 thinking-modes probe](../../probes/2026-12-15-thinking-modes.md) (raw HTTPS on Hosted on Azure), not from this notebook. Check during rehearsal: the two 16-token off calls on the small role and the legacy probe share the eight-attempt guard. See the `adaptive-thinking`, `extended-thinking-legacy` and `effort` rows in [config/compatibility.yaml](../../../config/compatibility.yaml).
 
 ## Cleanup
 

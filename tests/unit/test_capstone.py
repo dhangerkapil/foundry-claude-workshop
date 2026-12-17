@@ -396,7 +396,10 @@ def test_notebook_drafts_require_completion_before_citations_and_grounding(
 
     def send(**kwargs):
         block = client.reply.content[0]
-        block.text = "Hold for review. A credit officer decides." if not client.calls else narrative
+        block.text = (
+            "Hold for review. A credit officer decides.\n\n*Note for you (not for the file):* Check the hold."
+            if not client.calls else narrative
+        )
         block.citations = [policy] if cited and not client.calls else []
         return client._create(**kwargs)
 
@@ -409,6 +412,9 @@ def test_notebook_drafts_require_completion_before_citations_and_grounding(
     credit, aml = sections["credit"], sections["aml"]
     assert credit["hold_note"]["stop_reason"] == aml["draft_stop_reason"] == stop
     assert credit["hold_note"]["made"] is credit["citations_valid"] is (cited and stop == "end_turn")
+    if credit["hold_note"]["made"]:
+        assert credit["hold_note"]["text"] == "Hold for review. A credit officer decides."
+        assert "Check the hold" not in (tmp_path / "examiner-pack.json").read_text(encoding="utf-8")
     assert sections["cost"]["this_run"]["output_tokens"] == 40
     if stop == "end_turn":
         assert aml["draft_made"] and aml["narrative_source"] == "claude"

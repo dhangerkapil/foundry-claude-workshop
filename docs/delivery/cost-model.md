@@ -70,6 +70,20 @@ On Haiku 5.5 the ratios are similar (write 1.25x, read 0.1x): the premium is $0.
 
 ---
 
+## Measurements on 16 and 17 December 2026
+
+Use the [run-by-run costs](../../WORKSHOP-VALIDATION-REPORT.md#cost-and-capacity)
+to plan individual demos. The half-day and class estimates below use the
+historical workload. The December comparison used a different prompt and
+batch shape, so it cannot establish the price of that exact workload.
+
+| Exercise | Measured path | Estimated USD |
+| --- | --- | ---: |
+| 05, Haiku 5.5 | Ten synthetic complaints across two prompts, 3,831 input and 1,213 output tokens | 0.0009896 |
+| 20, Haiku 5.5 | Four cache requests, including the unchanged prefix and the one-character edit | 0.0008260 |
+| 30, Opus 5.5 | One cold and one warm Agent SDK session, 14,996 tokens written then read | 0.0804752 |
+| 34, Sonnet 5.5 | Four agent runs, 18,561 input and 948 output tokens | 0.0466020 |
+
 ## Historical measured anchor (2026-08-30)
 
 A 10-complaint triage batch on `claude-sonnet-5`, run against the reference environment on 2026-08-30, on the earlier Opus 5 / Sonnet 5 line-up:
@@ -79,7 +93,7 @@ A 10-complaint triage batch on `claude-sonnet-5`, run against the reference envi
 - Total cost at the Sonnet 5 list price ($2 / $10): **$0.024**
 - Per-complaint cost: **$0.0024**
 
-The token counts have not been re-measured on the 5.5 models; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](../probes/notebooks-01-36-plan.md). Re-priced at 5.5 list prices, the same token counts cost **$0.024** on Sonnet 5.5 (same $2 / $10 rates) and about **$0.0012** on Haiku 5.5, the `small` role the notebooks now use.
+Re-priced at 5.5 list prices, the same token counts cost **$0.024** on Sonnet 5.5 (same $2 / $10 rates) and about **$0.0012** on Haiku 5.5, the `small` role the notebooks now use.
 
 This is the anchor for all estimates below. It uses `data/synthetic/complaints.jsonl`, the dataset notebooks 02-05 classify. It does not include retries or failed calls.
 
@@ -191,8 +205,7 @@ larger than most of the numbers above.
 ### Historical Agent SDK measurements (2026-08-30)
 
 All figures below were read out of executed notebooks in `.artifacts/executed/`
-on the earlier Opus 5 / Sonnet 5 line-up (2026-08-30), not estimated. They have
-not been re-measured on the 5.5 models; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](../probes/notebooks-01-36-plan.md). At the
+on the earlier Opus 5 / Sonnet 5 line-up (2026-08-30), not estimated. For December results, see the validation report. At the
 time the Agent SDK labs ran on **`claude-opus-5`** because a cold session did not
 fit inside the then Sonnet deployment's TPM ceiling; the one Sonnet row is the
 original probe, kept because it is the only cold Sonnet measurement taken.

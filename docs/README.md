@@ -207,7 +207,7 @@ REJECTED: teaching the legacy `/assistants` surface in Foundry Agent Service. A 
 showed it accepts a Claude agent at create time and then fails the **run** with
 `invalid_deployment`; an identical GPT control run succeeded, isolating the cause to the
 model. Notebook 34 selects a configured GPT 5.5-or-later control deployment;
-its current full notebook receipt remains pending in T24.
+the [validation report](../WORKSHOP-VALIDATION-REPORT.md) records its 17 December run.
 That is a late and confusing failure. Notebook 34 reproduces it deliberately and then
 teaches the `/agents` surface, which works.
 
@@ -273,15 +273,15 @@ Both folders build agents, but on different runtimes. Do either, or both.
 | --- | --- | --- |
 | [`08-claude-agent-sdk/`](../08-claude-agent-sdk/README.md) | 30 to 33 (4 notebooks, 125 min) | A least-privilege agent with a bounded working directory, reviewing a credit memo. Runs on your machine. |
 | [`09-foundry-agent-service/`](../09-foundry-agent-service/README.md) | 34 to 36 (3 notebooks, 100 min) | Claude agents registered in a Foundry project, grounded on Azure AI Search over MCP, and your own runtime deployed as a hosted agent. |
-| [`10-claude-advanced/`](../10-claude-advanced/README.md) | 37 (1 notebook, 45 min) | S04: Credit memo and covenant monitoring. Live run pending (T24). |
-| [`11-tools-mcp-and-skills/`](../11-tools-mcp-and-skills/README.md) | 38 to 40 (3 notebooks, 150 min) | S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. Notebook 38 live run pending (T24); 39 storage prerequisite blocked; 40 executed with a draft requiring factual review. |
-| [`12-knowledge-and-iq/`](../12-knowledge-and-iq/README.md) | 41 to 44 (4 notebooks, 210 min) | S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Notebooks 41-44 built; 41 verified 2026-12-15; 42-44 live run pending (T24). Web IQ retrieval not demonstrated. |
-| [`13-agent-framework-and-workflows/`](../13-agent-framework-and-workflows/README.md) | 45 to 48 (4 notebooks, 255 min) | S09/S06/S13/S02: Agent Framework on Claude, AML-to-SAR workflow, harness research assistant and A2A KYC orchestration. Notebooks 45-48 built; live run pending (T24). |
-| [`14-hosted-and-voice-agents/`](../14-hosted-and-voice-agents/README.md) | 49 to 52 (4 notebooks, 225 min) | S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation. Source published; live run pending (T24). |
-| [`15-evaluate-observe-improve/`](../15-evaluate-observe-improve/README.md) | 53 to 56 (4 notebooks, 225 min) | S20/S01/S19: Model-risk evidence, complaints and suitability review. Live run pending (T24). |
-| [`16-secure-and-govern/`](../16-secure-and-govern/README.md) | 57 to 59 (3 notebooks, 130 min) | S16/S20: Payment maker-checker and governed agent estate. Live run pending (T24). |
-| [`17-operate-and-cost/`](../17-operate-and-cost/README.md) | 60 to 61 (2 notebooks, 90 min) | S20/S08: Cost per case and resilient contact-centre operations. Current notebook sources live run pending (T24). |
-| [`18-capstone/`](../18-capstone/README.md) | 62 (1 notebook, 90 min) | S01-S20: Tidewater Provisions from onboarding to the examiner evidence pack and a board export. Live run pending (T24). |
+| [`10-claude-advanced/`](../10-claude-advanced/README.md) | 37 (1 notebook, 45 min) | S04: Credit memo and covenant monitoring. |
+| [`11-tools-mcp-and-skills/`](../11-tools-mcp-and-skills/README.md) | 38 to 40 (3 notebooks, 150 min) | S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Defer 39 until Skills storage is available. |
+| [`12-knowledge-and-iq/`](../12-knowledge-and-iq/README.md) | 41 to 44 (4 notebooks, 210 min) | S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Notebooks 41-44 accepted on 17 December 2026. Web IQ retrieval not demonstrated. |
+| [`13-agent-framework-and-workflows/`](../13-agent-framework-and-workflows/README.md) | 45 to 48 (4 notebooks, 255 min) | S09/S06/S13/S02: Agent Framework on Claude, AML-to-SAR workflow, harness research assistant and A2A KYC orchestration. 45-48 accepted, with A2A transport in memory. |
+| [`14-hosted-and-voice-agents/`](../14-hosted-and-voice-agents/README.md) | 49 to 52 (4 notebooks, 225 min) | S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation. 49 and 51 accepted. Usage evidence incomplete for 50 and 52. |
+| [`15-evaluate-observe-improve/`](../15-evaluate-observe-improve/README.md) | 53 to 56 (4 notebooks, 225 min) | S20/S01/S19: Model-risk evidence, complaints and suitability review. |
+| [`16-secure-and-govern/`](../16-secure-and-govern/README.md) | 57 to 59 (3 notebooks, 130 min) | S16/S20: Payment maker-checker and governed agent estate. |
+| [`17-operate-and-cost/`](../17-operate-and-cost/README.md) | 60 to 61 (2 notebooks, 90 min) | S20/S08: Cost per case and resilient contact-centre operations. Direct calls verified. Router availability remains limited. |
+| [`18-capstone/`](../18-capstone/README.md) | 62 (1 notebook, 90 min) | S01-S20: Tidewater Provisions from onboarding to the examiner evidence pack and a board export. |
 <!-- END GENERATED: folder-times-agents -->
 
 Notebook 36 is gated: it invokes hosted-agent containers that a facilitator must

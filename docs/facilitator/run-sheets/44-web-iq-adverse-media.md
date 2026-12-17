@@ -13,15 +13,16 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 44 - Scoped adverse-media and regulatory-change evidence
 
+**Accepted on 2026-12-17.** Claude reviewed a local fixture. Web IQ retrieval remains unverified. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
 **Implementation mode:** **local provenance exercise** with an Entra-authenticated
-Claude checklist over a labelled D05 fixture. **Validation status: live run pending (T24)** for
-the current notebook artifact. **Web IQ retrieval: not demonstrated.** Do not describe a created
+Claude checklist over a labelled D05 fixture. **Web IQ retrieval: not demonstrated.** Do not describe a created
 resource as unpaid or unavailable without evidence; resource creation and
 application binding are distinct. A reconstructed response is not a recording.
 
@@ -69,7 +70,7 @@ their own entitlements; this run is not evidence that those routes work.
 
 | # | Where to click | Exact cell / command | Behind the scenes | Point at | Say | Expected output (date, model) | If it fails |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Facilitator's notebook, workshop kernel | First code cell under `1. Setup` | Fixes the current mode to local provenance exercise | Mode and Web IQ retrieval not demonstrated label | "This is a local fixture exercise, not a web search." | Explicit mode; no secret or endpoint shown. Live Claude date/model pending. | Stop if mode and missing service evidence are not explicit. |
+| 1 | Facilitator's notebook, workshop kernel | First code cell under `1. Setup` | Fixes the current mode to local provenance exercise | Mode and Web IQ retrieval not demonstrated label | "This is a local fixture exercise, not a web search." | Explicit mode; no secret or endpoint shown. Live Claude record the date and model. | Stop if mode and missing service evidence are not explicit. |
 | 2 | Notebook preparation cell | Code cell under `2. Data and preparation` | Loads the local D05 policy fixture and declared exact host | Invented .example URL and synthetic date | "This source URL was not fetched." | Labelled local source and approved host | Reject real customer inputs and ambiguous fixture provenance. |
 | 3 | Notebook analysis cell | Code cell under `3. Retrieve or analyze` | Validates local provenance; makes no Web IQ request | Source host and zero service calls | "An allowlist bounds sources, not truth." | Retained fixture with Web IQ retrieval not demonstrated | Never manufacture a service response to keep the demonstration moving. |
 | 4 | Notebook review cell | Code cell under `4. Claude review` | Calls Claude over the labelled fixture, with no-current-search instruction | Human-review checklist and declared mode | "A working Claude review proves nothing about Web IQ retrieval." | Bounded draft and actual model usage; fixture origin preserved | Stop after local provenance inspection if the model is unavailable. |
@@ -97,7 +98,7 @@ the inspected local provenance table before Claude.
 
 ## Evidence and known issues
 
-**Live run pending (T24).** A historical direct code-cell exercise on 2026-12-15
+**Earlier evidence.** A historical direct code-cell exercise on 2026-12-15
 used 890 input / 1,237 output Claude tokens with a configured-rate estimate of
 USD 0.000708. That result is not a clean current notebook-runner receipt.
 Web IQ service/setup evidence stays separate from this local exercise; no

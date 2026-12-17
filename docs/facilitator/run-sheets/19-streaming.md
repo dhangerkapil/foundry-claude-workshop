@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 1, itpm_per_learner: 512, cold_start: false}
 tasks: [CLD-006]
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 19: Streaming messages
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 20 minutes.
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -39,14 +39,14 @@ Avoid saying: "streaming is faster" (the total time is not reduced; only time to
 - A slow or buffering proxy on the venue network can deliver events in bursts, so `first_text_ms` may sit close to `total_ms`. Say what you saw rather than the textbook gap.
 - One call per learner with a small input; low rate-limit risk.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the event sequence and the time-to-first-text gap on this endpoint today).
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown (the event sequence and the time-to-first-text gap on this endpoint today).
 
 ## Questions for the room and evidence
 
 - Which of your checks can run on partial text, and which must wait for the final message?
 - What should the analyst's screen show if the stream drops halfway?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). The `streaming` row in [config/compatibility.yaml](../../../config/compatibility.yaml) is documentation-derived. The notebook does not demonstrate a dropped stream (the roughly five-minute idle timeout that raises `APIConnectionError`).
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [model behaviour](../../06-model-behaviour.md). The `streaming` row in [config/compatibility.yaml](../../../config/compatibility.yaml) is documentation-derived. The notebook does not demonstrate a dropped stream (the roughly five-minute idle timeout that raises `APIConnectionError`).
 
 ## Cleanup
 

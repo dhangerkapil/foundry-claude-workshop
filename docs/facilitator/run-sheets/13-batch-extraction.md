@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 24, itpm_per_learner: 52800, cold_start: false}
 tasks: [CLD-005]
 zt: []
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 13: Batch KYC extraction with a budget guard
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 35 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -42,14 +42,14 @@ Avoid saying: "a high pass rate means the extractor is ready for a real deployme
 - The budget guard may stop before all 24 records; do not raise it in the room without a reason.
 - Entra token expiry during a long loop: re-run setup and the loop.
 
-Ladder: re-run after diagnosing (never by raising the cap to hide a 429); recorded output pending T24, so use the facilitator's own T-15 run; then demo-only; then skip the live loop and tell the room pass rate and cost were not measured today.
+Ladder: re-run after diagnosing (never by raising the cap to hide a 429); use the facilitator's own T-15 run; then demo-only; then skip the live loop and tell the room pass rate and cost were not measured today.
 
 ## Questions for the room and evidence
 
 - What else must a PoC have beyond schema-pass rate (analyst-labelled evaluation, injection tests, drift monitoring, queue-owner sign-off, human review for high-risk cases)?
 - How would you spread a large backlog across your RPM, ITPM and OTPM quota without Message Batches?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
+For background, see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
 
 ## Cleanup
 

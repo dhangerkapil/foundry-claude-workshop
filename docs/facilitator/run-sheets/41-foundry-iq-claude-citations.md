@@ -13,11 +13,13 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: 2026-12-15
+last_verified: 2026-12-17
 by: codex
 ---
 
 # 41 - Foundry IQ evidence to Claude citations
+
+**Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 **Live verification:** J434 completed notebook 41 on **2026-12-15**, using Claude
 Haiku 5.5, with three native citations and both negative checks passing. The

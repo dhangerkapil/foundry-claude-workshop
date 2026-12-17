@@ -532,13 +532,10 @@ capabilities:
     source_pin: ""
     last_verified: 2026-08-30
     evidence: "One of only two APIs Learn lists as supported. Required for the cost preflight."
-    live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_verified: 2026-12-16
+    live_deployments: "Haiku 5.5, Hosted on Azure version 2"
     live_evidence: >-
-      Confirmed live, with a caveat worth teaching. On a measured comparison the `count_tokens`
-      endpoint and the subsequent `messages` call both reported 297 input tokens - an exact
-      match, not an approximation. Do not build cost tooling that assumes a systematic delta in
-      either direction; measure it for your own prompt shapes.
+      Notebook 21 counted 1,698 input tokens and inference reported 1,698. Notebook 03 also counted histories ending in assistant messages.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -732,11 +729,10 @@ capabilities:
       Lives at output_config.effort, NOT inside the thinking object. Setting effort to "high" is
       identical to omitting it. It is the primary cost/latency/quality dial on current models and is
       covered by the core model-behavior lab.
-    live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_verified: 2026-12-16
+    live_deployments: "Haiku, Sonnet and Opus 5.5, Hosted on Azure version 2"
     live_evidence: >-
-      Confirmed live: `output_config: {effort: "low"}` returns HTTP 200 on claude-sonnet-5
-      alongside adaptive thinking.
+      Notebook 18 completed low, high and max effort on Haiku. The low-effort comparison returned 148, 186 and 593 output tokens on Haiku, Sonnet and Opus respectively.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -780,15 +776,10 @@ capabilities:
       temperature or top_k and require top_p=0.99 when supplied. Earlier models have different rules.
       Legacy tutorials that set temperature=0 can fail with 400. Central model-capability configuration
       and a negative test are required.
-    live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_verified: 2026-12-16
+    live_deployments: "Haiku 5.5, Hosted on Azure version 2"
     live_evidence: >-
-      Confirmed, and the failure has two distinct layers that are easy to confuse. In anthropic
-      1.0.0 `temperature` and `top_k` are not parameters of `Messages.create` at all, so passing
-      either raises a client-side TypeError and no request is ever sent. Calling the same
-      endpoint over raw HTTPS, bypassing the SDK, returns HTTP 400 with "`temperature` is
-      deprecated for this model". A team that only tries the SDK will conclude the SDK is
-      broken; a team that only reads the docs will expect a 400 they never see.
+      Notebook 04 confirmed that the SDK rejected an unsupported parameter and the service refused the raw sampling requests under both tested API versions.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -813,15 +804,10 @@ capabilities:
       audit documents automatic prompt caching and both TTLs on Foundry, with a 512-token floor for the 5.5 family.
       Older live receipts apply only to their recorded models. This update imports that audit; it is not a new
       live probe.'
-    live_verified: 2026-08-30
-    live_deployments: claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0
-    live_evidence: Proven live, including the failure mode. With the stable 10-K document placed before volatile
-      per-request text, run 1 reported cache_creation_input_tokens=1,675 and run 2 reported cache_read_input_tokens=1,675
-      - a real hit. With the same content but volatile text placed FIRST, run 1 reported cache_creation 1,706
-      and run 2 reported cache_creation 1,698, never a read. Volatile-first pays the cache-write premium on every
-      single request and never collects, which is strictly worse than not setting cache_control at all. The test
-      document was 1,676 tokens against Sonnet's 1,024-token minimum, so the margin is thin enough that a small
-      edit can silently drop a prompt below the threshold.
+    live_verified: 2026-12-16
+    live_deployments: "Haiku 5.5, Hosted on Azure version 2"
+    live_evidence: >-
+      Notebook 20 wrote a 1,675-token prefix and read 1,675 tokens on the next call. A one-hour TTL request read the existing entry, so the run did not measure a one-hour write.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -843,12 +829,10 @@ capabilities:
       ALWAYS invalidates message blocks - a new failure mode absent from pre-2026 caching material.
       Escape hatch on Fable 5, Mythos 5, Opus 4.8 and Opus 5 only - append a {"role":"system"} message
       instead of editing top-level system, and the cached prefix survives. NOT available on Sonnet 5.
-    live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_verified: 2026-12-16
+    live_deployments: "Haiku 5.5, Hosted on Azure version 2"
     live_evidence: >-
-      Observed live as the direct consequence of block ordering: moving volatile content ahead
-      of the cached prefix invalidated it on every request. See the `prompt-caching` live
-      evidence for the measured token counts.
+      Changing one character in notebook 20 produced a new write of 1,677 tokens with no cache read.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -899,7 +883,7 @@ capabilities:
       hosted_on_anthropic: preview
     qualifier:
       both: Anthropic Agent Skills API is Anthropic-hosted only on Foundry. It is separate from Foundry platform
-        tools and filesystem skills. Historical HTTP 500 receipt retained below; API attribution needs reconciliation.
+        tools and filesystem skills. The list endpoint is reachable. Creation and runtime support are separate checks.
     scope: claude-model-api
     verification_method: fetched
     source_urls:
@@ -911,20 +895,10 @@ capabilities:
       Skills API is explicitly unavailable on Azure-hosted Claude and available through the Anthropic-hosted
       option. Preserve the existing maturity label for the latter; no fresh API execution is claimed. This update
       imports that audit; it is not a new live probe.'
-    live_verified: 2026-08-31
+    live_verified: 2026-12-17
+    live_deployments: "Account-level API, no model call"
     live_evidence: >-
-      Historical catalog receipt: One of the four Anthropic-hosted-only capabilities.
-      Depends on code-execution. A live call to p.beta.skills.create against the
-      Foundry endpoint returned HTTP 500, not the 400 the unsupported-feature
-      documentation implies, so the failure reads as a service fault rather than
-      a deliberate rejection. Recorded as known issue skill-create-returns-500;
-      published documentation does not establish whether the observed 500 is
-      service-wide. Distinct from filesystem skills in the Agent SDK and Claude
-      Code, which are unaffected, remain teachable, and are built in notebook 36.
-      Attribution remains unresolved: the cited known issue instead describes
-      Foundry project beta.skills.create_version(), observed 2026-09-01, rather
-      than the Anthropic Skills API. An endpoint-specific probe must reconcile
-      these historical records; no new probe is claimed.
+      GET /anthropic/v1/skills?beta=true&limit=1 returned HTTP 200 with the skills-2025-10-02 beta header. A list response proves neither creation nor model execution. The older HTTP 500 has ambiguous API attribution. Notebook 39 uses the separate Foundry project Skills service and its storage prerequisite remains blocked.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -1381,7 +1355,7 @@ capabilities:
       - https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions
       - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
     source_pin: ""
-    last_verified: 2026-08-31
+    last_verified: 2026-12-17
     evidence: >-
       Historical evidence: 2026-08-31; applies only to the recorded models, not a current deployment recommendation.
       Superseded by a live probe. The documentation-only reading was too pessimistic. Two distinct
@@ -1391,6 +1365,10 @@ capabilities:
       succeeded, isolating the cause to the model rather than the request. The current v1 /agents
       surface runs Claude normally - see foundry-prompt-agents-claude. Recorded as known issue
       assistants-api-rejects-claude. Teach the /agents surface and identify /assistants as incompatible.
+    live_verified: 2026-12-17
+    live_deployments: "Sonnet 5.5, Hosted on Azure version 2"
+    live_evidence: >-
+      Notebook 34 completed four agent runs. The legacy Assistants create returned 200 and its run failed with invalid_deployment. The GPT contrast was a recorded reference.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -1442,7 +1420,7 @@ capabilities:
       hosted_on_anthropic: native
     qualifier:
       both: GA versioned MCP endpoint; promote the default_version explicitly with toolboxes.update. Runtime
-        approval is still a separate control. Notebook 38 complete SDK live run pending (T24).
+        approval is still a separate control. Notebook 38 passed on 2026-12-17 using the signed interpreter result.
     scope: foundry-platform
     verification_method: probed
     source_urls:
@@ -1459,7 +1437,7 @@ capabilities:
       August approval/prompts findings remain historical until T9 re-probes them. This update imports that audit;
       it is not a new live probe. Historical 2026-08-31 note: prompts/list returned HTTP500; the recorded workaround
       is load_prompts=False. Approval must be enforced by the client runtime; treat any endpoint enforcement
-      observation as historical until T9 reproduces it. T15 notebook 38 is built; complete SDK live run pending (T24). Direct legacy MCP discovery and one fixed signed interpreter result were observed on 2026-12-15 (J388), separately reconciled after a diagnostic matcher failure; no Claude request ran in that diagnostic. See docs/probes/tools-mcp-skills.md.'
+      observation as historical until T9 reproduces it. T15 notebook 38 is built; the full SDK run passed on 2026-12-17. Direct legacy MCP discovery and one fixed signed interpreter result were observed on 2026-12-15 (J388), separately reconciled after a diagnostic matcher failure; no Claude request ran in that diagnostic. See docs/probes/tools-mcp-skills.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -1652,7 +1630,7 @@ capabilities:
     source_urls:
       - https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk
     source_pin: "README.md blob 85be45c14928bed22a32feeaa7e52498a1f5303c"
-    last_verified: 2026-08-31
+    last_verified: 2026-12-17
     evidence: >-
       Historical evidence: 2026-08-31; applies only to the recorded models, not a current deployment recommendation.
       PROBED. Deployed src/hosted_agents/fsi-claude-agent-sdk to this project as
@@ -1684,6 +1662,10 @@ capabilities:
       returns the whole SKILL.md body on the stream. Concatenating every text block echoes
       the procedure into the reply; it scores full marks on a format check while being
       unusable. Filter to AssistantMessage or read ResultMessage.result.
+    live_verified: 2026-12-17
+    live_deployments: "Sonnet 5.5, Hosted on Azure version 2"
+    live_evidence: >-
+      Notebook 36 service logs recorded six turns and SDK cost of USD 0.0611912. The session log did not include token counts.
     workshop_treatment: gated
     owner: kapil-dhanger
     next_review: 2027-01-13
@@ -1711,31 +1693,17 @@ capabilities:
     last_verified: 2026-12-14
     evidence: >-
       Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The hosted-agent docs and pinned Claude samples document a managed runtime for Claude-backed code. Model hosting is selected by the called model deployment, independently of the agent container. This update imports that audit; it is not a new live probe. Historical Azure deployment contract details are preserved in live_evidence with their original 2026-08-31 date; no Anthropic-hosted invocation is claimed as live-tested.
-      Notebook 49 live run pending (T24): new azd variants, account-scope identity and actual toolbox call.
+      Notebook 49 passed on stored responses on 2026-12-17. Enforced egress blocked Application Insights.
       See docs/probes/hosted-voice-validation.md.
+    live_verified: 2026-12-17
+    live_deployments: "Sonnet 5.5, Hosted on Azure version 2"
+    live_evidence: >-
+      Notebook 36 invoked existing hosted Messages and Agent SDK containers. The optional deployment cell was skipped. The run verifies invocation, without claiming a new deployment.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
     research_refs:
     - '5.6: Hosted agents: code deploy, `azd ai agent`, Foundry Toolkit deploy from your own registry'
-    live_verified: 2026-08-31
-    live_deployments: Azure-hosted Claude; azure-ai-projects 2.0.0b1; historical 2026-08-31 probe
-    live_evidence: PROBED. Two containers deployed to this project (fsi-hosted-analyst, fsi-hosted-agent-sdk).
-      Contract - zip carries main.py and requirements.txt at the root, no manifest inside; max 250 MB; cpu/memory
-      are Kubernetes-style pairs ("0.5"/"1Gi", "1"/"2Gi", "2"/"4Gi"), NOT the ContainerMemoryLimit enum used
-      by Code Interpreter; runtime is python_3_13 or python_3_14. UPLOAD REQUIREMENT - the uploaded stream must
-      expose a .name ending in .zip or the service rejects it with "Code part filename must end with .zip". io.BytesIO
-      has no __dict__, so the attribute cannot be set; subclass it. STATUS REQUIREMENT - the build-state field
-      is `status`, not `provisioning_state`, and it is an enum. str() yields "AgentVersionStatus.ACTIVE", so
-      read .value. Either mistake produces an identical false hang on a build that has already finished. Unlike
-      toolboxes, a new hosted agent gets a default traffic rule of @latest at 100%, so no promotion step is needed.
-      Version selection is not consistent across resource types in this API. Requires allow_preview on the project
-      client so the Foundry-Features header is sent. Logs come from agents.get_session_log_stream(agent_name,
-      version, session_id), which is a LIVE blocking stream - run it in a separate process from the invoke. BILLING
-      - Microsoft documents CPU and memory consumption during active sessions. Each request resets the configurable
-      5-60 minute idle timeout (default 15); after it elapses, Foundry deprovisions compute and documents no
-      cost while the agent is not serving requests. A registered hosted-agent endpoint is therefore not an indefinite
-      idle compute charge.
 
   - capability: agent-framework-anthropic-provider
     area: agent-framework
@@ -1891,7 +1859,7 @@ capabilities:
     source_pin: Upgrade research 2026-12-14, section 4.1; footnotes l-claude
     last_verified: 2026-12-15
     evidence: >-
-        T21 source audit 2026-12-15 (docs/probes/operate-cost-source-audit.md) fetched the Claude quotas page. RPM, ITPM and OTPM are separate; input plus cache creation counts ITPM, cache reads do not. Global Standard same-model/version pools span resources and regions in a subscription; Data Zone pools remain zonal. Notebook 61 tests bounded retry and same-boundary fallback with injected 429s, not service load. Its earlier live receipt is dated 2026-12-15; the stop-reason reporting update is live run pending (T24).
+        T21 source audit 2026-12-15 (docs/probes/operate-cost-source-audit.md) fetched the Claude quotas page. RPM, ITPM and OTPM are separate; input plus cache creation counts ITPM, cache reads do not. Global Standard same-model/version pools span resources and regions in a subscription; Data Zone pools remain zonal. Notebook 61 tests bounded retry and same-boundary fallback with injected 429s, not service load. Its earlier live receipt is dated 2026-12-15; the stop-reason reporting update passed on 2026-12-17.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2397,18 +2365,10 @@ capabilities:
       The Python SDK reference says query() creates a new session for each interaction by default and
       returns an AsyncIterator of messages. The GitHub README shows the same quick start. This is the
       simplest Agent SDK entry point for bounded PoC tasks.
-    live_verified: 2026-08-30
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_verified: 2026-12-17
+    live_deployments: "Opus 5.5, Hosted on Azure version 2"
     live_evidence: >-
-      Verified working against Foundry. `claude_agent_sdk.query()` with
-      `ClaudeAgentOptions(model="claude-sonnet-5")` returned a correct answer through the
-      Foundry Anthropic endpoint. The SDK reads `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`
-      - DIFFERENT variable names from the Messages API labs, which use
-      `ANTHROPIC_FOUNDRY_BASE_URL` plus an Azure token provider. Two things make this fragile in
-      a bank: the CLI accepts a static token string rather than a refreshing provider, so a
-      session outlives its token after about an hour; and `ANTHROPIC_SMALL_FAST_MODEL` must be
-      pointed at an existing deployment, because the default Haiku name does not exist in a
-      tenant that only has Opus and Sonnet and the CLI fails at startup.
+      Notebook 30 completed two native Foundry Agent SDK sessions. The environment check confirmed that legacy gateway variables were absent.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2658,33 +2618,10 @@ capabilities:
       ClaudeAgentOptions includes max_budget_usd, described as stopping when the client-side cost
       estimate reaches that USD value and pointing to total_cost_usd accuracy caveats. Use it as a guard
       rail, not billing truth; Azure Cost Management remains authoritative for Foundry charges.
-    live_verified: 2026-08-31
-    live_deployments: "claude-sonnet-5 and claude-opus-5, Foundry resource in eastus2, anthropic SDK 1.0.0"
+    live_verified: 2026-12-17
+    live_deployments: "Opus 5.5, Hosted on Azure version 2"
     live_evidence: >-
-      Observed 2026-08-31. Verified, and the cold-versus-warm gap is the story.
-      The Agent SDK labs run on claude-opus-5 because a cold session does not fit
-      inside the Sonnet ITPM ceiling. On opus-5 a one-turn query with
-      allowed_tools=[] on a COLD session reported input_tokens=2,
-      cache_creation_input_tokens=17,742, output_tokens=58,
-      total_cost_usd=0.1123475. The equivalent Messages API call in notebook 02 used
-      about 300 input tokens. A WARM session in the same working directory
-      reported input_tokens=2, cache_creation_input_tokens=0,
-      cache_read_input_tokens=17,742, output_tokens=47, total_cost_usd=0.010056 -
-      about 11x cheaper, with the harness arriving as a cache read. A sonnet-5
-      probe measured a larger harness at input_tokens=2,452 +
-      cache_creation_input_tokens=29,877 for total_cost_usd=0.0800, so harness
-      size varies with SDK configuration and neither cold figure is a constant.
-      Note the opus cold start costs MORE than the sonnet one while sending FEWER
-      tokens, because opus is priced $5/$25 per million against sonnet $2/$10.
-      Do not quote the cold number alone. The capacity risk is concentrated in
-      SIMULTANEOUS COLD STARTS: one cold start writes 18,000-30,000 tokens of
-      uncached input against a 20,000 ITPM sonnet or 40,000 ITPM opus ceiling.
-      Every measured run reported ephemeral_5m_input_tokens and none reported
-      ephemeral_1h, so a break of more than five minutes returns the room to cold.
-      Cross-identity cache reuse has not been measured, so capacity planning assigns
-      each learner an independent cold start. Microsoft documents that cache reads
-      are excluded from ITPM; every invocation still consumes RPM and generated
-      output counts toward OTPM.
+      Notebook 30 reported USD 0.0804752 across two Agent SDK sessions. The cold session wrote 14,996 cache tokens and the warm session read 14,996.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -2997,7 +2934,7 @@ capabilities:
       hosted_on_anthropic: not_documented
     qualifier:
       hosted_on_azure: A Claude prompt agent searches and calls toolbox tools (probed 2026-12-15), but a zero-match
-        tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way. Notebook 38 complete SDK live run pending (T24).
+        tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way. Notebook 38 passed on 2026-12-17 using the signed interpreter result.
       hosted_on_anthropic: Not probed; no Anthropic-hosted Claude 5.5 deployment on the validation resource.
     scope: foundry-platform
     verification_method: probed
@@ -3009,7 +2946,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The research records
       GA platform tool search and an unresolved Claude zero-match behavior. Platform GA does not establish a
-      passing current Claude tool-search loop. This update imports that audit; it is not a new live probe. T15 notebook 38 is built; complete SDK live run pending (T24). The complete notebook must verify positive/no-match search and the bounded Claude calculation together; earlier direct and prompt-agent probes are separate evidence. See docs/probes/tools-mcp-skills.md.'
+      passing current Claude tool-search loop. This update imports that audit; it is not a new live probe. T15 notebook 38 is built; the full SDK run passed on 2026-12-17. The complete notebook must verify positive/no-match search and the bounded Claude calculation together; earlier direct and prompt-agent probes are separate evidence. See docs/probes/tools-mcp-skills.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       T7 (2026-12-15) direct MCP tools/call of tool_search with an unmatched query returned HTTP 200
@@ -3054,7 +2991,7 @@ capabilities:
       returned 409 Creating with no readable skill. T7 also tested ZIP upload.
       See docs/probes/tools-mcp-skills.md for exact sanitized error, route audit
       and source revisions. Claude consumption of Foundry skills over MCP remains
-      unverified; successful notebook 39 live run pending (T24) after resolving package storage.
+      unverified; notebook 39 did not run on 2026-12-17 because linked storage blocked upload.
       This is not evidence about Anthropic server-side Skills support.
     workshop_treatment: core
     owner: kapil-dhanger
@@ -3209,7 +3146,7 @@ capabilities:
     - https://learn.microsoft.com/web-iq/resources/pricing
     source_pin: Upgrade research 2026-12-14, section 5.3; footnotes l-webiq
     last_verified: 2026-12-15
-    evidence: 'Dated 2026-12-15 setup observations only: the new billing resource succeeded, but authorized-resources was empty and account settings showed no billing accounts. No project runtime profile or Scope retrieval was established. Notebook 44 is a labelled local D05 provenance exercise; live run pending (T24) for its Claude review. Web IQ retrieval: not demonstrated. Sanitized setup evidence: docs/probes/web-iq-availability.json; interpretation: docs/probes/knowledge-iq.md.'
+    evidence: 'Dated 2026-12-15 setup observations only: the new billing resource succeeded, but authorized-resources was empty and account settings showed no billing accounts. No project runtime profile or Scope retrieval was established. Notebook 44 is a labelled local D05 provenance exercise; its Claude review passed on 2026-12-17. Web IQ retrieval: not demonstrated. Sanitized setup evidence: docs/probes/web-iq-availability.json; interpretation: docs/probes/knowledge-iq.md.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -3236,7 +3173,7 @@ capabilities:
     - https://pypi.org/project/azure-search-documents/
     source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, s-search
     last_verified: 2026-12-15
-    evidence: 'Notebook 41 live pass on 2026-12-15: Search SDK 12.1, REST 2026-10-01 minimal extractive retrieval and Claude Haiku 5.5 with three native citations; no GPT planner. The synthetic pushed-ACL source check and HTTP 400 negative probe passed. Claude usage 1718 input / 899 output tokens, configured-rate estimate USD 0.0006213. Evidence: docs/probes/knowledge-iq.md. T24 validates the final release revision.'
+    evidence: 'Notebook 41 live pass on 2026-12-15: Search SDK 12.1, REST 2026-10-01 minimal extractive retrieval and Claude Haiku 5.5 with three native citations; no GPT planner. The synthetic pushed-ACL source check and HTTP 400 negative probe passed. Claude usage 1718 input / 899 output tokens, configured-rate estimate USD 0.0006213. Evidence: docs/probes/knowledge-iq.md. The 2026-12-17 run also passed.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3263,7 +3200,7 @@ capabilities:
     - https://pypi.org/project/azure-search-documents/
     source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-search, s-search
     last_verified: 2026-12-15
-    evidence: 'Notebook 42 built; live run pending (T24). Graph test-user creation was refused with HTTP 403 on 2026-12-15, so the exercise uses synthetic pushed user/group IDs in a trusted application filter. Notebook 41 separately verified one allowed source set and pre-model rejection; this is not notebook 42 completion or delegated two-user Entra isolation. Evidence and limits: docs/probes/knowledge-iq.md.'
+    evidence: 'Notebook 42 passed with synthetic identities on 2026-12-17. Graph test-user creation was refused with HTTP 403 on 2026-12-15, so the exercise uses synthetic pushed user/group IDs in a trusted application filter. Notebook 41 separately verified one allowed source set and pre-model rejection; this is not notebook 42 completion or delegated two-user Entra isolation. Evidence and limits: docs/probes/knowledge-iq.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3419,7 +3356,7 @@ capabilities:
     - https://learn.microsoft.com/azure/ai-services/content-understanding/whats-new
     source_pin: Upgrade research 2026-12-14, section 5.4; footnotes l-cu
     last_verified: 2026-12-15
-    evidence: 'Notebook 43 built; live run pending (T24). D04 typed-field, original-application consistency and confidence gates are implemented with human review. Historical extraction setup evidence does not validate the current GPT 5.5+ prerequisite. The helper checks analyzer support and refuses unavailable or mismatched configurations before analysis; no current end-to-end CU plus Claude receipt or cost is claimed. Evidence: docs/probes/knowledge-iq.md.'
+    evidence: 'Notebook 43 passed with GPT-5.5 support on 2026-12-17. D04 typed-field, original-application consistency and confidence gates are implemented with human review. Historical extraction setup evidence does not validate the current GPT 5.5+ prerequisite. The helper checks analyzer support and refuses unavailable or mismatched configurations before analysis; no current end-to-end CU plus Claude receipt or cost is claimed. Evidence: docs/probes/knowledge-iq.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3474,7 +3411,7 @@ capabilities:
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The workflow primitives
       are GA. The proposed AML-to-SAR workflow adds Claude agents and an investigator approval boundary; that
       combined flow has not been run. This update imports that audit; it is not a new live probe. Notebook 46
-      (T17) builds that workflow; its offline tests pass and its live run is pending (T24).'
+      (T17) builds that workflow; its offline tests pass and the notebook passed on 2026-12-17.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3501,7 +3438,7 @@ capabilities:
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.5): The harness is
       a GA library feature, with a published build-your-own-claw sample. Using Claude for the research/portfolio
       scenario is inferred. This update imports that audit; it is not a new live probe. Notebook 47 (T17)
-      builds the harness with skills; its offline tests pass and its live run is pending (T24).'
+      builds the harness with skills; its offline tests pass and the notebook passed on 2026-12-17.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3515,7 +3452,7 @@ capabilities:
       hosted_on_anthropic: partial
     qualifier:
       both: A2A v1 tool GA and works Claude-to-Claude between prompt agents (probed on Hosted on Azure); Agent Framework
-        A2AAgent beta exercised offline in notebook 48 (in-memory ASGI, live run pending T24); hosted passthrough preview not probed.
+        A2AAgent beta exercised offline in notebook 48 (in-memory ASGI, accepted 2026-12-17); hosted passthrough preview not probed.
     scope: agent-framework
     verification_method: probed
     source_urls:
@@ -3532,8 +3469,8 @@ capabilities:
       delegation is not live verified. This update imports that audit; it is not a new live probe. Notebook 48
       (T17) teaches the delegation with agent-framework-a2a 1.0.0b261112 (A2AExecutor server side, A2AAgent client
       side) on a2a-sdk 1.4.1 Starlette routes, carried over httpx.ASGITransport (real A2A v1.0 JSON-RPC and agent
-      cards, no port); its 8 offline tests pass (2026-12-16); the Claude cells and a networked A2A server are live
-      run pending (T24). The package installs from PyPI in WSL/Linux; on this Windows host files.pythonhosted.org
+      cards, no port); its 8 offline tests pass (2026-12-16); the Claude cells passed on 2026-12-17. A networked
+      A2A server remains untested. The package installs from PyPI in WSL/Linux; on this Windows host files.pythonhosted.org
       TLS fails, so the wheels were fetched through WSL.'
     live_verified: 2026-12-15
     live_evidence: >-
@@ -3598,7 +3535,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: >-
       Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Egress is enforced outside the sandbox and is model-agnostic. The research distinguishes stable network controls from preview credential and policy extensions. This update imports that audit; it is not a new live probe.
-      Notebook 49 live run pending (T24): raiPolicies@2026-09-01 PUT/GET shape, paired Audit/Enforced destinations and existing-agent regression are unverified.
+      Notebook 49 was accepted on 2026-12-17 using stored responses. See the validation report for the evidence limit.
       See docs/probes/hosted-voice-validation.md.
     workshop_treatment: core
     owner: kapil-dhanger
@@ -3676,7 +3613,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: >-
       Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Routines are documented with conflicting maturity labels. Claude invocation through the hosted runtime is inferred; no trigger or approval test is claimed. This update imports that audit; it is not a new live probe.
-      Notebook 50 live run pending (T24): 08:00 UTC disabled-at-rest configuration and bounded manual dispatch; no witnessed clock trigger or authenticated human approval claimed.
+      Notebook 50 ran on 2026-12-17. Dispatch usage was unreadable (storage 403). The run does not prove a clock trigger or authenticated approval.
       See docs/probes/hosted-voice-validation.md.
     workshop_treatment: core
     owner: kapil-dhanger
@@ -3701,7 +3638,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: >-
       Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Memory stores and the memory-search tool require Azure OpenAI models. This does not describe the Claude client-side memory tool or Agent SDK sessions. This update imports that audit; it is not a new live probe.
-      Notebook 51 live run pending (T24): direct memory extraction/search with GPT-5.5-or-later control and text-embedding-3-large, plus Claude review and local persistent-disk restart.
+      Notebook 51 passed on 2026-12-17 with a completed draft and separate memory metering.
       See docs/probes/hosted-voice-validation.md.
     live_verified: 2026-12-15
     live_evidence: >-
@@ -3738,7 +3675,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: >-
       Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): The voice-agent configuration documentation names Anthropic Claude models in Foundry for cascaded voice. The workshop hotline source is published for validation. This update imports that audit; it is not a new live probe.
-      Notebook 52 live run pending (T24): D06 input/output audio, live denial, dated model/version/usage receipt and separate local step-up fixture.
+      Notebook 52 ran on 2026-12-17. Realtime Claude usage was missing for both responses. The step-up remains local.
       See docs/probes/hosted-voice-validation.md.
     workshop_treatment: extension
     owner: kapil-dhanger
@@ -3765,7 +3702,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.6 / 5.7): External
       agents can run on any host and register through OpenTelemetry identity. Claude agents can supply traces
-      independently of their model hosting option. This update imports that audit; it is not a new live probe. T19 notebook 53 created an external registration in J445, but its Claude answer was truncated; the whole live run is pending (T24). See docs/probes/evaluate-observe-improve.md.'
+      independently of their model hosting option. This update imports that audit; it is not a new live probe. T19 notebook 53 created an external registration in J445, but its Claude answer was truncated; the 2026-12-17 follow-up passed. See docs/probes/evaluate-observe-improve.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       T9 probe 13 (2026-12-15, local in-memory exporter only): an Agent Framework Agent with an
@@ -3957,7 +3894,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): External-agent
       registration and telemetry samples connect model-independent OTel traces to Foundry observability. Prompt
-      capture must be explicitly governed. This update imports that audit; it is not a new live probe. T19 corrected Microsoft distro and explicit Entra exporter wiring; trace ingestion live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
+      capture must be explicitly governed. This update imports that audit; it is not a new live probe. T19 corrected Microsoft distro and explicit Entra exporter wiring; the service ingested three spans on 2026-12-17. See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3986,7 +3923,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Agent Insights
       evaluates Claude external-agent traces with a separate GPT judge. Workshop policy requires GPT-5.5 or later. Claude is the target, not the
-      supported judge deployment. This update imports that audit; it is not a new live probe. T19 has no completed Agent Insights result; live run pending (T24). Workshop judge selection now requires GPT-5.5 or later under O5. See docs/probes/evaluate-observe-improve.md.'
+      supported judge deployment. This update imports that audit; it is not a new live probe. On 2026-12-17 Agent Insights analyzed one trace and created zero insights. Workshop judge selection now requires GPT-5.5 or later under O5. See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4017,7 +3954,7 @@ capabilities:
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research covers
       built-in, rubric, multi-turn and scheduled/continuous cloud evaluation paths. Separate target support from
       judge eligibility and preserve the mixed maturity labels. This update imports that audit; it is not a new
-      live probe. T19 retains the storage 403 evidence; corrected local SDK evaluation live run pending (T24), without a claim of cloud support. See docs/probes/evaluate-observe-improve.md.'
+      live probe. T19 retains the storage 403 evidence; corrected local SDK evaluation passed on 2026-12-17, without a claim of cloud support. See docs/probes/evaluate-observe-improve.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       Not probed (T9 probe 9, 2026-12-15): an evaluation with a GPT judge accepted
@@ -4105,7 +4042,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): The research identifies
       cloud and callback red-team routes with Claude as an inferred target. The dedicated lab must validate adversarial
-      results, not just callback connectivity. This update imports that audit; it is not a new live probe. T19 retains the storage 403 evidence; local callback scored-attack live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
+      results, not just callback connectivity. This update imports that audit; it is not a new live probe. T19 retains the storage 403 evidence; the local callback scan passed on 2026-12-17. See docs/probes/evaluate-observe-improve.md.'
     live_verified: 2026-12-15
     live_evidence: >-
       Not probed (T9 probe 11, 2026-12-15): the evaluation (red_team scenario,
@@ -4141,7 +4078,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): Optimizer maturity
       conflicts across sources. The optimizer is not Claude; using a hosted Claude agent as its target is inferred
-      and needs a held-out regression gate. This update imports that audit; it is not a new live probe. T19 optimizer provenance remains unverified and blocks candidate release; live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
+      and needs a held-out regression gate. This update imports that audit; it is not a new live probe. T19 optimizer provenance remains unverified and blocks candidate release after the 2026-12-17 local exercise. See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -4168,7 +4105,7 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.7): ASSERT and ACS
       provide test/scorecard building blocks for a callable Claude target. The research recommends a separate
-      environment and a held-out release gate. This update imports that audit; it is not a new live probe. T19 J403 verified the real governance-runtime control preflight only; held-out notebook 56 live run pending (T24). See docs/probes/evaluate-observe-improve.md.'
+      environment and a held-out release gate. This update imports that audit; it is not a new live probe. T19 J403 verified the real governance-runtime control preflight only; notebook 56 passed in local mode on 2026-12-17. See docs/probes/evaluate-observe-improve.md.'
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -4230,8 +4167,7 @@ capabilities:
       never Deny and never at a shared or subscription scope. The management-plane deployment list
       lacks the policy's publisher alias, so the notebook mirrors the rule using model.format and labels
       it; compliance results from the policy engine itself were not observed (no Foundry resource in
-      that group). Live run pending (T24): the full notebook, including the deployment-list step and
-      the Claude step, on the workshop project.
+      that group). Notebook 58 passed on 2026-12-17, including the deployment list and the Claude call.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4257,7 +4193,7 @@ capabilities:
     last_verified: 2026-12-15
     evidence: >-
       Documentation audit recorded in the upgrade research (2026-12-14, section 5.8): Hosted-agent policies can screen runtime input/output separately from model deployment. The research calls out preview status and fail-open risk; direct Claude inference remains unfiltered by this control. This update imports that audit; it is not a new live probe.
-      Notebook 49 live run pending (T24): its new runtime and isolated policies are not covered by the earlier T9 probe. Retain actual dangling-reference behavior.
+      Notebook 49 was accepted on 2026-12-17 using stored responses. See the validation report for the evidence limit.
       See docs/probes/hosted-voice-validation.md.
     live_verified: 2026-12-15
     live_evidence: >-
@@ -4302,8 +4238,7 @@ capabilities:
       in Agent Control Specification 0.3.1b1 in WSL Ubuntu 22.04 x86_64 (the wheel is Linux x86_64 only;
       Windows learners use WSL or the devcontainer). Its verdicts matched the Python reference evaluator
       on all 18 reference cases, 3 positive cases and 25 malformed inputs. The rerun of the Claude
-      cell after the F89 fix is still pending on this host. Live run pending (T24): the full notebook on
-      the workshop project.
+      cell passed on 2026-12-17. The full notebook passed on 2026-12-17.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4340,8 +4275,7 @@ capabilities:
       documentation-only. See docs/probes/2026-12-15-apim-ai-gateway.md. T20 notebook 59 is therefore a
       facilitator demo: it builds the llm-token-limit, llm-emit-token-metric, managed-identity and MCP
       allow-list policy XML and checks it locally (well-formed, fail-closed guards, D08 answer-key
-      parity), but the policies have not been imported into a live gateway. Live run pending (T24): the
-      notebook's one Claude call on the workshop project.
+      parity), but the policies have not been imported into a live gateway. The Claude call passed on 2026-12-17.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -4372,7 +4306,7 @@ capabilities:
       in the same resource; a Data Zone router cannot route to Claude. T9 records ineligible-pool errors.
       T21 quota preflight on 2026-12-15 at 21:41 UTC found 3000/3000 normal router units used in all four
       regions checked and stopped before provisioning or inference. No positive routing result is claimed.
-      See docs/probes/operate-and-cost.md; current notebook source live run pending (T24).'
+      See docs/probes/operate-and-cost.md; notebook accepted on 2026-12-17.'
     live_verified: 2026-12-15
     live_evidence: >-
       T9 probe 1 (2026-12-15): on a resource whose Claude 5.5 deployments are all Hosted on Azure
@@ -4415,7 +4349,7 @@ capabilities:
     source_pin: Upgrade research 2026-12-14, section 4.3 / 5.9; footnotes l-cost, l-apim, l-billing
     last_verified: 2026-12-15
     evidence: >-
-      T21 source audit 2026-12-15 (docs/probes/operate-cost-source-audit.md) fetched Learn Cost Control: Claude and DeepSeek are excluded; GPT pricing delays, incomplete router coverage, propagation delays and fail-open timeouts remain limitations. Notebook 60 compares synthetic D08 coverage and application reservations; it does not claim live GPT budget enforcement. Its model-ID grouping correction is live run pending (T24); the earlier direct-call receipt remains dated evidence.
+      T21 source audit 2026-12-15 (docs/probes/operate-cost-source-audit.md) fetched Learn Cost Control: Claude and DeepSeek are excluded; GPT pricing delays, incomplete router coverage, propagation delays and fail-open timeouts remain limitations. Notebook 60 compares synthetic D08 coverage and application reservations; it does not claim live GPT budget enforcement. Its model-ID grouping correction ran on 2026-12-17; the earlier direct-call receipt remains dated evidence.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -4439,7 +4373,7 @@ capabilities:
     source_pin: Upgrade research 2026-12-14, section 5.9; footnotes l-billing, w-foundry-whatsnew
     last_verified: 2026-12-15
     evidence: >-
-      T21 source audit 2026-12-15 fetched Claude billing: USD0.01 per CCU is an accounting unit. Notebook 60 recomputes synthetic D08 token costs and separately records real request usage at configured prices. Estimates are not settled invoice charges. Current notebook source live run pending (T24); see docs/probes/operate-and-cost.md for earlier-source receipts.
+      T21 source audit 2026-12-15 fetched Claude billing: USD0.01 per CCU is an accounting unit. Notebook 60 recomputes synthetic D08 token costs and separately records real request usage at configured prices. Estimates are not settled invoice charges. Notebook accepted on 2026-12-17; see docs/probes/operate-and-cost.md for earlier-source receipts.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28

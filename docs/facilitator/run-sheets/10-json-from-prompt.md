@@ -7,14 +7,14 @@ needs: [Claude Haiku 5.5 deployment (role small), Entra inference RBAC, syntheti
 capacity: {rpm_per_learner: 2, itpm_per_learner: 1024, cold_start: false}
 tasks: [CLD-005]
 zt: []
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 10: JSON from a prompt contract
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 20 minutes.
+**Accepted on 2026-12-16.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -40,14 +40,14 @@ Avoid saying: "Claude always returns valid JSON if you ask nicely" or "this run 
 - Entra token expiry on long-idle kernels: re-run the setup cell.
 - Parsing may fail outright: that is a valid teaching result, not a lab failure.
 
-Ladder: re-run after diagnosing the error; then recorded output (recorded output pending T24; use the facilitator's own T-15 run); then demo-only from the facilitator screen; then skip the live slice and tell the room the drift point was explained, not shown.
+Ladder: re-run after diagnosing the error; then recorded output (recorded output use the facilitator's own T-15 run); then demo-only from the facilitator screen; then skip the live slice and tell the room the drift point was explained, not shown.
 
 ## Questions for the room and evidence
 
 - Which of your downstream queues would silently accept `billing_disputes` when it expects `billing_disputes_queue`?
 - What proves an extracted field is correct, as opposed to merely present?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
+For background, see [plan](../../probes/notebooks-01-36-plan.md) and the [compatibility matrix](../../../config/compatibility.yaml).
 
 ## Cleanup
 

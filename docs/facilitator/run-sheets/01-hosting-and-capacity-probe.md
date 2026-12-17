@@ -7,14 +7,14 @@ needs: [Claude 5.5 deployments listed in config/models.yaml, Azure CLI sign-in (
 capacity: {rpm_per_learner: 0, itpm_per_learner: 0, cold_start: false}
 tasks: [CLD-001, CLD-002, CLD-010, FND-001, FND-002, FND-007, FND-010]
 zt: [AI_000, AI_003, AI_077, AI_105, AI_128]
-last_verified: null
+last_verified: 2026-12-16
 by: claude
 audience: facilitator
 ---
 
 # Notebook 01: which Claude am I actually running, and what does it cost me?
 
-**Current source: live run pending (T24).** There is no live receipt of this control-plane probe against the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never completed (host overload: kernel start-up and Azure CLI token calls timed out); offline build `--check` and `--lint` pass. Duration 20 minutes. The notebook makes no model call and spends no tokens: every cell reads control-plane state through `az`.
+**Accepted on 2026-12-16.** The control-plane probe checked deployment metadata without a model call. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -47,7 +47,7 @@ Avoid saying: "the SDK tells you the hosting version" (no deployment property ex
 - Slow `az` calls on an overloaded host or venue network can exceed cell time-outs (the T11 attempts failed this way).
 - The capacity rows are arithmetic, not a load test; no deliberate sustained 429 has been triggered on the reference account.
 
-Ladder: re-run Section 2 after diagnosing (sign-in or permission) -> recorded output (recorded output pending T24; use the facilitator's own T-15 run) -> demo-only from the facilitator's screen -> skip the live probe and tell the room that hosting and capability rows were not proven today, only configured.
+Ladder: re-run Section 2 after diagnosing (sign-in or permission) -> recorded output (recorded output use the facilitator's own T-15 run) -> demo-only from the facilitator's screen -> skip the live probe and tell the room that hosting and capability rows were not proven today, only configured.
 
 ## Questions for the room and evidence
 
@@ -55,7 +55,7 @@ Ladder: re-run Section 2 after diagnosing (sign-in or permission) -> recorded ou
 - Which capability on the unavailable list would change your hosting decision?
 - For your own team size, which limit binds first: RPM, ITPM or OTPM? (The probe answers RPM against ITPM for Sonnet and Opus; OTPM and Haiku you work out from `config/models.yaml`.)
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [models and hosting](../../01-models-and-hosting.md). The capability list is documentation-derived except rows carrying `live_evidence` in `config/compatibility.yaml`; nothing in this repository has been run against an Anthropic-hosted deployment.
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [models and hosting](../../01-models-and-hosting.md). The capability list is documentation-derived except rows carrying `live_evidence` in `config/compatibility.yaml`; nothing in this repository has been run against an Anthropic-hosted deployment.
 
 ## Cleanup
 

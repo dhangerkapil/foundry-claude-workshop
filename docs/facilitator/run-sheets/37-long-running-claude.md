@@ -6,18 +6,19 @@ needs: [Claude small role (Haiku 5.5), Entra ID inference access, anthropic 2.18
 capacity: {requests_per_learner: 20, max_output_tokens: 8000, cold_start: false}
 tasks: []
 zt: []
-last_verified: pending
+last_verified: 2026-12-17
 by: claude
 ---
 
 # 37 - Long-running Claude: compaction, task budgets, threads and effort
 
+**Accepted on 2026-12-17.** The 50,000 ITPM classroom path ran with pacing. Use the separate probe to teach server compaction. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
 ## Before (T-1)
 
 From the repository root run `python scripts/run_notebooks.py --match 37-long-running-claude --timeout 600`.
 Check the capacity path printed in step 1. For a successful classroom run, step 3 must report `No server compaction observed`. For a successful full run, require `compaction block in reply: True` and a positive `compaction_in`. In both paths require four `refused=True` HTTP 400 results in step 8 and a guard total under USD 0.20. Feature acceptance on Hosted on Azure was probed
-live on 2026-12-15 (`docs/probes/2026-12-15-long-running-claude.md`). **Live run
-pending (T24):** this sheet's `last_verified` stays `pending` until the full notebook run passes.
+live on 2026-12-15 (`docs/probes/2026-12-15-long-running-claude.md`).
 
 Check Haiku 5.5 and the deployment's actual `tpm` and `otpm` in `config/models.yaml`.
 The reference 50,000 ITPM pool cannot take a cold request above the 50,000-token

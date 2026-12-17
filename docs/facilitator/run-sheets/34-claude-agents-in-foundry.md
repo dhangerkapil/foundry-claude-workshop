@@ -7,14 +7,14 @@ needs: [Claude Sonnet 5.5 deployment (role sonnet), optional gpt-5.5 or later co
 capacity: {rpm_per_learner: 6, itpm_per_learner: 12000, cold_start: false}
 tasks: [HST-001]
 zt: [AI_001, AI_118]
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
 
 # Notebook 34: Claude agents in Foundry Agent Service
 
-**Current source: live run pending (T24).** There is no live receipt on the Claude 5.5 deployments yet; T11's 2026-12-15 attempts never reached the model (host overload), and the offline build `--check` and `--lint` pass. Duration 30 minutes. The legacy assistants failure on Claude is the expected teaching outcome, not a fault. The capacity row is an estimate: server-side tool runs (code interpreter, web search) make model calls inside Foundry whose count and size the notebook does not print.
+**Accepted on 2026-12-17.** The live calls used Sonnet. The GPT comparison was a labelled reference. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 ## Before (T-15)
 
@@ -33,7 +33,7 @@ Avoid saying: "the Foundry code interpreter is equivalent to Anthropic's code ex
 | # | Where to click | Exact cell | Behind the scenes | Point at | Say | Expected output | If it fails |
 |---|---|---|---|---|---|---|---|
 | 0 | Note on deletion (first code cell) | `import json, os, sys` | Imports helpers from `src/fsi_workshop/foundry_agents.py`; `project_endpoint()` reads the configured project endpoint | The two URL shapes | Pointing the Agents SDK at the inference URL returns a misleading 404 | `project endpoint: ...` and the inference-versus-project lines | Missing endpoint: set `FOUNDRY_PROJECT_ENDPOINT` and re-run preflight; import error: install the `foundry` extra |
-| 1 | 1. Legacy assistants incompatibility | `settings, models_cfg = get_config()` | `probe_assistants_api` on the `sonnet` deployment: raw REST `POST /assistants?api-version=v1` with an Entra project token, then a thread, a message and a run, polled up to 30 times at 2-second intervals | `create_status` 200 next to the run status and error code | Creation succeeds; the run does not. This is the expected negative result | JSON with `deployment`, `create_status: 200`, `assistant_id`, `run_status`, `run_error_code`, `run_error_message` | A 4xx at create: the identity lacks project rights, fix RBAC. A Claude run that completes: record it as a changed result for T24 and do not repeat the reference claim |
+| 1 | 1. Legacy assistants incompatibility | `settings, models_cfg = get_config()` | `probe_assistants_api` on the `sonnet` deployment: raw REST `POST /assistants?api-version=v1` with an Entra project token, then a thread, a message and a run, polled up to 30 times at 2-second intervals | `create_status` 200 next to the run status and error code | Creation succeeds; the run does not. This is the expected negative result | JSON with `deployment`, `create_status: 200`, `assistant_id`, `run_status`, `run_error_code`, `run_error_message` | A 4xx at create: the identity lacks project rights, fix RBAC. A Claude run that completes: record it as a changed result in the delivery log and do not repeat the reference claim |
 | 2 | 1. Legacy assistants incompatibility, second code cell | `resource_name = models_cfg.foundry.resource or (` | `az cognitiveservices account deployment list` on the resource group; keeps only GPT deployments whose model is gpt-5.5 or later (`require_gpt_judge`); probes the configured or first approved control the same way | The create column, then the run column | Same API, same project; only the GPT control runs | Optional `Skipped N ...` line, GPT probe JSON or the no-control lines, then the four-column table and one of the three verdict lines | `az` sign-in expired: `az login` on the project tenant. No control: the verdict line says so; say only the Claude side was reproduced |
 | 3 | 2. The API that does work | `agent = create_prompt_agent(` | `PromptAgentDefinition` on the `sonnet` deployment; reuses a matching version by content hash in metadata or calls `agents.create_version`, then pins the endpoint to that version | `version` and `kind` | Agents are versioned records; the role, not a raw deployment name, picks the model | `created: fsiws-nb34-fraud-analyst version N`, `model: ...`, `kind: prompt` | `invalid_parameters`: an agent name with an underscore; permission errors: project role missing |
 | 4 | 2. The API that does work, second code cell | `result = run_agent(` | `get_openai_client(agent_name=...)` then `responses.create(input=...)`; errors are captured in the result, not raised | `status=` and the answer | This is the path that runs Claude | `status=completed outputs=[...]`, `tokens in/out=...`, a short classification and action | `status=failed` with `ERROR: ...`: read the code; 429 means wait and re-run once |
@@ -50,7 +50,7 @@ Avoid saying: "the Foundry code interpreter is equivalent to Anthropic's code ex
 - The GPT contrast depends on a gpt-5.5 or later control in the same resource; without it, only the Claude half is live evidence.
 - Sonnet 5.5 quota exhausted: the concept doc allows Haiku 5.5 (role `small`) for the agent runs.
 
-Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown. Minimum live path when time is short: the assistants probe and the fraud-analyst run; the safe stop is after that run returns `status=completed`.
+Ladder: re-run after diagnosing -> recorded output (use the facilitator's own T-15 run) -> demo-only -> skip the live call and tell the room what was not shown. Minimum live path when time is short: the assistants probe and the fraud-analyst run; the safe stop is after that run returns `status=completed`.
 
 ## Questions for the room and evidence
 
@@ -58,7 +58,7 @@ Ladder: re-run after diagnosing -> recorded output (pending T24; use the facilit
 - Name the error code the Claude assistant run returns, and why "creation succeeded" is not evidence.
 - Which of function, code interpreter and web search execute inside Foundry rather than in your process?
 
-Evidence: live run pending (T24); see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Foundry Agent Service](../../10-foundry-agent-service.md). Related known issue: `assistants-api-rejects-claude` in `config/known-issues.yaml` (do not "fix" the failure in this notebook). No open check for notebook 34 is listed in the plan's "Open checks for the live run".
+For background, see [plan](../../probes/notebooks-01-36-plan.md). Concept narrative: [Foundry Agent Service](../../10-foundry-agent-service.md). Related known issue: `assistants-api-rejects-claude` in `config/known-issues.yaml` (do not "fix" the failure in this notebook). No open check for notebook 34 is listed in the plan's "Open checks for the live run".
 
 ## Cleanup
 
