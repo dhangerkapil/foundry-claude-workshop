@@ -557,6 +557,18 @@ charge, and this repo ships no toolbox delete helper. The Dangling variant was
 rejected at creation (HTTP 400), so nothing exists for it. Private evidence:
 `.artifacts/t24/phase2/live/cleanup-49-50.json` and `retire-49-bc85.json`.
 
+**Validation run record, 2026-12-17 (T101 rows 51-52).** The memory store
+`fsiws-case-memory-51`, which row 51 created because it was absent, was deleted
+after the run. The voice agent `fsiws-nb52-cascaded-claude`, created by row 52,
+was deleted with all of its versions. Both were confirmed absent by readback
+(404). Private evidence: `.artifacts/t24/phase2/live/cleanup-51.json` and
+`cleanup-52.json`.
+
+**Validation run record, 2026-12-17 (T101 row 53).** The external agent
+registration `fsiws-trace-34e994c8beae4afa8f31` was deleted after the run and
+confirmed absent (404). The run stopped before the Insights monitor was created.
+Private evidence: `.artifacts/t24/phase2/live/cleanup-53.json`.
+
 ## Agent Framework and workflows inventory (45-48)
 
 | Artifact | Name or naming rule | Retention and cost notes |
