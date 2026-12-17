@@ -106,6 +106,16 @@ The minimum live path is steps 2-6 after provisioning. Step 1 is the coherent
 offline safe stop point. The architecture includes a prose equivalent and every
 control outcome has a text label; no explanation depends on color or a screenshot.
 
+**Observed in validation (2026-12-17): Enforced egress also blocks telemetry.**
+The Enforced egress policy denies the container's Application Insights
+ingestion and live-metrics endpoints. The container log fills with repeated
+`Forbidden` errors from `azure.monitor.opentelemetry` (some with a
+`JSONDecodeError` traceback), traces never reach Application Insights, and
+the noise crowds out the bounded session-log window. These errors are
+telemetry only; don't mistake them for a toolbox or model failure. If you
+need traces or readable logs, add the Application Insights ingestion endpoint
+to the Enforced allowlist; otherwise expect missing traces and noisy logs.
+
 ## Why the controls matter
 
 `foundry-toolbox-approval-not-enforced` is an explicit known issue. Approval
