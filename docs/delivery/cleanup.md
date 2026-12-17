@@ -597,8 +597,8 @@ was deleted with all of its versions. Both were confirmed absent by readback
 `cleanup-52.json`.
 
 **Validation run record, 2026-12-17 (T101 row 53).** The external agent
-registration `fsiws-trace-34e994c8beae4afa8f31` was deleted after the run and
-confirmed absent (404). The run stopped before the Insights monitor was created.
+registration (named `fsiws-trace-<20-hex-run-id>`; the exact name is in the private
+receipt) was deleted after the run and confirmed absent (404). The run stopped before the Insights monitor was created.
 Private evidence: `.artifacts/t24/phase2/live/cleanup-53.json`.
 
 **Validation run record, 2026-12-17 (T101 re-runs of rows 38, 51, 52 and 53).**
@@ -606,8 +606,8 @@ After each one-time re-run, the run's resources were removed. Row 38: toolbox
 versions 5 and 6 of `fsiws-nb38-meridian-toolbox` were deleted and its default
 restored to version 2 (versions 1-2 kept). Row 51: the memory store
 `fsiws-case-memory-51` was deleted. Row 52: the voice agent
-`fsiws-nb52-cascaded-claude` was deleted. Row 53: the external agent registration
-`fsiws-trace-d2fd96bf1657477ea61d` was deleted. Rows 38 and 51 were read back
+`fsiws-nb52-cascaded-claude` was deleted. Row 53: the run's external agent registration
+(`fsiws-trace-<20-hex-run-id>`) was deleted. Rows 38 and 51 were read back
 right after deletion (`cleanup-38-J841.json`, `cleanup-51-J843.json`). The row 52
 and row 53 records (`cleanup-52-J845.json`, `cleanup-53-J846.json`) show only
 successful delete calls. A separate read-only readback at 12:44 UTC got
@@ -618,10 +618,10 @@ under `.artifacts/t24/phase2/live/`.
 T109 round 2).** Row 38: toolbox versions 7 and 8 of
 `fsiws-nb38-meridian-toolbox` were deleted and its default restored to version 2
 (versions 1-2 kept); a list readback right after deletion showed only versions 2
-and 1 (`cleanup-38-J869.json`). Row 53: the disabled Insights monitor
-`monitor_b2a375e51e35402aade43f458ddd19b2` (its one on-demand run had already
-failed on the service side) and the external agent registration
-`fsiws-trace-fd1dee4d7a504fd599e1` were deleted; a readback returned 404 for
+and 1 (`cleanup-38-J869.json`). Row 53: the run's disabled Insights monitor
+(`monitor_<32-hex>`; its one on-demand run had already failed on the service
+side) and its external agent registration (`fsiws-trace-<20-hex-run-id>`) were
+deleted; a readback returned 404 for
 both (`cleanup-53-J870.json`). The run's synthetic telemetry stays in the
 project's Application Insights under its retention policy. Row 62 creates no
 Azure resources. All of this private evidence is under
