@@ -351,8 +351,9 @@ def deploy(mode):
         raise RuntimeError('Deployed version does not read back the intended scoped RAI attachment')
     operation('pin-new-endpoint', agent=name, version=str(version.version),
               undo='Retire this exact new lab agent through the cleanup owner.')
+    # Metadata is set on the version at creation; azure-ai-projects 2.12 update_details
+    # accepts only the endpoint and card.
     client.agents.update_details(agent_name=name,
-        metadata={'purpose': 'fsi-workshop', 'fsiws_content_sha256': code_sha},
         agent_endpoint=AgentEndpointConfig(version_selector=VersionSelector(
             version_selection_rules=[FixedRatioVersionSelectionRule(
                 agent_version=str(version.version), traffic_percentage=100)]),
