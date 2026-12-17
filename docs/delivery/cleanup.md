@@ -54,7 +54,7 @@ After provisioning and one full run of notebooks 34-36 against a project - that 
 | Hosted agent | `fsi-hosted-analyst` | deployed by the facilitator for notebook 36 (Messages API container); CPU and memory are billed while a session is active |
 | Hosted agent | `fsi-hosted-agent-sdk` | deployed by the facilitator for notebook 36 (Claude Agent SDK container); same active-session meter |
 | Toolbox | `fsiws-nb35-fraud-toolbox` | Notebook 35 uses a dedicated Azure AI Search toolbox. See the [removal order](#notebook-35-search-and-mcp). |
-| Skill | `fsi-fraud-triage-procedure` | attempted by provisioning; creation returns HTTP 500 and leaves it stuck in `Creating` - see the un-cleanable leftovers below |
+| Skill | `fsiws-fraud-triage-procedure` | Linked storage blocked the package upload (HTTP 403). GET returned HTTP 409 `Creating` with no versions. Keep the registration and see the [skills prerequisite](skills-prerequisites.md). |
 | Assistants | `fsi-assistants-probe-<deployment>` | created by the legacy-API incompatibility demo in notebook 34, one per deployment probed |
 | Model deployment | `fsiws-claude-haiku-5-5` | `claude-haiku-5-5` version 2 (Hosted on Azure), GlobalStandard, capacity 50, tag `purpose=fsi-workshop`; created additively on the reference Foundry account on 2026-12-14 for the `small` role (AgentBus T6). Pay-per-token; holds 50 units of Haiku 5.5 quota while it exists |
 | Search service | `fsiws-iq-261214` | T16, created 2026-12-15 in West US, Basic, one replica and partition, Entra-only; **continues hourly billing while provisioned**. Facilitator owns explicit manual removal after retaining evidence. Exact resource ID is in ignored provisioning receipts |
@@ -309,21 +309,16 @@ Claude and router deployments on the isolated account (rejected).
 Be aware of these before you go looking for them.
 
 - **Unused notebook 35 connection.** See [the failed removals and scoped retry](#retained-connection-awaiting-cleanup) for `fsiws-nb35-fraud-mcp`.
-- **Skills stuck in `Creating`.** Skill creation returns HTTP 500 (September) or a
-  package-storage HTTP 403 on the GA path (December) in this project
-  (see `config/known-issues.yaml`). A failed create leaves the skill in state
-  `Creating` with no versions, and it does not time out into `Failed`. Names from
-  our runs: `fsi-fraud-triage-procedure`, `probe-skill-1`, `probe-skill-2`,
-  `probe-skill-3`, `probe-skill-shape`, `fsiws-fraud-triage-procedure`,
-  `fsiws-fraud-triage-upload-probe` - but read the `skills:` line from
-  `--all` rather than trusting that list, since the project also holds skills
-  from other work (`credit-risk-assessment`, `regulatory-guidance` and others
-  that are not ours).
-
-  A stuck skill cannot be deleted through `p.beta.skills` while it is mid-create.
-  They are inert - they cost nothing and nothing references them - but they will sit
-  in the skills list looking like a failure someone should fix. They are a service
-  defect, not yours.
+- **Skills stuck in `Creating`.** On 17 December 2026 at 07:17 UTC, the
+  workshop project returned HTTP 409 and empty version lists for
+  `fsiws-fraud-triage-procedure`, `fsiws-fraud-triage-upload-probe` and
+  `fsiws-nb39-credit-memo`. The [upload probes](../probes/tools-mcp-skills.md)
+  recorded HTTP 403 when the linked storage account denied the packages.
+  These registrations reserve their names and have no idle compute charge.
+  Leave all three in place. Preserve the request IDs for the storage owner
+  and Azure support. Check project and ownership before any future cleanup.
+  The [network review](skills-prerequisites.md) changed no Azure settings
+  and created no test skill. There is nothing to undo from that review.
 
 - **Agent identities and their role assignments.** Each hosted agent gets its own
   platform-created Entra identity - two agents means two identities, each needing
@@ -345,9 +340,9 @@ do not make a new name merely to bypass a failed skill upload.
 | --- | --- | --- |
 | Toolbox and immutable versions | `fsiws-nb38-meridian-toolbox` | Facilitator; purpose=fsi-workshop; baseline and tool-search revision retained for review; no toolbox idle compute charge |
 | Automatic code-interpreter session | Service-assigned session opened by `fsiws-nb38-meridian-toolbox` | Facilitator; retain the execution receipt and check the region's session meter; this is separate from model token cost |
-| Credit procedure skill | `<original-project>/fsiws-nb39-credit-memo` and `<skills-project>/fsiws-nb39-credit-memo` | Facilitator; both package-upload probes returned HTTP 403 and left Creating registrations without readable versions. Retain failed-state evidence before owner-reviewed removal |
-| SAR procedure skill | `fsiws-nb39-sar-narrative` | Facilitator; attempted only after the credit skill is readable; no successful creation is implied by this inventory |
-| Skills toolbox and immutable versions | `fsiws-nb39-procedures` | Facilitator; created only after both referenced skill versions are readable; no idle compute charge |
+| Credit procedure skill | `<original-project>/fsiws-nb39-credit-memo` and `<skills-project>/fsiws-nb39-credit-memo` | Storage denied both uploads (403). The [separate project probe](../probes/skills-environment.md) dates to 15 December. The 17 December check confirmed 409 `Creating` and zero versions in the original project. Retain both registrations. |
+| SAR procedure skill | `fsiws-nb39-sar-narrative` | GET returned 404 in the original project on 17 December. Nothing to remove there. |
+| Skills toolbox and immutable versions | `fsiws-nb39-procedures` | Keep notebook 39 `not_run` until [both skill versions are readable](skills-prerequisites.md). The network review created no toolbox or versions. |
 | Local MCP audit and subprocess diagnostics | `.artifacts/nb40/<run-id>/` | Learner; Public synthetic data only; no listener or cloud server remains after the stdio context closes |
 | Executed notebooks / raw probe receipts | `.artifacts/executed/`, `.artifacts/t15/` | Facilitator; ignored local evidence, review identifiers before sharing |
 | Additive Skills project | `<skills-project>` on `<your-foundry-resource>` | Facilitator; purpose=fsi-workshop. Created for the bounded storage experiment; retain until review, then remove only this new project by its private receipt ID |
