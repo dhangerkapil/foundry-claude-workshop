@@ -569,6 +569,16 @@ registration `fsiws-trace-34e994c8beae4afa8f31` was deleted after the run and
 confirmed absent (404). The run stopped before the Insights monitor was created.
 Private evidence: `.artifacts/t24/phase2/live/cleanup-53.json`.
 
+**Validation run record, 2026-12-17 (T101 re-runs of rows 38, 51, 52 and 53).**
+After each one-time re-run, the run's resources were removed. Row 38: toolbox
+versions 5 and 6 of `fsiws-nb38-meridian-toolbox` were deleted and its default
+restored to version 2 (versions 1-2 kept). Row 51: the memory store
+`fsiws-case-memory-51` was deleted. Row 52: the voice agent
+`fsiws-nb52-cascaded-claude` was deleted. Row 53: the external agent registration
+`fsiws-trace-d2fd96bf1657477ea61d` was deleted. Each removal was confirmed by
+readback. Private evidence: `.artifacts/t24/phase2/live/cleanup-38-J841.json`,
+`cleanup-51-J843.json`, `cleanup-52-J845.json` and `cleanup-53-J846.json`.
+
 ## Agent Framework and workflows inventory (45-48)
 
 | Artifact | Name or naming rule | Retention and cost notes |
