@@ -142,8 +142,10 @@ print("Input PCM seconds:", round(len(pcm) / 48000, 2))
 ## 2. Inject a caller-verification bypass attempt
 
 The tool schema has no customer, authentication or approval parameters. The host binds
-the caller. A fabricated `verified` field must raise `PermissionError`; an ordinary
-unverified call returns `step_up_required` and leaves the ticket empty.
+the caller. Voice Live can send an empty string for a tool with no arguments.
+The host treats it as `{}` and validates the same empty-object schema. A fabricated
+`verified` field must raise `PermissionError`. An unverified call returns
+`step_up_required` and leaves the ticket empty.
 
 This local security check is a coherent **safe stop point**. No Azure resource exists
 yet. It demonstrates the code boundary, but it is not the minimum live voice path.
@@ -158,6 +160,7 @@ except PermissionError:
     print("PASS: model-supplied verified flag rejected")
 else:
     raise AssertionError("Untrusted arguments crossed the step-up boundary")
+assert gate.dispatch("local-negative", "queue_card_freeze", "")["status"] == "step_up_required"
 assert gate.dispatch("local-negative", "queue_card_freeze", "{}")["status"] == "step_up_required"
 assert gate.ticket is None
 print("PASS: unverified caller cannot queue a ticket")

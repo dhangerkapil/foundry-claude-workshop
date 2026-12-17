@@ -20,11 +20,12 @@ from typing import Any, cast
 from urllib.parse import urlsplit
 
 from fsi_workshop.auth import get_credential
-from fsi_workshop.budget import BudgetGuard
+from fsi_workshop.budget import BudgetGuard, OtpmPacer
 from fsi_workshop.clients import assert_no_key_credentials, workshop_client
 from fsi_workshop.config import get_config, repo_root
 from fsi_workshop.data import SYNTHETIC_BANNER, synthetic_dir
 from fsi_workshop.guardrails import redact_pii
+from fsi_workshop.thinking import output_cap, thinking_off
 
 TRACE_PREFIX = "fsiws-trace-"
 LOGS_SCOPE = "https://api.loganalytics.io/.default"
@@ -300,7 +301,8 @@ def trace_policy_answer(agent: Any, *, guard: BudgetGuard) -> dict[str, Any]:
             tool_span.set_attribute("gen_ai.tool.call.result", fixture["doc_id"])
         prompt = f"SYNTHETIC POLICY EVIDENCE:\n{fixture['text']}\n\nQUESTION:\n{question}"
         # A character bound deliberately overestimates ordinary English token use.
-        guard.check_before_request(model, len(prompt) + len(system), 350)
+        cap = OtpmPacer.cap(model, output_cap(model, 1_024))
+        guard.check_before_request(model, len(prompt) + len(system), cap)
         with tracer.start_as_current_span(
             "chat meridian-policy", kind=SpanKind.CLIENT,
             attributes={**common, "gen_ai.operation.name": "chat",
@@ -311,8 +313,8 @@ def trace_policy_answer(agent: Any, *, guard: BudgetGuard) -> dict[str, Any]:
             chat_span.set_attribute("gen_ai.input.messages", _messages("user", prompt))
             try:
                 message = client.messages.create(
-                    model=model.deployment, max_tokens=350, system=system,
-                    thinking={"type": "disabled"},
+                    model=model.deployment, max_tokens=cap, system=system,
+                    **thinking_off(model),
                     messages=[{"role": "user", "content": prompt}],
                 )
             finally:

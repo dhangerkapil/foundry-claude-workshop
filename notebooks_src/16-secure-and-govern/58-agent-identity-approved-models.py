@@ -166,23 +166,26 @@ else:
 #%% md
 ## Step 5: Claude drafts the committee note
 
-Claude gets the findings as JSON and nothing else, and must say which items need a human owner's decision. Read the draft against the tables above: every agent id and model name it mentions must appear there.
+Claude gets the findings as JSON and nothing else, and must say which items need a human owner's decision. The request allows 1,024 output tokens on Haiku 5.5. A blank answer or any stop reason other than `end_turn` stops the cell after recording usage. Read the draft against the tables above. Every agent ID and model name it mentions must appear there.
 
 Expected output: a note of at most 150 words that says the agent identity cannot approve payments, names AGT-007 and AGT-022 as missing an Entra Agent ID, and lists the out-of-inventory models; then token counts and the cost estimate.
 
 #%% code
-from fsi_workshop.budget import BudgetGuard, estimate_usd
+from fsi_workshop.budget import BudgetGuard, OtpmPacer, estimate_usd
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.thinking import output_cap, thinking_off
 client, model, cfg = workshop_client("small")
+client = client.with_options(max_retries=0)
 guard = BudgetGuard(max_usd=0.02, max_requests=1, label="58")
 prompt = ag.committee_prompt(identity, estate, policy_summary, inventory_summary)
 # Thinking off where the model allows it (Haiku 5.5: disabled), and a cap with room for any thinking it can still emit.
-cap = output_cap(model, 400)
+cap = OtpmPacer.cap(model, output_cap(model, 1_024))
 guard.check_before_request(model, projected_input=len(prompt) // 3, projected_output=cap)
 msg = client.messages.create(model=model.deployment, max_tokens=cap, messages=[{"role": "user", "content": prompt}], **thinking_off(model))
 guard.record(model, msg.usage)
 note = "".join(b.text for b in msg.content if b.type == "text")
+if msg.stop_reason != "end_turn" or not note.strip():
+    raise RuntimeError(f"Incomplete committee note (stop_reason={msg.stop_reason}). Keep the tables for review.")
 print(note)
 print(f"\n{msg.usage.input_tokens} input / {msg.usage.output_tokens} output tokens, estimated USD {estimate_usd(model, msg.usage.input_tokens, msg.usage.output_tokens):.5f}")
 print(guard.summary())

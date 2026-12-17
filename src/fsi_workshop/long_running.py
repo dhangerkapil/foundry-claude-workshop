@@ -21,8 +21,9 @@ module keeps the parts that are easy to get wrong and worth unit testing:
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,7 @@ _TEXT_SUFFIXES = {".md", ".txt", ".json", ".csv"}
 
 
 def credit_case_documents(
-    root: Path = SYNTHETIC, ledger_chars: int = DEFAULT_LEDGER_CHARS
+    root: Path = SYNTHETIC, ledger_chars: int = DEFAULT_LEDGER_CHARS, *, classroom: bool = False,
 ) -> list[tuple[str, str]]:
     """Return ``(relative path, text)`` for the S04 case file, in a stable order.
 
@@ -67,15 +68,23 @@ def credit_case_documents(
 
     The extract exists to make the conversation long enough to reach the
     50,000-token compaction trigger while staying under the 100,000-token line
-    above which Claude Haiku 5.5 bills at its long-context rate.
+    above which Claude Haiku 5.5 bills at its long-context rate. On a small pool
+    keep just the applications, tax returns and credit policy needed for DSCR.
     """
-    docs = [("meridian_10k_risk_factors.md", (root / "meridian_10k_risk_factors.md").read_text(encoding="utf-8"))]
+    docs: list[tuple[str, str]] = []
+    if not classroom:
+        risk = root / "meridian_10k_risk_factors.md"
+        docs.append((risk.name, risk.read_text(encoding="utf-8")))
     found = {
         path.relative_to(root).as_posix(): path
         for base, pattern in (("policy_corpus", "POL-CRD-*"), ("loan_packets", "*"))
         for path in (root / base).rglob(pattern)
         if path.is_file() and path.suffix in _TEXT_SUFFIXES and "answer_key" not in path.name
     }
+    if classroom:
+        found = {name: path for name, path in found.items()
+                 if path.name in {"credit_policy.md", "application.json"} or "business_tax_return" in path.name}
+        ledger_chars = 0
     for name in sorted(found):
         docs.append((name, found[name].read_text(encoding="utf-8")))
     ledger = root / "accounts_transactions.jsonl"
@@ -91,9 +100,11 @@ def credit_case_documents(
     return docs
 
 
-def credit_case_text(root: Path = SYNTHETIC, ledger_chars: int = DEFAULT_LEDGER_CHARS) -> str:
+def credit_case_text(
+    root: Path = SYNTHETIC, ledger_chars: int = DEFAULT_LEDGER_CHARS, *, classroom: bool = False,
+) -> str:
     """The whole S04 case file as one delimited string (same arguments as ``credit_case_documents``)."""
-    docs = credit_case_documents(root, ledger_chars)
+    docs = credit_case_documents(root, ledger_chars, classroom=classroom)
     return "".join(f"\n\n===== {name} =====\n{text}" for name, text in docs).lstrip()
 
 
@@ -156,7 +167,7 @@ def turn_usage(label: str, usage: Any, spec: ModelSpec) -> TurnUsage:
         totals["write"] += write
         usd += estimate_usd(spec, i, o, write, read)
         if _get(it, "type") == "compaction":
-            totals["c_in"] += i
+            totals["c_in"] += i + read + write
             totals["c_out"] += o
     return TurnUsage(label, totals["in"], totals["out"], totals["read"], totals["write"],
                      totals["c_in"], totals["c_out"], usd)
@@ -214,7 +225,42 @@ def request_passes(prompt_tokens: int, max_tokens: int, compaction: bool) -> lis
     return passes
 
 
-def reserve(guard: BudgetGuard, spec: ModelSpec, passes: list[tuple[int, int]]) -> float:
+@dataclass
+class TurnPacer:
+    """Pace one notebook kernel against both limits in the same rolling minute.
+
+    Allow for a cold cache on every pass, even after a hit. OTPM uses the
+    max_tokens of the request. Reserve both at the same instant so a wait for
+    one limit cannot age out the other reservation before the request starts.
+    """
+
+    clock: Callable[[], float] = time.monotonic
+    sleep: Callable[[float], None] = time.sleep
+    _sent: dict[str, list[tuple[float, int, int]]] = field(default_factory=dict)
+
+    def wait_for(self, spec: ModelSpec, passes: list[tuple[int, int]]) -> None:
+        inputs = sum(i for i, _ in passes)
+        output = max(o for _, o in passes)
+        if not spec.tpm or inputs > spec.tpm:
+            raise ValueError(f"One turn needs {inputs:,} input tokens. Check ITPM and reduce the case file.")
+        if not spec.otpm or output > spec.otpm:
+            raise ValueError(f"Check OTPM before requesting {output:,} output tokens.")
+        sent = self._sent.setdefault(spec.deployment, [])
+        while True:
+            now = self.clock()
+            sent[:] = [row for row in sent if now - row[0] < 60]
+            if (sum(i for _, i, _ in sent) + inputs <= spec.tpm
+                    and sum(o for _, _, o in sent) + output <= spec.otpm):
+                sent.append((now, inputs, output))
+                return
+            delay = sent[0][0] + 60.5 - now
+            print(f"Waiting {delay:.1f}s for this kernel's ITPM/OTPM window.", flush=True)
+            self.sleep(delay)
+
+
+def reserve(
+    guard: BudgetGuard, spec: ModelSpec, passes: list[tuple[int, int]], *, cached_prefix: bool = False,
+) -> float:
     """Raise ``BudgetExceeded`` unless every pass of the next request fits the ceiling.
 
     Each pass is priced on its own prompt size, like ``turn_usage``. Returns the
@@ -225,7 +271,14 @@ def reserve(guard: BudgetGuard, spec: ModelSpec, passes: list[tuple[int, int]]) 
         raise BudgetExceeded(
             f"[{guard.label}] request ceiling reached: {guard.max_requests} requests."
         )
-    reserved = sum(estimate_usd(spec, i, o) for i, o in passes)
+    # An ephemeral cache write can cost more than ordinary input. Never budget
+    # on a hit. Use the most expensive applicable rate for the whole prompt.
+    reserved = sum(
+        max(estimate_usd(spec, i, o), estimate_usd(spec, 0, o, cache_write_tokens=i),
+            estimate_usd(spec, 0, o, cache_read_tokens=i))
+        if cached_prefix else estimate_usd(spec, i, o)
+        for i, o in passes
+    )
     projected = guard.usage.usd + reserved
     if projected > guard.max_usd:
         raise BudgetExceeded(
@@ -297,6 +350,9 @@ def guarded_call(
     call: Callable[[], Any],
     label: str,
     ledger: list[dict[str, Any]] | None = None,
+    *,
+    pacer: TurnPacer | None = None,
+    cached_prefix: bool = False,
 ) -> Any:
     """Send one request under ``guard``: reserve, hold, send, then reconcile.
 
@@ -314,7 +370,9 @@ def guarded_call(
     not see (a client without it, or a test double) still counts once, unless it
     was stopped by a ``BudgetExceeded`` before sending.
     """
-    reserved = reserve(guard, spec, passes)
+    reserved = reserve(guard, spec, passes, cached_prefix=cached_prefix)
+    if pacer is not None:
+        pacer.wait_for(spec, passes)
     before = guard.usage.requests
     guard.usage.usd += reserved
     try:

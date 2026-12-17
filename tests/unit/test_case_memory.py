@@ -1,9 +1,12 @@
 """Safety/recovery tests for notebook 51, without calling Azure."""
 
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
+from fsi_workshop import clients, config
+from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.case_memory import (
     MEMORY_TTL_SECONDS,
     DurableCase,
@@ -13,6 +16,7 @@ from fsi_workshop.case_memory import (
     memory_definition,
     recalled_context,
     remember_preference,
+    review_case,
 )
 
 
@@ -47,6 +51,47 @@ def test_completed_stage_survives_new_instance_and_does_not_replay(tmp_path, ale
 
     assert reopened.run_once("draft", {"input": "one"}, forbidden) == result
     assert reopened.completed("draft") == {"text": "saved"}
+
+
+@pytest.mark.parametrize(("reason", "text"), [
+    ("max_tokens", "Partial"), ("end_turn", " "), ("end_turn", "Draft"),
+])
+def test_case_draft_charged_once_and_only_complete_text_reused(tmp_path, alert, monkeypatch, reason, text):
+    spec = config.ModelSpec(deployment="small", model_id="claude-haiku-5-5", otpm=8_000)
+    monkeypatch.setattr(config, "get_config", lambda: (None, SimpleNamespace(role=lambda _: spec)))
+    client = MagicMock()
+    monkeypatch.setattr(clients, "build_client", lambda *, max_retries: client)
+    create = client.__enter__.return_value.messages.create
+    create.return_value = SimpleNamespace(stop_reason=reason, usage={"output_tokens": 37},
+                                          content=[SimpleNamespace(type="text", text=text)])
+    case = DurableCase(tmp_path, case_evidence(alert))
+    memory = {"search": {"memories": [{"memory_item": {"content": "Use headings"}}]}}
+    guard = BudgetGuard(max_requests=1)
+    if reason == "end_turn" and text.strip():
+        draft = review_case(case, memory, guard=guard)
+        assert draft["stop_reason"] == reason and draft["draft"] == text
+        assert review_case(case, memory, guard=guard) == draft
+    else:
+        with pytest.raises(ValueError, match="Incomplete case draft"):
+            review_case(case, memory, guard=guard)
+        assert case.completed("claude_review") is None
+        with pytest.raises(RecoveryRequired):
+            review_case(case, memory, guard=guard)
+    assert guard.usage.output_tokens == 37 and guard.usage.requests == 1
+    create.assert_called_once()
+    assert create.call_args.kwargs["max_tokens"] == 2_048
+    assert create.call_args.kwargs["thinking"] == {"type": "disabled"}
+
+
+def test_old_checkpoint_cannot_establish_completion(tmp_path, alert, monkeypatch):
+    spec = config.ModelSpec(deployment="small")
+    monkeypatch.setattr(config, "get_config", lambda: (None, SimpleNamespace(role=lambda _: spec)))
+    case = DurableCase(tmp_path, case_evidence(alert))
+    inputs = {"evidence": case.evidence, "untrusted_formatting_memory": ["Headings"], "model": "small"}
+    case.run_once("claude_review", inputs, lambda: {"draft": "Partial", "status": "pending_human_review"})
+    memory = {"search": {"memories": [{"memory_item": {"content": "Headings"}}]}}
+    with pytest.raises(RecoveryRequired, match="completion evidence"):
+        review_case(case, memory, guard=BudgetGuard(max_requests=0))
 
 
 def test_interrupted_effect_is_never_replayed(tmp_path, alert):

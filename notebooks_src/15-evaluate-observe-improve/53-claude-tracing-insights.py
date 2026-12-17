@@ -129,7 +129,7 @@ print({"exporter": "Microsoft OTel with Entra", "external_agent": "registered",
 #%% md
 ## 4. Trace one actual Claude answer
 
-The local `read_current_policy` operation and Claude call share one parent trace and registered agent identifier. The application deliberately adds only this selected synthetic question/policy and the redacted answer to its own spans. This is a content export, even though automatic SDK capture is off. Inspect the draft and real token usage. Expected output: a nonempty draft citing the policy and a token-based usage summary; no fabricated spans or invented token counts are used.
+The local `read_current_policy` operation and Claude call share one parent trace and registered agent identifier. The application deliberately adds only this selected synthetic question/policy and the redacted answer to its own spans. This is a content export, even though automatic SDK capture is off. Haiku 5.5 has a 1,024-token output cap for the draft. Inspect the draft and real token usage. An empty answer or any stop reason other than `end_turn` stops the lab after usage is recorded. Expected output: a nonempty draft citing the policy and a token-based usage summary; no fabricated spans or invented token counts are used.
 
 #%% code
 answer = trace_policy_answer(agent, guard=guard)

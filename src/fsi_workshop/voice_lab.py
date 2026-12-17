@@ -146,6 +146,10 @@ class StepUpGate:
         """Arguments are empty: identity and verified state are never model inputs."""
         if not call_id or len(call_id) > 200 or len(arguments) > 256:
             raise ValueError("Tool call ID or argument size is invalid.")
+        # Voice Live can send an empty string for a no-argument tool. Keep replay
+        # identity stable across the two encodings and validate the same schema.
+        if arguments == "":
+            arguments = "{}"
         args = json.loads(arguments)
         if args != {}:
             raise PermissionError("The host owns caller identity and step-up state; arguments must be empty.")

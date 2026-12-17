@@ -15,20 +15,21 @@ by: claude
 ## Before (T-1)
 
 From the repository root run `python scripts/run_notebooks.py --match 37-long-running-claude --timeout 600`.
-Pass condition: the notebook succeeds; step 3 prints `compaction block in reply: True`;
-step 8 prints `refused=True` with HTTP 400 for each of the four combinations; the
-guard summary stays under USD 0.20. Feature acceptance on Hosted on Azure was probed
+Check the capacity path printed in step 1. For a successful classroom run, step 3 must report `No server compaction observed`. For a successful full run, require `compaction block in reply: True` and a positive `compaction_in`. In both paths require four `refused=True` HTTP 400 results in step 8 and a guard total under USD 0.20. Feature acceptance on Hosted on Azure was probed
 live on 2026-12-15 (`docs/probes/2026-12-15-long-running-claude.md`). **Live run
 pending (T24):** this sheet's `last_verified` stays `pending` until the full notebook run passes.
 
-Check the `small` role maps to Claude Haiku 5.5. On Sonnet 5.5 the same run costs
-about twenty times more, and a room of 30 learners each sending three 60,000-token
-requests in the same minute will exceed most deployments' tokens-per-minute limit.
-Stagger steps 2 and 3, or demonstrate them once from the front.
+Check Haiku 5.5 and the deployment's actual `tpm` and `otpm` in `config/models.yaml`.
+The reference 50,000 ITPM pool cannot take a cold request above the 50,000-token
+trigger. A summarising and answering pass can each read the entire case. Below
+200,000 ITPM the lab uses the six applications, tax returns and credit policy.
+Show the [dated probe](../../probes/2026-12-15-long-running-claude.md) for the
+two billed iterations and identify it as recorded evidence. At 200,000 ITPM
+or above the lab uses the full file and checks for actual compaction.
 
 ## Talk track (under two minutes)
 
-"A credit review re-reads the same 60,000-token case file every turn. Compaction lets
+"A credit review reuses the same case file every turn. Compaction lets
 the service summarise it, at a billed price and sometimes more than once; a task budget tells Claude how much room the memo has;
 per-message effort lets a routine lookup run cheap without restarting the cache; a
 thread shrinks the upload but not the bill. Then we break each one on purpose."
@@ -41,9 +42,9 @@ spend (it is advisory), or that threads reduce cost (they do not).
 
 | # | Where to click | Exact cell | Behind the scenes | Point at | Say | Expected output | If it fails |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Notebook, select workshop kernel | Code under `Step 1: size the case file` | Free `count_tokens` call | Total input tokens | Count before you send. | One line per document (the 10-K extract, three `POL-CRD` policies, every text file of the six loan packets, and the account extract: 56 lines on the current synthetic data), and a total between 50,000 and 100,000 tokens | Check setup, `small` role and Entra sign-in. If the total is outside the window, change `LEDGER_CHARS` at the top of the cell and rerun it. |
-| 2 | Next code cell | Code under `Step 2: the baseline` | Three stateless turns resending the file | Input tokens per turn | Every turn pays for the file again. | Three rows of 60,000+ input tokens | On 429 wait a minute; on budget error stop and inspect the guard. |
-| 3 | Next code cell | Code under `Step 3: the same conversation with compaction` | Compaction beta, trigger 50,000 | `compaction_in` column, the later turns' input, and the count of turns that ran a summarising pass | Every summarising pass is billed; read the ledger, not the promise. | `compaction block in reply: True`; check `compaction_in` and `input` (the probe saw the first turn read the file twice and the next turn compact again) | If no block appears, read the trigger and the counted tokens. |
+| 1 | Notebook, select workshop kernel | Code under `Step 1: size the case file` | Free `count_tokens` call | Total input tokens | Count before you send. | Classroom below 50,000 tokens or full file between 50,000 and 100,000 | Check pool limits and Entra sign-in. Only adjust `LEDGER_CHARS` for the full case. |
+| 2 | Next code cell | Code under `Step 2: the baseline` | Three stateless turns resending the file | Input tokens per turn | Compare ordinary input with cache writes and reads. | Three paced turns with a stable cache breakpoint | If throttled, stop and check for other users of the pool. |
+| 3 | Next code cell | Code under `Step 3: the same conversation with compaction` | Compaction beta, trigger 50,000 | `compaction_in` column, the later turns' input, and the count of turns that ran a summarising pass | Every summarising pass is billed; read the ledger, not the promise. | Classroom expects zero passes. The full case requires a block and billed summary input. | Check the selected path, counted tokens and trigger before claiming compaction. |
 | 4 | Next code cell | Code under `Step 4: task budget` | Streamed memo with and without a 20,000 budget | Output tokens and stop reasons | The budget paces; `max_tokens` cuts. | Two DRAFT memos | A 400 here means the beta header is missing. |
 | 5 | Next code cell | Code under `Step 5: per-message effort` | Empty system messages with `output_config.effort` | Output tokens, low against high | Effort moves without touching the cached prefix. | Two answers, or a printed refusal | A refusal is evidence; say so, do not retry with other headers. |
 | 6 | Next code cell | Code under `Step 6: a mid-conversation system message` | One `role: system` message after the user turn | `refused` flag | Documentation disagrees; we measured. | An answer and `accepted (matches the 2026-12-15 probe)`, or a printed HTTP 400 refusal | Any non-400 error stops the cell: inspect it. A refusal is a change from the probe; record it. |
@@ -53,10 +54,13 @@ spend (it is advisory), or that threads reduce cost (they do not).
 
 ## Room risks and fallback ladder
 
-The case-file requests are the heavy part. If the deployment throttles, run steps 2 and
-3 from the front once and let learners start at step 4 with their own copy of the
-compacted conversation. If the model is unavailable, show the probe note and say no
-inference ran. Never present the sample output as a live result.
+Use one demonstration kernel per shared pool or give groups separate capacity.
+The rolling minute covers only that kernel. It budgets a cache miss on every turn
+and reserves output at the request cap. On the 8,000 OTPM reference pool
+each streamed memo can occupy its own minute. Allow about ten minutes for pacing
+plus service time. During a wait compare the cache columns or review the policy.
+Keep the kernel and its ledger alive for steps 4 to 8. If the model is unavailable,
+show the dated probe and say no inference ran.
 
 Step 3 is the safe stop point.
 

@@ -40,7 +40,7 @@ The case survives a **learner-process restart on the same persistent local disk*
 
 Use the locked workshop environment with `foundry` and `notebooks` extras, Entra sign-in, the configured Claude `small` role, and a Foundry project with memory access. Provision a supported **GPT-5.5-or-later chat deployment and text-embedding-3-large embedding deployment** for memory. Claude is the investigator, not the memory extraction model. Verify their actual model families in the project; deployment names are aliases and do not establish the model family.
 
-**Cost ceiling:** one shared Claude guard allows **$0.50 per learner execution** and at most four requests. This exercise makes at most one 650-token draft and one 16-token negative request, with SDK retries disabled. The memory path performs at most one extraction and one search per case run. A total USD ceiling is not yet claimed: memory's internal GPT/embedding token counts are returned after execution, and its service price must be applied separately. A measured live cost is pending. The one-hour memory TTL is retention, not a cost cap; it does not remove the store or deployments.
+**Cost ceiling:** one shared Claude guard allows **$0.50 per learner execution** and at most four requests. This exercise makes at most one draft capped at 2,048 output tokens on Haiku 5.5 and one 16-token negative request, with SDK retries disabled. The memory path performs at most one extraction and one search per case run. A total USD ceiling is not yet claimed: memory's internal GPT/embedding token counts are returned after execution, and its service price must be applied separately. A measured live cost is pending. The one-hour memory TTL is retention, not a cost cap; it does not remove the store or deployments.
 
 ## Environment variables and authentication
 
@@ -162,11 +162,11 @@ print({"memory_count": len(memory_result["search"]["memories"]),
 
 Claude receives the allow-listed case evidence plus untrusted recalled section headings. It may draft questions and identify missing facts. No operational tool, SAR filing or case-closure path is available.
 
-Expected result: a nonempty draft, source IDs and `pending_human_review`. Compare the draft with the saved source. A plausible sentence is not a verified fact. The receipt records usage from the actual Claude response; a reused draft retains its original usage and timestamp.
+Expect a nonempty draft with `stop_reason=end_turn`, source IDs and `pending_human_review`. A partial draft or an older checkpoint without completion evidence requires reconciliation. Preserve the case file and inspect its receipt before any new request. Compare the draft with the saved source. A plausible sentence is not a verified fact. The receipt records usage from the actual Claude response; a reused draft retains its original usage and timestamp.
 
 #%% code
 draft = review_case(case, memory_result, guard=guard)
-assert draft["status"] == "pending_human_review"
+assert draft["status"] == "pending_human_review" and draft["stop_reason"] == "end_turn"
 print(draft["draft"])
 print({"status": draft["status"], "claude_usage_for_saved_draft": draft["usage"],
        "reused_draft_checkpoint": "claude_review" in initial_stages})

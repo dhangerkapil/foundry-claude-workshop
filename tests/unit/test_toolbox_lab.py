@@ -238,8 +238,41 @@ def test_approved_fixed_calculation_executes_once_and_checks_real_result():
     tool_name, arguments = remote.requests[0]
     assert tool_name == "call_tool"
     assert arguments == {"name": "meridian_arithmetic", "arguments": {
-        "code": 'print("MERIDIAN_NET_MOVEMENT_CENTS=" + str(sum([100, 250])))',
+        "code": 'signed_cents = [100, 250]\nprint("MERIDIAN_NET_MOVEMENT_CENTS={:+d}".format(sum(signed_cents)))',
     }}
+
+
+@pytest.mark.parametrize("line", [
+    "MERIDIAN_NET_MOVEMENT_CENTS=-10968202",
+    "MERIDIAN_NET_MOVEMENT_CENTS: −10,968,202 USD cents",
+    "MERIDIAN_NET_MOVEMENT_USD = -$109,682.02",
+    "MERIDIAN_NET_MOVEMENT_USD = USD -109682.02",
+])
+def test_checked_movement_preserves_sign_units_and_wrapped_stdout(line):
+    class Remote:
+        async def call_tool(self, tool_name, **kwargs):
+            return [SimpleNamespace(text="content_type='execution_output' text=" + repr(line + "\n"))]
+
+    calculation = lab.ApprovedCalculation(Remote(), "meridian_arithmetic", [-10_968_205, 3], approved=True)
+    assert asyncio.run(calculation.calculate()) == "MERIDIAN_NET_MOVEMENT_CENTS=-10968202"
+    assert lab._movement_cents("MERIDIAN_NET_MOVEMENT_CENTS=+10,968,202") == 10_968_202
+
+
+@pytest.mark.parametrize("result", [
+    "MERIDIAN_NET_MOVEMENT_CENTS=3500", "MERIDIAN_NET_MOVEMENT_CENTS=-350",
+    "MERIDIAN_NET_MOVEMENT_CENTS=3,50", "MERIDIAN_NET_MOVEMENT_CENTS=350.01",
+    "MERIDIAN_NET_MOVEMENT_USD=$350.00", "MERIDIAN_NET_MOVEMENT_CENTS=$350",
+    "MERIDIAN_NET_MOVEMENT_CENTS=350\nMERIDIAN_NET_MOVEMENT_CENTS=-350",
+    "Expected MERIDIAN_NET_MOVEMENT_CENTS=350", "content_type='logs' text='MERIDIAN_NET_MOVEMENT_CENTS=350'",
+])
+def test_wrong_or_ambiguous_movement_fails_closed(result):
+    class Remote:
+        async def call_tool(self, tool_name, **kwargs):
+            return result
+
+    calculation = lab.ApprovedCalculation(Remote(), "meridian_arithmetic", [400, -50], approved=True)
+    with pytest.raises(RuntimeError, match="independently checked"):
+        asyncio.run(calculation.calculate())
 
 
 def test_plausible_prose_is_not_an_interpreter_receipt():

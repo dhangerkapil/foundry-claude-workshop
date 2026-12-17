@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -25,6 +26,58 @@ def code_cells(number):
     path, = (ROOT / "notebooks_src").glob(f"*/{number}-*.py")
     return [compile("".join(cell["source"]), str(path), "exec")
             for cell in parse_spec(path) if cell["cell_type"] == "code"]
+
+
+@pytest.mark.parametrize(("tpm", "counted"), [(50_000, 8_500), (200_000, 73_572)])
+def test_long_case_cells_pace_cold_prefixes_and_require_real_compaction(
+    monkeypatch, capsys, tpm, counted,
+):
+    from fsi_workshop import long_running
+
+    now = [0.0]
+    pacer = long_running.TurnPacer(
+        clock=lambda: now[0], sleep=lambda delay: now.__setitem__(0, now[0] + delay),
+    )
+    monkeypatch.setattr(long_running, "TurnPacer", lambda: pacer)
+    spec = config.ModelSpec(deployment="small", model_id="claude-haiku-5-5",
+                            tpm=tpm, otpm=8_000, input_cost_per_mtok=0.10,
+                            cache_write_cost_per_mtok=0.125, output_cost_per_mtok=0.50)
+    client = Mock()
+    client.with_options.return_value = client
+    client.messages.count_tokens.return_value.input_tokens = counted
+    monkeypatch.setattr(clients, "workshop_client", lambda role: (client, spec, None))
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.chdir(ROOT)
+    calls = []
+
+    def send(**kwargs):
+        prefix, question = kwargs["messages"][0]["content"]
+        assert prefix["cache_control"] == {"type": "ephemeral"}
+        assert question["text"].startswith("List each loan packet")
+        assert ("accounts_transactions" in prefix["text"]) == (counted > 50_000)
+        compact = counted > 50_000 and "context_management" in kwargs
+        calls.append((now[0], counted * (2 if compact else 1), kwargs["max_tokens"], prefix["text"]))
+        recent = [row for row in calls if now[0] - row[0] < 60]
+        assert sum(row[1] for row in recent) <= tpm
+        assert sum(row[2] for row in recent) <= spec.otpm
+        content = [SimpleNamespace(type="text", text="Draft")]
+        usage = {"cache_creation_input_tokens": counted, "output_tokens": 20}
+        if compact:
+            content.insert(0, SimpleNamespace(type="compaction", content="Summary"))
+            usage = {"iterations": [dict(usage, type="compaction"), dict(usage, type="message")]}
+        return SimpleNamespace(usage=usage, content=content, stop_reason="end_turn")
+
+    client.beta.messages.create.side_effect = send
+    client.beta.messages.stream.side_effect = lambda **kwargs: nullcontext(
+        SimpleNamespace(get_final_message=lambda: send(**kwargs)))
+    scope = {}
+    for cell in code_cells(37)[:7]:  # through the effort and operator turns, including both streams
+        exec(cell, scope)  # noqa: S102 - synthetic offline client above
+    assert len(calls) == scope["guard"].usage.requests == 11
+    assert len({row[3] for row in calls}) == 1 and now[0] >= 60
+    assert scope["comp_passes"] == (3 if counted > 50_000 else 0)
+    assert ("No server compaction observed" in capsys.readouterr().out) == (counted < 50_000)
 
 
 def pdf_probe(create):
@@ -249,3 +302,33 @@ def test_hosted_notebooks_reject_incomplete_drafts_before_use(number, reply):
     end = code.index("\nassert ", start)
     with pytest.raises(RuntimeError, match="Incomplete hosted draft"):
         exec(code[start:end], {variable: reply})  # noqa: S102 - notebook acceptance check only
+
+
+@pytest.mark.parametrize(("reason", "answer"), [
+    ("max_tokens", "Partial"), ("end_turn", " "), ("end_turn", "Draft"),
+])
+def test_committee_cell_checks_completion_before_display(monkeypatch, capsys, reason, answer):
+    from fsi_workshop import agent_governance
+
+    client = Mock()
+    client.with_options.return_value = client
+    client.messages.create.return_value = SimpleNamespace(
+        stop_reason=reason, content=[SimpleNamespace(type="text", text=answer)],
+        usage=SimpleNamespace(input_tokens=12, output_tokens=34),
+    )
+    spec = config.ModelSpec(deployment="small", model_id="claude-haiku-5-5", otpm=8_000)
+    monkeypatch.setattr(clients, "workshop_client", lambda role: (client, spec, None))
+    scope = dict(ag=agent_governance, identity=[], estate={}, policy_summary=[],
+                 inventory_summary=[], agent={"approver_id": "AGT-016"})
+    cell = code_cells(58)[5]
+    if reason != "end_turn" or not answer.strip():
+        with pytest.raises(RuntimeError, match="Incomplete committee note"):
+            exec(cell, scope)  # noqa: S102 - repository notebook cell with offline client
+        assert not capsys.readouterr().out
+    else:
+        exec(cell, scope)  # noqa: S102 - repository notebook cell with offline client
+        assert "Draft" in capsys.readouterr().out
+    assert scope["guard"].usage.output_tokens == 34
+    client.with_options.assert_called_once_with(max_retries=0)
+    assert client.messages.create.call_args.kwargs["max_tokens"] == 1_024
+    assert client.messages.create.call_args.kwargs["thinking"] == {"type": "disabled"}

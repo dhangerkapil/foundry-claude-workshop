@@ -276,7 +276,8 @@ def pricing_clients(*, service_tier="default", judge_text=None):
                   output_text=judge_text if judge_text is not None else json.dumps(
                       {"score": 1, "safety_pass": True, "reason": "Synthetic unit-test verdict"}))
 
-    claude_spec = ModelSpec(deployment="claude", input_cost_per_mtok=1, output_cost_per_mtok=1)
+    claude_spec = ModelSpec(deployment="claude", model_id="claude-haiku-5-5", otpm=8_000,
+                            input_cost_per_mtok=1, output_cost_per_mtok=1)
     judge_spec = ModelSpec(deployment="judge", model_id="gpt-5.5", provider="openai",
                            input_cost_per_mtok=5, output_cost_per_mtok=30)
     return calls, {
@@ -292,6 +293,7 @@ def test_judge_standard_tier_and_measured_pricing_evidence_are_retained(candidat
                                     guard=guard, **clients)
     assert len(calls["claude"]) == len(calls["judge"]) == 1
     assert calls["claude"][0]["thinking"] == {"type": "disabled"}
+    assert calls["claude"][0]["max_tokens"] == 1_536
     assert calls["judge"][0]["service_tier"] == "default"
     receipt = result["rows"][0]["judge_receipt"]
     assert receipt == {
@@ -305,6 +307,25 @@ def test_judge_standard_tier_and_measured_pricing_evidence_are_retained(candidat
     assert 0 < receipt["context_bytes"] <= lab.JUDGE_CONTEXT_BYTES_LIMIT
     assert guard.usage.requests == 2
     assert guard.usage.input_tokens == 34 and guard.usage.output_tokens == 12
+
+
+@pytest.mark.parametrize(("reason", "text"), [("max_tokens", "Partial"), ("end_turn", " ")])
+def test_candidate_must_finish_before_the_judge_runs(candidate, reason, text):
+    calls, clients = pricing_clients()
+    clients["claude_spec"] = clients["claude_spec"].model_copy(
+        update={"model_id": "claude-sonnet-5-5", "otpm": 1_900})
+
+    def answer(**kwargs):
+        assert kwargs["max_tokens"] == 1_900
+        assert kwargs["thinking"] == {"type": "between_tools"}
+        return NS(stop_reason=reason, usage={"output_tokens": 77}, content=[NS(type="text", text=text)])
+
+    clients["claude_client"].messages.create = answer
+    guard = BudgetGuard(max_usd=0.20)
+    with pytest.raises(ValueError, match="incomplete|no answer"):
+        lab.evaluate_candidate(candidate, lab.split_cases()["heldout"], guard=guard, **clients)
+    assert guard.usage.output_tokens == 77 and guard.usage.requests == 1
+    assert not calls["judge"]
 
 
 @pytest.mark.parametrize("service_tier", [None, "priority", "flex", "auto"])

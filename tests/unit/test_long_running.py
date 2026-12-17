@@ -6,6 +6,7 @@ from fsi_workshop.budget import BudgetExceeded, BudgetGuard, estimate_usd
 from fsi_workshop.config import ModelSpec
 from fsi_workshop.long_running import (
     AttemptGate,
+    TurnPacer,
     append_reply,
     credit_case_documents,
     credit_case_text,
@@ -69,6 +70,47 @@ def test_turn_usage_without_iterations_uses_top_level() -> None:
     row = turn_usage("t1", usage, haiku_spec())
     assert (row.input_tokens, row.output_tokens, row.compaction_input_tokens) == (1_000, 200, 0)
     assert row.usd == pytest.approx(1_000 / 1e6 * 0.10 + 200 / 1e6 * 0.50)
+
+
+def test_classroom_case_keeps_the_six_applications_and_policy_without_bulk_ledger():
+    docs = credit_case_documents(classroom=True)
+    assert sum(name.endswith("/application.json") for name, _ in docs) == 6
+    text = credit_case_text(classroom=True)
+    assert "credit_policy.md" in text and "business_tax_return" in text
+    assert "accounts_transactions" not in text and "answer_key" not in text
+    assert len(text.encode()) < 25_000
+
+
+def test_pacer_accounts_for_both_passes_and_output_in_the_same_rolling_minute():
+    now = [0.0]
+    pacer = TurnPacer(clock=lambda: now[0], sleep=lambda delay: now.__setitem__(0, now[0] + delay))
+    spec = haiku_spec().model_copy(update={"tpm": 50_000, "otpm": 8_000})
+    pacer.wait_for(spec, [(20_000, 100)])
+    now[0] = 10
+    pacer.wait_for(spec, [(30_000, 100)])
+    pacer.wait_for(spec, [(12_000, 500), (12_000, 500)])
+    assert now[0] == 70.5
+    pacer.wait_for(spec, [(500, 8_000)])
+    assert now[0] == 131
+    with pytest.raises(ValueError, match="ITPM"):
+        pacer.wait_for(spec, [(25_001, 50)] * 2)
+    with pytest.raises(ValueError, match="OTPM"):
+        pacer.wait_for(spec, [(1, 8_001)])
+    assert now[0] == 131
+
+
+def test_cold_cache_writes_are_reserved_and_cached_compaction_is_visible():
+    spec = haiku_spec().model_copy(update={"cache_write_cost_per_mtok": 0.125})
+    guard = BudgetGuard(max_usd=0.0011)
+    with pytest.raises(BudgetExceeded):
+        guarded_call(guard, spec, [(10_000, 10)], lambda: pytest.fail("over budget"),
+                     "cold", cached_prefix=True)
+    row = turn_usage("compaction", {"iterations": [
+        {"type": "compaction", "input_tokens": 20, "cache_read_input_tokens": 50_000,
+         "cache_creation_input_tokens": 100},
+    ]}, spec)
+    assert row.compaction_input_tokens == 50_120
+    assert (row.input_tokens, row.cache_read_tokens, row.cache_write_tokens) == (20, 50_000, 100)
 
 
 def test_turn_usage_sums_compaction_iterations() -> None:

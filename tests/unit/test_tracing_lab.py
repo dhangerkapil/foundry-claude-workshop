@@ -106,7 +106,10 @@ def test_fixture_reads_only_current_synthetic_policy():
     assert len(fixture["text"]) <= 8_000
 
 
-def test_truncated_policy_draft_is_metered_but_not_saved_as_success(monkeypatch, no_live_receipt_overwrite):
+@pytest.mark.parametrize(("stop", "text"), [("max_tokens", "Truncated"), ("end_turn", " ")])
+def test_incomplete_policy_draft_is_metered_but_not_saved_as_success(
+    monkeypatch, no_live_receipt_overwrite, stop, text,
+):
     trace = pytest.importorskip("opentelemetry.trace")
     tracer = MagicMock()
     span = tracer.start_as_current_span.return_value.__enter__.return_value
@@ -115,15 +118,16 @@ def test_truncated_policy_draft_is_metered_but_not_saved_as_success(monkeypatch,
     client = Mock()
     client.with_options.return_value = client
     client.messages.create.return_value = SimpleNamespace(
-        usage={"input_tokens": 20, "output_tokens": 350}, stop_reason="max_tokens",
-        content=[SimpleNamespace(type="text", text="An incomplete policy draft")],
+        usage={"input_tokens": 20, "output_tokens": 350}, stop_reason=stop,
+        content=[SimpleNamespace(type="text", text=text)],
     )
     model = ModelSpec(deployment="fixture", model_id="claude-haiku-5-5")
     monkeypatch.setattr(lab, "workshop_client", lambda _: (client, model, None))
     guard = BudgetGuard(max_requests=2)
-    with pytest.raises(RuntimeError, match="Incomplete policy draft"):
+    with pytest.raises(RuntimeError, match="policy draft"):
         lab.trace_policy_answer(SimpleNamespace(name=AGENT, version="1"), guard=guard)
     assert guard.usage.requests == 1 and guard.usage.output_tokens == 350
+    assert client.messages.create.call_args.kwargs["max_tokens"] == 1_024
     assert client.messages.create.call_args.kwargs["thinking"] == {"type": "disabled"}
     client.with_options.assert_called_once_with(max_retries=0)
     client.close.assert_called_once()

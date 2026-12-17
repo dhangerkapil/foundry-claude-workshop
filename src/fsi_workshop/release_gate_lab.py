@@ -24,8 +24,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
-from fsi_workshop.budget import BudgetGuard
+from fsi_workshop.budget import BudgetGuard, OtpmPacer
 from fsi_workshop.config import ModelSpec, repo_root
+from fsi_workshop.thinking import output_cap, thinking_off
 
 BASELINE_INSTRUCTIONS = (
     "You are a Meridian policy assistant. Answer the question from the supplied "
@@ -345,15 +346,16 @@ def evaluate_candidate(
     require_gpt_judge(judge_spec)
     if not cases or len({c["qid"] for c in cases}) != len(cases):
         raise ValueError("Expected distinct nonempty held-out cases")
+    cap = OtpmPacer.cap(claude_spec, output_cap(claude_spec, 1_536))
     rows = []
     for case in cases:
         prompt = case["question"] + "\nPolicy context:\n" + case["context"]
         projected = len((candidate.instructions + prompt).encode()) + 256
-        guard.check_before_request(claude_spec, projected, 384)
+        guard.check_before_request(claude_spec, projected, cap)
         answer = claude_client.messages.create(
-            model=claude_spec.deployment, max_tokens=384, system=candidate.instructions,
+            model=claude_spec.deployment, max_tokens=cap, system=candidate.instructions,
             messages=[{"role": "user", "content": prompt}],
-            thinking={"type": "disabled"},
+            **thinking_off(claude_spec),
         )
         guard.record(claude_spec, answer.usage)
         if answer.stop_reason != "end_turn":

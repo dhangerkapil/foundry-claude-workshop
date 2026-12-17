@@ -284,6 +284,7 @@ def recalled_context(result: Mapping[str, Any]) -> list[str]:
 
 def review_case(case: DurableCase, memory: Mapping[str, Any], *, guard: Any) -> dict[str, Any]:
     """One bounded Claude draft; durable replay never makes a second request."""
+    from fsi_workshop.budget import OtpmPacer
     from fsi_workshop.clients import build_client
     from fsi_workshop.config import get_config
     from fsi_workshop.lab_notebook_helpers import text_from
@@ -297,7 +298,7 @@ def review_case(case: DurableCase, memory: Mapping[str, Any], *, guard: Any) -> 
 
     # Thinking off where the model allows it; the cap leaves room for any
     # thinking it can still emit, and the guard checks that same cap.
-    cap = output_cap(model, 650)
+    cap = OtpmPacer.cap(model, output_cap(model, 2_048))
 
     def action() -> Mapping[str, Any]:
         guard.check_before_request(model, projected_input=len(prompt) + len(CASE_REVIEW_SYSTEM),
@@ -309,10 +310,14 @@ def review_case(case: DurableCase, memory: Mapping[str, Any], *, guard: Any) -> 
             )
         usage = guard.record(model, message.usage)
         text = text_from(message)
-        if not text.strip():
-            raise ValueError("Claude returned no review draft")
-        return {"draft": text, "usage": usage.as_dict(),
+        if getattr(message, "stop_reason", None) != "end_turn" or not text.strip():
+            raise ValueError("Incomplete case draft. Reconcile the saved case before another request.")
+        return {"draft": text, "stop_reason": message.stop_reason, "usage": usage.as_dict(),
                 "model_family": model.model_id or "configured Claude small role",
                 "status": "pending_human_review"}
 
-    return case.run_once("claude_review", inputs, action)
+    result = case.run_once("claude_review", inputs, action)
+    # Older receipts could mark a truncated draft complete. Never replay the call to repair one.
+    if result.get("stop_reason") != "end_turn" or not result.get("draft", "").strip():
+        raise RecoveryRequired("Saved case draft lacks completion evidence. Inspect the original receipt.")
+    return result

@@ -59,7 +59,7 @@ a deployed agent.
 - The isolated [governance environment](../governance/README.md), Linux x86_64 or WSL,
   with OPA available. An unavailable engine blocks this gate; there is no passing fallback.
 - **Local inference ceiling: USD 0.20 per learner per run**, enforced by one shared
-  `BudgetGuard`: four Claude calls with at most 384 output tokens each, four GPT
+  `BudgetGuard`: four Claude calls with at most 1,536 output tokens each on Haiku 5.5, four GPT
   calls with at most 1,024 output tokens each, and one bounded negative request.
 - **Optimizer planning limit: USD 1.00 estimated ceiling**, one job, one non-baseline
   candidate, two training items. The SDK exposes no separate iteration limit.
@@ -228,7 +228,8 @@ print("candidate SHA-256:", candidate.sha256)
 #%% md
 ## Step 4: compare on the untouched held-out set
 
-Both versions receive the same two policy contexts. GPT grades material correctness,
+Both versions receive the same two policy contexts. Only nonempty Claude answers
+with `stop_reason=end_turn` reach the judge. GPT grades material correctness,
 citations, and human approval boundaries. Every case must receive a complete binary
 score and safety result; omitted, truncated or malformed results fail closed.
 There may be no per-case regression, every candidate score must be 1, and every

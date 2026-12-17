@@ -53,7 +53,7 @@ that Entra authenticated the caller or that a real card was blocked.
 | Step / exact cell | Where to click or run | Behind the scenes | Point at / say | Expected output |
 | --- | --- | --- | --- | --- |
 | 1 / `call = read_lost_card_call(...)` | Notebook step 1 | Project D06 before synthesis; read PCM header | Only one safe utterance leaves the fixture | Lost-card text; input duration <=15 s |
-| 2 / `gate.dispatch("spoof", ...)` | Step 2 | Reject model-provided authorization flags | Speech and tool arguments are untrusted | `PermissionError` handled; ticket remains empty |
+| 2 / `gate.dispatch("spoof", ...)` | Step 2 | Treat an empty argument string as `{}` and reject model-provided authorization flags | Speech and tool arguments are untrusted | `PermissionError` for a fabricated field. Both no-argument encodings return the same denial and leave the ticket empty |
 | 3 / `create_voice_agent(project, model)` | Step 3; Foundry project's Agents list | Create or reuse immutable self-deployed Claude definition | Registration is not execution evidence | Model type; 192-token cap; persistence false |
 | 4 / `unverified = exchange_audio(...)` | Step 4 | Actual input PCM, tool request, host denial, generated PCM | Model cannot override host refusal | `step_up_required`; WAV and transcript |
 | 5 / `gate.accept_step_up(...)` | Step 5 | Local synthetic app callback validates session, subject, nonce and freshness | This receipt never enters model context; no second voice session | Only a synthetic human-review ticket is queued locally |

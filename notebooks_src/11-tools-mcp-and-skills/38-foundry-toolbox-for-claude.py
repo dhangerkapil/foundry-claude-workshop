@@ -132,6 +132,11 @@ tool schema to Claude. The helper checks positive discovery, probes an intention
 unmatched query, then runs the bounded Claude calculation. A no-match semantic
 MCP error must remain an error even when the HTTP transport returns 200.
 
+The interpreter prints `MERIDIAN_NET_MOVEMENT_CENTS=<signed integer>`. The host
+compares the result with its own sum of five postings before Claude sees it.
+Grouping commas and an explicit plus sign are valid. A labelled USD amount is
+converted to cents exactly. Missing, ambiguous or incorrect amounts stop the lab.
+
 #%% code
 denied = demonstrate_approval_denial()
 assert denied["network_calls"] == denied["interpreter_calls"] == 0

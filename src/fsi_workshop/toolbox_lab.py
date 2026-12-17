@@ -6,6 +6,7 @@ Toolbox approval metadata is not a server-side authorization boundary.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 import re
@@ -234,6 +235,43 @@ async def probe_negative_search(toolbox: Any) -> dict[str, Any]:
             "match_count": len(matches), "error": None}
 
 
+_MOVEMENT = re.compile(
+    r"MERIDIAN_NET_MOVEMENT_(CENTS|USD)\s*[:=]\s*"
+    r"([+-]?)\s*(USD|\$)?\s*([+-]?)\s*"
+    r"([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(\.[0-9]{2})?\s*(USD cents|cents|¢|USD)?"
+)
+
+
+def _movement_cents(output: str) -> int | None:
+    """Read one labelled execution result. Never infer units or match a substring."""
+    lines: list[str] = []
+    for line in output.splitlines():
+        # The Foundry interpreter can wrap stdout in a typed repr with escaped newlines.
+        wrapped = re.fullmatch(
+            r"""content_type='execution_output' text=('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""",
+            line.strip(),
+        )
+        stdout = ast.literal_eval(wrapped[1]) if wrapped else line
+        lines.extend(row.strip() for row in stdout.splitlines() if "MERIDIAN_NET_MOVEMENT" in row)
+    if len(lines) != 1:
+        return None
+    match = _MOVEMENT.fullmatch(lines[0].replace("−", "-"))
+    if not match:
+        return None
+    unit, before, currency, after, whole, fraction, suffix = match.groups()
+    if before and after:
+        return None
+    sign = -1 if (before or after) == "-" else 1
+    amount = int(whole.replace(",", ""))
+    if unit == "CENTS":
+        if fraction or currency == "$" or suffix == "USD":
+            return None
+        return sign * amount
+    if suffix not in (None, "USD"):
+        return None
+    return sign * (100 * amount + int((fraction or ".00")[1:]))
+
+
 class ApprovedCalculation:
     """One fixed-code operation; model text cannot supply code or grant approval."""
 
@@ -252,16 +290,19 @@ class ApprovedCalculation:
         if self.calls:
             raise PermissionError("This approved interpreter operation has already been consumed")
         self.calls += 1
-        code = f'print("MERIDIAN_NET_MOVEMENT_CENTS=" + str(sum({list(self.cents)!r})))'
+        code = (
+            f"signed_cents = {list(self.cents)!r}\n"
+            'print("MERIDIAN_NET_MOVEMENT_CENTS={:+d}".format(sum(signed_cents)))'
+        )
         try:
             result = await self.toolbox.call_tool(
                 "call_tool", name=self.remote_name, arguments={"code": code},
             )
             self.result = _text(result)
-            expected = f"MERIDIAN_NET_MOVEMENT_CENTS={sum(self.cents)}"
-            if expected not in self.result:
+            expected = sum(self.cents)
+            if _movement_cents(self.result) != expected:
                 raise RuntimeError("Interpreter result does not contain the independently checked signed net movement")
-            return expected
+            return f"MERIDIAN_NET_MOVEMENT_CENTS={expected}"
         except Exception as exc:
             self.error = exc
             raise
@@ -315,8 +356,9 @@ async def run_toolbox_demo(version: str, *, approved: bool = False) -> dict[str,
                 )
                 async with Agent(
                     client=client, name="meridian-toolbox-calculation", tools=[calculate_meridian_snapshot],
-                    instructions="Call calculate_meridian_snapshot once. Report its signed integer cents "
-                                 "net movement for five posted USD transactions on one deposit account, "
+                    instructions="Call calculate_meridian_snapshot once. Copy its signed net movement "
+                                 "as MERIDIAN_NET_MOVEMENT_CENTS=<signed integer> on a line by itself. "
+                                 "It covers five posted USD transactions on one deposit account, "
                                  "not a closing balance. "
                                  "This is synthetic PoC evidence, not a bank write or a lending decision.",
                     # Anthropic-specific thinking is a supported provider option.
@@ -324,7 +366,7 @@ async def run_toolbox_demo(version: str, *, approved: bool = False) -> dict[str,
                                          {"max_tokens": 600, "thinking": {"type": "between_tools"}}),
                 ) as agent:
                     response = await asyncio.wait_for(
-                        agent.run("Use the approved calculation and report the result in one sentence."),
+                        agent.run("Use the approved calculation and return its signed net movement line."),
                         timeout=120,
                     )
             if calculation.error is not None:

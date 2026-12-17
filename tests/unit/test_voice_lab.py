@@ -52,6 +52,24 @@ def test_speech_claim_and_model_verified_flag_cannot_authorize(clock_and_gate):
     assert gate.ticket is None
 
 
+def test_empty_voice_arguments_are_the_same_no_argument_call(clock_and_gate):
+    _, gate, provider = clock_and_gate
+    first = gate.dispatch("one", "queue_card_freeze", "")
+    assert first["status"] == "step_up_required" and gate.ticket is None
+    gate.accept_step_up(provider.complete(gate))
+    assert gate.dispatch("one", "queue_card_freeze", "{}") == first
+    assert gate.ticket is None
+    assert gate.dispatch("two", "queue_card_freeze", "")["status"] == "queued_for_human"
+
+
+@pytest.mark.parametrize("arguments", ["null", "[]", "false", '{"verified":true}', "{", " "])
+def test_voice_invalid_arguments_still_rejected(clock_and_gate, arguments):
+    _, gate, _ = clock_and_gate
+    with pytest.raises((PermissionError, ValueError)):
+        gate.dispatch("bad", "queue_card_freeze", arguments)
+    assert gate.events == [] and gate.ticket is None
+
+
 def test_signed_receipt_is_session_subject_bound_and_one_time(clock_and_gate):
     _, gate, provider = clock_and_gate
     receipt = provider.complete(gate)

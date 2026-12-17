@@ -11,7 +11,7 @@ Last verified end to end: **Live run pending (T24).** Feature acceptance on Host
 
 ## What you will learn
 
-- Use server-side compaction (`compact-2026-01-12`) on a 60,000-token credit case file and read the billed compaction iteration from `usage.iterations`.
+- Compare a baseline with server-side compaction enabled (`compact-2026-01-12`). Distinguish a request below the trigger from a billed compaction iteration in `usage.iterations`.
 - Give Claude a task budget (`task-budgets-2026-03-13`) for a covenant memo and explain how it differs from `max_tokens`.
 - Change effort for one turn with a per-message effort system message, without editing the top-level request.
 - Keep a review conversation on the server with a message thread and explain why the request shrinks but the bill does not.
@@ -33,17 +33,17 @@ flowchart LR
     N --> M[Draft covenant memo for the credit officer]
 ```
 
-The notebook reads the synthetic case file locally and checks a cost ceiling before every request. It calls Claude on your Foundry resource over TLS with an Entra ID token and the beta headers each step needs. Compaction returns a summary block that the notebook keeps in its own copy of the conversation. A message thread holds the conversation on the service for a few minutes, so later requests carry only new messages. The output is a draft memo for a human credit officer. The diagram carries no information that is absent from this description.
+The notebook selects either the loan applications, tax returns and credit policy or the full case file locally and checks a cost ceiling before every request. It calls Claude on your Foundry resource over TLS with an Entra ID token and the beta headers each step needs. Compaction returns a summary block that the notebook keeps in its own copy of the conversation. A message thread holds the conversation on the service for a few minutes, so later requests carry only new messages. The output is a draft memo for a human credit officer. The diagram carries no information that is absent from this description.
 
 ## Prerequisites and cost ceiling
 
 - Complete [setup](../00-setup/README.md) and notebooks 18 (effort) and 20 (prompt caching).
 - A `small` role in `config/models.yaml` mapped to a Claude Haiku 5.5 deployment, with its prices.
-- **Ceiling: USD 0.20 per learner per run**, enforced by `BudgetGuard` (at most 20 requests). Before each request the notebook reserves a conservative cost for every iteration it can bill (a compaction pass and the answer, each priced on its own prompt size and each at the request's full `max_tokens` of output, because the summarising pass is capped only by `max_tokens`), holds that reservation while the request is in flight, and afterwards replaces it with the exact billed cost of every iteration. A request the service rejects (HTTP 4xx) releases its reservation; a timeout, server error or interrupted stream keeps it, because the work may have been billed. Automatic retries are off, and a client middleware (`AttemptGate`) counts every HTTP attempt against the request ceiling before it is sent, including a failed one and a message-thread replay, so rerunning cells cannot exceed the ceiling. On a 429, wait and rerun the cell. The largest requests carry about 74,000 input tokens of case file. The 2026-12-15 probe measured a compacted first turn at about USD 0.016 (the summarising pass and the answer each read the full file) and the next turn at about USD 0.009, which itself compacted again. The full run's measured cost goes in the run sheet once validated. On Sonnet 5.5 the same lab costs about twenty times more; keep the `small` role.
+- **Ceiling: USD 0.20 per learner per run**, enforced by `BudgetGuard` (at most 20 requests). Before each request the notebook reserves a conservative cost for every iteration it can bill (a compaction pass and the answer, each priced on its own prompt size and each at the request's full `max_tokens` of output, because the summarising pass is capped only by `max_tokens`), holds that reservation while the request is in flight, and afterwards replaces it with the exact billed cost of every iteration. A request the service rejects (HTTP 4xx) releases its reservation; a timeout, server error or interrupted stream keeps it, because the work may have been billed. Automatic retries are off, and a client middleware (`AttemptGate`) counts every HTTP attempt against the request ceiling before it is sent, including a failed one and a message-thread replay, so rerunning cells cannot exceed the ceiling. On a 429, stop and check shared capacity with the facilitator. The notebook budgets each cacheable pass at the higher of the normal, cache-write and cache-read rates. With the full file, the 2026-12-15 probe measured a compacted first turn at about USD 0.016 (the summarising pass and the answer each read the full file) and the next turn at about USD 0.009, which itself compacted again. The full run's measured cost goes in the run sheet once validated. On Sonnet 5.5 the same lab costs about twenty times more; keep the `small` role.
 
 ## Data classification
 
-Every file used is synthetic Public data generated by `src/fsi_workshop/generate_data.py`: `data/synthetic/meridian_10k_risk_factors.md`, the `POL-CRD-*` credit policies in `data/synthetic/policy_corpus/`, `data/synthetic/loan_packets/` (without its answer key, which is grading material) and the first 120,000 characters of `data/synthetic/accounts_transactions.jsonl`. Meridian Financial Group is fictional. No real customer data is used or required.
+The classroom path uses only application files, tax returns and the credit policy from `data/synthetic/loan_packets/`. The full path adds the remaining evidence. Every file used is synthetic Public data generated by `src/fsi_workshop/generate_data.py`: `data/synthetic/meridian_10k_risk_factors.md`, the `POL-CRD-*` credit policies in `data/synthetic/policy_corpus/`, `data/synthetic/loan_packets/` (without its answer key, which is grading material) and the first 120,000 characters of `data/synthetic/accounts_transactions.jsonl`. Meridian Financial Group is fictional. No real customer data is used or required.
 
 ## Environment variables and authentication
 
@@ -59,7 +59,7 @@ The lab uses Entra ID only, through the shared refreshing token provider in `fsi
 
 ## Minimum live path and safe stop point
 
-Steps 1 to 3 are the minimum live path. **Safe stop after step 3:** you have measured what a long case conversation costs with and without compaction. Steps 4 to 7 add task budgets, per-message effort, mid-conversation system messages and threads; step 8 is the negative tests.
+Steps 1 to 3 are the minimum live path. **Safe stop after step 3** when you have compared three turns with the beta off and on. Only a returned compaction block and a billed summarising iteration establish that compaction actually ran. Steps 4 to 7 add task budgets, per-message effort, mid-conversation system messages and threads; step 8 is the negative tests.
 
 #%% code
 import os
@@ -74,7 +74,7 @@ while not (REPO_ROOT / "src" / "fsi_workshop").exists():
 sys.path.insert(0, str(REPO_ROOT / "src"))
 os.environ.pop("ANTHROPIC_API_KEY", None)
 
-from fsi_workshop.budget import BudgetGuard
+from fsi_workshop.budget import BudgetGuard, OtpmPacer
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.long_running import (
     BETA_COMPACTION,
@@ -85,6 +85,7 @@ from fsi_workshop.long_running import (
     DEFAULT_LEDGER_CHARS,
     LONG_CONTEXT_PRICE_LINE,
     AttemptGate,
+    TurnPacer,
     append_reply,
     credit_case_documents,
     credit_case_text,
@@ -103,6 +104,7 @@ guard = BudgetGuard(max_usd=0.20, max_requests=20, label="nb37-long-running")
 # No automatic retries, and AttemptGate counts every HTTP attempt (including a thread
 # replay) against the request ceiling before it is sent, even one that then fails.
 client = client.with_options(max_retries=0, middleware=[AttemptGate(guard)])
+pacer = TurnPacer()
 ledger = []
 print(f"role 'small' resolves to deployment: {model.deployment}")
 print(f"run ceiling: USD {guard.max_usd:.2f}, {guard.max_requests} requests")
@@ -110,21 +112,32 @@ print(f"run ceiling: USD {guard.max_usd:.2f}, {guard.max_requests} requests")
 #%% md
 ## Step 1: size the case file
 
-Count the tokens before you send them. `count_tokens` is free and tells you whether this conversation will reach the 50,000-token minimum compaction trigger. The cell also checks the file stays under 100,000 tokens, the line above which Claude Haiku 5.5 bills the whole request at its long-context rate.
+The reference Haiku deployment allows 50,000 uncached input tokens per minute (ITPM). Even one cold prompt over the minimum 50,000-token trigger is too large. A summarising pass and an answering pass can each read the whole file. Sleeping cannot make that first request fit.
 
-Expected output: one line per document and between 50,000 and 100,000 input tokens.
+- **Classroom path.** Below 200,000 ITPM, keep the six applications, available tax returns and the credit policy. The beta is live but expect zero compaction passes. Use the dated [probe](../docs/probes/2026-12-15-long-running-claude.md) to examine a real compaction receipt separately.
+- **Full path.** At 200,000 ITPM or more, include the complete packets, risk extract, policies and account lines. This allows two prompts of up to 100,000 tokens. The free `count_tokens` check verifies the file crosses the trigger and stays below Haiku's long-context price tier.
+
+A five-minute cache breakpoint marks the repeated case text. The pacer assumes a cache miss on every turn and allows for every possible pass and the requested output cap. Facilitators should expect several pauses of up to about a minute each. Keep the kernel running. Demonstrate once per shared deployment or stagger groups on separate capacity. Each kernel sees only its own traffic.
+
+Expect one line per document, a path label and the measured input count.
 
 #%% code
-LEDGER_CHARS = DEFAULT_LEDGER_CHARS  # characters of D02 account lines appended to the case file
-docs = credit_case_documents(ledger_chars=LEDGER_CHARS)
-case_text = credit_case_text(ledger_chars=LEDGER_CHARS)
+if not model.tpm or not model.otpm:
+    raise ValueError("Set the small deployment's tpm (ITPM) and otpm in config/models.yaml.")
+CLASSROOM = model.tpm < 2 * LONG_CONTEXT_PRICE_LINE
+LEDGER_CHARS = 0 if CLASSROOM else DEFAULT_LEDGER_CHARS
+docs = credit_case_documents(ledger_chars=LEDGER_CHARS, classroom=CLASSROOM)
+case_text = credit_case_text(ledger_chars=LEDGER_CHARS, classroom=CLASSROOM)
+print("Classroom path, below trigger" if CLASSROOM else "Full path, above trigger")
 counted = client.messages.count_tokens(
     model=model.deployment, messages=[{"role": "user", "content": case_text}]
 ).input_tokens
 for name, text in docs:
     print(f"{name:<62} {len(text):>8,} chars")
 print(f"case file: {len(case_text):,} chars, {counted:,} input tokens")
-if not COMPACTION_MIN_TRIGGER < counted < LONG_CONTEXT_PRICE_LINE:
+if CLASSROOM and counted >= min(model.tpm, COMPACTION_MIN_TRIGGER) - 15_000:
+    raise RuntimeError("Insufficient ITPM for the classroom case plus follow-up turns. Check pool size.")
+if not CLASSROOM and not COMPACTION_MIN_TRIGGER < counted < LONG_CONTEXT_PRICE_LINE:
     raise RuntimeError(
         f"case file is {counted:,} tokens; this lab needs {COMPACTION_MIN_TRIGGER:,} to {LONG_CONTEXT_PRICE_LINE:,}. "
         f"Change LEDGER_CHARS at the top of this cell (now {LEDGER_CHARS:,}; lower it if the file is too large, "
@@ -145,24 +158,34 @@ QUESTIONS = [
 #%% md
 ## Step 2: the baseline, a long conversation without compaction
 
-Every request of a stateless conversation resends the whole case file. Watch the input tokens: each turn pays for the 60,000-token prefix again, plus the growing history.
-
-Expected output: three turns, each with roughly 60,000 or more input tokens.
+Every stateless request resends the case. Put the cache breakpoint before the changing questions. Watch `cache_write`, `cache_read` and ordinary `input` across the three turns. A miss is valid and costs more than a hit.
 
 #%% code
 # This lab keeps adaptive thinking on, because effort (which steers thinking) is part of the
 # lesson, so a thinking block can arrive before the answer and spend max_tokens. Each cap is the
 # visible answer plus fsi_workshop.thinking's adaptive headroom, and every reservation below uses
 # the same cap, so the guard is checked at what is actually sent.
-ANSWER_CAP = 800 + ADAPTIVE_HEADROOM_TOKENS
-THREAD_CAP = 400 + ADAPTIVE_HEADROOM_TOKENS
+ANSWER_CAP = OtpmPacer.cap(model, 800 + ADAPTIVE_HEADROOM_TOKENS)
+THREAD_CAP = OtpmPacer.cap(model, 400 + ADAPTIVE_HEADROOM_TOKENS)
+MEMO_CAP = OtpmPacer.cap(model, 8_000)
+
+
+def first_turn():
+    return [{"role": "user", "content": [
+        {"type": "text", "text": case_text, "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": QUESTIONS[0]},
+    ]}]
 
 
 def passes_for(messages, max_tokens, compaction):
-    # Every iteration the request can bill, each priced on its own prompt size. The first
-    # message is the counted case file plus a question; later ones are bounded from characters.
-    bound = transcript_token_bound(messages, counted + 200)
-    return request_passes(bound, max_tokens, compaction)
+    # Leave room for system text, questions and framing. Bound prior model turns
+    # at their full caps, including a possible summary on the full-file path.
+    turns = sum(m["role"] == "assistant" for m in messages)
+    history = turns * ANSWER_CAP * (2 if compaction and not CLASSROOM else 1)
+    bound = max(transcript_token_bound(messages, counted + 1_000), counted + 2_000 + history)
+    if CLASSROOM and bound >= COMPACTION_MIN_TRIGGER:
+        raise ValueError("Classroom conversation grew too large. Stop before crossing the trigger.")
+    return request_passes(bound, max_tokens, compaction and bound >= COMPACTION_MIN_TRIGGER)
 
 
 def ask(messages, label, **kwargs):
@@ -173,13 +196,15 @@ def ask(messages, label, **kwargs):
         lambda: client.beta.messages.create(
             model=model.deployment, max_tokens=ANSWER_CAP, system=SYSTEM, messages=messages, **kwargs
         ),
-        label, ledger,
+        label, ledger, pacer=pacer, cached_prefix=True,
     )
-    print(f"{label:<28} stop={reply.stop_reason:<10} {ledger[-1]}")
+    print(f"{label:<28} stop={reply.stop_reason!s:<10} {ledger[-1]}")
+    if reply.stop_reason != "end_turn" or not reply_text(reply).strip():
+        raise RuntimeError(f"Incomplete response for {label}. Check the ledger.")
     return reply
 
 
-baseline = [{"role": "user", "content": case_text + "\n\n" + QUESTIONS[0]}]
+baseline = first_turn()
 for i, question in enumerate(QUESTIONS):
     if i:
         baseline.append({"role": "user", "content": question})
@@ -195,7 +220,7 @@ Add the compaction beta and a `compact_20260112` edit with the lowest allowed tr
 
 Keep the whole `reply.content` in your copy of the conversation. The `compaction` block replaces the earlier history on the next request; if you keep only the text, the next request sends the full case file again.
 
-Expected output: a `compaction` block and a `compaction_in` value near the file size on the first turn. The 2026-12-15 probe also saw the first turn's message iteration read the full file again, and a second compaction on the next turn before a message iteration of under 200 input tokens. Read your own `compaction_in` and `input` columns rather than assuming the saving.
+Expect no `compaction` block on the classroom path. The full path should return a block and show `compaction_in` near the file size on the first turn. The 2026-12-15 probe also saw the first turn's message iteration read the full file again, and a second compaction on the next turn before a message iteration of under 200 input tokens. Read your own `compaction_in` and `input` columns rather than assuming the saving.
 
 #%% code
 COMPACTION = {
@@ -204,38 +229,46 @@ COMPACTION = {
         "edits": [{"type": "compact_20260112", "trigger": {"type": "input_tokens", "value": 50_000}}]
     },
 }
-compacted = [{"role": "user", "content": case_text + "\n\n" + QUESTIONS[0]}]
+compacted = first_turn()
+saw_block = False
 for i, question in enumerate(QUESTIONS):
     if i:
         compacted.append({"role": "user", "content": question})
-    reply = ask(compacted, f"compacted turn {i + 1}", **COMPACTION)
+    reply = ask(compacted, f"beta turn {i + 1}", **COMPACTION)
+    saw_block |= has_compaction(reply)
     print(f"   compaction block in reply: {has_compaction(reply)}")
     append_reply(compacted, reply)
-print("\nLast compacted answer:\n" + reply_text(reply)[:600])
+print("\nLast answer with compaction enabled:\n" + reply_text(reply)[:600])
 
 base_total = sum(r["usd"] for r in ledger if r["turn"].startswith("baseline"))
-comp_total = sum(r["usd"] for r in ledger if r["turn"].startswith("compacted"))
+comp_total = sum(r["usd"] for r in ledger if r["turn"].startswith("beta turn"))
 print(f"\nbaseline three turns : USD {base_total:.6f}")
-comp_passes = sum(1 for r in ledger if r["turn"].startswith("compacted") and r["compaction_in"])
-print(f"compacted three turns: USD {comp_total:.6f} (includes every summarising iteration)")
+comp_passes = sum(1 for r in ledger if r["turn"].startswith("beta turn") and r["compaction_in"])
+print(f"beta on, three turns: USD {comp_total:.6f} (includes every summarising iteration)")
 print(f"turns that ran a summarising pass: {comp_passes} of 3")
+if CLASSROOM:
+    if saw_block or comp_passes:
+        raise RuntimeError("Unexpected compaction below the trigger. Inspect the receipt.")
+    print("Below trigger. No server compaction observed. Use the dated probe for that example.")
+elif not saw_block or not comp_passes:
+    raise RuntimeError("Missing full-case compaction block or billed iteration. Inspect the receipt.")
 print("Read the rows above rather than assuming a saving: each summarising pass is billed, and the")
 print("service can compact again on a later turn (the 2026-12-15 probe saw it twice in a row).")
 
 #%% md
 ### Safe stop point
 
-You now have a measured comparison of the same three-turn review with and without compaction. If time is short, stop here and go to "Why this works".
+You have measured three turns with the beta off and on. Below the trigger this measures cache behavior only. If time is short, stop here and go to "Why this works".
 
 ## Step 4: task budget for the covenant memo
 
 A task budget tells Claude how many tokens the whole task should take, so it paces itself and finishes instead of being cut off. `max_tokens` is a hard per-response cut-off the model does not see. The budget is advisory, counted in tokens, and the minimum `total` is 20,000. Streaming is used because task-budget requests usually carry a large `max_tokens`.
 
-Expected output: two memos; compare output tokens and whether either stopped at `max_tokens`.
+Compare the output tokens for two complete memos. A truncated or empty memo stops the cell after the guard records usage.
 
 #%% code
 MEMO = (
-    "Using the case file summary so far, write the covenant monitoring memo for the weakest borrower: "
+    "Using the case file and earlier answers, write the covenant monitoring memo for the weakest borrower: "
     "facts, covenant tests, early-warning signals, recommended conditions. Mark it DRAFT."
 )
 
@@ -245,14 +278,17 @@ def memo(label, output_config, betas):
 
     def send():
         with client.beta.messages.stream(
-            model=model.deployment, max_tokens=8_000, system=SYSTEM, messages=messages,
+            model=model.deployment, max_tokens=MEMO_CAP, system=SYSTEM, messages=messages,
             betas=betas + COMPACTION["betas"], context_management=COMPACTION["context_management"],
             output_config=output_config,
         ) as stream:
             return stream.get_final_message()
 
     # An interrupted stream keeps its reservation: the service may already have billed it.
-    reply = guarded_call(guard, model, passes_for(messages, 8_000, compaction=True), send, label, ledger)
+    reply = guarded_call(guard, model, passes_for(messages, MEMO_CAP, compaction=True), send, label,
+                         ledger, pacer=pacer, cached_prefix=True)
+    if reply.stop_reason != "end_turn" or not reply_text(reply).strip():
+        raise RuntimeError(f"Incomplete memo for {label}. Check the ledger.")
     print(f"{label:<28} stop={reply.stop_reason:<10} {ledger[-1]}")
     return reply
 
@@ -318,7 +354,7 @@ except Exception as exc:
 
 With a message thread the service keeps the conversation for a few minutes, so each later request carries only the new messages. The SDK helper `client.beta.messages.thread(...)` creates the thread, leaves `system` out of continue requests and replays the conversation from its own copy if the service has dropped it. Threads change request size and time to first token, not price: the model still reads the whole conversation, so input tokens and cost are the same as a stateless call.
 
-A thread refuses the usual compaction edit (step 8 shows the error; the only compaction form a thread accepts is `pause_after_compaction: true` without custom instructions, which this lab does not cover). So this thread starts from a short summary rather than the full case file. Here the summary is the model's last compacted answer, labelled as an unreviewed model draft; in real work the credit officer reads and corrects it before it becomes the thread's context.
+A thread refuses the usual compaction edit (step 8 shows the error; the only compaction form a thread accepts is `pause_after_compaction: true` without custom instructions, which this lab does not cover). So this thread starts from a short summary rather than the full case file. Here the summary is the model's last answer from step 3, labelled as an unreviewed model draft; in real work the credit officer reads and corrects it before it becomes the thread's context.
 
 Expected output: two thread turns with input tokens that include the history, although the second request sent only one new message.
 
@@ -337,7 +373,7 @@ for i, question in enumerate([
     # AttemptGate counts the replay as a second request if the service dropped the thread.
     turn = guarded_call(
         guard, model, request_passes(text_token_bound(thread_copy, SYSTEM), THREAD_CAP, compaction=False),
-        lambda: thread.send(message), f"thread turn {i + 1}", ledger,
+        lambda: thread.send(message), f"thread turn {i + 1}", ledger, pacer=pacer,
     )
     append_reply(thread_copy, turn)
     print(f"thread turn {i + 1}: sent 1 new message, billed {ledger[-1]}")
@@ -379,7 +415,7 @@ for name, (expected, call) in negative.items():
     # an unexpected success records its real usage, and any other error keeps it.
     result = expect_rejection(
         lambda: guarded_call(guard, model, request_passes(500, 50, compaction=True), call,
-                             f"negative: {name}", ledger),
+                             f"negative: {name}", ledger, pacer=pacer),
         expected,
     )
     if not result.refused:
@@ -412,7 +448,7 @@ print(guard.summary())
 
 **Message threads** shrink requests, not bills. They help long tool loops that resend large histories, and they are best effort: your own copy of the conversation is the source of truth. The probe's second thread turn sent one new message and was still billed for the whole history.
 
-If you changed the trigger to its default of 150,000 tokens, step 3 would never compact this case file and would cost the same as the baseline.
+The default 150,000-token trigger would leave both case files below threshold. Cache hits can still change the bill.
 
 ## Security and responsible-AI checkpoint
 
@@ -443,7 +479,7 @@ If you changed the trigger to its default of 150,000 tokens, step 3 would never 
 
 ## Stretch challenge (optional)
 
-Run step 3 again with five more follow-up questions and plot cumulative cost for the baseline and compacted conversations. Find the turn where compaction starts to save money. Keep the `small` role. The guard keeps its USD 0.20 ceiling and stops the extra turns once their reservations no longer fit; that is the guard working. To continue, create a new `BudgetGuard` with a ceiling you choose deliberately, note what you set, and rebind the client middleware to it. `AttemptGate` keeps a reference to the guard it was built with, so replacing only `guard` leaves the request gate counting against the old ceiling:
+On a full-capacity deployment, run step 3 again with five more follow-up questions and plot cumulative cost for the baseline and compacted conversations. Find the turn where compaction starts to save money. Keep the `small` role. The guard keeps its USD 0.20 ceiling and stops the extra turns once their reservations no longer fit; that is the guard working. To continue, create a new `BudgetGuard` with a ceiling you choose deliberately, note what you set, and rebind the client middleware to it. `AttemptGate` keeps a reference to the guard it was built with, so replacing only `guard` leaves the request gate counting against the old ceiling:
 
 ```python
 guard = BudgetGuard(max_usd=0.40, max_requests=30, label="nb37-stretch")  # your deliberate ceiling
@@ -452,14 +488,16 @@ client = client.with_options(max_retries=0, middleware=[AttemptGate(guard)])
 
 `ask` and `memo` look up `client` and `guard` when they run, so the next turn uses both new objects.
 
-## Expected output (sample)
+## Expected output (illustrative classroom run)
 
 ```text
 role 'small' resolves to deployment: <your-small-deployment>
-case file: 2xx,xxx chars, 6x,xxx input tokens
-baseline turn 1              stop=end_turn   {'turn': 'baseline turn 1', 'input': 6x,xxx, ...}
-compacted turn 1             stop=end_turn   {'turn': 'compacted turn 1', 'compaction_in': 6x,xxx, ...}
-   compaction block in reply: True
+Classroom path, below trigger
+case file: <characters> chars, <counted> input tokens
+baseline turn 1              stop=end_turn   {'turn': 'baseline turn 1', ...}
+beta turn 1                  stop=end_turn   {'turn': 'beta turn 1', ...}
+   compaction block in reply: False
+Below trigger. No server compaction observed. Use the dated probe for that example.
 thread plus compaction                 refused=True status=400 ...
 [nb37-long-running] N request(s) | ... | ~$0.0xxx of $0.20 ceiling
 ```

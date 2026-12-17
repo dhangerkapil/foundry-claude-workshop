@@ -30,6 +30,9 @@ repository root. Pass condition: one of one notebooks succeeds, staging preserve
 the default, promotion reads back, the denied fixture makes no MCP call, one
 approved interpreter call returns the independently checked signed net movement,
 Claude returns measured usage, and the unsupported sampling request returns HTTP 400.
+Look for the signed `MERIDIAN_NET_MOVEMENT_CENTS` line. The host normalizes grouping
+and converts explicitly labelled USD to cents before comparing with its independent
+sum. Stop on a missing label, conflicting amounts or an incorrect sign.
 Use the source and retained diagnostic evidence for preparation;
 an empty runner match or a partial diagnostic is not a pass.
 
