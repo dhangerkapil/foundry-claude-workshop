@@ -19,7 +19,8 @@ Pass condition: step 1 prints score `11` and three breaches (`IPS-1 NRVX 20.9`,
 `IPS-2 Technology 30.6`, `IPS-3 Cash 2.8`); step 4's audit rows start with `load_skill`
 and include `score_concentration`; step 5 returns a `propose_rebalance` approval request
 for `NRVX` and, once approved, records `PRP-001` without claiming an order; the capped
-run raises `MiddlewareFailure` with `requests sent: 1`; the skill inventory check prints
+run raises `MiddlewareFailure` naming `[47-cap] request ceiling reached` and prints
+`requests sent: 1`. The skill inventory check prints
 `False`; the `temperature` probe prints `status 400`.
 
 Use the workshop `.venv` kernel with the `agent-framework` extra (exact pins as in
@@ -45,8 +46,8 @@ records a proposal.
 | 3 | Next code cell | Code under `Step 2` | Reads the skills folder | Two names, no scripts | Skills are files a reviewer can read. | Two skills and their files | Run from the repository checkout. |
 | 4 | Next code cell | Code under `Step 3` | `create_harness_agent` with features off | Only `propose_rebalance` is `always_require` | Choose each harness feature deliberately. | Six tools, providers list | Auth error: run preflight. |
 | 5 | Next code cell | Code under `Step 4` | Claude loads `concentration-risk`, calls tools | `load_skill` audit row | The skill was pulled in on demand. | Score, `[IPS-1]`, `[RN-101]` | No `load_skill` row: model answered from tools only; say so. |
-| 6 | Next code cell | Code under `Step 5` | Approval middleware stops the run | The approval request arguments | You are the advisor; decide. | `PRP-001`, no order claimed | No request: show `rh.mandate_breaches()` and re-ask. |
-| 7 | Next two code cells | Failure injection and negative test | Request cap of one; missing skill | `requests sent: 1` | Cap requests, not only dollars. | As in the notebook | A different error is not a successful negative test. |
+| 6 | Next code cell | Code under `Step 5` | The request and answer share the session from step 4 | The approval request arguments | You are the advisor. Review the proposal before deciding. | `PRP-001` on approval, no order claimed | If there is no request, show `rh.mandate_breaches()` and flag the missing approval. |
+| 7 | Next two code cells | Failure injection and inventory check | The capped agent creates its own session. The inventory lookup runs locally. | `capped_agent.create_session()` | The cap stops the second request. | `MiddlewareFailure` naming `47-cap`, `requests sent: 1`, then `False` | An `AgentSession` error means the guard was never reached. Check that `capped_agent.run` receives `session=capped_session`. |
 | 8 | Next code cell | Code under `Negative test: a parameter Claude 5.5 rejects` | One Claude request at `max_tokens=16` with `temperature`, own guard (1 request) | `status 400` | Claude 5.5 rejects sampling parameters; check your code. | `status 400 -> ... temperature ...` | Any 2xx is a finding. An auth error is not a 400: run preflight. |
 
 ## Room risks and fallback ladder
@@ -65,7 +66,9 @@ visible.
 
 ## Evidence and retention
 
-Live run pending (T24). Offline tests pass; no live receipt yet.
+The 2026-12-17 live attempt failed in the request-cap cell because the capped
+agent lacked a session. The offline regression test uses a simulated tool call.
+Live verification of the fix is pending.
 
 Probe receipts persist under `.artifacts/t17/` (gitignored). No Azure resource is
 created. See [cleanup](../../delivery/cleanup.md).

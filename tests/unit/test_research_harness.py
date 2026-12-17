@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import json
 
@@ -79,3 +80,38 @@ def test_propose_rebalance_records_and_never_trades() -> None:
     text = out if isinstance(out, str) else " ".join(getattr(c, "text", "") or str(c) for c in out)
     assert "PRP-001" in text and "No order was placed" in text
     assert ledger.proposals[0]["status"] == "for_advisor_review"
+
+
+async def test_request_cap_cell_stops_the_second_call(capsys, monkeypatch) -> None:
+    """Exercise the shipped cell with real approval and budget middleware, offline."""
+    pytest.importorskip("agent_framework")
+    from agent_framework import ChatResponse, Content, Message
+    from agent_framework.foundry import AnthropicFoundryClient
+
+    from fsi_workshop.budget import BudgetGuard
+    from fsi_workshop.config import ModelSpec
+
+    model = ModelSpec(deployment="claude-haiku-5-5", model_id="claude-haiku-5-5")
+    client = AnthropicFoundryClient(model=model.deployment, base_url="https://example.invalid/anthropic/",
+                                    azure_ad_token_provider=lambda: "offline-test")
+    calls = 0
+
+    async def request_score(**kwargs):
+        nonlocal calls
+        calls += 1
+        assert calls == 1, "The cap must stop the follow-up before it reaches the provider"
+        call = Content.from_function_call("score-1", "score_concentration", arguments={})
+        return ChatResponse(messages=[Message("assistant", [call])])
+
+    monkeypatch.setattr(client, "_inner_get_response", request_score)
+    path = rh.repo_root() / "13-agent-framework-and-workflows/47-harness-research-assistant.ipynb"
+    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+    source, = ("".join(c["source"]) for c in cells if c["cell_type"] == "code" and "47-cap" in "".join(c["source"]))
+    code = compile(source, str(path), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    namespace = {"rh": rh, "BudgetGuard": BudgetGuard, "client": client, "model": model}
+    await eval(code, namespace)  # noqa: S307 - only the local workshop cell selected above
+
+    output = capsys.readouterr().out
+    assert "MiddlewareFailure: [47-cap] request ceiling reached" in output
+    assert "requests sent: 1" in output
+    assert calls == namespace["capped"].guard.usage.requests == 1

@@ -122,6 +122,8 @@ print("providers:", [type(p).__name__ for p in agent.context_providers])
 #%% md
 ## Step 4: a question that needs a skill
 
+Create an `AgentSession` with `agent.create_session()`. Keep this session through step 5 so the approval middleware can match the advisor's decision to the pending proposal.
+
 Ask how concentrated the account is. Claude sees the `concentration-risk` description, loads the skill, reads its reference and calls the scoring tool. Read the audit rows to see the order: skill first, then tools.
 
 Expected output: an answer that gives the score `11` and band, says `NRVX` at `20.9%` is above the 10% single-issuer limit and cites `[IPS-1]` and `[RN-101]`; audit rows that start with `load_skill` and include `score_concentration`.
@@ -156,15 +158,17 @@ print(ledger.guard.summary())
 #%% md
 ## Failure injection: the request cap stops a runaway loop
 
-A harness agent can make many model calls in one `run`. Give a fresh agent a cap of one request. The first call (the skill load decision) is allowed; the chat middleware refuses the second one with `MiddlewareFailure`, and the run stops instead of looping.
+A harness agent can make several model calls in one `run`. Give the capped agent its own session so this exercise starts with no advisor history. Agent Framework 1.27 requires a session whenever tool approval is enabled, even for a read-only question. After the first call, the chat middleware blocks the next request with `MiddlewareFailure`.
 
 Expected error: `MiddlewareFailure` naming `47-cap`, and `requests sent: 1`.
 
 #%% code
 from agent_framework import MiddlewareFailure
 capped = rh.HarnessLedger(guard=BudgetGuard(max_usd=0.08, max_requests=1, label="47-cap"), spec=model)
+capped_agent = rh.build_harness(client, capped)
+capped_session = capped_agent.create_session()
 try:
-    await rh.build_harness(client, capped).run("Score the concentration of the account and explain it.")
+    await capped_agent.run("Score the concentration of the account and explain it.", session=capped_session)
     print("Unexpected: the run finished inside one request.")
 except MiddlewareFailure as exc:
     print("MiddlewareFailure:", str(exc)[:200])
@@ -235,6 +239,7 @@ All output is plain text. Audit rows, approval requests and the ledger summary a
 
 ## References
 
+- [Agent Framework Python harness sample with an explicit session](https://github.com/microsoft/agent-framework/blob/ff6531747e6800b58492dba9a2f9d09de049c519/python/samples/01-get-started/06_agent_harness.py)
 - [Agent Framework Python: build_your_own_claw harness sample (SHA b9385bb)](https://github.com/microsoft/agent-framework/tree/b9385bb774ec1d3a19d736606c38618cc4c75f21/python/samples/02-agents/harness/build_your_own_claw)
 - [Agent Framework Python, tag python-1.27.0: harness package source](https://github.com/microsoft/agent-framework/tree/5aac71c017b46647006afc475825accb54694523/python/packages/core/agent_framework/_harness)
 - [Agent Skills specification](https://agentskills.io/)

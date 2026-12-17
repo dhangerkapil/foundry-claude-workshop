@@ -60,14 +60,14 @@ After provisioning and one full run of notebooks 34-36 against a project - that 
 | Search service | `fsiws-iq-261214` | T16, created 2026-12-15 in West US, Basic, one replica and partition, Entra-only; **continues hourly billing while provisioned**. Facilitator owns explicit manual removal after retaining evidence. Exact resource ID is in ignored provisioning receipts |
 | Search index / knowledge source / knowledge base | `fsiws-policy-v1` / `fsiws-policy-source-v1` / `fsiws-policy-kb-v1` | Notebooks 41-42 create dedicated objects when absent; synthetic current D05 policies only, minimal extractive mode. Inspect before manually removing these exact objects; never prefix-match shared resources |
 | Content Understanding account | `fsiws-cu-261214` | T16, West US, AIServices S0, Entra-only. Facilitator retains analyzer and usage evidence before manual removal of this exact account |
-| CU model deployments | Historical retired support deployment; embedding deployment; current GPT 5.5+ support deployment | **Checked 2026-12-16:** the retired support deployment was removed by the explicitly authorized retirement operation, with GET 404 confirmed at 11:01:37 UTC. The embedding deployment was present at 10:55:58 UTC (text-embedding-3-large, version 1, capacity 1). The current GPT 5.5+ support deployment was absent at that check. These observations do not establish current CU model support; exact definitions and IDs remain in the private inventory |
-| CU analyzer | Historical loan analyzer; current loan analyzer | **Checked 2026-12-16 11:08:42 UTC:** the historical analyzer was present and the current analyzer absent. Notebook 43 still requires GPT 5.5+ support checks before creating the current analyzer. Analysis results have service retention; exact analyzer IDs and operation receipts remain private |
+| CU model deployments | `fsiws-cu-gpt55`, `fsiws-cu-embedding` | On 2026-12-17 the new GPT 5.5 deployment reached capacity 10. The existing embedding deployment remained at version 1, capacity 1. The retired support deployment returned GET 404 on 2026-12-16 at 11:01:37 UTC. See [notebook 43 cleanup](#notebook-43-content-understanding). |
+| CU analyzer | `fsiws_loan_v2` | The 2026-12-17 setup check created, verified and removed this analyzer. Check again after delivery. The historical loan analyzer observed on 2026-12-16 was left alone. |
 | Resource-scope RBAC | Search Service Contributor, Search Index Data Contributor; Cognitive Services User | Three deterministic assignments to the signed-in facilitator, scoped only to the new Search/CU resources. Exact IDs in `.artifacts/knowledge-iq/*role.json`; manually revoke only those IDs if retaining the accounts |
 | Web IQ billing resource | `fsiws-web-iq-261214` | T16, Global, WebIQ.Grounding G3, statistics disabled. Resource creation does not establish runtime entitlement or profile binding. Retain exact private receipt, then facilitator removes only this account when no longer needed |
 | Web IQ application and service principal | `fsiws-web-iq-t16` | Created additively for the app-only profile feasibility probe; exact new IDs in `.artifacts/t16/webiq-identity-receipt.json`. No customer permissions are implied by their existence. Facilitator owns manual removal of only these new objects and any recorded credentials/bindings |
 | Temporary Web IQ Entra application credential | One-hour credential on the dedicated Web IQ app; exact key ID in private probe receipts | **Checked 2026-12-16 11:08:42 UTC:** expired since 2026-12-15T06:08:11Z; credential metadata remains present. No secret was retrieved and no revocation is claimed. Expiry does not remove the app, service principal or Web IQ billing resource |
 
-Knowledge/IQ records are tied to T16's dated receipts. Tenant, subscription,
+The Knowledge/IQ inventory uses dated receipts from T16 and T108. Tenant, subscription,
 principal, billing and application IDs stay out of this public inventory.
 The attempted disabled Entra test-user creation returned 403 and created no user.
 
@@ -144,6 +144,112 @@ if ($LASTEXITCODE -ne 0 -or $props.authType -ne "AgenticIdentityToken" -or
 az rest --method delete --url $uri
 az rest --method get --url $uri
 ```
+
+## Notebook 43 Content Understanding
+
+On 17 December 2026 the facilitator added `fsiws-cu-gpt55` to
+`fsiws-cu-261214` in West US. Azure returned `Succeeded` for `gpt-5.5` version
+`2026-04-24`, GlobalStandard, `NoAutoUpgrade`, tag `purpose=fsi-workshop`.
+West US had 10 of 1,000 units in use before creation. The first allocation
+of 1 unit allowed 1,000 tokens per minute. The [historical packet](../probes/knowledge-iq.md)
+used 3,799 input tokens. The facilitator raised capacity to the catalog default
+of 10 for headroom. Azure confirmed 10 requests and 10,000 tokens per minute.
+This reserves quota. Usage costs depend on the pages and tokens processed.
+
+The GA `prebuilt-document` analyzer advertised both required models. Azure
+rejected an additive defaults update with `DeploymentIdNotFound` because the
+retired workshop deployment was gone. Creating `fsiws_loan_v2` also failed
+with `DefaultDeploymentModelNotFound` before the notebook could supply its
+per-request mappings. The facilitator removed the obsolete model key,
+redirected the broken completion alias and added the missing completion
+alias and model key. Both embedding entries stayed unchanged.
+
+After the repair, the notebook's exact analyzer definition returned HTTP 201.
+A GET confirmed `ready`, both model families, three extraction fields and
+confidence settings. The facilitator removed only that temporary analyzer
+(DELETE 204, GET 404). The next run creates it again. This check submitted
+no document, ran no analysis and made no model calls. Private receipts are
+under `.artifacts/t108/` in `readback-*.json`, `defaults-*.json` and `ready-*.json`.
+
+<details>
+<summary>Account defaults and rollback record for 17 December 2026</summary>
+
+The endpoint for these JSON objects is
+`https://fsiws-cu-261214.cognitiveservices.azure.com/contentunderstanding/defaults?api-version=2025-11-01`.
+PATCH uses `application/merge-patch+json`.
+
+**Retired mapping history, 2026-12-17 before repair**
+`{"modelDeployments":{"gpt-4.1-mini":"fsiws-cu-gpt41mini","text-embedding-3-large":"fsiws-cu-embedding","prebuilt-analyzer-completion-mini":"fsiws-cu-gpt41mini","prebuilt-analyzer-embedding":"fsiws-cu-embedding"}}`
+
+**Verified GET after repair, 2026-12-17**
+`{"modelDeployments":{"text-embedding-3-large":"fsiws-cu-embedding","prebuilt-analyzer-completion-mini":"fsiws-cu-gpt55","prebuilt-analyzer-embedding":"fsiws-cu-embedding","gpt-5.5":"fsiws-cu-gpt55","prebuilt-analyzer-completion":"fsiws-cu-gpt55"}}`
+
+**Historical inverse PATCH, 2026-12-17, for audit only**
+`{"modelDeployments":{"gpt-4.1-mini":"fsiws-cu-gpt41mini","text-embedding-3-large":"fsiws-cu-embedding","prebuilt-analyzer-completion-mini":"fsiws-cu-gpt41mini","prebuilt-analyzer-embedding":"fsiws-cu-embedding","gpt-5.5":null,"prebuilt-analyzer-completion":null}}`
+
+Do not replay the historical inverse. It points to a retired deployment
+that Azure rejected. Keep the embedding entries and remove the three
+workshop completion bindings as described below.
+
+</details>
+
+### Remove the notebook 43 support deployment
+
+First retain delivery evidence and confirm no analyzer or other consumer
+still needs this deployment. If a later class created `fsiws_loan_v2`,
+inspect its ownership and retire it after the class. Leave other analyzers,
+the account and `fsiws-cu-embedding` intact.
+
+From PowerShell 7 with the mapped workshop environment loaded, check the
+deployment and defaults before changing them. For a capacity-only rollback,
+keep the bindings and PUT the original `.artifacts/t108/request-1.json` to the
+deployment URL below with ARM API `2025-06-01`, then verify capacity 1.
+For full removal, run the following after checking for consumers.
+
+```powershell
+$ErrorActionPreference = "Stop"
+$sub = $env:AZURE_SUBSCRIPTION_ID
+$group = $env:AZURE_RESOURCE_GROUP
+if (-not $sub -or -not $group) { throw "Load the workshop subscription and resource group" }
+$account = "fsiws-cu-261214"
+$name = "fsiws-cu-gpt55"
+$id = "/subscriptions/$sub/resourceGroups/$group/providers/Microsoft.CognitiveServices/accounts/$account"
+$url = "https://management.azure.com$id/deployments/$($name)?api-version=2025-06-01"
+$d = az rest --subscription $sub --method get --url $url | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $d.name -ne $name -or $d.tags.purpose -ne "fsi-workshop" -or
+    $d.properties.model.name -ne "gpt-5.5" -or $d.properties.model.version -ne "2026-04-24") {
+    throw "Check deployment ownership and version"
+}
+$cu = "https://$account.cognitiveservices.azure.com/contentunderstanding/defaults?api-version=2025-11-01"
+$token = az account get-access-token --subscription $sub --resource https://cognitiveservices.azure.com/ --query accessToken -o tsv
+if ($LASTEXITCODE -ne 0) { throw "Check workshop sign-in" }
+$headers = @{Authorization="Bearer $token"}
+$before = (Invoke-RestMethod -Uri $cu -Headers $headers).modelDeployments
+$keys = "gpt-5.5", "prebuilt-analyzer-completion", "prebuilt-analyzer-completion-mini"
+if ($before.psobject.Properties.Name.Count -ne 5 -or
+    $before.'text-embedding-3-large' -ne "fsiws-cu-embedding" -or
+    $before.'prebuilt-analyzer-embedding' -ne "fsiws-cu-embedding") {
+    throw "Review changed bindings before cleanup"
+}
+$drop = @{}
+foreach ($key in $keys) {
+    if ($before.$key -ne $name) { throw "Review changed binding for $key" }
+    $drop[$key] = $null
+}
+$patch = @{modelDeployments=$drop} | ConvertTo-Json
+Invoke-RestMethod -Method Patch -Uri $cu -Headers $headers -ContentType "application/merge-patch+json" -Body $patch
+$after = (Invoke-RestMethod -Uri $cu -Headers $headers).modelDeployments
+if (-not $after -or $after.psobject.Properties.Value -contains $name) { throw "Check remaining bindings" }
+foreach ($p in $before.psobject.Properties) {
+    if ($p.Name -notin $keys -and $after.($p.Name) -ne $p.Value) { throw "Review preserved bindings" }
+}
+az rest --subscription $sub --method delete --url $url --headers "If-Match=$($d.etag)"
+if ($LASTEXITCODE -ne 0) { throw "Check deployment state before proceeding" }
+az rest --subscription $sub --method get --url $url
+```
+
+Confirm the last GET returns HTTP 404 after deletion completes. Stop on any
+other error. The teardown commands have not been run on the retained deployment.
 
 ## Cost while artefacts and sessions exist
 
