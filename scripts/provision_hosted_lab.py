@@ -72,6 +72,10 @@ parser.add_argument('--model-role', choices=['small', 'sonnet'], default='small'
 parser.add_argument('--output-dir', type=Path, default=ROOT / '.artifacts/nb49')
 parser.add_argument('--baseline-agent', default='fsiws-hosted-analyst')
 parser.add_argument('--prepare-only', action='store_true')
+# azd is the documented route. 'sdk' submits Audit/Enforced through the same
+# create_version_from_code surface the dangling variant uses (same staged code,
+# definition, RAI attachment, pinning and grants); the receipt records the route.
+parser.add_argument('--deploy-route', choices=['azd', 'sdk'], default='azd')
 args = parser.parse_args()
 subscription = str(uuid.UUID(args.subscription))
 tenant = str(uuid.UUID(args.tenant))
@@ -283,6 +287,7 @@ def deploy(mode):
         entry['policy_id'] = policy_id
         operation('deploy-start', agent=name, mode=mode,
                   undo='Cleanup owner may retire only this new agent and its own retained evidence.')
+        entry['deploy_route'] = 'sdk' if mode == 'dangling' else args.deploy_route
         if mode == 'dangling':
             # Deliberately absent policy only on a new isolated diagnostic agent.
             # azd validates resource existence, so this negative uses the documented SDK surface.
@@ -291,6 +296,7 @@ def deploy(mode):
                                  params={'api-version': '2026-09-01'})
                 if absent.status_code != 404:
                     raise RuntimeError('Negative-test policy unexpectedly exists or cannot be verified absent')
+        if entry['deploy_route'] == 'sdk':
             definition = HostedAgentDefinition(cpu='0.5', memory='1Gi',
                 code_configuration=CodeConfiguration(runtime='python_3_13', entry_point=['python', 'main.py'],
                                                      dependency_resolution='remote_build'),
@@ -304,6 +310,8 @@ def deploy(mode):
                 client.agents.create_version_from_code(agent_name=name, definition=definition,
                     code=CodeStream(code), metadata={'purpose': 'fsi-workshop', 'fsiws_content_sha256': code_sha})
             except Exception as exc:
+                if mode != 'dangling':
+                    raise
                 entry['creation_error'] = {'type': type(exc).__name__, 'detail': str(exc),
                     'status_code': getattr(exc, 'status_code', None), 'at': datetime.now(UTC).isoformat()}
                 if getattr(exc, 'status_code', None) == 400 and any(
