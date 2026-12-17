@@ -785,9 +785,22 @@ def deploy_hosted_agent(
 
     cfg = get_config()[1]
     model = cfg.role(model_role)
+    # Exactly one native locator, taken from whichever one config/models.yaml sets.
+    # The raw ``base_url`` field is empty when the config names a ``resource``
+    # (the default), and an empty locator crashes the Messages container at
+    # startup; the invoke then fails with a 424 "session did not become ready".
+    resource = (getattr(cfg.foundry, "resource", "") or "").strip()
+    base_url = (getattr(cfg.foundry, "base_url", "") or "").strip()
+    if not resource and not base_url:
+        raise ValueError("config/models.yaml must set foundry.resource or foundry.base_url")
+    locator = (
+        {"ANTHROPIC_FOUNDRY_BASE_URL": base_url.rstrip("/")}
+        if base_url
+        else {"ANTHROPIC_FOUNDRY_RESOURCE": resource}
+    )
     env: dict[str, str] = {
         "ANTHROPIC_MODEL": model.deployment,
-        "ANTHROPIC_BASE_URL": cfg.foundry.base_url,
+        **locator,
         "FOUNDRY_PROJECT_ENDPOINT": project_endpoint(),
         **(environment_variables or {}),
     }

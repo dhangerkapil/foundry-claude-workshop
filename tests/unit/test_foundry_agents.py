@@ -575,6 +575,34 @@ def test_messages_runtime_receives_model_id_for_alias_deployment(source, monkeyp
         assert "fsi_workshop/thinking.py" in archive.namelist()
 
 
+@pytest.mark.parametrize(
+    ("foundry", "expected"),
+    [
+        (SimpleNamespace(resource="kd-example", base_url=""),
+         {"ANTHROPIC_FOUNDRY_RESOURCE": "kd-example"}),
+        (SimpleNamespace(resource="", base_url="https://example.invalid/anthropic/"),
+         {"ANTHROPIC_FOUNDRY_BASE_URL": "https://example.invalid/anthropic"}),
+    ],
+)
+def test_hosted_definition_carries_exactly_one_nonempty_locator(source, monkeypatch, foundry, expected) -> None:
+    models = SimpleNamespace(role=lambda role: SimpleNamespace(deployment=f"synthetic-{role}"), foundry=foundry)
+    monkeypatch.setattr(agents, "get_config", lambda: (None, models))
+    env = agents.deploy_hosted_agent("hosted", source, client=ProjectClient()).definition.environment_variables
+    locators = {k: v for k, v in env.items() if k in (
+        "ANTHROPIC_FOUNDRY_RESOURCE", "ANTHROPIC_FOUNDRY_BASE_URL", "ANTHROPIC_BASE_URL")}
+    assert locators == expected
+
+
+def test_hosted_deploy_refuses_config_without_a_locator(source, monkeypatch) -> None:
+    models = SimpleNamespace(role=lambda role: SimpleNamespace(deployment="d"),
+                             foundry=SimpleNamespace(resource="", base_url=""))
+    monkeypatch.setattr(agents, "get_config", lambda: (None, models))
+    client = ProjectClient()
+    with pytest.raises(ValueError, match="foundry.resource or foundry.base_url"):
+        agents.deploy_hosted_agent("hosted", source, client=client)
+    assert not client.agents.created
+
+
 def test_hosted_wait_surfaces_failed_build_without_invoking() -> None:
     client = ProjectClient()
     client.agents.versions.append(SimpleNamespace(version="1", status="failed"))
