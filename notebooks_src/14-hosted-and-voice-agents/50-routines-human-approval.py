@@ -3,7 +3,10 @@
 
 **Duration** 45 minutes | **Tier** Core | **Role** Meridian payments checker
 
-[Capability status: routines](../docs/compatibility.md) | **Last verified:** live run pending (T24).
+[Capability status: routines](../docs/compatibility.md) | **Held on 17 December 2026.**
+The scheduled dispatch completed, but reading its body returned HTTP 403.
+The separate draft used 530 input and 735 output tokens. Dispatch usage
+remains unknown, with USD 0.0017000 reserved. The approval fixture is synthetic.
 
 ## Learning objectives
 

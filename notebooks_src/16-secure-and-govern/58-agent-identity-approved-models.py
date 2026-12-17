@@ -3,7 +3,7 @@
 
 **Duration** 40 minutes | **Tier** Core | **Path** Secure and govern
 
-[![capability: entra-agent-id](https://img.shields.io/badge/entra--agent--id-partial-goldenrod)](../docs/compatibility.md) **Last verified:** 2026-12-15, partial: built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2 read and the Audit assignment created; steps 1 and 2 run offline. **Live run pending (T24)** for step 3, step 5 (Claude) and the complete notebook.
+[![capability: entra-agent-id](https://img.shields.io/badge/entra--agent--id-partial-goldenrod)](../docs/compatibility.md) **Accepted on 17 December 2026.** The exercise covered deployment inventory and a live Claude Haiku 5.5 committee note. An Audit policy reports findings without blocking a deployment.
 
 ## What you will learn
 

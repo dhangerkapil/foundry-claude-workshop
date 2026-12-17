@@ -1,5 +1,8 @@
 # Tools, MCP and skills source audit
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Verified 2026-12-15. This is source and installed-package evidence, not a live
 capability claim. Notebook execution receipts provide separate runtime evidence.
 

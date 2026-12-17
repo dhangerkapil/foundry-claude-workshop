@@ -23,7 +23,7 @@ documentation, you would conclude Claude agents are not supported.
 
 **Historical evidence (2026-12-15 record of the earlier-model baseline):** the
 recorded probe created and ran Claude prompt agents on the v1 `/agents` surface
-against a `claude-sonnet-5` deployment. The 5.5 notebook rerun remains pending in T24. **Function calling, code interpreter and web search all
+against a `claude-sonnet-5` deployment. **Function calling, code interpreter and web search all
 executed.** Six workshop agents created by notebook 34 across repeated probe runs were still
 resolvable at re-verification - a single clean run of the notebook registers four.
 
@@ -52,8 +52,9 @@ Historical probe (2026-09-01): an identical GPT-4o control run on the same
 surface succeeded, isolating the cause to the model rather than the request.
 It is retained as known issue `assistants-api-rejects-claude`.
 
-Notebook 34 reproduces both sides with a configured GPT 5.5-or-later control;
-the current full notebook receipt remains pending in T24.
+Reviewers accepted notebook 34 on 17 December 2026. The legacy Claude run
+returned `invalid_deployment` as expected. Four Sonnet 5.5 runs completed on
+the current agent surface. The GPT comparison used a recorded reference.
 
 **Use the v1 `/agents` surface. The legacy `/assistants` surface is incompatible with Claude runs.**
 
@@ -581,10 +582,13 @@ See the [compatibility matrix](compatibility.md), whose
 
 ## Hardened hosting, routines, memory and voice (49-52)
 
-The [hosted and voice pillar](../14-hosted-and-voice-agents/README.md) extends this
-area. Its four notebook sources are published with **live run pending (T24)**.
-The release still requires dated service evidence. Source inspection and unit tests do not establish availability in a
-particular tenant.
+On 17 December 2026, reviewers accepted the hosted and memory exercises
+(49 and 51) and held the routine and voice exercises (50 and 52). Enforced
+egress blocked Application Insights in 49. A reviewer checked eight stored
+Foundry responses before cleanup. In 50 the dispatch completed, but reading
+its body returned HTTP 403. In 52 the recorder captured speech meters without
+Claude usage or response IDs. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+and the [hosted and voice guide](../14-hosted-and-voice-agents/README.md).
 
 The hosted PoC uses a dedicated runtime, a pinned toolbox version and an
 application policy gate. Only that gate can produce a synthetic business-write
@@ -624,7 +628,7 @@ dollar ceiling is explicitly unavailable. Review the
 [cleanup inventory](delivery/cleanup.md#hosted-and-voice-lab-inventory-49-52) and
 the per-notebook facilitator run sheets before delivery.
 
-The [T24 evidence handoff](probes/hosted-voice-validation.md) lists the required
+The [hosted and voice checklist](probes/hosted-voice-validation.md) lists the
 readbacks, denial checks, audio inspection and separate service-cost receipts.
 
 **Next:** [11 - Microsoft Agent Framework](11-agent-framework.md)

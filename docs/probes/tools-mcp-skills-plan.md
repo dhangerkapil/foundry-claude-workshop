@@ -1,5 +1,8 @@
 # Tools, MCP and skills implementation plan
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 AgentBus T15 covers modules 26-28 and notebook reservations 38-40. The
 authoritative requirements are the upgrade plan, research sections 5.3, 6.1-6.3
 and 10, and the 20-point contract in CONTRIBUTING.md.

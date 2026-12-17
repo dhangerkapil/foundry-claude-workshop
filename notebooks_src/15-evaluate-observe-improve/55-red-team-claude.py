@@ -18,9 +18,8 @@ local callback; the cloud agent target is a documented extension. These small te
 they are not a complete adversarial assessment or approval to release the assistant.
 
 [Capability status: Cloud and local red teaming, service-dependent](../docs/compatibility.md)
-**Last successfully executed end-to-end:** live run pending (T24). The notebook is built. SDK contracts checked
-2026-12-15; the local callback remains unverified until a retained receipt includes
-nonempty scored attacks. Cloud red teaming is unverified: the dated
+**Accepted on 17 December 2026.** The local callback scan scored one attack.
+Cloud red teaming remains unverified. The earlier
 [cloud probe](../docs/probes/2026-12-15-cloud-red-team.md) failed with storage HTTP 403
 before reaching its target. This notebook does not repeat that cloud job.
 

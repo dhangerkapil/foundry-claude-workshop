@@ -18,14 +18,11 @@ draft must identify the procedure used and the source facts. Neither a skill
 nor Claude can approve credit or file a SAR; an accountable person decides.
 
 **Capability status:** [Partial: Foundry Skills](../docs/compatibility.md).
-**Live status: blocked. Last live attempt: 2026-12-15 UTC.**
-**Last successful end-to-end run: none.** The exact source-revision-1 credit
-procedure returned HTTP 403 at package upload in both the configured reference
-project and a new additive workshop project. The SAR upload, skills toolbox,
-MCP skill loading and skill-backed inference were not reached. This notebook
-is published with that blocked-live limitation, not as a successful skill demo.
-**Successful live run pending (T24):** resolve the storage prerequisite and
-validate the complete notebook before release.
+**Not run on 17 December 2026.** Linked storage refused the skill package
+upload with HTTP 403 during setup. No readable skill version was available,
+so the workshop sent no model request for this notebook. Skill loading and
+skill-backed inference remain unverified. Use the local revision check until
+the [storage prerequisite](../docs/delivery/skills-prerequisites.md) is met.
 See the [environment evidence](../docs/probes/skills-environment.md).
 
 ## Prerequisites and cost

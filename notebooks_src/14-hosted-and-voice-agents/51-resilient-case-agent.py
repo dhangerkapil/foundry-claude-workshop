@@ -4,7 +4,7 @@
 **Duration** 60 minutes | **Tier** Advanced | **Path** Hosted and voice agents
 
 **Capability status:** [Preview memory with GPT control models; custom Claude case workflow](../docs/compatibility.md).
-**Last verified end-to-end:** live run pending (T24). No successful live execution is claimed.
+**Accepted on 17 December 2026.** The run completed three live stages and left the draft pending human review. Recovery uses a local case file. Hosted durability remains unverified.
 
 ## Learning objectives
 
@@ -40,7 +40,7 @@ The case survives a **learner-process restart on the same persistent local disk*
 
 Use the locked workshop environment with `foundry` and `notebooks` extras, Entra sign-in, the configured Claude `small` role, and a Foundry project with memory access. Provision a supported **GPT-5.5-or-later chat deployment and text-embedding-3-large embedding deployment** for memory. Claude is the investigator, not the memory extraction model. Verify their actual model families in the project; deployment names are aliases and do not establish the model family.
 
-**Cost ceiling:** one shared Claude guard allows **$0.50 per learner execution** and at most four requests. This exercise makes at most one draft capped at 2,048 output tokens on Haiku 5.5 and one 16-token negative request, with SDK retries disabled. The memory path performs at most one extraction and one search per case run. A total USD ceiling is not yet claimed: memory's internal GPT/embedding token counts are returned after execution, and its service price must be applied separately. A measured live cost is pending. The one-hour memory TTL is retention, not a cost cap; it does not remove the store or deployments.
+**Cost ceiling:** one shared Claude guard allows **$0.50 per learner execution** and at most four requests. This exercise makes at most one draft capped at 2,048 output tokens on Haiku 5.5 and one 16-token negative request, with SDK retries disabled. The memory path performs at most one extraction and one search per case run. A total USD ceiling is not yet claimed: memory's internal GPT/embedding token counts are returned after execution, and its service price must be applied separately. The 17 December estimate of USD 0.000517 covers Claude tokens only. The one-hour memory TTL is retention, not a cost cap; it does not remove the store or deployments.
 
 ## Environment variables and authentication
 

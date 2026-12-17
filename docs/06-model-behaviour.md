@@ -264,7 +264,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Notebook 20 measured spend (earlier line-up) | approximately $0.0133 over 4 requests |
 | Notebook 20 measured usage (earlier line-up) | 67 billed input tokens, 410 output tokens, cache write 3,352 tokens, cache read 3,350 tokens |
 
-The measured rows are from 2026-08-30 on the earlier Opus 5 / Sonnet 5 line-up, when the `small` role resolved to `claude-sonnet-5`. They have not been re-measured on Haiku 5.5; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](probes/notebooks-01-36-plan.md). Notebook 19 printed token counts and timings but not cost. Notebook 21 printed token counts, timings and quota arithmetic but not cost.
+The measurements above describe the earlier run on 30 August 2026. Reviewers accepted notebooks 18 to 21 on 16 and 17 December 2026. The current [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) lists estimates for 20 and 21. Totals for 18 and 19 remain unknown because of unresolved reservations.
 
 Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing (USD 0.01 per CCU, MACC-eligible). Estimates use the list prices in `config/models.example.yaml`, checked 2026-12-14: Haiku 5.5 at $0.10 per million input tokens and $0.50 per million output tokens (up to 100K prompt tokens), Sonnet 5.5 at $2 and $10, and Opus 5.5 at $4 and $20. Private-offer discounts, currency conversion and tax are customer-specific.
 

@@ -213,9 +213,9 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Model role | `small` (resolves to `claude-haiku-5-5` in the reference environment) |
 | Default ceiling | `--max-usd 0.10` |
 | Recommended for step 2 | `--max-usd 0.25` |
-| Measured cost, all four steps | approximately $0.10 on the earlier Sonnet 5 line-up (2026-08-30); not yet re-measured on Haiku 5.5 |
+| Historical cost, all four steps | approximately $0.10 on the earlier Sonnet 5 line-up (2026-08-30) |
 
-Measured on 2026-08-30 against the reference Foundry resource, when the `small` role resolved to `claude-sonnet-5`: step 1 $0.036, step 2 $0.017, step 3 $0.013, step 4 $0.031. Haiku 5.5 list prices are a twentieth of Sonnet 5.5's, so expect a much lower figure; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](probes/notebooks-01-36-plan.md).
+The August 2026 run cost $0.036, $0.017, $0.013 and $0.031 for steps 1 to 4 respectively. Reviewers accepted notebooks 06 to 09 on Haiku 5.5 on 16 December 2026. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) for each notebook's estimated cost.
 
 Steps 1 and 4 are the expensive ones because the structured contract emits six risks with supporting quotes. If you are running a large class, or switch the labs to the `sonnet` or `opus` role, run step 2 as a demonstration rather than having everyone execute it - see the capacity note in the facilitator guide.
 

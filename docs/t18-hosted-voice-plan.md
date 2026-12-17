@@ -1,5 +1,8 @@
 # T18: hosted and voice agents implementation plan
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Status: source publication in progress; live run pending (T24). No end-to-end live pass claimed.
 
 The source of scope is the approved upgrade plan, research sections 4.3, 5.6,

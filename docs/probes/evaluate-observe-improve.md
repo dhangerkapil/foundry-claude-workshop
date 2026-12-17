@@ -1,5 +1,8 @@
 # Evaluation pillar evidence
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 T19 implements catalog modules 41–44. The acceptance plan is
 [T19 evaluation plan](../t19-evaluate-plan.md). A source audit, a passing helper
 test, a submitted cloud job and a completed cloud result are different evidence

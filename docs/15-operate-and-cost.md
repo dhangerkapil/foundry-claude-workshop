@@ -5,12 +5,10 @@
 [Operate and cost](../17-operate-and-cost/README.md) and
 [Capstone](../18-capstone/README.md).
 
-**Status:** both notebooks retain earlier live evidence from 2026-12-15.
-Notebook 60's model-coverage grouping correction and notebook 61's updated
-stop-reason reporting are **live run pending (T24)**; the probe evidence preserves
-the earlier runs with that limitation.
-A successful Messages Auto route is not
-claimed. The generated sections below reflect the catalog's publication state.
+**Reviewers accepted notebooks 60 and 61 on 17 December 2026.** The runs
+covered D08 cost grouping, direct Haiku 5.5 calls and stop-reason reporting.
+The injected failures were simulations. A successful Messages Auto route
+remains unverified. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#what-to-expect-in-the-room).
 The separate 2026-12-15 21:41 UTC router preflight found no free quota in four
 checked regions and stopped before creating resources or sending model requests;
 see the [dated evidence](probes/operate-and-cost.md).
@@ -160,8 +158,10 @@ combines this evidence with the rest of Meridian's workflow for one anchor
 customer: it reuses the lab 60 D08 cost-per-case table and the lab 60 request
 helper, reports which earlier labs left traces, evaluations and release-gate
 evidence, and writes an examiner pack with a SHA-256 digest per section plus a
-workshop board import whose statuses stay Not Reviewed. Its two cited Claude
-drafts are live run pending (T24).
+workshop board import whose statuses stay Not Reviewed. Reviewers accepted
+both drafts on 17 December 2026. The hold cited CP-8 and CP-9, and the SAR
+passed grounding with all eight transaction IDs. A later offline change
+removed a reviewer aside from the exported note.
 
 ## Running this in practice
 
@@ -176,9 +176,9 @@ Data Zone deployment or resource provisioning is required.
 Each notebook sets **USD 0.10 per learner per run, at most four attempted
 requests**, 4,000 prompt bytes and 128 output tokens per request. SDK retries
 are disabled. Actual token cost is reported separately from conservative
-reservations. The 2026-12-15 successful requests totalled USD 0.0001539 at
-configured prices; two expected HTTP 400 probes returned no usage. These are
-teaching limits based on configured prices, not a settled bill or fleet limit.
+reservations. The 17 December estimates were USD 0.0000857 for notebook 60
+and USD 0.0000747 for 61. Treat these as examples at configured prices.
+Your invoice can differ.
 
 ### Data classification
 

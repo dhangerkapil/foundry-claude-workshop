@@ -3,7 +3,7 @@
 
 **Duration** 60 minutes | **Tier** Extension | **Path** Agent Framework and workflows
 
-[![capability: a2a](https://img.shields.io/badge/a2a-agent--framework--a2a-blue)](../docs/compatibility.md) Last verified end to end: live run pending (T24). Offline tests cover the A2A servers, card discovery, the specialists and the failure paths; the Claude cells have not yet run against a deployment.
+[![capability: a2a](https://img.shields.io/badge/a2a-agent--framework--a2a-blue)](../docs/compatibility.md) **Accepted on 17 December 2026.** Claude ran live. A2A discovery and delegation used in-memory transport.
 
 ## What you will learn
 
@@ -18,7 +18,7 @@ You are a **KYC analyst** at Meridian Bank (S02, onboarding due diligence). Two 
 
 ## What "A2A" means in this notebook
 
-The protocol is real: each specialist is an Agent Framework agent wrapped in `A2AExecutor` (package `agent-framework-a2a`) and served by the `a2a-sdk` request handler on Starlette routes, with its agent card at `/.well-known/agent-card.json` and A2A v1.0 JSON-RPC at `/`. The orchestrator discovers each card with `A2ACardResolver` and calls the agent through Agent Framework `A2AAgent`. What is local is the carriage: the HTTP requests go through `httpx.ASGITransport` to the servers inside this kernel, so no port is opened and nothing leaves your machine. Every request and response is logged. Pointing `A2AAgent` at a hosted A2A server's URL instead is the stretch challenge; its live run is pending (T24).
+The protocol is real: each specialist is an Agent Framework agent wrapped in `A2AExecutor` (package `agent-framework-a2a`) and served by the `a2a-sdk` request handler on Starlette routes, with its agent card at `/.well-known/agent-card.json` and A2A v1.0 JSON-RPC at `/`. The orchestrator discovers each card with `A2ACardResolver` and calls the agent through Agent Framework `A2AAgent`. Only the A2A traffic stays within this kernel. `httpx.ASGITransport` routes it without opening a port. Claude requests go to Microsoft Foundry. The hosted A2A route remains an untested extension.
 
 ## Architecture
 
@@ -171,7 +171,7 @@ for agent_name, skill in (("sanctions-screening", "clear-hit"), ("wire-transfer"
 
 The reference deployments reject `temperature` (known issue `temperature-removed-in-sdk-1x`). The framework's Anthropic provider silently drops it from `agent.run` options, so the probe from notebook 45 sends it through the SDK client the framework client holds (`client.anthropic_client`, `extra_body`). One request at `max_tokens=16`, with its own guard.
 
-Expected output: `status 400`, with an error such as `temperature: Extra inputs are not permitted`. Live result pending (T24).
+The 17 December 2026 run returned `status 400` with `temperature: Extra inputs are not permitted`. Expect HTTP 400. The message can vary by API version.
 
 #%% code
 result = await af_claude.unsupported_parameter_probe(
@@ -208,7 +208,7 @@ A2A separates *who can do what* (the agent card) from *how a request is carried*
 
 ## Stretch challenge (optional): the networked route
 
-Serve the sanctions agent on a real port: change `ak.agent_url` to return `http://localhost:9999/` for it, then run `uvicorn.run(ak.a2a_app(ak.sanctions_agent()), port=9999)` in a separate terminal, and build an `A2AAgent` with `url="http://localhost:9999/"` and no custom `http_client`. Keep the delegation and task-state handling unchanged. Foundry's agent-to-agent tool and hosted A2A servers are the managed alternatives; see the references. Live run pending (T24): the networked route has not been validated in this workshop.
+Serve the sanctions agent on a real port: change `ak.agent_url` to return `http://localhost:9999/` for it, then run `uvicorn.run(ak.a2a_app(ak.sanctions_agent()), port=9999)` in a separate terminal, and build an `A2AAgent` with `url="http://localhost:9999/"` and no custom `http_client`. Keep the delegation and task-state handling unchanged. Foundry's agent-to-agent tool and hosted A2A servers are the managed alternatives; see the references. The 17 December run covered only in-memory transport.
 
 ## Cleanup
 

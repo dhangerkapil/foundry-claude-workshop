@@ -1,5 +1,8 @@
 # Knowledge and IQ validation evidence
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Evidence dates: **2026-12-15 UTC**; publication policy reconciled **2026-12-16 UTC**.
 Notebook **41** has a verified live receipt. Notebooks **42-44: live run pending
 (T24)**. Built artifacts and offline gates do not establish their live readiness;

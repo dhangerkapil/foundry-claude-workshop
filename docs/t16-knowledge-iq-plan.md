@@ -1,5 +1,8 @@
 # T16 knowledge and IQ implementation plan
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Scope: catalog modules 29-32, notebooks 41-44 in `12-knowledge-and-iq/`.
 Owner: Codex. Reviewer: Claude. Parent upgrade plan and its team rules govern.
 

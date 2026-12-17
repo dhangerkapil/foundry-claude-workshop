@@ -1,5 +1,8 @@
 # Notebooks 01-36 and docs 01-11 refresh plan (AgentBus T11)
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Sources: research §4.1, §4.2, §4.5 (row-by-row edits) and the probe evidence in
 this folder. Specs are edited in `notebooks_src/01-*` to `09-*` only and rebuilt
 with `scripts/build_notebooks.py`; every notebook is then run live with

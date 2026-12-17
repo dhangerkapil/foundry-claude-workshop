@@ -3,7 +3,7 @@
 
 **Duration** 60 minutes | **Tier** Core | **Path** Agent Framework and workflows
 
-[![capability: agent-framework-harness](https://img.shields.io/badge/agent--framework--harness-custom-blue)](../docs/compatibility.md) Last verified end to end: live run pending (T24). Targets (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
+[![capability: agent-framework-harness](https://img.shields.io/badge/agent--framework--harness-custom-blue)](../docs/compatibility.md) **Accepted on 17 December 2026** with Claude Haiku 5.5 on Azure, `agent-framework-core` 1.27.0 and `agent-framework-anthropic` 1.0.0b261112.
 
 ## What you will learn
 
@@ -190,7 +190,7 @@ print("place-trade" in names, "->", "not found; available:", names)
 
 The reference deployments reject `temperature` (known issue `temperature-removed-in-sdk-1x`). The framework's Anthropic provider silently drops it from `agent.run` options, so the probe from notebook 45 sends it through the SDK client the framework client holds (`client.anthropic_client`, `extra_body`). One request at `max_tokens=16`, with its own guard.
 
-Expected output: `status 400`, with an error such as `temperature: Extra inputs are not permitted`. Live result pending (T24).
+The 17 December 2026 run returned `status 400` with `temperature: Extra inputs are not permitted`. Expect HTTP 400. The message can vary by API version.
 
 #%% code
 result = await af_claude.unsupported_parameter_probe(

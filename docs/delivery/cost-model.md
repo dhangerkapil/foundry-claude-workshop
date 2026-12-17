@@ -162,9 +162,10 @@ dearer one.
 
 ## Historical prompt-caching measurements (2026-08-30)
 
-Measured on 2026-08-30 against the reference Foundry resource,
-`claude-sonnet-5` (the earlier Opus 5 / Sonnet 5 line-up; not yet re-measured on
-5.5), with a 4,890-character document:
+The table records the earlier `claude-sonnet-5` deployment on 30 August 2026
+with a 4,890-character document. In [notebook 20 on 16 December](../../WORKSHOP-VALIDATION-REPORT.md#cost-and-capacity),
+Haiku 5.5 also wrote and read 1,675 tokens. The one-hour request read an
+existing entry. The run did not measure the cost of a one-hour write.
 
 | Call | `cache_creation` | `cache_read` | Latency |
 |------|-----------------:|-------------:|--------:|

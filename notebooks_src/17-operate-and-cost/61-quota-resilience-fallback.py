@@ -3,7 +3,7 @@
 
 **Duration** 45 minutes | **Tier** Core | **Path** Operate and cost
 
-[![capability: Claude quotas](https://img.shields.io/badge/Claude%20quotas-bounded%20PoC-steelblue)](../docs/compatibility.md) **Last verified end to end:** 2026-12-15 with Claude Haiku 5.5 for the earlier source. **Current source: live run pending (T24)** after adding stop-reason reporting. The offline injection is a reconstruction, not evidence of a service incident.
+[![capability: Claude quotas](https://img.shields.io/badge/Claude%20quotas-bounded%20PoC-steelblue)](../docs/compatibility.md) **Accepted on 17 December 2026.** The direct Haiku 5.5 call reported its stop reason. The injected failures are simulations. They provide no evidence of a service incident.
 
 ## What you will learn
 

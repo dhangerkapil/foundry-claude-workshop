@@ -137,7 +137,7 @@ See the [memory source audit](probes/memory-source-audit.md) and
 [voice source audit](probes/voice-source-audit.md) for the precise claims and limits.
 
 The [hosted source audit](probes/hosted-source-audit.md) pins the MIT manifest,
-egress payload and identity samples. [T24 validation](probes/hosted-voice-validation.md)
+egress payload and identity samples. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
 tracks notebook execution separately from these source audits.
 
 ## Operate and cost primary sources

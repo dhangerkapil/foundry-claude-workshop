@@ -1,5 +1,8 @@
 # Notebook 51 memory source and API audit
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Audited 2026-12-15. **Live run pending (T24)** for notebook 51. This is source/API evidence, not a successful live run.
 
 | Source | Pin and path | What was checked |

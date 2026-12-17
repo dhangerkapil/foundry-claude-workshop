@@ -13,7 +13,7 @@ When building with Claude on Microsoft Foundry, there are three paths. Choosing 
 | Path | What it is | When to choose it |
 |------|-----------|------------------|
 | **Anthropic Messages API on Foundry** | Direct `POST /anthropic/v1/messages` calls using the Anthropic SDK pointed at the Foundry endpoint. Same SDK as the direct Claude API, different base URL and authentication. | You are porting existing Claude code to Azure, or you need maximum API surface compatibility. |
-| **Foundry Responses API** | `POST /openai/v1/responses` on the Foundry endpoint, using Claude models. Current 5.5 validation remains pending in T24; the earlier response receipt is recorded below. | You are integrating Claude into an existing Foundry or OpenAI SDK workflow, or you need Foundry-native features such as project-level logging. |
+| **Foundry Responses API** | `POST /openai/v1/responses` on the Foundry endpoint, using Claude models. On 17 December 2026, notebook 34 completed four Sonnet 5.5 agent runs. The standalone response example below is historical. | You are integrating Claude into an existing Foundry or OpenAI SDK workflow, or you need Foundry-native features such as project-level logging. |
 | **Claude Agent SDK on Foundry** | The Anthropic Agent SDK, pointed at the Foundry endpoint. Adds multi-turn agent orchestration, bounded working directory, and the maker-checker approval pattern. | You are building an autonomous or semi-autonomous regulated workflow, not a single-turn call. |
 
 Historical response evidence (2026-08-30): the earlier `claude-sonnet-5`

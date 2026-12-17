@@ -91,8 +91,10 @@ Attribution records source reuse; it does not claim live service support.
 
 ## Hosted, routine, memory and voice lab adaptations (T18)
 
-The following implementations have live runs pending (T24), a release
-gate. Attribution records source reuse, not verified service support.
+On 17 December 2026, reviewers accepted notebooks 49 and 51. They held
+50 and 52 because usage evidence was incomplete. See the
+[validation report](WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+for the scope of each run. The table below documents source reuse.
 
 | Local path | Upstream path and revision | Licence | Adaptation |
 | --- | --- | --- | --- |
@@ -125,5 +127,4 @@ between MIT code and separately licensed prose remain in the
 [knowledge/IQ](docs/probes/knowledge-iq.md),
 [evaluation](docs/probes/evaluate-observe-improve.md) and
 [operate/cost](docs/probes/operate-cost-source-audit.md) source records.
-This reconciliation is not a fresh audit of every upstream license file or a
-claim that the pending live service paths passed.
+The audit used the pinned records. It did not recheck every upstream license file.

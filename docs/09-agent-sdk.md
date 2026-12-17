@@ -294,12 +294,14 @@ Carried over from the per-module lab guides. These are the details a facilitator
   Preflight reports the Claude Code CLI
   as SKIP when it is absent, which is expected and not a blocker for this track.
 
-**Cost ceiling.** Read §4.1 before you set a budget. Naive arithmetic
-overestimates this track by roughly an order of magnitude.
+**Cost planning.** Use the cold and warm session measurements in §4.1 to
+estimate the cost of a workshop segment.
 
 ### 4.1 The cost profile is cold-versus-warm, not per-call
 
-Measured on the earlier `claude-opus-5` deployment (2026-08-30) and read out of `.artifacts/executed/`. The token pattern carries over to the 5.5 line-up; re-price with Opus 5.5 at $4/$20 per million (the T24 live-run table (pending) is tracked in [`probes/notebooks-01-36-plan.md`](probes/notebooks-01-36-plan.md)):
+Reviewers accepted notebooks 30 to 33 on 17 December 2026. On Opus 5.5, notebook 30 cost about USD 0.076068 cold and USD 0.004407 warm. The repeat read 14,996 cached tokens. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) for session totals.
+
+The table below shows historical prices and token counts for the earlier `claude-opus-5` deployment (2026-08-30).
 
 | Run | Uncached input | Cache write | Cache read | Output | Cost |
 |-----|---------------:|------------:|-----------:|-------:|-----:|
@@ -310,12 +312,12 @@ Measured on the earlier `claude-opus-5` deployment (2026-08-30) and read out of 
 | Notebook 32, permissions and hooks | 4 | 1,591 | 1,142 | 238 | $0.0165 |
 | Notebook 33, sessions and subagents | 2 | 1,027 | 15,184 | 45 | $0.0151 |
 
-**The cold start is a cache write, and it is paid once.** The harness ships a
+**A cold start writes to the cache.** The harness ships a
 large system prompt and tool schema on the first session in a working directory.
-The next session reads the same harness back at cache-read rates - about **11x
-cheaper** on the same deployment.
+When the prefix matches and the cache is still warm, the next session
+reads the same harness at cache-read rates.
 
-Three operational caveats:
+### Capacity and cache lifetime
 
 - **Historical harness measurement (2026-08-30).** The probe on `claude-sonnet-5`
   measured 2,452 + 29,877 rather than 2 + 17,742. It varies with SDK
@@ -332,11 +334,9 @@ Three operational caveats:
   makes the room cold again.** Budget a cold start per learner per *segment*,
   not per day.
 
-Budget the track as *one cold start plus N warm calls per learner*, not N times
-any single figure. Twelve learners at one cold start and five warm calls each is
-**$1.95**. Costing all six calls as cold starts gives $8.09 - four times too
-high, which is how an Agent SDK segment gets cut from an agenda it could
-comfortably afford.
+For twelve learners with one cold start and five warm sessions each, the
+17 December example costs about **USD 1.18**. If all six sessions per learner
+start cold, the estimate rises to **USD 5.48**. Budget other exercises separately.
 
 **NOT VERIFIED:** whether one learner's cache write warms another learner's
 session. All measurements were a single identity in a single working directory.

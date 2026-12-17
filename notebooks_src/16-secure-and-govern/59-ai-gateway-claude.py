@@ -3,7 +3,7 @@
 
 **Duration** 45 minutes | **Tier** Extension (facilitator demo) | **Path** Secure and govern
 
-[![capability: ai-gateway](https://img.shields.io/badge/ai--gateway-not%20live%20validated-lightgrey)](../docs/compatibility.md) **Evidence status:** the gateway policies in this notebook are built and checked locally. No API Management (APIM) v2 instance or AI Gateway was provisioned for this workshop, because of its cost and provisioning time, so the policies have not been imported or exercised against a live gateway. The one live step calls Claude in Foundry directly and mirrors the metric the gateway would emit.
+[![capability: ai-gateway](https://img.shields.io/badge/ai--gateway-not%20live%20validated-lightgrey)](../docs/compatibility.md) **Accepted on 17 December 2026** for local gateway policy checks and a direct Claude call. No API Management (APIM) v2 instance or AI Gateway was provisioned for this workshop, because of its cost and provisioning time, so the policies have not been imported or exercised against a live gateway. The one live step calls Claude in Foundry directly and mirrors the metric the gateway would emit.
 
 ## What you will learn
 

@@ -17,10 +17,10 @@ hold for human review.
 [![Compatibility: Conflicting sources](https://img.shields.io/badge/compatibility-conflicting%20sources-orange)](../docs/compatibility.md)
 
 **Capability status:** Agent optimizer maturity is conflicting: the Ignite announcement
-says GA, while the referenced Learn table describes limited preview. A Claude target
-is an inference that requires a live probe. **Last successfully executed end to end:
-live run pending (T24).** The notebook is built; source and installed SDK review: 2026-12-15. Do not present a
-local policy check as a successful cloud optimizer run.
+says GA, while the referenced Learn table describes limited preview.
+**Accepted on 17 December 2026** for the local held-out comparison with Claude
+and GPT. The release decision stayed on hold. Cloud optimization and the
+origin of an optimizer-generated candidate remain unverified.
 
 The validation tenant blocks project-storage uploads. Set `FSIWS_RELEASE_MODE=local`
 to compare an explicitly authored proposal with the baseline using real Claude/GPT

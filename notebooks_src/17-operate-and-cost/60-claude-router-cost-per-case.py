@@ -4,7 +4,7 @@
 **Duration** 45 minutes | **Tier** Core | **Path** Operate and cost
 
 [![capability: foundry-model-router-messages](https://img.shields.io/badge/router-Messages%20preview-steelblue)](../docs/compatibility.md)
-Last verified end to end: 2026-12-15 with Claude Haiku 5.5 for the earlier source. **Current source: live run pending (T24)** after changes to D08 grouping and the direct answer limit. Positive live routing remains unavailable in the reference environment.
+**Accepted on 17 December 2026.** The exercise grouped D08 costs and called Haiku 5.5 directly with the revised answer limit. The reference environment had no verified routing pool. A successful router call remains unverified.
 
 ## What you will learn
 

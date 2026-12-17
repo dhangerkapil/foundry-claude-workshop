@@ -1,10 +1,11 @@
 # 14 - Secure and govern
 
 **Labs:** notebooks 57-59 in [lab folder 16](../16-secure-and-govern/README.md).
-**Status:** built; live run pending (T24). Notebooks 57, 58 and 59 are generated
-from `notebooks_src/16-secure-and-govern/` and pass their offline checks; the
-complete live run of each against the workshop project is recorded by T24.
-Notebook 59 is a facilitator demo: no APIM v2 or AI Gateway was provisioned.
+**Reviewers accepted notebooks 57 to 59 on 17 December 2026.** The exercises
+covered payment controls, model inventory and direct Claude calls. In 59
+the gateway policies ran through local checks only. The team provisioned
+neither APIM v2 nor AI Gateway. See the
+[validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook).
 **Read first:** [Safety and evaluation](08-safety-and-evaluation.md) and
 [Microsoft Agent Framework](11-agent-framework.md).
 

@@ -1,5 +1,8 @@
 # Hosted Claude security source audit
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Source/API audit date: 2026-12-15. **Live run pending (T24)** for notebook 49.
 The implementation and unit tests are not evidence that a particular Foundry
 project accepted an egress policy or enforced it at runtime.

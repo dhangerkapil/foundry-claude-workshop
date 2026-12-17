@@ -164,7 +164,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 | Measured batch tokens (earlier line-up) | 14,690 input tokens and 3,614 output tokens |
 | Measured batch stop point (earlier line-up) | stopped before record 11 when projected spend exceeded the $0.07 printed ceiling |
 
-The measured rows are from 2026-08-30, when the `small` role resolved to `claude-sonnet-5`. They have not been re-measured on Haiku 5.5; they are re-measured in T24 (earlier line-up; live run pending), tracked in [the notebooks 01-36 plan](probes/notebooks-01-36-plan.md). At Haiku 5.5 list prices the same token counts would cost about $0.0033, so the batch is unlikely to reach the ceiling, though Haiku token counts will differ. Notebooks 10, 11 and 12 printed latencies and stop reasons, but did not print token counts or total cost. Do not quote an all-lab cost from these outputs.
+The batch measurements above describe the August 2026 run. Reviewers accepted notebooks 10 to 13 on Haiku 5.5 on 16 December 2026. The estimated model cost for the batch in notebook 13 was USD 0.0085626. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) for the individual estimates.
 
 Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing (USD 0.01 per CCU, MACC-eligible). The Haiku 5.5 estimate uses $0.10 per million input tokens and $0.50 per million output tokens, up to 100K prompt tokens, from `config/models.example.yaml` (prices checked 2026-12-14). Private-offer discounts, currency conversion and tax are customer-specific.
 

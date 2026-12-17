@@ -301,7 +301,7 @@ def require_cu_model_support(supported: dict, completion: str) -> dict[str, str]
     ):
         raise RuntimeError(
             "Content Understanding prebuilt-document does not advertise the selected GPT 5.5+ "
-            "and embedding models. Live run pending (T24); do not fall back to an older model."
+            "and embedding models. Check the analyzer configuration and do not fall back to an older model."
         )
     return models
 

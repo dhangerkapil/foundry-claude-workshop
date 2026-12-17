@@ -184,7 +184,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 Measured on 2026-08-30 against the reference Foundry resource: notebook 26 $0.0141, notebook 27 $0.0000, notebook 28 $0.0111 and notebook 29 $0.0001.
 
-The measured figures above are from the 2026-08-30 validation on the earlier Opus 5 / Sonnet 5 line-up; the T24 live-run table (pending) for the Claude 5.5 line-up is in `docs/probes/notebooks-01-36-plan.md`. Current list prices (checked 2026-12-14): Opus 5.5 $4 input / $20 output, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50 per million tokens (up to 100K prompt tokens). Claude bills in CCU at $0.01 per CCU and is MACC-eligible. Microsoft documents that Foundry converts usage from those published per-model rates before CCU billing; private-offer discounts, currency conversion and tax are customer-specific.
+The measured figures above are from the 2026-08-30 validation on the earlier Opus 5 / Sonnet 5 line-up. Reviewers accepted notebooks 26 to 29 on 16 December 2026. Notebook 27 ran locally. The other three used Haiku 5.5. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook). Current list prices (checked 2026-12-14): Opus 5.5 $4 input / $20 output, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50 per million tokens (up to 100K prompt tokens). Claude bills in CCU at $0.01 per CCU and is MACC-eligible. Microsoft documents that Foundry converts usage from those published per-model rates before CCU billing; private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 

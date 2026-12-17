@@ -3,7 +3,7 @@
 
 **Duration** 60 minutes | **Tier** Core | **Path** Agent Framework and workflows
 
-[![capability: agent-framework-anthropic-provider](https://img.shields.io/badge/agent--framework--anthropic--provider-preview-orange)](../docs/compatibility.md) Last verified end to end: live run pending (T24). Targets (claude-haiku-5-5, Hosted on Azure; agent-framework-core 1.27.0, agent-framework-anthropic 1.0.0b261112).
+[![capability: agent-framework-anthropic-provider](https://img.shields.io/badge/agent--framework--anthropic--provider-preview-orange)](../docs/compatibility.md) **Accepted on 17 December 2026** with Claude Haiku 5.5 on Azure, `agent-framework-core` 1.27.0 and `agent-framework-anthropic` 1.0.0b261112.
 
 ## What you will learn
 
@@ -35,7 +35,7 @@ Text equivalent: the notebook calls `agent.run` with a session. The agent middle
 
 - [Setup and preflight](../00-setup/README.md) passed, with the `small` role pointing at a Claude Haiku 5.5 deployment.
 - The `agent-framework` extra installed (`uv sync --locked --all-extras`, or the [hashed pip fallback](../requirements/README.md)). It pins `agent-framework-core` 1.27.0 and `agent-framework-anthropic` 1.0.0b261112 exactly; never install the `agent-framework` meta-package.
-- **Cost ceiling: USD 0.06 per learner per run, enforced by two guards.** The main `BudgetGuard(max_usd=0.05, max_requests=10)` sits in the chat middleware and checks every model call of steps 1-5 before it is sent, at the full `max_tokens` output. The negative test's unsupported-parameter probe has its own `BudgetGuard(max_usd=0.01, max_requests=1)` for one request at `max_tokens=16`. The failure-injection cell's ceiling is set so low that it sends nothing. No live receipt yet: the live run against the reference project is pending (T24), and step 5 prints the spend of your own run.
+- **Cost ceiling: USD 0.06 per learner per run, enforced by two guards.** The main `BudgetGuard(max_usd=0.05, max_requests=10)` sits in the chat middleware and checks every model call of steps 1-5 before it is sent, at the full `max_tokens` output. The negative test's unsupported-parameter probe has its own `BudgetGuard(max_usd=0.01, max_requests=1)` for one request at `max_tokens=16`. The failure-injection cell's ceiling is set so low that it sends nothing. The 17 December estimate was USD 0.0011126. Step 5 prints the spend for your run.
 
 ## Data classification
 
@@ -161,7 +161,7 @@ print("requests sent:", tight.guard.usage.requests)
 
 Claude 5.5 deployments on Microsoft Foundry reject `temperature` (known issue `temperature-removed-in-sdk-1x`). Passing it through `agent.run(options={"temperature": ...})` does **not** show this: the framework's Anthropic provider drops unsupported sampling options with a logged warning (`Ignoring unsupported Anthropic sampling options: temperature`) and sends an ordinary, billable request. So the probe below sends the parameter the only way that really transmits it: through the Anthropic SDK client the framework client already holds (`client.anthropic_client`, same Entra token and endpoint), with `temperature` in `extra_body`. One request at `max_tokens=16`, checked against its own guard first.
 
-Expected output: `status 400`, with an error such as `temperature: Extra inputs are not permitted` (the exact wording depends on the API version; see the known issue). Live result pending (T24).
+The 17 December 2026 run returned `status 400` with `temperature: Extra inputs are not permitted`. Expect HTTP 400. The message can vary by API version.
 
 #%% code
 probe = BudgetGuard(max_usd=0.01, max_requests=1, label="45-400")

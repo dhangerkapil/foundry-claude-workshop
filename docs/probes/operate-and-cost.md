@@ -1,5 +1,8 @@
 # T21 operate and cost evidence
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 The current sources of both notebooks are **live run pending (T24)**: notebook 60
 now groups D08 coverage by model ID rather than deployment alias; notebook 61
 records stop reason and answer status. Historical receipts below remain unchanged.

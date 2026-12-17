@@ -1,11 +1,11 @@
 # 12 - Knowledge and IQ
 
 **Notebook folder:** [Knowledge and IQ](../12-knowledge-and-iq/README.md).
-**Validation status:** notebook 41 has a verified live run dated **2026-12-15**.
-Notebooks **42-44: live run pending (T24)**. The catalog's `built` state records
-teaching artifacts, not live readiness. Consult the per-notebook run sheets and
-dated validation ledger for the evidence boundary. T24's sequential live pass
-remains a workshop release gate.
+**Reviewers accepted notebooks 41 to 44 on 17 December 2026.**
+Access filtering used synthetic principals. Content Understanding used GPT-5.5.
+Claude reviewed a local fixture for 44. See the
+[validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+for the limits of each result.
 **Read first:** [Documents and citations](05-documents-and-citations.md) and
 [Tool use](07-tool-use.md).
 
@@ -69,18 +69,17 @@ the loan is sound or lawful.
 Content Understanding also needs initial default model mappings even when the
 analysis request contains per-call mappings. The current workshop requires an
 analyzer-supported GPT 5.5-or-later deployment and `text-embedding-3-large`.
-That chat-model support and the current mapping still need validation in T24.
-Historical extraction evidence does not establish that prerequisite. Initialize
-only unset/empty defaults; do not replace conflicting defaults or invent a
-supported model mapping. GPT/embedding charges remain separate from Claude.
+The 17 December run used GPT-5.5 successfully. Check the analyzer's supported
+models in your environment before extraction. Initialize only empty defaults
+and preserve existing mappings. GPT and embedding charges are separate from
+Claude usage.
 
 Web IQ is a separate paid service. A live service call requires a prepared Scope
 and tracks source URLs, retrieval time and what was actually retrieved. Notebook
-44 currently runs a **local provenance exercise**, using a labelled D05 fixture
-and a reserved `.example` URL plus an Entra-authenticated Claude checklist whose
-current notebook run is pending in T24. It states **Web IQ
-retrieval: not demonstrated**. A genuine recorded service run is a separate mode;
-a fixture must never be labelled as a recording. Validate the
+44 uses a **local provenance exercise** with a labelled D05 fixture and a
+reserved `.example` URL. On 17 December 2026, Claude reviewed that fixture
+through an Entra-authenticated call. **Web IQ retrieval was not demonstrated.**
+Keep fixtures distinct from recorded service responses. Validate the
 exact approved HTTPS host, not a substring that could also accept an attacker
 domain. Scoped retrieval limits sources but does not establish truth, identity
 or completeness. Name collisions and allegations remain unresolved until a
@@ -203,8 +202,8 @@ as proof that the whole chain worked.
 Use the locked workshop environment, Entra ID and a configured Claude model
 role. Search needs its index, knowledge source and read/write roles; setup and
 query permissions are distinct. Content Understanding needs its supported
-analyzer/model configuration with GPT 5.5-or-later support, still pending T24
-validation. The optional live Web IQ route needs a paid
+analyzer and GPT 5.5-or-later model mapping. The optional live Web IQ
+route needs a paid
 subscription and approved Scope; notebook 44's current local mode does not call
 that service. The service endpoint/name variables are listed in each notebook's setup
 table. Keep real values in ignored local configuration.
@@ -228,12 +227,11 @@ requires `--deploy-content-models --cu-chat-version "<supported-model-version>"`
 after the facilitator verifies the analyzer supports that actual model/version.
 
 The Claude token-budget guard is **$0.25 per learner per notebook**,
-with at most two requests. Notebook 41's verified **2026-12-15** Claude Haiku 5.5
-draft used **1,718 input / 899 output tokens**, a configured-rate estimate of
-**USD 0.0006213**, not an invoice. Current notebook receipts for 42-44 remain
-pending in T24. Separate
-Search capacity, analyzer/model and Web IQ charges must be priced and allocated
-by the facilitator before delivery. Record input, output and cached tokens,
+with at most two requests. The 17 December estimates for Haiku 5.5 were
+USD 0.0005418 for notebook 41, USD 0.0007476 for 42, USD 0.0004482 for 43
+and USD 0.0007175 for 44. The facilitator must price Search capacity,
+analyzer and model usage, and any standing Web IQ charges separately
+before delivery. Record input, output and cached tokens,
 model version, rate basis, elapsed time and service charges separately. A local
 token guard does not stop an Azure service's standing charges.
 

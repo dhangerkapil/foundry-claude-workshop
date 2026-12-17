@@ -4,7 +4,7 @@
 **Duration** 45 minutes | **Tier** Advanced | **Path** Knowledge and IQ extension
 
 **Capability status:** [Web IQ integration is custom work; retrieval is not demonstrated by this exercise](../docs/compatibility.md).
-**Last verified end-to-end:** live run pending (T24) for this local exercise and its Claude review. Dated facilitator setup evidence is available; Web IQ retrieval is not demonstrated.
+**Accepted on 17 December 2026.** Claude reviewed the local fixture. Web IQ retrieval was not demonstrated.
 
 ## Learning objectives
 
@@ -41,7 +41,7 @@ The three permitted labels mean different things:
 
 Use the locked workshop environment, D05 local data, Entra sign-in and the configured Claude `small` role. This local mode needs no paid Web IQ call. The live service extension requires a prepared paid subscription, Scope and validated authentication route; those are separate facilitator prerequisites and are not silently activated here.
 
-The planned Claude token-budget guard is **$0.25 per learner run**, with at most one checklist and one small unsupported-parameter probe. Measured usage remains pending. This exercise makes **zero Web IQ retrieval calls**. It does not stop billing for an existing paid Web IQ resource or subscription; any such standing costs belong in separate service evidence and cleanup ownership.
+The planned Claude token-budget guard is **$0.25 per learner run**, with at most one checklist and one small unsupported-parameter probe. The 17 December run used an estimated USD 0.0007175 in Claude tokens. This exercise makes **zero Web IQ retrieval calls**. It does not stop billing for an existing paid Web IQ resource or subscription; any such standing costs belong in separate service evidence and cleanup ownership.
 
 ## Environment variables and authentication
 

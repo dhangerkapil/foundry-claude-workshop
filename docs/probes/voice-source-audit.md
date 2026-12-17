@@ -1,5 +1,8 @@
 # Cascaded Claude voice source audit
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Audited 2026-12-15. This is a documentation/SDK audit, not an end-to-end service pass.
 Private live artifacts, when present, stay under the repository's ignored artifacts
 directory. **Live run pending (T24)**. Release requires recorded input/output audio, transcripts, completed

@@ -3,7 +3,7 @@
 
 **Duration** 45 minutes | **Tier** Core | **Path** Secure and govern
 
-[![capability: acs-agent-hooks](https://img.shields.io/badge/acs--agent--hooks-custom%20work-steelblue)](../docs/compatibility.md) **Last verified:** 2026-12-15, partial: ACS 0.3.1b1 and OPA 1.4.2 verdicts in WSL Ubuntu 22.04 x86_64, and one earlier live Claude tool-loop call (claude-haiku-5-5, Hosted on Azure). **Live run pending (T24)** for the complete notebook.
+[![capability: acs-agent-hooks](https://img.shields.io/badge/acs--agent--hooks-custom%20work-steelblue)](../docs/compatibility.md) **Accepted on 17 December 2026.** The exercise combined local payment-policy checks with a live Claude Haiku 5.5 tool loop.
 
 ## What you will learn
 

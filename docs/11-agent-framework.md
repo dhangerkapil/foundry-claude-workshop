@@ -106,8 +106,9 @@ pinned in the `agent-framework` extra: each specialist is wrapped in Agent Frame
 (`agent-framework-a2a`, beta) and served by the `a2a-sdk` request handler on Starlette routes, and the
 orchestrator calls it through Agent Framework `A2AAgent` after resolving its card. Only the carriage
 is local: requests go over `httpx.ASGITransport` to the servers in the kernel, so no port is opened.
-Serving the agents on a network port, or Foundry's GA agent-to-agent tool, is a stretch step. Live
-run pending (T24).
+Reviewers accepted this in-memory exercise with live Claude calls on
+17 December 2026. Network-hosted A2A and the Foundry agent-to-agent tool
+were outside the notebook run.
 
 ---
 
@@ -182,10 +183,10 @@ Full evidence, source URLs and verification dates for every row: [the compatibil
 
 | | Claude Agent SDK | Foundry Agent Service | Agent Framework |
 | --- | --- | --- | --- |
-| Maturity on Foundry | Native, 20 capabilities verified | Native, probed live | GA core (`agent-framework-core` 1.27.0); beta Claude adapter (`agent-framework-anthropic` 1.0.0b261112) and beta A2A package; live run pending (T24) |
+| Maturity on Foundry | Native, 20 capabilities verified | Native, probed live | GA core (`agent-framework-core` 1.27.0); beta Claude adapter (`agent-framework-anthropic` 1.0.0b261112) and beta A2A package |
 | Runs where | Your process | Foundry-managed | Your process |
 | Strength | Fine-grained permissions, hooks, bounded filesystem | Project-managed agents, Toolbox over MCP, managed identity | Multi-agent orchestration, Purview middleware |
-| Built in this workshop | notebooks 30-33 | notebooks 34-36 | notebooks 45-48 (offline-tested; live run pending, T24) |
+| Built in this workshop | notebooks 30-33 | notebooks 34-36 | notebooks 45-48 (accepted 17 December 2026, in-memory A2A in 48) |
 
 If you need **multi-agent orchestration specifically**, Agent Framework is the option that
 addresses it directly, and the maturity caveat is the price. If you need one capable agent with a
@@ -252,9 +253,10 @@ configured limits, not measured call counts:
 | 47 | USD 0.08, at most 16 requests | request-cap failure injection USD 0.08, 1 request; `temperature` probe USD 0.01, 1 request | **USD 0.17** |
 | 48 | orchestrator USD 0.05, at most 8 requests | media reviewer USD 0.01, 3 requests; `temperature` probe USD 0.01, 1 request | **USD 0.07** |
 
-These ceilings are per learner per run. These are teaching limits based on configured prices, not a
-settled bill. Live run pending (T24): the notebooks have passed offline tests
-only, so no measured cost is recorded yet.
+These per-learner ceilings use configured prices. In the accepted runs on
+17 December 2026, the estimated costs for 45, 46, 47 and 48 were USD 0.0011126,
+0.0002747, 0.0050954 and 0.0022361 respectively. See the
+[validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook). Invoices can differ.
 
 ### Data classification
 

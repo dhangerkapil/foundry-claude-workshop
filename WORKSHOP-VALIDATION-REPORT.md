@@ -66,11 +66,13 @@ Acceptance covers that exercise and the conditions described here.
   check returned 0 on those 61 copies. The checker exempts 01 and 27 from
   its text-based network check. Notebook 01 made control-plane reads and 27
   ran locally. Notebook 39 has a separate zero-send record.
-- **59 notebook files match their executed sources exactly** after newline
-  normalization. Notebook 53 has the same code with revised explanations.
-  Notebook 62 has a subsequent offline change to the prompt and file-note
-  export. Its recorded run predates that change. These comparisons cover
-  notebook files. Shared library versions are tied to the commit in each row.
+- Of the 61 executed notebooks, **36 match their run sources exactly**
+  after newline normalization (01 to 36). **24 have only Markdown changes**
+  (37, 38 and 40 to 61, including the earlier edits to 53). Their code cells
+  match. Notebook 39 also received a status update but has no executed copy.
+  Notebook 62's run predates an offline change to its prompt and file-note
+  export. These comparisons cover notebook files. For shared libraries, use
+  the commit in each row.
 - Hosted usage needs separate evidence. For 36, container logs identify the
   Messages and Agent SDK sessions. For 49, a reviewer matched eight stored
   Foundry responses before cleanup. The lead accepted that review. Only a
@@ -314,7 +316,7 @@ no broken relative links
 <details><summary>Executed notebooks produced real output</summary>
 
 ```text
-No executed notebooks at /home/dhangerkapil/.cache/fsiws-foundry-claude-workshop/t24-release-1217-c58Xof/.artifacts/executed
+No executed notebooks at <clean-export>/.artifacts/executed
 SKIPPED, not passed. This gate proves nothing until you run:
   python scripts/run_notebooks.py --match 02-
 Pass --require to make missing evidence a hard failure (use in CI).

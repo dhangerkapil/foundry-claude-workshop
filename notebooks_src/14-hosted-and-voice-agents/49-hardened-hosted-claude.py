@@ -18,8 +18,10 @@ control boundary: a USD 10,000 maximum and a checker who differs from the maker.
 The example writes an in-memory synthetic receipt only; it has no payment-rail
 connection and does not authenticate a real approver.
 
-[Hosted-agent compatibility](../docs/compatibility.md) | **Last verified:** live run pending (T24).
-Source is published for review; no live hosted-agent pass is claimed.
+[Hosted-agent compatibility](../docs/compatibility.md) | **Accepted on 17 December 2026.**
+Enforced egress blocked Application Insights. A reviewer matched eight stored
+Foundry responses before cleanup. Only the transcription and later HTTP 404
+readbacks remain.
 
 ## Architecture and text equivalent
 

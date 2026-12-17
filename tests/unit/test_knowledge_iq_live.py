@@ -427,7 +427,7 @@ def test_cu_rejects_retired_or_ambiguous_models_before_credentials(monkeypatch, 
 def test_cu_missing_advertised_support_stops_before_analyzer_or_analysis(cu_transport, supported):
     transport, response, _ = cu_transport
     transport.return_value = response({"supportedModels": supported})
-    with pytest.raises(RuntimeError, match="Live run pending.*do not fall back"):
+    with pytest.raises(RuntimeError, match="Check the analyzer configuration and do not fall back"):
         live.analyze_loan_packet("PUBLIC SYNTHETIC TEST PACKET")
     transport.assert_called_once()
     assert transport.call_args.args[0] == "GET"

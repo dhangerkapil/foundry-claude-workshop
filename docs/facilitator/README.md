@@ -93,9 +93,11 @@ must also be sized against the subscription tier's independent OTPM limit.
 
 ### The Agent SDK breaks this arithmetic entirely
 
-The numbers above assume a Messages API request of about 2,500 tokens. The Claude Agent SDK does not behave like that. Its cold and warm costs differ by a factor of fifteen, so capacity planning must model both rather than extrapolate from a single measurement.
+The numbers above assume a Messages API request of about 2,500 tokens. For the Claude Agent SDK, plan separately for cold starts and warm sessions. The 17 December run of notebook 30 cost about 17 times as much cold as warm.
 
-History: the token counts below were read out of executed notebooks on the earlier line-up (`claude-sonnet-5` and `claude-opus-5`, Hosted on Azure, 2026-08-30); re-measure on 5.5 in T24. The "measured cost" column is what those runs billed at the earlier prices. The last column re-prices the same input-side tokens at the Claude 5.5 list prices in `config/models.example.yaml` (Opus 5.5 $4/$20, Sonnet 5.5 $2/$10 per million, cache write 1.25x, Opus cache read $0.20); output tokens were not recorded per row, so add them on top.
+The table preserves historical measurements for the earlier `claude-sonnet-5` and `claude-opus-5` deployments (2026-08-30). The last column applies the Claude 5.5 prices in `config/models.example.yaml` to those historical input counts. It excludes output tokens.
+
+For the current Opus 5.5 runs, see the [17 December results](../../WORKSHOP-VALIDATION-REPORT.md#cost-and-capacity).
 
 #### Historical measurements and price-only projections (2026-08-30)
 
@@ -129,7 +131,7 @@ What to do, in order of preference:
 3. **Keep the segment continuous.** Don't break in the middle of an Agent SDK lab; the 5-minute cache expiry turns the resumption into a second wave of cold starts.
 4. **Demonstrate rather than have everyone run it.** For a class above about six with no per-learner deployment, the first cold start is a demo. The warm exercises after it are fine hands-on.
 
-Budget (re-priced from the earlier token counts; re-measure in T24): on Opus 5.5, one cold start per learner per segment at about $0.09 input-side, plus warm calls at about $0.004 input-side, plus output tokens at $20 per million. Twelve learners with one cold start and five warm calls each is about $1.30 before output; on Sonnet 5.5 the cold start is about $0.08. The tool-and-MCP lab was heavier at $0.05 per run on the earlier line-up - budget that lab separately.
+For session planning, notebook 30 on 17 December 2026 cost about USD 0.076068 cold and USD 0.004407 warm on Opus 5.5. At those rates, twelve learners with one cold and five warm sessions each would cost about USD 1.18. Allow for additional cold starts if the prefix changes or the cache expires. Budget the tools and MCP exercise separately. Notebook 31 cost about USD 0.033771 in the same set of runs.
 
 Do not present this as a defect. It is the price of the agent harness, and it is the right trade when you need the harness. It is a bad trade for asking a question, and learners should leave understanding exactly that distinction.
 

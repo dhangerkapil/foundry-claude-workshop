@@ -24,6 +24,15 @@ prevented execution of 39. The release candidate remains unpublished.
    holds the row mapping, hashes, output check, inventory and probe receipts.
    Keep raw output, account identifiers, transcripts and deployment data
    out of the public repository.
+5. For the post-run wording update, compare each published notebook to
+   `8b6c4f7` with only Markdown source text removed. All 345 code cells and
+   the remaining notebook fields match. The comparison in
+   `.artifacts/t24/f298/notebook-comparison.json` separately checks the
+   61 execution records. Against those originals, 01 to 36 match exactly
+   after newline normalization, 37, 38 and 40 to 61 have prose edits only,
+   and 62 has the previously documented offline code change. The updated
+   Content Understanding prerequisite message changes no model selection
+   or request logic. No notebook was executed again for these edits.
 
 ## What the checks covered
 

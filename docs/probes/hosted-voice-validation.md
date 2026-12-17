@@ -1,5 +1,8 @@
 # Hosted and voice notebooks: validation evidence
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Source review: 2026-12-15. **Live run pending (T24)** for notebooks 49-52.
 No successful execution date, model usage or Azure cost is claimed for these
 four notebook sources. Earlier platform probes retain their own dates and scope;

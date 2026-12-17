@@ -63,7 +63,7 @@ The "what NOT to say" column is the point of this document. Its purpose is to pr
 | | |
 |-|--|
 | **Recommended response** | No, it is working correctly. On the Claude 5 generation models, sampling parameters have been removed. In `anthropic` 2.x, `messages.create()` no longer has `temperature`, `top_p` or `top_k`: passing one raises `TypeError` before any request is sent. A raw HTTPS call still gets HTTP 400 from the platform under both `anthropic-version` values, with different messages: "deprecated for this model" under `2023-06-01`, a schema error ("Extra inputs are not permitted") under `2026-10-21`. The replacement is `output_config.effort`. The same applies to `top_p` and `top_k`. Any existing code using these parameters must be updated. This is a breaking change for code written against earlier Claude versions or against the direct API documentation that still lists `temperature`. |
-| **Evidence** | Notebook 04 demonstrates both layers deliberately (the client-side `TypeError` and the raw HTTPS 400 under both API versions); the T24 live-run table (pending) is tracked in `docs/probes/notebooks-01-36-plan.md`. First observed 2026-08-30 (HTTP 400, `` `temperature` is deprecated for this model. ``). |
+| **Evidence** | Notebook 04 demonstrates both layers deliberately (the client-side `TypeError` and the raw HTTPS 400 under both API versions). Reviewers [accepted the Haiku and Opus 5.5 run](../../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) on 16 December 2026. First observed 2026-08-30 (HTTP 400, `` `temperature` is deprecated for this model. ``). |
 | **What NOT to say** | "That is a Foundry bug that will be fixed." It is not a bug. It is a design change in the model generation. Do not imply it will be reverted. |
 
 ---

@@ -1,5 +1,8 @@
 # Tools, MCP and skills validation
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Date: 2026-12-15 UTC. AgentBus T15. See the
 [acceptance plan](tools-mcp-skills-plan.md) and
 [SDK prerequisite evidence](foundry-sdk-2-12.md).

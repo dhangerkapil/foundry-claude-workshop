@@ -1,5 +1,8 @@
 # T19: evaluate, observe and improve
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Implement the approved upgrade plan's evaluation pillar in catalog modules 41–44.
 Under the lead's 2026-12-15 acceptance rule, catalog modules become `built` when
 their specs are generated and the lab contract and offline repository gates pass.

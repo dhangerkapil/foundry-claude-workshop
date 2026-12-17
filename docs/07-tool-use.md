@@ -56,12 +56,11 @@ remain a separate teachable path on Foundry. See
 
 ### Versioned Foundry toolboxes and skills
 
-Notebook 38 is designed to stage immutable toolbox versions, explicitly promote a
-default with `toolboxes.update(default_version=...)`, and connect a local Claude
-client through an exact version URL. It is built with **live run pending (T24)**;
-the complete SDK run remains unverified. Its Foundry code-interpreter calculator receives only a
-bounded Meridian snapshot and fixed code. This does not make Anthropic's
-server-side code execution available on Hosted on Azure.
+Reviewers accepted notebook 38 on 17 December 2026. It stages immutable
+toolbox versions, promotes a default with `toolboxes.update(default_version=...)`
+and connects a local Claude client through an exact version URL. The Foundry
+code interpreter receives only a bounded Meridian snapshot and fixed code.
+Anthropic's server-side code execution remains unavailable on Hosted on Azure.
 
 Tool search can return an MCP semantic error inside HTTP 200. Check the tool result
 before accepting a narrative. Toolbox `require_approval` metadata describes what a
@@ -297,7 +296,10 @@ Complete [setup](../00-setup/README.md) and the Messages API labs before running
 tool calls. Use the current role configuration and the per-notebook limits in
 the run sheet; the historical measurements below are reference evidence.
 
-#### Historical validation: notebooks 22-25 (2026-08-30, earlier line-up; re-measure in T24)
+Reviewers accepted notebooks 22 to 25 on 16 and 17 December 2026. See the
+[validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) for the Haiku 5.5 results.
+
+#### Historical validation of notebooks 22-25 (2026-08-30, earlier line-up)
 
 The following model, quota and cost figures describe the August validation of
 notebooks 22-25. They are retained as historical evidence, not the current
@@ -337,18 +339,18 @@ not establish current capacity; the shared deployment also serves other work.
 
 ### Current tools, MCP and skills labs
 
-Notebooks 38 and 39 select the configured `sonnet` role. Notebook 38's complete
-interpreter-backed live run is pending (T24); notebook 39 is published with an
-explicit package-storage block and has no successful skill-backed inference.
+Notebooks 38 and 39 select the configured `sonnet` role. On 17 December 2026,
+the interpreter in 38 matched the independent calculation of 10,968,202 cents.
+Notebook 39 did not run because linked storage rejected the package upload
+with HTTP 403. No skill-backed inference took place.
 Their USD 0.50 and USD 0.25 planning allowances are not measured billing ceilings.
 Notebook 38 also incurs a separate sandbox session charge.
 
-Notebook 40 selects `small`; its 2026-12-15 run used Claude Haiku 5.5, Hosted on
-Azure, with 565 input and 326 output tokens and a configured-price estimate of
-USD 0.000219. Its per-run model allowance is USD 0.01. The draft still required
-factual correction, so transport success does not establish financial accuracy.
-See the [dated validation receipt](probes/tools-mcp-skills.md) and each
-[facilitator run sheet](../11-tools-mcp-and-skills/README.md#cost-evidence-and-cleanup)
+Reviewers accepted notebook 40 on 17 December 2026. Haiku 5.5 used 565 input
+and 310 output tokens, an estimated USD 0.0002115 against the USD 0.01
+allowance. The [earlier draft](probes/tools-mcp-skills.md) needed a factual
+correction. Check each financial claim against the source records. See the
+[facilitator run sheets](../11-tools-mcp-and-skills/README.md#cost-evidence-and-cleanup)
 for the exact model, status, safe stop and unmeasured service charges.
 
 ### Knowledge check

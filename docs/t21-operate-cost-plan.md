@@ -1,5 +1,8 @@
 # T21: operate and cost labs
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Scope: notebooks 60 and 61 in modules 48 and 49; helpers, focused unit tests, facilitator run sheets, compatibility evidence and cleanup inventory. Follow the approved upgrade plan and research sections 4.3, 5.9 and 10.
 
 ## Acceptance and evidence

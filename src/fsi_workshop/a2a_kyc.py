@@ -11,7 +11,7 @@ The protocol stack is real, not modelled:
 * **Carriage.** HTTP requests travel over ``httpx.ASGITransport`` to the
   Starlette apps in this kernel: real HTTP requests and JSON-RPC bodies, but no
   socket and no port. Pointing ``A2AAgent`` at a hosted server's URL instead is
-  the networked route (stretch step; live run pending T24).
+  an optional networked exercise. The 17 December 2026 run used in-memory A2A.
 
 Adapted from microsoft/agent-framework at tag python-1.27.0
 (5aac71c017b46647006afc475825accb54694523), MIT: the server assembly

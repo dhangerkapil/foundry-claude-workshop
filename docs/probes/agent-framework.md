@@ -1,5 +1,8 @@
 # Agent Framework API surface for lab folder 13 (T17)
 
+> **Historical record.** This page describes work before the final validation sweep.
+> See the [17 December 2026 report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) for the outcome of each notebook.
+
 Probed 2026-12-15 against the packages installed from the `agent-framework` extra in `pyproject.toml`:
 `agent-framework-core` 1.27.0, `agent-framework-anthropic` 1.0.0b261112, `agent-framework-foundry` 2.0.0,
 `agent-framework-orchestrations` 1.4.2, `agent-framework-claude` 1.0.0b261112 (the resolver also brought

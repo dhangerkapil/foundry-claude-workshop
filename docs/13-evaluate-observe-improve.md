@@ -2,11 +2,11 @@
 
 [Open the evaluation notebooks](../15-evaluate-observe-improve/README.md).
 
-**Status:** notebook implementations and facilitator guidance are available;
-**live run pending (T24)**. Catalog `built` status and offline acceptance do not
-establish a successful service run. See the
-[evidence ledger](probes/evaluate-observe-improve.md) for partial results and
-failures. Release v0.2.0 remains gated on T24's sequential live validation.
+**Reviewers accepted notebooks 53 to 56 on 17 December 2026.**
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#what-to-expect-in-the-room)
+covers trace ingestion, local SDK evaluation, a local callback scan and a
+held-out comparison. Cloud evaluation, the cloud scan and optimizer
+provenance remain unverified. The example release decision stayed on hold.
 **Read first:** [Safety and evaluation](08-safety-and-evaluation.md) and
 [Foundry Agent Service](10-foundry-agent-service.md).
 
@@ -34,15 +34,15 @@ provider with an explicit Entra-authenticated Azure Monitor span processor.
 Version 1.6.0 also emits console traces when distro-managed Azure Monitor export
 is disabled; the notebook explicitly enables that output. Both destinations
 receive the selectively redacted synthetic spans, with automatic content capture,
-logging, metrics and SDK statistics disabled. The isolated real-SDK wiring check passed
-with zero network or credential calls; live ingestion remains pending (T24). The intended live path sends those spans to the
-connected Application Insights resource for analysis by a separate GPT judge. The local evaluation
-SDK invokes a remote GPT judge; Azure also generates and judges callback attacks.
+logging, metrics and SDK statistics disabled. On 17 December, Azure Monitor
+returned one root, one chat and one tool span. Agent Insights analyzed one
+trace and created zero insights. The local evaluation SDK invokes a remote
+GPT judge. Azure also generates and judges callback attacks.
 Their evidence informs human review alongside a separate held-out comparison.
 The governance runtime checks retained candidate output before a human release
 decision. Every stage produces text or JSON evidence, so the diagram is not
-required to follow the flow. These are intended operations, not completed live
-results; the evidence ledger records what has actually run.
+required to follow the flow. The [probe history](probes/evaluate-observe-improve.md)
+records earlier setup checks and failed service attempts.
 
 ## Keep the target, judge and release decision distinct
 
@@ -144,17 +144,17 @@ The catalog lists the teaching material; retained receipts establish its live re
 
 ## Running this in practice
 
-The four implementations have facilitator run sheets and local checks; complete
-live outcomes remain required before delivery. A registered agent, queued job
-or passing unit test is not evidence that a service evaluation completed.
+Use the facilitator run sheets to reproduce the paths in the validation
+report. For any cloud extension, check for a completed service result before
+presenting it. Agent registration and queue acceptance alone are insufficient.
 
 ### Prerequisites and cost ceiling
 
 Prepare Entra access, Application Insights, synthetic evaluation conversations
 and a supported GPT-5.5-or-later judge, with a Claude 5.5-or-later target. Notebook 55 needs the redteam extra and a fresh Linux or WSL Python 3.13
 kernel; the release-gate extension uses the separate governance environment.
-Budget target calls, judge calls and trace ingestion independently. No measured
-per-lab ceiling is available until the live runs are recorded.
+Budget target calls, judge calls and trace ingestion independently. The
+17 December estimates cover the selected runs. They do not cap future costs.
 
 The local guards cap estimated requests at $0.10 for tracing, $0.05 for Claude
 evaluation answers, $0.11 across red-team callback and negative-probe guards,
@@ -186,7 +186,7 @@ customer data into a workshop trace.
 
 ### Minimum live path and safe stop point
 
-Live run pending (T24). Each notebook identifies a local checkpoint
+Each notebook identifies a local checkpoint
 before remote inference or service submission. Stop there when its prerequisites
 or cost controls are unavailable. A completed local evaluation or callback scan
 does not validate its cloud extension. The release exercise always retains the
