@@ -644,6 +644,17 @@ project's Application Insights under its retention policy. Row 62 creates no
 Azure resources. All of this private evidence is under
 `.artifacts/t24/phase2/live/`.
 
+**Follow-up on 17 December 2026 (T111, commit `29fa31f`).** Notebook 53
+completed one on-demand analysis. After checking the target, judge and
+terminal result, the workshop team deleted the disabled monitor and its
+unique external registration. Both GET requests returned 404. The existing
+Application Insights retention policy still applies to synthetic telemetry.
+The shared judge remains at [50 units](#restore-the-judge-capacity-after-notebook-53).
+Notebook 62 created no cloud resource. The examiner pack and board export
+were archived and verified by SHA-256, then removed from the isolated
+runtime and confirmed absent. No board import took place. Private readbacks
+are in `.artifacts/t111/53/cleanup.json` and `.artifacts/t111/62/cleanup.json`.
+
 ## Agent Framework and workflows inventory (45-48)
 
 | Artifact | Name or naming rule | Retention and cost notes |

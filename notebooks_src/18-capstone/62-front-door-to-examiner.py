@@ -4,7 +4,7 @@
 **Duration** 90 minutes | **Tier** Core | **Path** Capstone
 
 [![capability: capstone](https://img.shields.io/badge/capstone-reuses%20labs%2037--61-steelblue)](../docs/compatibility.md)
-Last verified end to end: **live run pending (T24)**. The offline steps are covered by unit tests. Targets: the `small` role (Claude Haiku 5.5) through the Messages API on Microsoft Foundry, Entra ID only.
+**Last verified end to end** on 17 December 2026 at `29fa31f`. Both drafts finished with `end_turn`. The hold note cited two supplied sources and Claude's SAR passed grounding. The notebook uses the `small` role (Claude Haiku 5.5) through the Messages API on Microsoft Foundry with Entra ID.
 
 ## What you will learn
 
@@ -43,7 +43,7 @@ Text equivalent: the notebook starts from the synthetic D01 crosswalk rows for a
 - Recommended: the core notebooks 37-61 in order. The capstone reuses their helpers and reports whatever local evidence they left in `.artifacts/`; missing evidence is listed as missing, never filled in.
 - **Cost ceiling: USD 0.06 per learner per run.** One `BudgetGuard(max_usd=0.05, max_requests=2)` covers both drafts. Each projects 6,000 input tokens. Haiku can use up to 3,072 output tokens per draft, including thinking. The lab 60 helper's `BudgetGuard(max_usd=0.01, max_requests=1)` covers the unsupported-parameter probe (128 output tokens on Haiku). SDK retries are disabled and no cell retries a failed draft. Steps 1, 2, 4, 7 and 8 make no model call.
 - The helper accounts for thinking and limits each request to the configured output tokens per minute (OTPM). The guard reserves that cap before sending and records actual usage even when a reply is incomplete. A transport failure leaves the reservation in place and usage unknown.
-- Live receipt: **pending (T24)**. Record the date, model and the printed cost lines when you run it.
+- On 17 December 2026 the two Haiku drafts used 3,007 input and 3,195 output tokens, an estimated $0.0018982. Record the date, model and printed cost lines for your own run.
 
 ## Data classification
 
@@ -133,7 +133,7 @@ On 17 December 2026 a hold note reached the 1,024-token cap with 947 thinking to
 
 The relationship manager needs a two-sentence note explaining the hold. The policy text is passed as `search_result` blocks built by the lab 41 helper (`search_result_blocks`), so Claude can cite it. Here the sections come from a local stand-in shaped like the lab 41 Foundry IQ response; lab 41 does the live retrieval. The note may say the packet is on hold; it must not mention the alert, which would tip off the customer.
 
-The note requires `end_turn`, visible text and at least one native citation. Every citation must name a supplied `synthetic-policy/...` source. A policy name typed into the note alone does not count. Check the model id, note, citations and guard's cost line. **Live run pending (T24).** Offline, or after a failed or incomplete call, the cell prints `hold note made: False` with the reason and continues. Do not rerun it.
+The note requires `end_turn`, visible text and at least one native citation. Every citation must name a supplied `synthetic-policy/...` source. A policy name typed into the note alone does not count. Check the model id, note, citations and guard's cost line. If Claude adds a separate comment for the reviewer, keep that comment out of the file note. Offline, or after a failed or incomplete call, the cell prints `hold note made: False` with the reason and continues. Do not rerun it.
 
 #%% code
 credit_blocks = capstone.policy_blocks({"loan_packets/credit_policy.md": ["CP-8", "CP-9"]})

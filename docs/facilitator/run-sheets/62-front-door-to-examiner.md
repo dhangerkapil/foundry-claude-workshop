@@ -6,7 +6,7 @@ needs: [Claude Haiku 5.5 deployment, Entra inference RBAC, configured model pric
 capacity: {rpm_per_learner: 3, itpm_per_learner: 12000, cold_start: false}
 tasks: [OPS-009, OPS-008, ORC-006, TLS-002, OPS-002]
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: claude
 audience: facilitator
 ---
@@ -58,7 +58,23 @@ Do not rerun a failed draft: the guard allows exactly two requests, so a rerun o
 
 ## Questions for the room and evidence
 
-Ask who signs each decision, which earlier lab's evidence is missing and who owns closing it, and what the examiner would ask next. Evidence: live run pending (T24); record the date, model, the two `guard.summary()` lines and the probe result here when it runs. Known limitation: the policy retrieval in step 3 is a local stand-in for the lab 41 Foundry IQ response.
+Ask who signs each decision, which earlier lab's evidence is missing and who owns closing it, and what the examiner would ask next. The policy retrieval in step 3 is a local stand-in for the lab 41 Foundry IQ response.
+
+All nine cells ran on 17 December 2026 at `29fa31f` with Claude Haiku 5.5.
+Both drafts ended with `end_turn`. The two-sentence file note cited CP-8
+and CP-9. The raw reply also included a separate comment for the reviewer.
+Keep that comment out of the file note. The 107-word SAR used all eight
+transaction IDs and passed grounding without a template. The unsupported
+`temperature` probe returned HTTP 400 with no retry.
+
+```text
+[62 capstone drafts] 1 request(s) | in 1,300 out 1,286 | ~$0.0008 of $0.05 ceiling
+[62 capstone drafts] 2 request(s) | in 3,007 out 3,195 | ~$0.0019 of $0.05 ceiling
+```
+
+The second line is cumulative. The pack verified 11 section digests and
+reported prior evidence for lab 53 only. Eight other labs were absent
+from the isolated runtime. All five exported tasks stayed `not-reviewed`.
 
 ## Cleanup
 

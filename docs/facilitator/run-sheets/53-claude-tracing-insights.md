@@ -15,7 +15,7 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-17
 by: codex
 ---
 
@@ -23,11 +23,12 @@ by: codex
 
 45 minutes. Core. Business role: Meridian model-risk reviewer. The learner proves a real policy-assistant trace and asks a separate GPT judge to inspect it. A clean local test suite does not prove Azure ingestion or a successful Insights run.
 
-**Status:** The 17 December 2026 validation reached trace ingestion. Polling
-stopped at `JobStatus.QUEUED`, and a separate readback showed that the judge
-later failed with `TooManyRequests`. Earlier attempts are in the
-[evidence ledger](../../probes/evaluate-observe-improve.md).
-Check the validation report for the outcome after the polling and quota fixes.
+**Verified on 17 December 2026.** All eight cells ran at `29fa31f`. Azure
+Monitor returned one root, one chat and one tool span. Agent Insights
+analyzed one trace with scheduling disabled. The local guard rejected
+Claude as judge, and the service rejected `temperature` with HTTP 400.
+This follow-up preserves the earlier failure when polling stopped at
+`JobStatus.QUEUED` and the service later reported `TooManyRequests`.
 
 ## Before the room
 
@@ -42,7 +43,11 @@ For HTTP 403, confirm the exporter identity and allowed ingestion network,
 allow role propagation, and verify a synthetic span by trace ID before the lab.
 Keep the notebook's separate three-span ingestion check for the real run.
 
-The Claude ceiling is $0.10/two requests. The cloud judge and Azure Monitor have separate costs and are not bounded by the local guard. A measured full-run receipt is pending. Do not promise a total spend ceiling until the dated validation row supplies one. The Insights monitor is always disabled for scheduling.
+The Claude guard covers $0.10 and two requests. In the verified run, Haiku
+5.5 used 752 input and 592 output tokens. GPT-5.5 used 23,416 input tokens
+(none cached) and 769 output tokens. The combined model estimate was
+$0.1405212, including $0.14015 for the judge. The judge and Azure Monitor
+fall outside the local guard. Ingestion and retention are billed separately.
 
 Check the judge's spare throughput before starting the room. One analysis can
 issue parallel requests. The reference GPT-5.5 deployment now allows 50 RPM
