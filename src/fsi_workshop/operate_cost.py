@@ -9,12 +9,12 @@ import json
 import math
 from typing import Any, cast
 
-from fsi_workshop.budget import BudgetGuard, estimate_usd
+from fsi_workshop.budget import BudgetGuard, OtpmPacer, estimate_usd
 from fsi_workshop.config import ModelSpec, repo_root
+from fsi_workshop.thinking import output_cap, thinking_off
 
 MAX_PROMPT_BYTES = 4000
 PROJECTED_INPUT = 4096
-MAX_OUTPUT = 128
 ROUTER_CLAUDE_MODELS = frozenset({"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"})
 
 
@@ -91,7 +91,7 @@ def eligible_router_deployments(deployments: list[dict[str, Any]]) -> list[str]:
 
 
 def bounded_message(client: Any, model_spec: ModelSpec, prompt: str, guard: BudgetGuard,
-                    *, model_name: str | None = None,
+                    *, answer_tokens: int = 128, model_name: str | None = None,
                     route_prices: dict[str, ModelSpec] | None = None,
                     verified_router_models: frozenset[str] | None = None,
                     **negative_parameters: Any) -> dict[str, Any]:
@@ -107,8 +107,9 @@ def bounded_message(client: Any, model_spec: ModelSpec, prompt: str, guard: Budg
     a model_spec whose input/output rates bound every allowed route.
     The allowlisted negative probe uses extra_body because the SDK excludes
     unsupported sampling fields from its Python method signature.
-    Thinking is disabled for this short visible-text exercise: a 128-token cap
-    can otherwise be consumed before the model produces an answer.
+    The default is the short answer used in lab 61 and the parameter probes.
+    Lab 60 requests more space for its two-sentence interpretation. Reserve
+    the same thinking-aware, OTPM-limited cap that goes on the wire.
     """
     if getattr(client, "max_retries", None) != 0:
         raise ValueError("disable SDK retries so each attempt is budgeted")
@@ -116,14 +117,16 @@ def bounded_message(client: Any, model_spec: ModelSpec, prompt: str, guard: Budg
         raise ValueError("prompt must be 1..4000 UTF-8 bytes")
     if set(negative_parameters) - {"temperature"}:
         raise ValueError("only the documented temperature negative probe is allowed")
+    cap = OtpmPacer.cap(model_spec, output_cap(model_spec, answer_tokens))
+
     def valid_price(spec: ModelSpec) -> bool:
         rates = (spec.input_cost_per_mtok, spec.output_cost_per_mtok,
                  spec.cache_write_cost_per_mtok, spec.cache_read_cost_per_mtok,
                  spec.data_zone_uplift)
         return (all(math.isfinite(rate) and rate >= 0 for rate in rates)
                 and spec.input_cost_per_mtok > 0 and spec.output_cost_per_mtok > 0
-                and math.isfinite(estimate_usd(spec, PROJECTED_INPUT, MAX_OUTPUT))
-                and estimate_usd(spec, PROJECTED_INPUT, MAX_OUTPUT) > 0)
+                and math.isfinite(estimate_usd(spec, PROJECTED_INPUT, cap))
+                and estimate_usd(spec, PROJECTED_INPUT, cap) > 0)
 
     if not valid_price(model_spec):
         raise ValueError("configure nonzero model prices before making a request")
@@ -135,19 +138,19 @@ def bounded_message(client: Any, model_spec: ModelSpec, prompt: str, guard: Budg
             raise ValueError("Auto requires the complete verified eligible pool, all priced")
         for spec in route_prices.values():
             if (not valid_price(spec)
-                    or estimate_usd(spec, PROJECTED_INPUT, MAX_OUTPUT)
-                    > estimate_usd(model_spec, PROJECTED_INPUT, MAX_OUTPUT)):
+                    or estimate_usd(spec, PROJECTED_INPUT, cap)
+                    > estimate_usd(model_spec, PROJECTED_INPUT, cap)):
                 raise ValueError("router reservation must cover every allowed route")
     elif requested != model_spec.deployment:
         raise ValueError("direct request must use its configured deployment")
-    guard.check_before_request(model_spec, PROJECTED_INPUT, MAX_OUTPUT)
+    guard.check_before_request(model_spec, PROJECTED_INPUT, cap)
     guard.usage.requests += 1
-    guard.usage.usd += estimate_usd(model_spec, PROJECTED_INPUT, MAX_OUTPUT)
+    guard.usage.usd += estimate_usd(model_spec, PROJECTED_INPUT, cap)
     message = client.messages.create(
-        model=requested, max_tokens=MAX_OUTPUT,
+        model=requested, max_tokens=cap,
         messages=[{"role": "user", "content": prompt}],
-        thinking={"type": "disabled"},
         extra_body=negative_parameters or None,
+        **thinking_off(model_spec),
     )
     selected = message.model
     if requested == "auto":
@@ -164,7 +167,7 @@ def bounded_message(client: Any, model_spec: ModelSpec, prompt: str, guard: Budg
     write = getattr(usage, "cache_creation_input_tokens", 0) or 0
     read = getattr(usage, "cache_read_input_tokens", 0) or 0
     cost = estimate_usd(priced_spec, inputs, outputs, write, read)
-    if inputs + write + read > PROJECTED_INPUT or outputs > MAX_OUTPUT:
+    if inputs + write + read > PROJECTED_INPUT or outputs > cap:
         raise RuntimeError("usage exceeded the reservation assumptions; stop the run")
     return {"selected_model": selected, "input_tokens": inputs, "output_tokens": outputs,
             "cache_write_tokens": write, "cache_read_tokens": read,

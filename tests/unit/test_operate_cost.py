@@ -8,7 +8,7 @@ import pytest
 from anthropic import AnthropicFoundry, BadRequestError
 from scripts.build_notebooks import parse_spec
 
-from fsi_workshop.budget import BudgetExceeded, BudgetGuard
+from fsi_workshop.budget import BudgetExceeded, BudgetGuard, estimate_usd
 from fsi_workshop.config import ModelSpec
 from fsi_workshop.operate_cost import (
     answer_status,
@@ -24,13 +24,13 @@ def spec(name="claude-haiku-5-5"):
     return ModelSpec(deployment=name, model_id=name, input_cost_per_mtok=1, output_cost_per_mtok=5)
 
 
-def client(model="claude-haiku-5-5", error=None, stop_reason="end_turn"):
+def client(model="claude-haiku-5-5", error=None, stop_reason="end_turn", text="review", output_tokens=5):
     def create(**kwargs):
         calls.append(kwargs)
         if error:
             raise error
-        return SimpleNamespace(model=model, usage=SimpleNamespace(input_tokens=15, output_tokens=5),
-                               content=[SimpleNamespace(type="text", text="review")], stop_reason=stop_reason)
+        return SimpleNamespace(model=model, usage=SimpleNamespace(input_tokens=15, output_tokens=output_tokens),
+                               content=[SimpleNamespace(type="text", text=text)], stop_reason=stop_reason)
     calls = []
     return SimpleNamespace(max_retries=0, messages=SimpleNamespace(create=create)), calls
 
@@ -43,6 +43,46 @@ def client(model="claude-haiku-5-5", error=None, stop_reason="end_turn"):
 ])
 def test_answer_status_preserves_unknown_or_incomplete_stops(stop_reason, expected):
     assert answer_status(stop_reason) == expected
+
+
+@pytest.mark.parametrize("stop_reason,text", [
+    ("end_turn", "Two sentences. Review separately."),
+    ("max_tokens", "Partial answer"), ("tool_use", "Partial answer"),
+    (None, "Partial answer"), ("end_turn", "  \n"),
+])
+def test_notebook60_direct_cell_requires_complete_visible_text(stop_reason, text):
+    path = Path(__file__).resolve().parents[2] / "17-operate-and-cost/60-claude-router-cost-per-case.ipynb"
+    notebook = json.loads(path.read_text(encoding="utf-8"))
+    cell = next("".join(c["source"]) for c in notebook["cells"]
+                if c["cell_type"] == "code" and "direct = bounded_message(" in "".join(c["source"]))
+    sdk, calls = client(stop_reason=stop_reason, text=text, output_tokens=160)
+    guard = BudgetGuard(max_requests=4, max_usd=.1)
+    namespace = {"json": json, "client": sdk, "small": spec(), "guard": guard,
+                 "bounded_message": bounded_message, "cost_rows": estate_cost_rows(load_estate())}
+    code = compile(cell, str(path), "exec")
+    if stop_reason == "end_turn" and text.strip():
+        exec(code, namespace)  # noqa: S102 - repository-owned cell with an offline client
+        assert namespace["direct"]["text"] == text
+    else:
+        with pytest.raises(RuntimeError, match="INCOMPLETE direct answer"):
+            exec(code, namespace)  # noqa: S102
+    assert len(calls) == guard.usage.requests == 1
+    assert calls[0]["max_tokens"] == 512 and calls[0]["thinking"] == {"type": "disabled"}
+    assert guard.usage.usd == pytest.approx(estimate_usd(spec(), 4096, 512))
+
+
+def test_direct_cap_reserves_thinking_headroom_within_otpm_and_checks_returned_usage():
+    model = spec("claude-sonnet-5-5").model_copy(update={"otpm": 900})
+    sdk, calls = client(model=model.model_id, output_tokens=901)
+    guard = BudgetGuard(max_usd=estimate_usd(model, 4096, 899))
+    with pytest.raises(BudgetExceeded):
+        bounded_message(sdk, model, "summarize", guard, answer_tokens=512)
+    assert not calls and guard.usage.requests == 0
+    guard.max_usd = estimate_usd(model, 4096, 900)
+    with pytest.raises(RuntimeError, match="usage exceeded"):
+        bounded_message(sdk, model, "summarize", guard, answer_tokens=512)
+    assert calls[0]["max_tokens"] == 900 and calls[0]["thinking"] == {"type": "between_tools"}
+    assert guard.usage.usd == pytest.approx(guard.max_usd)
 
 
 @pytest.mark.parametrize("stop_reason", ["end_turn", "max_tokens", "tool_use", None])

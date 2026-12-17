@@ -113,6 +113,7 @@ def test_cited_draft_budgets_records_usage_and_checks_citations() -> None:
     guard = BudgetGuard(max_usd=0.05, max_requests=2)
     draft = cap.cited_draft(good, _spec(), guard, blocks, "Explain.")
     assert guard.usage.requests == 1 and guard.usage.input_tokens == 100
+    assert good.calls[0]["max_tokens"] == 1024 and good.calls[0]["thinking"] == {"type": "disabled"}
     assert "temperature" not in good.calls[0]
     assert cap.citations_known(draft, blocks)
     bad = _Client([SimpleNamespace(source="https://example.invalid", title="t")])
@@ -120,6 +121,30 @@ def test_cited_draft_budgets_records_usage_and_checks_citations() -> None:
     assert not cap.citations_known({"citations": []}, blocks)
     with pytest.raises(BudgetExceeded):
         cap.cited_draft(good, _spec(), guard, blocks, "Explain.")
+
+
+@pytest.mark.parametrize("source", [None, "synthetic-policy/credit_policy.md#CP-99"])
+def test_hold_note_requires_a_native_citation_to_a_supplied_source(source) -> None:
+    blocks = cap.policy_blocks({"loan_packets/credit_policy.md": ["CP-8"]})
+    client = _Client([] if source is None else [SimpleNamespace(source=source)])
+    guard = BudgetGuard()
+    draft = cap.cited_draft(client, _spec(), guard, blocks, "Explain.", require_citations=True)
+    assert not draft["made"] and "missing or unknown policy citation" in draft["reason"]
+    assert draft["text"] == "" and not cap.citations_known(draft, blocks)
+    assert draft["usage"] == "reported" and guard.usage.output_tokens == 20
+
+
+@pytest.mark.parametrize("stop,text", [("end_turn", "  "), ("tool_use", "partial"), (None, "partial")])
+def test_incomplete_drafts_keep_usage_but_never_supply_text_or_citations(stop, text) -> None:
+    client = _Client([SimpleNamespace(source="policy")])
+    client.reply.stop_reason = stop
+    client.reply.content[0].text = text
+    guard = BudgetGuard()
+    draft = cap.cited_draft(client, _spec(), guard, [{"source": "policy"}], "Explain.")
+    assert not draft["made"] and "INCOMPLETE" in draft["reason"] and draft["stop_reason"] == stop
+    assert not draft["text"] and not draft["citations"]
+    assert draft["output_tokens"] == guard.usage.output_tokens == 20
+    assert len(client.calls) == guard.usage.requests == 1
 
 
 def test_cited_draft_requires_disabled_retries() -> None:
@@ -196,22 +221,39 @@ def _priced() -> ModelSpec:
                      input_cost_per_mtok=5.0, output_cost_per_mtok=25.0)
 
 
+def test_draft_reserves_the_otpm_clamped_thinking_cap_before_send() -> None:
+    model = _spec().model_copy(update={"model_id": "claude-opus-5-5", "otpm": 2000})
+    client = _Client([])
+    guard = BudgetGuard(max_usd=cap.estimate_usd(model, 6000, 1999))
+    with pytest.raises(BudgetExceeded):
+        cap.cited_draft(client, model, guard, [], "x")
+    assert not client.calls
+    guard.max_usd = cap.estimate_usd(model, 6000, 2000)
+    cap.cited_draft(client, model, guard, [], "x")
+    assert client.calls[0]["max_tokens"] == 2000 and "thinking" not in client.calls[0]
+
+
 def test_failed_transmission_keeps_its_reservation() -> None:
     guard = BudgetGuard(max_usd=0.05, max_requests=2)
     client = _Failing({1})
-    with pytest.raises(Exception) as info:
+    # At these high fixture prices the new default costs more than the entire run.
+    with pytest.raises(BudgetExceeded):
         cap.cited_draft(client, _priced(), guard, [], "x")
+    assert not client.calls and guard.usage.requests == 0
+    with pytest.raises(Exception) as info:
+        cap.cited_draft(client, _priced(), guard, [], "x", max_tokens=400)
     assert any("stays reserved" in n for n in getattr(info.value, "__notes__", []))
+    assert client.calls[0]["max_tokens"] == 400
     assert guard.usage.requests == 1 and guard.usage.usd == pytest.approx(0.04)
     # The same money cannot be reused: a second worst-case call would exceed USD 0.05.
     with pytest.raises(BudgetExceeded):
-        cap.cited_draft(client, _priced(), guard, [], "x")
+        cap.cited_draft(client, _priced(), guard, [], "x", max_tokens=400)
     assert len(client.calls) == 1
 
 
 def test_successful_call_replaces_reservation_with_actual_usage() -> None:
     guard = BudgetGuard(max_usd=0.05, max_requests=2)
-    cap.cited_draft(_Client([]), _priced(), guard, [], "x")
+    cap.cited_draft(_Client([]), _priced(), guard, [], "x", max_tokens=400)
     assert guard.usage.requests == 1
     assert guard.usage.usd == pytest.approx((100 * 5.0 + 20 * 25.0) / 1_000_000)
 
@@ -283,8 +325,47 @@ def test_failed_live_draft_is_recorded_and_the_run_continues(monkeypatch, tmp_pa
     assert sections["credit"]["hold_note"]["usage"] == "unknown_reserved"
     assert sections["aml"]["draft_made"] is True
     assert sections["aml"]["narrative_source"] == "template_after_failed_grounding"  # stub text has no ids
+    assert "uncited=" in sections["aml"]["draft_grounding"]
+    assert sections["aml"]["grounding"] == "ok"  # applies only to the template
     assert sections["negative_tests"][0]["status"] == "not_run"
     assert sections["cost"]["this_run"]["requests"] == 2
     guard = ns["guard"]
-    assert guard.usage.usd >= cap.estimate_usd(_spec(), 6000, 400)  # the failed call's reservation stays
+    assert guard.usage.usd >= cap.estimate_usd(_spec(), 6000, 1024)  # the failed call's reservation stays
     assert (tmp_path / "board-import.json").is_file() and client.closed
+
+
+@pytest.mark.parametrize("stop,cited", [("end_turn", True), ("end_turn", False), ("max_tokens", True)])
+def test_notebook_drafts_require_completion_before_citations_and_grounding(
+    monkeypatch, tmp_path, stop, cited,
+) -> None:
+    evidence, template = cap.aml_review_request("AML-2026-5001")
+    # Even text with every ID must not pass if the reply stopped at its limit.
+    narrative = "Deposits " + " ".join(f"[{txn}]" for txn in evidence.transaction_ids)
+    client = _Failing({3})  # separate temperature probe fails without a retry
+    client.reply.stop_reason = stop
+    policy = SimpleNamespace(source="synthetic-policy/credit_policy.md#CP-8")
+
+    def send(**kwargs):
+        block = client.reply.content[0]
+        block.text = "Hold for review. A credit officer decides." if not client.calls else narrative
+        block.citations = [policy] if cited and not client.calls else []
+        return client._create(**kwargs)
+
+    client.messages.create = send
+    ns = _run_notebook(monkeypatch, tmp_path, model_access=True, client=client)
+    assert [c["max_tokens"] for c in client.calls] == [1024, 1024, 128]
+    prompt = client.calls[0]["messages"][0]["content"][-1]["text"]
+    assert "at least one native search result citation" in prompt and "Do not mention any alert" in prompt
+    sections = ns["pack"]["sections"]
+    credit, aml = sections["credit"], sections["aml"]
+    assert credit["hold_note"]["stop_reason"] == aml["draft_stop_reason"] == stop
+    assert credit["hold_note"]["made"] is credit["citations_valid"] is (cited and stop == "end_turn")
+    assert sections["cost"]["this_run"]["output_tokens"] == 40
+    if stop == "end_turn":
+        assert aml["draft_made"] and aml["narrative_source"] == "claude"
+        assert aml["draft_grounding"] == "ok" and aml["narrative"] == narrative
+    else:
+        assert not aml["draft_made"] and aml["draft_grounding"] is None
+        assert aml["narrative_source"].startswith("template_draft_not_made: INCOMPLETE")
+        assert aml["narrative"] == template.narrative and credit["hold_note"]["text"] == ""
+        assert ns["entries"]["OPS-009"]["notes"].startswith("Partial: not made: hold note, SAR draft.")

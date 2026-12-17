@@ -41,8 +41,8 @@ Text equivalent: the notebook starts from the synthetic D01 crosswalk rows for a
 
 - Complete [setup](../00-setup/README.md) with the `small` role pointing at a Claude Haiku 5.5 deployment and nonzero prices in `config/models.yaml`.
 - Recommended: the core notebooks 37-61 in order. The capstone reuses their helpers and reports whatever local evidence they left in `.artifacts/`; missing evidence is listed as missing, never filled in.
-- **Cost ceiling: USD 0.06 per learner per run.** One `BudgetGuard(max_usd=0.05, max_requests=2)` covers the two cited drafts (at most 6,000 projected input and 400 output tokens each), and the lab 60 helper's own `BudgetGuard(max_usd=0.01, max_requests=1)` covers the unsupported-parameter probe. SDK retries are disabled and no cell retries a failed draft. Steps 1, 2, 4, 7 and 8 make no model call.
-- Each draft reserves its worst-case cost in the guard before it is sent. If a call fails after it was sent, the reservation stays and the draft is recorded with unknown usage, so the guard's figure is an upper bound.
+- **Cost ceiling: USD 0.06 per learner per run.** One `BudgetGuard(max_usd=0.05, max_requests=2)` covers the drafts (6,000 projected input tokens and up to 1,024 output tokens each on Haiku). The lab 60 helper's `BudgetGuard(max_usd=0.01, max_requests=1)` covers the unsupported-parameter probe (128 output tokens on Haiku). SDK retries are disabled and no cell retries a failed draft. Steps 1, 2, 4, 7 and 8 make no model call.
+- The helper accounts for thinking and limits each request to the configured output tokens per minute (OTPM). The guard reserves that cap before sending and records actual usage even when a reply is incomplete. A transport failure leaves the reservation in place and usage unknown.
 - Live receipt: **pending (T24)**. Record the date, model and the printed cost lines when you run it.
 
 ## Data classification
@@ -131,7 +131,7 @@ assert credit["agrees_with_answer_key"]
 
 The relationship manager needs a two-sentence note explaining the hold. The policy text is passed as `search_result` blocks built by the lab 41 helper (`search_result_blocks`), so Claude can cite it. Here the sections come from a local stand-in shaped like the lab 41 Foundry IQ response; lab 41 does the live retrieval. The note may say the packet is on hold; it must not mention the alert, which would tip off the customer.
 
-Expected output: model id, a short note, at least one citation whose source is one of the supplied `synthetic-policy/...` sources, and the guard's cost line. **Live run pending (T24).** Offline, or after a failed call, the cell prints `hold note made: False` with the reason and continues; do not rerun it.
+The note requires `end_turn`, visible text and at least one native citation. Every citation must name a supplied `synthetic-policy/...` source. A policy name typed into the note alone does not count. Check the model id, note, citations and guard's cost line. **Live run pending (T24).** Offline, or after a failed or incomplete call, the cell prints `hold note made: False` with the reason and continues. Do not rerun it.
 
 #%% code
 credit_blocks = capstone.policy_blocks({"loan_packets/credit_policy.md": ["CP-8", "CP-9"]})
@@ -142,12 +142,16 @@ if MODEL_ACCESS:
             client, small, guard, credit_blocks,
             "You assist Meridian's relationship manager. Using only the search results, write two sentences "
             "for the internal file explaining why loan packet " + packet_id + " cannot be approved yet and "
-            "who decides next. Do not mention any alert, case or investigation, and do not draft customer wording.")
+            "who decides next. Cite the supplied credit policy using at least one native search result citation. "
+            "Use only the supplied sources for citations. Do not mention any alert, case or investigation, "
+            "and do not draft customer wording.",
+            require_citations=True)
     except BudgetExceeded as exc:  # refused before sending: nothing was spent
         hold_note = capstone.not_made(f"budget refused: {exc}")
     except APIError as exc:  # sent, then failed: usage unknown, reservation kept; do not rerun
         hold_note = capstone.not_made(f"{type(exc).__name__}: not retried", attempted=True)
 print("hold note made:", hold_note["made"], "|", hold_note.get("reason", hold_note["model"]))
+print("hold note stop_reason:", hold_note["stop_reason"])
 print(hold_note["text"])
 print("citations:", hold_note["citations"])
 print(guard.summary())
@@ -176,7 +180,7 @@ Alert `AML-2026-5001` (rule TM-STR-01) found eight cash deposits just below the 
 
 Then two people decide through the lab 46 authority check: an analyst tries to approve (refused, the SAR needs the BSA officer), and the BSA officer approves. This is the **safe stop point**.
 
-Expected output: `grounding: ok` (or the labelled template narrative when the draft failed grounding or was not made), `refused` for the analyst, `released_to_case_file` for the BSA officer.
+Check for `end_turn`, visible text, `grounding: ok` and `narrative from: claude`. A missing, incomplete or ungrounded draft leads to a labelled template. Its grounding result applies only to the template. Expect `refused` for the analyst and `released_to_case_file` for the BSA officer.
 
 #%% code
 alert_id = capstone.linked_ids(links, "aml_alert")[0]
@@ -189,16 +193,20 @@ if MODEL_ACCESS:
     try:
         sar_draft = capstone.cited_draft(
             client, small, guard, sar_blocks,
-            "Draft a SAR narrative of at most 150 words for an investigator, using only the evidence. Write "
-            "each transaction id in square brackets, for example [TXN-26-000173], and cite all of them. "
+            "Draft a SAR narrative of at most 150 words for an investigator, using only the evidence. "
+            "Copy every transaction ID from the evidence into the narrative, each in its own square brackets. "
+            "Include the literal IDs even when using source citations. Do not add any other IDs. "
             "Recommend nothing and state that a BSA officer decides.")
     except BudgetExceeded as exc:
         sar_draft = capstone.not_made(f"budget refused: {exc}")
     except APIError as exc:
         sar_draft = capstone.not_made(f"{type(exc).__name__}: not retried", attempted=True)
+print("SAR draft stop_reason:", sar_draft["stop_reason"])
 review, sar_source = template_request, "template_draft_not_made: " + sar_draft.get("reason", "")
+draft_grounding = None
 if sar_draft["made"]:
     _, review = capstone.aml_review_request(alert_id, sar_draft["text"])
+    draft_grounding = review.grounding
     sar_source = "claude"
     if review.grounding != "ok":
         print("Claude draft failed grounding:", review.grounding, "| using the template narrative")
@@ -263,10 +271,12 @@ pack = capstone.examiner_pack({
     "customer": {"customer_id": customer["customer_id"], "name": customer["display_name"],
                  "links": [r["link_id"] for r in links]},
     "onboarding": onboarding,
-    "credit": {**credit, "hold_note": {k: hold_note.get(k) for k in ("made", "reason", "usage", "model", "text")},
+    "credit": {**credit, "hold_note": {k: hold_note.get(k) for k in ("made", "reason", "usage", "model",
+                                                                    "stop_reason", "text")},
                "hold_note_citations": hold_note["citations"], "citations_valid": hold_note_cited},
     "payments": payments,
-    "aml": {"alert_id": alert_id, "draft_made": sar_draft["made"], "draft_usage": sar_draft.get("usage", "reported"),
+    "aml": {"alert_id": alert_id, "draft_made": sar_draft["made"], "draft_usage": sar_draft["usage"],
+            "draft_stop_reason": sar_draft["stop_reason"], "draft_grounding": draft_grounding,
             "grounding": review.grounding, "narrative_source": sar_source, "narrative": review.narrative},
     "human_decisions": [o.as_dict() for o in outcomes],
     "governance": capstone.governance_summary(),
@@ -294,6 +304,8 @@ In the board, choose **Merge with my entries**, then **Import file** and select 
 missing = [r["lab"] for r in pack["sections"]["prior_evidence"] if r["status"] == "missing"]
 drafts_missing = [n for n, d in (("hold note", hold_note), ("SAR draft", sar_draft)) if not d["made"]]
 partial_note = ("Partial: not made: " + ", ".join(drafts_missing) + ". ") if drafts_missing else ""
+if sar_source == "template_after_failed_grounding":
+    partial_note += "SAR draft failed grounding. The template was used. "
 entries = {
     "OPS-009": {"status": "not-reviewed", "suggestedStatus": "in-progress", "owner": "Model-risk lead",
                 "targetDate": "2027-01-29",
@@ -301,7 +313,8 @@ entries = {
                          + ", ".join(f"{k}={v[:8]}" for k, v in pack["digests"].items())[:700]},
     "ORC-006": {"status": "not-reviewed", "suggestedStatus": "in-progress", "owner": "BSA officer",
                 "targetDate": "2027-01-15",
-                "notes": f"{alert_id}: analyst approval refused; BSA officer released; grounding {review.grounding}."},
+                "notes": f"{alert_id} used {sar_source}. Grounding {review.grounding}. "
+                         "Analyst approval refused. BSA officer released to case file."},
     "TLS-002": {"status": "not-reviewed", "suggestedStatus": "in-progress", "owner": "Payments operations lead",
                 "targetDate": "2027-01-15",
                 "notes": "; ".join(f"{r['payment_id']} {r['agent_approve']}/{r['release']}" for r in payments)},

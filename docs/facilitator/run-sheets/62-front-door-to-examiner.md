@@ -13,19 +13,22 @@ audience: facilitator
 
 # Notebook 62: capstone, from front door to examiner
 
-**Live run pending (T24).** The offline rehearsal (`MODEL_ACCESS = False`, every
-cell) and a live run whose first draft fails are both replayed in a fresh namespace by
-`tests/unit/test_capstone.py`, with the model calls stubbed. The two cited Claude
-drafts (steps 3 and 5) and the parameter probe (step 6) have not yet run against the
-reference project.
+**Live run pending (T24) for this revision.** The earlier run reached both 400-token
+limits. The hold note lacked citations and the SAR used the template.
+`tests/unit/test_capstone.py` replays the notebook with offline responses.
 
 ## Before (T-30)
 
-Run `python scripts/run_notebooks.py --match 62-front-door-to-examiner --timeout 600` once. Pass condition: step 1 prints `WL-0004` below the 0.85 threshold; step 2 routes `hold_financial_crime_review`; step 3 prints at least one citation naming a `synthetic-policy/...` source; step 4 shows `agent_never_approves` for all three payments; step 5 prints `refused` then `released_to_case_file`; step 6 prints HTTP 400 for `temperature`; steps 7 and 8 write `.artifacts/62-capstone/examiner-pack.json` and `board-import.json`.
+Run `python scripts/run_notebooks.py --match 62-front-door-to-examiner --timeout 600` once. For a full live pass, check the following results.
+
+- Step 1 prints `WL-0004` below the 0.85 threshold and step 2 routes `hold_financial_crime_review`.
+- Both drafts end with `end_turn` and visible text. Step 3 has at least one native citation, and every source matches a supplied `synthetic-policy/...` source.
+- Step 4 shows `agent_never_approves` for all three payments. Step 5 shows `grounding: ok` with `narrative from: claude`, then `refused` and `released_to_case_file`. A labelled template allows the exercise to continue as a partial run.
+- Step 6 prints HTTP 400 for `temperature`. Steps 7 and 8 write `.artifacts/62-capstone/examiner-pack.json` and `board-import.json`.
 
 For the richest pack, run notebooks 41, 43, 46, 53, 54, 56, 57, 60 and 61 first: step 7 reports which of them left local evidence. Missing evidence is shown as missing and becomes an action-plan item on purpose. Open the workshop **Board** page in a local or dedicated deployment so you can import the file in step 8.
 
-The shared guard allows USD 0.05 and two requests for the drafts; the probe has its own USD 0.01 guard and one request. SDK retries are disabled and no cell retries. Each draft reserves its worst-case cost before it is sent; a call that fails after sending keeps that reservation, and the pack records its usage as unknown.
+The shared guard allows USD 0.05 for two drafts, each with 6,000 projected input tokens and up to 1,024 output tokens on Haiku. The probe has its own USD 0.01 guard for one request with up to 128 output tokens on Haiku. The helper accounts for thinking and clamps each request to the configured OTPM. SDK and cell retries are off. The guard records actual draft usage even on an incomplete reply. A transport failure keeps its reservation and the pack records usage as unknown.
 
 ## Talk track (under two minutes)
 
@@ -40,9 +43,9 @@ Avoid saying: "The pack proves the bank is compliant" or "the model approved the
 | 0 | VS Code kernel picker | Setup cell | Entra refreshing provider; SDK retries off; crosswalk read | Eight A1 links across D01-D04 | One key joins every dataset | `Tidewater Provisions LLC MFG-C-10001 | crosswalk links: 8` | Regenerate synthetic data; check preflight |
 | 1 | Step 1 | `onboarding = capstone.onboarding_screen(customer)` | Lab 48 `screen_name`, local | Score 0.78 below 0.85 | Compliance dispositions, not code | `WL-0004`, `potential_match: false`, KYC medium | Assertion means the data or helper changed: stop |
 | 2 | Step 2 | `credit = capstone.credit_route(...)` | Reads D04 application and D03 open cases | CP-8 is checked first | A good DSCR does not override a financial-crime hold | `hold_financial_crime_review`, `CASE-2026-0301` | Check D03 case status |
-| 3 | Step 3 | `hold_note = capstone.cited_draft(...)` | Lab 41 blocks from local policy sections; one Haiku call | Citations and the guard line | The note must not mention the alert | Two sentences; citation sources from credit policy | 429 or timeout: the cell prints `hold note made: False` and continues. Do not rerun it (that would use step 5's request) |
+| 3 | Step 3 | `hold_note = capstone.cited_draft(...)` | Lab 41 blocks from local policy sections and one Haiku call | Citations and the guard line | Keep the alert out of the note | `end_turn`, two sentences and valid credit policy citations | A missing or unknown citation, incomplete text or failed call prints `hold note made: False`. Continue without rerunning |
 | 4 | Step 4 | `payments = capstone.payment_reviews(...)` | Lab 57 POL-PAY-001 rules, local | USD 10,000 four-eyes column | An agent never approves or releases | Three rows, agent denied, releases allowed | Assertion: rule or data drift, stop |
-| 5 | Step 5 | `sar_draft = capstone.cited_draft(...)` then decisions | Lab 46 evidence and grounding; one Haiku call | Analyst refused, BSA officer released | Authority is checked in code | `grounding: ok` or the labelled template fallback | A failed draft or failed grounding uses the template narrative, labelled; record it. Do not rerun |
+| 5 | Step 5 | `sar_draft = capstone.cited_draft(...)` then decisions | Lab 46 checks every transaction ID after one Haiku call | Analyst refused, BSA officer released | Check the narrative source before reading the grounding result | `end_turn`, `grounding: ok`, `narrative from: claude` | An incomplete or ungrounded draft uses the labelled template. Record a partial run and do not rerun |
 | 6 | Step 6 | `bounded_message(... temperature=0)` | Lab 60 helper, one real request | HTTP 400 | A configuration error is never retried | `{..., 'status': 'rejected', 'http_status': 400, ...}` | If accepted, stop and refresh the compatibility matrix; any other error is recorded as `not_run` |
 | 7 | Step 7 | `pack = capstone.examiner_pack(...)` | Digests each section; hashes earlier receipt files, and each receipt folder by its path-and-hash manifest | Missing rows | Missing evidence is an action, not a gap to fill | `present`/`missing` per lab; zero governance gaps | Check `.artifacts/` permissions |
 | 8 | Step 8 then the Board page | `board = capstone.board_import(...)` | Validates with the board's rules | Owners and target dates | The room accepts or rejects each suggestion | Pillars and task ids; a refused `completed` status | Import errors list the field; fix the entry, never the validator |

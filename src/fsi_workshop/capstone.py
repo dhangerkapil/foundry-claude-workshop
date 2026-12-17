@@ -49,7 +49,7 @@ from fsi_workshop.aml_workflow import (
     triage_alert,
 )
 from fsi_workshop.assess import catalog_mapping
-from fsi_workshop.budget import BudgetGuard, estimate_usd
+from fsi_workshop.budget import BudgetGuard, OtpmPacer, estimate_usd
 from fsi_workshop.config import ModelSpec, repo_root
 from fsi_workshop.data import load_dataset, synthetic_dir
 from fsi_workshop.knowledge_iq import search_result_blocks
@@ -61,6 +61,7 @@ from fsi_workshop.payment_controls import (
     outcome,
     reference_verdict,
 )
+from fsi_workshop.thinking import output_cap, thinking_off
 
 ANCHOR = "A1"
 ARTIFACT_DIR = Path(".artifacts") / "62-capstone"
@@ -267,23 +268,31 @@ def not_made(reason: str, *, attempted: bool = False) -> dict[str, Any]:
 
 
 def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[dict[str, Any]],
-                instruction: str, *, max_tokens: int = 400, projected_input: int = 6000) -> dict[str, Any]:
+                instruction: str, *, max_tokens: int | None = None, projected_input: int = 6000,
+                require_citations: bool = False) -> dict[str, Any]:
     """One Messages call over search_result blocks with citations; no retries, budget first.
 
     The worst-case cost is reserved in the guard before transmission. On success the
-    reservation is replaced by the reported usage. On any failure it stays reserved,
-    because a timed-out request may still have been billed: the guard's USD figure is
-    then an upper bound, not a confirmed cost.
+    reservation is replaced by the reported usage, even if the draft is incomplete.
+    Transport failures keep the reservation because a timeout can still be billed.
+    The hold note needs native source citations. The SAR has a separate check for
+    transaction IDs in its text. An explicit max_tokens can further restrict the
+    total allowance, including thinking.
     """
     if getattr(client, "max_retries", None) != 0:
         raise ValueError("disable SDK retries so each attempt is budgeted")
-    guard.check_before_request(spec, projected_input, max_tokens)
-    reserved = estimate_usd(spec, projected_input, max_tokens)
+    cap = OtpmPacer.cap(spec, output_cap(spec, 1_024))
+    if max_tokens is not None:
+        if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
+            raise ValueError("max_tokens must be a positive integer")
+        cap = min(cap, max_tokens)
+    guard.check_before_request(spec, projected_input, cap)
+    reserved = estimate_usd(spec, projected_input, cap)
     guard.usage.requests += 1
     guard.usage.usd += reserved
     try:
         msg = client.messages.create(
-            model=spec.deployment, max_tokens=max_tokens, thinking={"type": "disabled"},
+            model=spec.deployment, max_tokens=cap, **thinking_off(spec),
             messages=[{"role": "user", "content": [*blocks, {"type": "text", "text": instruction}]}])
     except Exception as exc:
         exc.add_note(f"[capstone] USD {reserved:.6f} stays reserved; actual usage is unknown")
@@ -298,8 +307,19 @@ def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[d
         text_parts.append(block.text)
         for c in getattr(block, "citations", None) or []:
             cites.append({"source": getattr(c, "source", None), "title": getattr(c, "title", None)})
-    return {"made": True, "model": msg.model, "stop_reason": msg.stop_reason, "text": "".join(text_parts),
-            "citations": cites, "input_tokens": msg.usage.input_tokens, "output_tokens": msg.usage.output_tokens}
+    draft = {"made": True, "usage": "reported", "model": msg.model, "stop_reason": msg.stop_reason,
+             "text": "".join(text_parts), "citations": cites, "input_tokens": msg.usage.input_tokens,
+             "output_tokens": msg.usage.output_tokens}
+    if msg.stop_reason != "end_turn":
+        reason = f"stop_reason={msg.stop_reason}"
+    elif not draft["text"].strip():
+        reason = "no visible text"
+    elif require_citations and not citations_known(draft, blocks):
+        reason = "missing or unknown policy citation"
+    else:
+        return draft
+    # Keep the receipt, but never send partial text on for a decision.
+    return {**draft, "made": False, "reason": f"INCOMPLETE draft ({reason})", "text": "", "citations": []}
 
 
 def citations_known(draft: dict[str, Any], blocks: list[dict[str, Any]]) -> bool:

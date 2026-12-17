@@ -13,7 +13,7 @@ audience: facilitator
 
 # Notebook 60: routing constraints and cost per case
 
-**Current source: live run pending (T24)** after the D08 coverage grouping correction.
+**Current source: live run pending (T24)** after the D08 grouping and direct answer changes.
 The dated direct-call receipt below verifies the earlier source only.
 The separate 2026-12-15 21:41 UTC router preflight found zero available quota at
 four regional usage endpoints. No resources or model requests were created;
@@ -21,9 +21,9 @@ see the [dated evidence](../../probes/operate-and-cost.md).
 
 ## Before (T-15)
 
-Run `python scripts/run_notebooks.py --match 60-claude-router-cost-per-case --timeout 300` once. Pass condition: direct Haiku usage, explicit pre-send Auto rejection and recorded T9 result, expected temperature HTTP 400 and a local receipt. Do not count an unavailable Auto result as successful routing. Positive routing is unvalidated in the reference environment.
+Run `python scripts/run_notebooks.py --match 60-claude-router-cost-per-case --timeout 300` once. Require direct Haiku usage with `end_turn` and nonblank text, explicit pre-send Auto rejection and recorded T9 result, expected temperature HTTP 400 and a local receipt. Positive routing is unvalidated in the reference environment.
 
-The configured `small`, `sonnet` and `opus` roles supply prices; only `small` is called directly. The shared guard allows USD 0.10 and four attempted requests. Failed requests keep their reservation. Auto is not sent until a complete trusted pool and prices are established; this notebook rehearses that pre-send rejection. Confirm the resource pool and current prices before using Auto in another environment.
+The configured `small`, `sonnet` and `opus` roles supply prices. Only `small` is called directly. The shared guard allows USD 0.10 and four attempted requests. On Haiku, budget up to 512 output tokens for the interpretation and 128 for the probe. The helper accounts for thinking, clamps each cap to the configured OTPM and reserves the amount sent. Failed requests keep their reservation. The notebook rejects Auto locally because it lacks a complete verified pool. Confirm the pool and current prices before using Auto in another environment.
 
 Do not create deployments or supply provider attestation in this lab. The existing reference probe found no eligible in-pool version-1 Global Standard Claude deployment. Auto needs no named router; the named router's separate quota constraint does not change that fact.
 
@@ -40,7 +40,7 @@ Avoid saying: "Foundry budgets cap every model" or "a successful HTTP request re
 | 0 | VS Code notebook kernel picker | Setup code before Step 1 | Entra refreshing provider; SDK retries disabled | USD 0.10 guard | Every attempt reserves cost | `SDK retries: 0` | Check preflight and credential profile |
 | 1 | Step 1 | `estate = load_estate()` | Reads synthetic D08 locally | Case denominator | Token cost is one component | Five cost rows, no owner contacts | Regenerate shared data; do not substitute customer data |
 | 2 | Step 2 | `coverage = sorted(...)` | Compares synthetic coverage flags | Claude false / GPT true | This is scenario evidence, not enforcement | Both providers represented | Recheck fixture version |
-| 3 | Step 3 | `direct = bounded_message(...)` | One bounded real Haiku call | Real tokens versus reservation | This is the safe stop point | Selected model, tokens, USD estimate | Stop on real 429; retain guard and diagnose |
+| 3 | Step 3 | `direct = bounded_message(...)` | One bounded real Haiku call | Real tokens versus reservation | Stop here once the answer is complete | Selected model, tokens, USD estimate, `end_turn` and visible text | Stop on `INCOMPLETE` or 429. Keep the guard and inspect the stop reason and usage |
 | 4 | Step 4 | `route_prices = ...` | Local `model="auto"` pre-send guard | No new Auto transmission; recorded T9 HTTP 400 | The failure is a constraint, not a routed answer | Guard rejects; recorded insufficient instant-inference quota | Unexpected error fails visibly; use recorded T9 evidence |
 | 5 | Step 5 | `try: bounded_message(...temperature=0)` | One real unsupported-parameter probe | HTTP 400, no retry | Configuration failure is terminal | Temperature rejection | If accepted, stop and refresh compatibility |
 | 6 | Step 6 | `out_dir = ...` | Writes local receipt | Two attempts and reserved USD | Actual invoice and controls need separate evidence | `.artifacts/60-cost-per-case/receipt.json` | Check local permissions; never publish raw environment output |
