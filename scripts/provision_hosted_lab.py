@@ -317,6 +317,13 @@ def deploy(mode):
                 raise
         else:
             folder = stage_runtime(OUT / f'deploy-{mode}', model_role=role)
+            # azd 1.41's agent validation reads the service name before environment
+            # substitution, so the private stage carries this run's exact new name.
+            manifest = folder / 'azure.yaml'
+            text = manifest.read_text(encoding='utf-8')
+            if text.count('${FSIWS_HOSTED_AGENT_NAME}') != 1 or not re.fullmatch(r'fsiws-nb49-[a-z]+-[0-9a-f]{12}', name):
+                raise RuntimeError('Unexpected staged manifest or agent name; refusing to deploy')
+            manifest.write_text(text.replace('${FSIWS_HOSTED_AGENT_NAME}', name), encoding='utf-8')
             env_name = 'fsiws-nb49-' + mode + '-' + code_sha[:8]
             if not (folder / '.azure' / env_name).exists():
                 cli(['env', 'new', env_name, '--no-prompt'], folder, mode)
