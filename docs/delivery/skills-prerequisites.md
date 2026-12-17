@@ -2,7 +2,7 @@
 
 **Record notebook 39 as `not_run` in the reference project.** On 17 December
 2026, no skill version was available for the toolbox. Linked storage blocked
-the package upload (HTTP 403). The three [retained registrations](cleanup.md#known-un-cleanable-leftovers)
+the package upload (HTTP 403). The three [`fsiws-` registrations checked that day](cleanup.md#known-un-cleanable-leftovers)
 returned HTTP 409 `Creating` with empty version lists. The SAR skill returned
 404. This review made no Azure changes, created no skill and sent no model
 requests.

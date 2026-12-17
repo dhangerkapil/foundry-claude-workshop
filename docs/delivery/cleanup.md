@@ -168,28 +168,20 @@ az rest --method get --url $uri
 Always look before you delete. Both of these are read-only:
 
 ```bash
-python scripts/provision_foundry_agents.py --list   # fsi- prefixed only
-python scripts/provision_foundry_agents.py --all    # everything, before a cleanup
+python scripts/provision_foundry_agents.py --list   # agents with the fsiws- prefix
+python scripts/provision_foundry_agents.py --all    # all agents, before cleanup
 ```
 
-`--list` shows the workshop's own agents plus toolbox versions and the default
-version. It filters on the `fsi-` prefix, which is right for provisioning and
-**wrong for cleanup** - anything the workshop created under another name simply
-does not appear, so it never gets removed.
+Use `--all` before cleanup. It lists every agent in the project and flags
+names outside the current `fsiws-` prefix for ownership checks. Both commands
+print skill and toolbox names without filtering by prefix. Check each name
+against the project and the creation receipt before deciding who owns it.
 
-`--all` is the one to use before deleting. It lists every agent in the project and
-sorts them into three groups: the `fsi-` workshop agents, `probe-*` agents (ours,
-from development probing), and everything else, which it labels
-`NOT OURS - leave alone`.
-
-That third group is not hypothetical. When we inventoried our project it held 81
-agents: 12 with the `fsi-` prefix, 9 of our own `probe-*` leftovers, and **60
-belonging to a different workshop sharing the same Foundry project** - names like
-`BankingAssistantAgent` and `bank-teller-workflow`. A teardown loop written
-against a remembered prefix would have taken someone else's work with it.
-
-Skills and toolboxes are listed too, and they mix owners the same way:
-`fsi-claude-toolbox` is ours, `atd-recovery-tools` is not.
+An earlier inventory found 81 agents in the shared project. Twelve had the
+old `fsi-` prefix and nine were our `probe-*` leftovers. **Another workshop
+owned the other 60**, including `BankingAssistantAgent` and `bank-teller-workflow`.
+The same inventory included our `fsi-claude-toolbox` and another team's
+`atd-recovery-tools`.
 
 ## The delete calls
 
@@ -309,16 +301,27 @@ Claude and router deployments on the isolated account (rejected).
 Be aware of these before you go looking for them.
 
 - **Unused notebook 35 connection.** See [the failed removals and scoped retry](#retained-connection-awaiting-cleanup) for `fsiws-nb35-fraud-mcp`.
-- **Skills stuck in `Creating`.** On 17 December 2026 at 07:17 UTC, the
-  workshop project returned HTTP 409 and empty version lists for
+- **Skills stuck in `Creating`.** The 17 December 2026 check used a list
+  filtered to `fsiws-`. At 07:17 UTC, GET returned HTTP 409 `Creating`
+  and the version lists were empty for
   `fsiws-fraud-triage-procedure`, `fsiws-fraud-triage-upload-probe` and
   `fsiws-nb39-credit-memo`. The [upload probes](../probes/tools-mcp-skills.md)
   recorded HTTP 403 when the linked storage account denied the packages.
   These registrations reserve their names and have no idle compute charge.
-  Leave all three in place. Preserve the request IDs for the storage owner
-  and Azure support. Check project and ownership before any future cleanup.
+  Retain them and preserve the request IDs for the storage owner and Azure support.
   The [network review](skills-prerequisites.md) changed no Azure settings
   and created no test skill. There is nothing to undo from that review.
+
+  The [16 December inventory](#inventory-on-16-december-2026) also found
+  `fsi-fraud-triage-procedure`, bringing that day's count to four. Earlier
+  workshop runs recorded `probe-skill-1`, `probe-skill-2`, `probe-skill-3`
+  and `probe-skill-shape`. The 17 December filter excluded all five older
+  names, so their current status is unknown.
+
+  Before cleanup, run `python scripts/provision_foundry_agents.py --all`
+  and read the `skills:` line. Verify ownership against the project receipts.
+  Leave other teams' skills alone, including `credit-risk-assessment` and
+  `regulatory-guidance`.
 
 - **Agent identities and their role assignments.** Each hosted agent gets its own
   platform-created Entra identity - two agents means two identities, each needing
@@ -357,9 +360,8 @@ deletion and do not modify an existing project's storage configuration.
 
 After a delivery:
 
-1. `python scripts/provision_foundry_agents.py --all` - see everything that is
-   there, including agents this page does not name, and confirm which rows are
-   marked `NOT OURS`.
+1. Run `python scripts/provision_foundry_agents.py --all` and verify ownership
+   of agents, skills and toolboxes against the creation receipts.
 2. `python scripts/deploy_hosted_agent.py --status` - see which hosted agents exist
    and how many versions each has. Read-only.
 3. Decide whether to retain `fsi-hosted-analyst` and `fsi-hosted-agent-sdk`.
@@ -371,8 +373,8 @@ After a delivery:
    They are free to keep. The same applies to any `fsi-lab22-*` or `fsi-lab23-*` agents left
    over from deliveries that ran before the renumbering - they are inert, and clearing them is
    the one piece of housekeeping worth doing when a project has hosted several workshops.
-6. Delete any `probe-*` agents. They are development leftovers with no teaching
-   value, and unlike the lab agents nothing in the workshop recreates them.
+6. Remove only the `probe-*` agents you confirmed were workshop development
+   leftovers. Leave anything with uncertain ownership in place.
 
 Delete by the names step 1 printed, one at a time. Do not write a loop over a
 prefix - in a project that also held 60 agents belonging to someone else, a
@@ -513,7 +515,7 @@ listings do not refresh these data-plane results.
 | --- | --- | --- |
 | Agents | 37 matching registrations and 47 versions. All four notebook 34 agents and the notebook 35 agent had version 1. The hosted analyst had versions 1–2 and the hosted SDK agent had versions 1–3. | The external trace agent was present. No matching notebook 49, 52, 55 or 56 agent appeared. Check hosted session meters separately. |
 | Toolboxes | Four registrations and seven versions. The notebook 35 toolbox had versions 1–3. The notebook 38 toolbox had versions 1–2. The notebook 39 and 49 toolboxes were absent. | Registrations have no idle compute charge. Interpreter sessions are billed separately. |
-| Skills | Four registrations and zero readable versions. Fraud and credit registrations were present. The SAR skill was absent. | Retain the failed uploads. A registration alone cannot run a skill. |
+| Skills | Four registrations and zero readable versions. The inventory matched `fsi-fraud-triage-procedure` and the three `fsiws-` names [checked again on 17 December](#known-un-cleanable-leftovers). The SAR skill was absent. | Retain the failed uploads. A registration alone cannot run a skill. |
 | Memory, routines and connections | Probe memory store present, notebook 51 store absent, no matching routines and two matching project connections. | The connections belonged to the toolbox and A2A probes. No notebook 50 routine appeared. |
 | Search and analyzers | Policy index, knowledge source and knowledge base present. Historical loan analyzer present, current analyzer absent. | Keep the Search assets with their parent service and retain analysis receipts separately. |
 | Web IQ | Billing account, application and service principal present. The temporary credential expired on 2026-12-15 at 06:08:11 UTC. Its metadata remained visible. | Expiry does not remove the identity or billing resource. The check read no secret. |
