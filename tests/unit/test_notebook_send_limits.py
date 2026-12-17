@@ -142,14 +142,95 @@ def test_effort_run_keeps_all_eight_slots(monkeypatch, tmp_path, capsys, throttl
     assert len(sent) == 8 and reservations.call_count == 8
 
 
-def test_search_cell_declines_unbounded_request(capsys):
-    client = Mock()
-    scope = dict(LIVE=True, client=client, BudgetGuard=budget.BudgetGuard)
+def search_cell(client, model, guard):
+    scope = dict(LIVE=True, client=client, BudgetGuard=Mock(return_value=guard), model=model,
+                 alerts=[{"alert_id": "TEST-22"}], output_cap=output_cap, thinking_off=thinking_off)
     cells = code_cells(22)
     for cell in (cells[2], cells[-1]):
-        exec(cell, scope)  # noqa: S102 - offline tool definitions and preflight only
-    assert scope["ts_guard"].usage.requests == 0 and not client.mock_calls
-    assert "NOT RUN: tool search has no enforceable sampling-pass limit" in capsys.readouterr().out
+        exec(cell, scope)  # noqa: S102 - repository cells with offline transport
+    scope["BudgetGuard"].assert_called_once_with(
+        max_usd=0.03, max_requests=1, max_turns=1, label="nb22-tool-search")
+
+
+@pytest.mark.parametrize(("passes", "validate", "selected"), [
+    (10, True, True), (2, False, False), (None, True, True), (11, True, True), (11, False, True),
+])
+def test_search_cell_sends_once_and_checks_receipt(tmp_path, capsys, passes, validate, selected):
+    model = config.load_models_config(ROOT / "config/models.example.yaml").role("small")
+    guard = budget.BudgetGuard(max_usd=0.03, max_requests=1, max_turns=1)
+    guard.check_before_request = Mock(wraps=guard.check_before_request)
+    ledger = ValidationLedger({
+        "attempt_id": "tool-search", "max_usd": 0.11, "max_requests": 6,
+        "max_input_tokens": 12000, "receipt_path": str(tmp_path / "attempt.jsonl"),
+    }, [model])
+    sent = []
+
+    def serve(request):
+        payload = json.loads(request.content)
+        sent.append(payload)
+        assert payload["tools"][0]["type"] == "tool_search_tool_regex_20251119"
+        assert all(t["defer_loading"] for t in payload["tools"][1:])
+        assert payload["max_tokens"] == 400
+        estimate = len(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()) + 1024
+        guard.check_before_request.assert_called_once_with(model, 10 * estimate, 400)
+        if validate:
+            row = json.loads(ledger.path.read_text().splitlines()[-1])
+            assert row["event"] == "reserved" and row["input_passes"] == 10
+            assert row["input_bound"] == estimate
+        usage = {"input_tokens": 30, "output_tokens": 5}
+        if passes:
+            usage["iterations"] = [{"type": "message", **usage} for _ in range(passes)]
+        blocks = [
+            {"type": "server_tool_use", "id": "srv", "name": "tool_search_tool_regex",
+             "input": {"pattern": "alert"}},
+            {"type": "tool_search_tool_result", "tool_use_id": "srv", "content": {
+                "type": "tool_search_tool_search_result",
+                "tool_references": [{"type": "tool_reference", "tool_name": "get_alert"}]}},
+        ]
+        if selected:
+            blocks.append({"type": "tool_use", "name": "get_alert", "id": "lookup",
+                           "input": {"alert_id": "TEST-22"}})
+        return httpx2.Response(200, json={
+            "id": "msg_search", "type": "message", "role": "assistant", "model": model.deployment,
+            "content": blocks, "usage": usage, "stop_sequence": None,
+            "stop_reason": "tool_use" if selected else "end_turn",
+        })
+
+    with anthropic.AnthropicFoundry(
+        base_url="https://unit.invalid/anthropic", azure_ad_token_provider=lambda: "offline",
+        middleware=[ValidationMiddleware(ledger)] if validate else [],
+        http_client=httpx2.Client(transport=httpx2.MockTransport(serve)),
+    ) as client:
+        if passes == 11:
+            with pytest.raises(budget.BudgetExceeded, match="more sampling passes than reserved"):
+                search_cell(client, model, guard)
+        else:
+            search_cell(client, model, guard)
+    assert len(sent) == 1
+    out = capsys.readouterr().out
+    if passes == 11:
+        assert "STOP:" in out and "PASS:" not in out
+        if validate:
+            assert json.loads(ledger.path.read_text().splitlines()[-1])["observed_passes"] == 11
+        else:
+            assert "recorded 11 sampling passes" in out
+    else:
+        assert guard.usage.requests == 1 and guard.usage.input_tokens == 30 * (passes or 1)
+        assert guard.usage.output_tokens == 5 * (passes or 1)
+        verdict = "PASS: deferred tool selected after search" if selected else "CHECK: no deferred"
+        assert out.index("[0] server_tool_use") < out.index("[1] tool_search_tool_result") < out.index(verdict)
+        if validate:
+            assert ledger.requests == 1 and not ledger.holds
+            assert ledger.accounted_usd == pytest.approx(guard.usage.usd)
+
+
+def test_search_cell_stops_before_send_if_ten_inputs_exceed_three_cents():
+    model = config.ModelSpec(deployment="test", model_id="claude-haiku-5-5", input_cost_per_mtok=1)
+    guard = budget.BudgetGuard(max_usd=0.03, max_requests=1)
+    client = Mock()
+    with pytest.raises(budget.BudgetExceeded, match="cost ceiling"):
+        search_cell(client, model, guard)
+    assert not client.mock_calls and guard.usage.requests == 0
 
 
 @pytest.mark.parametrize("number", [49, 50])

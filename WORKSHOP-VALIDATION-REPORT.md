@@ -189,6 +189,13 @@ Every committed data and schema file matches the generator (`python -m fsi_works
 
 **Live validation is pending T101.** No current receipt ledger was supplied. The historical 36-notebook observations below do not validate the current 62-notebook candidate.
 
+**Notebook 22 · Client tools and tool search — live result pending T101.**
+The tool-search demo budgets for one request under a $0.03 guard. It assumes
+at most 10 sampling passes and reserves ten times the full input estimate plus
+one output cap. The SDK cannot enforce that assumption. If the receipt shows
+more than 10 passes, validation records the overrun, keeps the reservation
+with cost unknown and stops the attempt without a pass.
+
 ## Historical live observations (August–September 2026)
 
 These retained observations were recorded by hand for the earlier 36-notebook workshop. They are historical evidence, not current validation of the 62-notebook candidate or the current model lineup.

@@ -111,15 +111,19 @@ else:
 #%% md
 ## 3. Tool search: load tool definitions on demand
 
-With many tools, sending every definition on every turn costs input tokens and hurts tool selection. Mark rarely used tools with `defer_loading: true` and add a server-side tool search tool; Claude searches the catalog and only the matching definitions are loaded. Azure-hosted Claude deployments on Foundry accept `tool_search_tool_regex_20251119` and `tool_search_tool_bm25_20251119` (`config/compatibility.yaml`, row `tool-search`). The search runs on the API side; the matched tool still executes in your client.
+With many tools, sending every definition on every turn costs input tokens and can make selection harder. Mark rarely used tools with `defer_loading: true` so Claude can search the catalog and load matching definitions on demand. The [compatibility matrix](../config/compatibility.yaml) lists regex and BM25 search. Here we use regex. The service searches the catalog. Your client decides whether to run the selected lookup.
 
-This cell builds the request shape and declines the live call. The pinned SDK exposes no service-side limit on search sampling passes. Each pass can bill the input again, so neither the $0.03 guard nor the validation ledger has an enforceable pre-send bound. A four-pass estimate cannot supply that guarantee. Record this limitation as untested tool search. The client-side loop above still runs.
+One request can trigger several sampling passes, each of which can bill the input again. The $0.03 guard and validation ledger assume **at most 10 passes**. They budget for ten copies of the full input plus one output cap. The SDK has no field to enforce this assumption. If the receipt reports more than 10 passes, record the overrun and stop.
+
+Look for `server_tool_use`, `tool_search_tool_result` and then a client `tool_use`. This cell stops at selection, before executing the lookup.
 
 #%% code
 if not LIVE:
     print("Skipped because the Foundry client is unavailable.")
 else:
-    from fsi_workshop.validation_budget import ToolSearchUnbounded, bounded_tool_passes
+    import anthropic
+    from fsi_workshop.budget import BudgetExceeded
+    from fsi_workshop.validation_budget import bounded_tool_passes, message_usage_rows, text_input_estimate
 
     DEFERRED = [dict(t, defer_loading=True) for t in TOOLS] + [
         {"name": f"legacy_report_{i:02d}", "description": f"Synthetic placeholder report {i:02d} for branch operations; unrelated to fraud.",
@@ -128,12 +132,40 @@ else:
     ]
     SEARCH_TOOLS = [{"type": "tool_search_tool_regex_20251119", "name": "tool_search_tool_regex"}] + DEFERRED
     ts_guard = BudgetGuard(max_usd=0.03, max_requests=1, max_turns=1, label="nb22-tool-search")
+    ts_request = dict(model=model.deployment, max_tokens=output_cap(model, 400), tools=SEARCH_TOOLS,
+                      messages=[{"role": "user", "content": f"Look up fraud alert {alerts[0]['alert_id']}. Find the right tool first."}],
+                      **thinking_off(model))
+    reserved_passes = bounded_tool_passes(SEARCH_TOOLS)
+    projected_input = reserved_passes * text_input_estimate(ts_request)
+    ts_guard.check_before_request(model, projected_input, ts_request["max_tokens"])
     try:
-        # The same pre-send eligibility check is used by ValidationLedger.
-        bounded_tool_passes(SEARCH_TOOLS)
-    except ToolSearchUnbounded as exc:
-        print(f"NOT RUN: {exc}")
-        print("Tool search remains untested. No tool-search model request was sent.")
+        ts_msg = client.with_options(max_retries=0).messages.create(**ts_request)
+    except BudgetExceeded as exc:
+        # During validation the ledger can record an overrun before create returns.
+        print(f"STOP: {exc}")
+        raise
+    except anthropic.BadRequestError as exc:
+        print(f"FAIL: tool search rejected by this deployment: {str(exc)[:400]}")
+        raise
+    ts_usage = ts_msg.usage.model_dump()
+    iterations = ts_usage.get("iterations") or []
+    print("stop_reason:", ts_msg.stop_reason, "| sampling passes:", len(iterations) or "not reported")
+    for i, block in enumerate(ts_msg.content):
+        print(f"[{i}] {block.type}", getattr(block, "name", ""))
+    if len(iterations) > reserved_passes:
+        print(f"STOP: recorded {len(iterations)} sampling passes, reserved {reserved_passes}.")
+        raise BudgetExceeded("more sampling passes than reserved; stop and record")
+
+    # One request slot, even when multiple passes contribute to its cost.
+    first, *remaining = message_usage_rows(ts_usage)
+    ts_guard.record(model, first)
+    for usage_row in remaining:
+        ts_guard.record_usage(model, usage_row)
+    loaded = {b.name for b in ts_msg.content if b.type == "tool_use"}
+    if loaded & {"get_alert", "get_card_profile"}:
+        print("PASS: deferred tool selected after search")
+    else:
+        print("CHECK: no deferred fraud tool was called in this turn")
     print(ts_guard.summary())
 
 #%% md

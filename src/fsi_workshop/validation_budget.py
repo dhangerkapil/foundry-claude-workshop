@@ -11,12 +11,16 @@ reservation; this module does not claim to intercept them.
 Text inputs reserve one token per serialized UTF-8 byte plus 1,024 framing
 tokens. Inline base64 images (PNG, JPEG, GIF, WebP) and inline base64 PDFs are
 reserved with a fixed per-image and per-page token bound instead of their
-encoded bytes (see ``IMAGE_TOKEN_BOUND``); URL and file references, other media,
-server tools, compaction and hidden-history requests are denied before
-transmission. Tool search is also denied. The pinned regex/BM25 request schemas
-have no maximum sampling-pass field, so their repeated server-side input cannot
-be bounded before sending. Streams keep their full reservation; their
-usage must be reconciled separately from the notebook's final-message receipt.
+encoded bytes (see ``IMAGE_TOKEN_BOUND``). URL and file references, other media,
+compaction and hidden-history requests are denied before transmission.
+
+Regex and BM25 tool search reserve the full input for 10 sampling passes plus
+one output cap. The SDK exposes no pass-limit field. Ten passes is a budgeting
+assumption, not a service guarantee. If the receipt shows more passes, the
+attempt stops with the cost unknown. Other server tools are denied before sending.
+
+Streams keep their full reservation. Reconcile their usage separately from
+the notebook's final-message receipt.
 A successful stream is observed without being consumed: when the caller closes
 it, a ``stream_observed`` event records whether ``message_stop`` arrived, the
 stop reason and the usage the stream reported. That is transport and completion
@@ -63,8 +67,10 @@ MEDIA_MAX_DECODED_BYTES = 5 * 1024 * 1024
 _IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 _PDF_PAGE = re.compile(rb"/Type\s*/Page(?![A-Za-z])")
 _UNBOUNDED_TYPES = {"image", "image_url", "file", "base64", "url", "audio", "video"}
-# anthropic 2.18.0 ToolSearchToolRegex20251119Param and
-# ToolSearchToolBm25_20251119Param expose no service-side pass limit.
+# Assumed input passes per tool-search request. Neither SDK variant enforces it.
+TOOL_SEARCH_MAX_PASSES = 10
+_FRAMING_TOKENS = 1024
+_ITERATION_OVERRUN = "more sampling passes than reserved; stop and record"
 _TOOL_SEARCH = re.compile(r"tool_search_tool_(?:regex|bm25)(?:_\d{8})?")
 _MESSAGE_FIELDS = {"model", "max_tokens", "messages", "system", "tools", "tool_choice",
                    "thinking", "output_config", "stop_sequences", "metadata", "stream",
@@ -178,14 +184,23 @@ def _content_boundable(content: Any) -> tuple[int, int]:
     return tokens, replaced
 
 
-class ToolSearchUnbounded(BudgetExceeded):
-    """Tool search has no enforceable pre-send bound on service sampling."""
+def _encoded_request(body: dict[str, Any]) -> bytes:
+    try:
+        return json.dumps(body, ensure_ascii=False, allow_nan=False, sort_keys=True).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise BudgetExceeded("validation cannot bound this request body") from exc
+
+
+def text_input_estimate(body: dict[str, Any]) -> int:
+    """Estimate one pass over a text request, including every deferred definition."""
+    return len(_encoded_request(body)) + _FRAMING_TOKENS
 
 
 def bounded_tool_passes(tools: Any) -> int:
-    """Return one for client tools. Deny server work with no enforceable bound."""
+    """Reserve one pass for client tools or ten for a request with tool search."""
     if not isinstance(tools, list):
         raise BudgetExceeded("validation requires an explicit tools list")
+    passes = 1
     for tool in tools:
         if not isinstance(tool, dict):
             raise BudgetExceeded("validation needs a separate reservation for server tools")
@@ -193,12 +208,37 @@ def bounded_tool_passes(tools: Any) -> int:
         if kind == "custom":
             continue
         if isinstance(kind, str) and _TOOL_SEARCH.fullmatch(kind):
-            raise ToolSearchUnbounded(
-                "tool search has no enforceable sampling-pass limit in anthropic 2.18.0. "
-                "The validation call was declined before sending."
-            )
+            passes = TOOL_SEARCH_MAX_PASSES
+            continue  # Still validate the remaining tools.
         raise BudgetExceeded("validation needs a separate reservation for server tools")
-    return 1
+    return passes
+
+
+_USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens",
+               "cache_read_input_tokens")
+
+
+def message_usage_rows(usage: dict[str, Any], *, cached: bool = False) -> list[dict[str, int]]:
+    """Use the individual sampling passes when reported, otherwise the message totals."""
+    iterations = usage.get("iterations")
+    if iterations is not None and not isinstance(iterations, list):
+        raise BudgetExceeded("invalid usage iterations")
+    rows = []
+    for item in iterations or [usage]:
+        if not isinstance(item, dict) or (iterations and item.get("type") != "message"):
+            raise BudgetExceeded("unsupported usage iteration")
+        values: dict[str, int] = {}
+        for key in _USAGE_KEYS:
+            value = item.get(key)
+            if value is None and key.startswith("cache_"):
+                if cached:
+                    raise ValueError("cached request omitted cache usage")
+                value = 0
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError("missing or invalid usage")
+            values[key] = value
+        rows.append(values)
+    return rows
 
 
 def _payload(request: Any) -> dict[str, Any]:
@@ -251,7 +291,8 @@ class ValidationLedger:
         self.lock = threading.RLock()
         self.requests = 0
         self.accounted_usd = 0.0
-        self.holds: dict[int, tuple[ModelSpec, float]] = {}
+        self.holds: dict[int, tuple[ModelSpec, float, int]] = {}
+        self._stopped = False
         self.cached_tickets: set[int] = set()
         # Exclusive creation prevents a restarted kernel or SDK child from
         # resetting an allowance that already paid for a request.
@@ -281,21 +322,12 @@ class ValidationLedger:
                 raise BudgetExceeded("validation requires explicit message objects")
             tokens, chars = _content_boundable(message.get("content"))
             media_tokens, media_chars = media_tokens + tokens, media_chars + chars
-        try:
-            passes = bounded_tool_passes(body.get("tools", []))
-        except ToolSearchUnbounded as exc:
-            with self.lock:
-                self._write({"event": "denied", "reason": str(exc), "requests": self.requests,
-                             "accounted_usd": self.accounted_usd})
-            raise
+        passes = bounded_tool_passes(body.get("tools", []))
         _text_only(body)
         output_tokens = _positive_integer(body.get("max_tokens"), "max_tokens")
-        try:
-            encoded = json.dumps(body, ensure_ascii=False, allow_nan=False, sort_keys=True).encode("utf-8")
-        except (TypeError, ValueError) as exc:
-            raise BudgetExceeded("validation cannot bound this request body") from exc
+        encoded = _encoded_request(body)
         # Inline media is reserved at its token bound, not its base64 length.
-        input_tokens = len(encoded) - media_chars + media_tokens + 1024
+        input_tokens = len(encoded) - media_chars + media_tokens + _FRAMING_TOKENS
         if input_tokens > self.max_input_tokens:
             raise BudgetExceeded("validation input bound exceeds the dispatch manifest")
         deployment = body.get("model")
@@ -319,6 +351,8 @@ class ValidationLedger:
         model = max(candidates, key=projected)
         amount = projected(model)
         with self.lock:
+            if self._stopped:
+                raise BudgetExceeded(_ITERATION_OVERRUN)
             if self.requests >= self.max_requests or self.accounted_usd + amount > self.max_usd:
                 self._write({"event": "denied", "reason": "aggregate ceiling",
                              "requests": self.requests, "accounted_usd": self.accounted_usd})
@@ -326,7 +360,7 @@ class ValidationLedger:
             self.requests += 1
             ticket = self.requests
             self.accounted_usd += amount
-            self.holds[ticket] = model, amount
+            self.holds[ticket] = model, amount, passes
             if cached:
                 self.cached_tickets.add(ticket)
             self._write({"event": "reserved", "ticket": ticket, "model": deployment,
@@ -361,57 +395,49 @@ class ValidationLedger:
             self.unknown(ticket, "missing usage")
             return
         iterations = usage.get("iterations")
-        if iterations and not (
-            isinstance(iterations, list) and len(iterations) == 1
-            and isinstance(iterations[0], dict) and iterations[0].get("type") == "message"
-            and all(iterations[0].get(key, 0) == usage.get(key, 0) for key in (
-                "input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"
-            ))
-        ):
-            # Never treat an unexpected multi-pass receipt as an ordinary hold
-            # and continue spending. Its server work had no pre-send bound.
-            self.unknown(ticket, "unbounded service iterations")
-            raise BudgetExceeded("unbounded service iterations observed; stop and reconcile")
-        if ticket in self.cached_tickets and any(
-            usage.get(key) is None for key in
-            ("cache_creation_input_tokens", "cache_read_input_tokens")
-        ):
-            self.unknown(ticket, "cached request omitted cache usage")
-            return
-        try:
-            values = {name: usage[name] for name in ("input_tokens", "output_tokens")}
-            values.update({name: usage.get(name, 0) or 0 for name in
-                           ("cache_creation_input_tokens", "cache_read_input_tokens")})
-            if any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in values.values()):
-                raise ValueError("invalid usage")
-        except (KeyError, ValueError):
-            self.unknown(ticket, "missing or invalid usage")
-            return
         with self.lock:
-            model, hold = self.holds.pop(ticket)
-            actual = estimate_usd(model, values["input_tokens"], values["output_tokens"],
-                                  values["cache_creation_input_tokens"], values["cache_read_input_tokens"])
-            # 1h cache writes expose a separate quantity on current API versions.
-            creation = usage.get("cache_creation") or {}
-            one_hour = creation.get("ephemeral_1h_input_tokens", 0) if isinstance(creation, dict) else 0
-            if one_hour:
-                # Keep the safe hold until a dedicated tier-aware receipt parser
-                # can reconcile this less common pricing path.
-                self.holds[ticket] = model, hold
+            model, hold, reserved_passes = self.holds[ticket]
+            if isinstance(iterations, list) and len(iterations) > reserved_passes:
+                self._stopped = True
+                self._write({"event": "unknown_reserved", "ticket": ticket, "reason": _ITERATION_OVERRUN,
+                             "observed_passes": len(iterations), "input_passes": reserved_passes,
+                             "request_id": request_id, "response_id": data.get("id"),
+                             "accounted_usd": self.accounted_usd})
+                raise BudgetExceeded(_ITERATION_OVERRUN)
+        try:
+            rows = message_usage_rows(usage, cached=ticket in self.cached_tickets)
+            if reserved_passes == 1 and iterations and any(
+                rows[0][key] != (usage.get(key) or 0) for key in _USAGE_KEYS
+            ):
+                raise BudgetExceeded("single sampling pass disagrees with message usage")
+        except BudgetExceeded as exc:
+            self.unknown(ticket, str(exc))
+            raise
+        except ValueError as exc:
+            self.unknown(ticket, str(exc))
+            return
+        for item in [usage, *(iterations or [])]:
+            creation = item.get("cache_creation")
+            if isinstance(creation, dict) and creation.get("ephemeral_1h_input_tokens"):
                 self.unknown(ticket, "one-hour cache receipt needs separate reconciliation")
                 return
+        # Each pass has its own context length. Sum the prices as well as the meters.
+        values = {key: sum(row[key] for row in rows) for key in _USAGE_KEYS}
+        actual = sum(estimate_usd(model, row["input_tokens"], row["output_tokens"],
+                                  row["cache_creation_input_tokens"], row["cache_read_input_tokens"])
+                     for row in rows)
+        with self.lock:
+            self.holds.pop(ticket)
+            self.cached_tickets.discard(ticket)
             self.accounted_usd += actual - hold
             self._write({"event": "completed", "ticket": ticket, "usage": values,
+                         "observed_passes": len(iterations) if iterations else None,
                          "estimated_usd": actual, "reserved_usd": hold,
                          "accounted_usd": self.accounted_usd, "request_id": request_id,
                          "response_id": data.get("id"), "model": data.get("model"),
                          "stop_reason": data.get("stop_reason")})
             if actual > hold or self.accounted_usd > self.max_usd:
                 raise BudgetExceeded("observed usage exceeded its validation reservation; stop and reconcile")
-
-
-_USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens",
-               "cache_read_input_tokens")
 
 
 class _StreamTap:
