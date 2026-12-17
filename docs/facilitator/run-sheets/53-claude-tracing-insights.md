@@ -23,11 +23,11 @@ by: codex
 
 45 minutes. Core. Business role: Meridian model-risk reviewer. The learner proves a real policy-assistant trace and asks a separate GPT judge to inspect it. A clean local test suite does not prove Azure ingestion or a successful Insights run.
 
-**Status:** live run pending (T24). The
-[evidence ledger](../../probes/evaluate-observe-improve.md) records an existing
-connection and new external-agent registration, followed by a truncated Claude
-answer and exporter failure. Those partial receipts do not prove ingestion or
-Insights. Catalog publication and offline checks do not establish live success.
+**Status:** The 17 December 2026 validation reached trace ingestion. Polling
+stopped at `JobStatus.QUEUED`, and a separate readback showed that the judge
+later failed with `TooManyRequests`. Earlier attempts are in the
+[evidence ledger](../../probes/evaluate-observe-improve.md).
+Check the validation report for the outcome after the polling and quota fixes.
 
 ## Before the room
 
@@ -44,6 +44,14 @@ Keep the notebook's separate three-span ingestion check for the real run.
 
 The Claude ceiling is $0.10/two requests. The cloud judge and Azure Monitor have separate costs and are not bounded by the local guard. A measured full-run receipt is pending. Do not promise a total spend ceiling until the dated validation row supplies one. The Insights monitor is always disabled for scheduling.
 
+Check the judge's spare throughput before starting the room. One analysis can
+issue parallel requests. The reference GPT-5.5 deployment now allows 50 RPM
+and 50,000 TPM, up from 10 RPM and 10,000 TPM. These are shared limits.
+The pinned Insights API offers no concurrency control, so stagger learners'
+starts. Allow `queued` and `in_progress` to poll the same run. If it ends in
+`TooManyRequests`, retain the failure receipt and check capacity before a
+future session. Only a timeout calls for resuming the existing run.
+
 The Microsoft OpenTelemetry distribution creates the provider using its supported
 `span_processors` option and an explicitly constructed Entra-authenticated Azure
 Monitor exporter. Version 1.6.0 adds console trace export when distro-managed
@@ -51,7 +59,7 @@ Azure Monitor export is off, so the notebook enables console output explicitly.
 It contains the same selectively redacted synthetic spans as Azure export.
 Automatic content capture, logging, metrics and SDK statistics stay disabled.
 The isolated actual-SDK wiring check passed with zero network or credential
-calls; T24 must still verify live ingestion and Insights.
+calls. Verify ingestion and Insights separately on each live run.
 
 ## Live sequence
 

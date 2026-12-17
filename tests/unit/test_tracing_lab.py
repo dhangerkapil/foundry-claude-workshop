@@ -336,6 +336,35 @@ def test_ingestion_requires_root_chat_and_tool_before_success(monkeypatch):
     assert send.call_count == 2
 
 
+@pytest.mark.parametrize("terminal", ["succeeded", "failed"])
+def test_insights_polls_sdk_status_values_and_records_terminal_state(
+    monkeypatch, no_live_receipt_overwrite, terminal,
+):
+    from azure.ai.projects.models import JobStatus
+
+    project = Mock()
+    ops = project.agent_insight_monitors
+    ops.create.return_value = SimpleNamespace(id="test-monitor", enabled=False)
+    ops.begin_create_run.return_value.details = {"run_id": "test-run"}
+    result = Mock(traces_analyzed=1)
+    result.as_dict.return_value = {"traces_analyzed": 1}
+    ops.get_run.side_effect = [
+        SimpleNamespace(status=JobStatus.QUEUED),
+        SimpleNamespace(status=JobStatus.IN_PROGRESS),
+        Mock(status=JobStatus(terminal), result=result),
+    ]
+    monkeypatch.setattr(lab.time, "sleep", lambda _: None)
+    if terminal == "failed":
+        with pytest.raises(RuntimeError, match="ended with status failed"):
+            lab.analyze_traces(project, AGENT, "judge-alias", "gpt-5.5", operation_id="0" * 32)
+    else:
+        receipt = lab.analyze_traces(project, AGENT, "judge-alias", "gpt-5.5", operation_id="0" * 32)
+        assert receipt["status"] == "succeeded"
+    assert no_live_receipt_overwrite.call_args.args[1]["status"] == terminal
+    assert ops.get_run.call_count == 3
+    ops.begin_create_run.assert_called_once()
+
+
 def test_zero_trace_insights_cannot_pass(no_live_receipt_overwrite):
     project = Mock()
     ops = project.agent_insight_monitors

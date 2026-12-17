@@ -388,7 +388,7 @@ and `.artifacts/t9/` receipts.
 | Toolbox | `fsiws-claude-toolbox` | T7. Version 1, default 1, `purpose=fsi-workshop`; no idle cost |
 | Prompt agent | `fsiws-t7-sdk-probe` | T7. Version 1 on Sonnet 5.5, endpoint pinned to version 1; no idle cost |
 | Toolbox | `fsiws-t7-tool-search` | T7. Version 1, code interpreter plus tool search. T9's `fsiws-t9-toolbox-mcp` connection targets it, so retire them together |
-| Model deployment | `fsiws-gpt-judge` | T9. gpt-5.5 `2026-04-24`, Global Standard capacity 10, no auto-upgrade, tag `purpose=fsi-workshop`. Pay-per-token; holds 10 units of gpt-5.5 quota. GPT judge and control model for evaluation, memory and control agents |
+| Model deployment | `fsiws-gpt-judge` | T9. gpt-5.5 `2026-04-24`, Global Standard capacity 50 since T111, no auto-upgrade, tag `purpose=fsi-workshop`. Pay-per-token. Shared by evaluation, memory and control agents |
 | Project connections | `fsiws-t9-toolbox-mcp` (`RemoteTool`), `fsiws-t9-a2a` (`RemoteA2A`) | T9. `UserEntraToken`, audience `https://ai.azure.com`, purpose metadata; no stored secret |
 | Prompt agents | `fsiws-t9-toolbox-agent`, `fsiws-t9-toolbox-gpt-control`, `fsiws-t9-a2a-target`, `fsiws-t9-a2a-caller`, `fsiws-t9-memory-agent`, `fsiws-t9-memory-agent-sonnet`, `fsiws-t9-memory-gpt-control`, `fsiws-t9-eval-target` | T9. Version 1 each; no idle cost. `fsiws-t9-a2a-target` has incoming A2A enabled; Foundry keeps its A2A tasks and contexts for 60 days |
 | Memory store | `fsiws-t9-memory` | T9. Chat model `fsiws-gpt-judge`, embedding model `text-embedding-3-large`; two synthetic memory items (from the 08:07 and 10:12 runs) in scope `fsiws-t9-synthetic-analyst`, item TTL one hour. The TTL does not remove the store |
@@ -401,6 +401,23 @@ and `.artifacts/t9/` receipts.
 Not created, so nothing to remove: the Copilot harness agents (403), the
 `fsiws-t9-rai-dangling` hosted agent (rejected at creation) and the version-1
 Claude and router deployments on the isolated account (rejected).
+
+### Restore the judge capacity after notebook 53
+
+On 17 December 2026 the on-demand Insights analysis hit `TooManyRequests`.
+T111 increased only `fsiws-gpt-judge` from 10 units (10 RPM and 10,000 TPM)
+to 50 units (50 RPM and 50,000 TPM). The deployment readback showed
+`Succeeded`. East US 2 usage of `OpenAI.GlobalStandard.gpt-5.5` rose from
+20 to 60 of 1,000 units. The deployment holds quota while idle and bills
+per token. The pinned Insights API has no concurrency setting.
+
+To undo the change when parallel evaluations are over, open the deployment
+in the workshop Foundry account and confirm the model and version above,
+`NoAutoUpgrade`, `Microsoft.DefaultV2`, the workshop tag and capacity 50.
+If these still match, edit only the capacity to 10 units and save. Read the
+deployment back and verify `Succeeded`, 10 RPM and 10,000 TPM. Keep the
+shared deployment in place. Private ARM evidence and the original capacity
+payload are in `.artifacts/t111/{arm-before,readback50-1,restore10}.json`.
 
 ## Known un-cleanable leftovers
 

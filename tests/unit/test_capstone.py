@@ -254,11 +254,31 @@ def test_sar_reserves_headroom_after_thinking_only_response() -> None:
     assert guard.usage.usd == pytest.approx(cap.estimate_usd(model, 1707, 1024))
 
 
+def test_hold_note_reserves_thinking_headroom_and_rejects_truncation() -> None:
+    model = _spec().model_copy(update={"otpm": 8000})
+    client = _Client([])
+    client.reply.content = [SimpleNamespace(type="thinking")]
+    client.reply.stop_reason = "max_tokens"
+    client.reply.usage = SimpleNamespace(input_tokens=1300, output_tokens=1024,
+                                         output_tokens_details=SimpleNamespace(thinking_tokens=947))
+    guard = BudgetGuard(max_usd=cap.estimate_usd(model, 6000, 3071))
+    with pytest.raises(BudgetExceeded):
+        cap.cited_draft(client, model, guard, [], "Hold", require_citations=True)
+    assert not client.calls
+    guard.max_usd = cap.estimate_usd(model, 6000, 3072)
+    draft = cap.cited_draft(client, model, guard, [], "Hold", require_citations=True)
+    assert client.calls[0]["max_tokens"] == 3072
+    assert not draft["made"] and not draft["text"] and not draft["citations"]
+    assert draft["stop_reason"] == "max_tokens" and guard.usage.requests == 1
+    assert guard.usage.usd == pytest.approx(cap.estimate_usd(model, 1300, 1024))
+
+
+@pytest.mark.parametrize("options", [{"sar_narrative": True}, {"require_citations": True}])
 @pytest.mark.parametrize("otpm,limit,expected", [(2000, None, 2000), (8000, 400, 400)])
-def test_sar_respects_deployment_and_caller_limits(otpm, limit, expected) -> None:
+def test_drafts_respect_deployment_and_caller_limits(options, otpm, limit, expected) -> None:
     client = _Client([])
     model = _spec().model_copy(update={"otpm": otpm})
-    cap.cited_draft(client, model, BudgetGuard(), [], "SAR", sar_narrative=True, max_tokens=limit)
+    cap.cited_draft(client, model, BudgetGuard(), [], "Draft", max_tokens=limit, **options)
     assert client.calls[0]["max_tokens"] == expected
 
 
@@ -382,7 +402,7 @@ def test_notebook_drafts_require_completion_before_citations_and_grounding(
 
     client.messages.create = send
     ns = _run_notebook(monkeypatch, tmp_path, model_access=True, client=client)
-    assert [c["max_tokens"] for c in client.calls] == [1024, 3072, 128]
+    assert [c["max_tokens"] for c in client.calls] == [3072, 3072, 128]
     prompt = client.calls[0]["messages"][0]["content"][-1]["text"]
     assert "at least one native search result citation" in prompt and "Do not mention any alert" in prompt
     sections = ns["pack"]["sections"]

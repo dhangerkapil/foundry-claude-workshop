@@ -158,7 +158,9 @@ print({"verified_ingestion": ingested})
 #%% md
 ## 6. Analyze the trace with a separate GPT judge
 
-Create a monitor with scheduling disabled and submit exactly one on-demand analysis with a client-generated operation ID. The helper records monitor/run identifiers before waiting, so a facilitator can inspect a timed-out run without submitting it again. Expected output: at least one trace analyzed and the service's actual token usage. Zero discovered issues is possible; it is not evidence of regulatory compliance. Proposed fixes remain recommendations for the human reviewer.
+Create a monitor with scheduling disabled and submit exactly one on-demand analysis with a client-generated operation ID. The helper saves the monitor and run IDs, then polls the same run through `queued` and `in_progress`. A facilitator can resume a timed-out run using its receipt. A terminal failure stops the lab. For `TooManyRequests`, check the judge's available quota before scheduling another session. A single analysis can make several judge calls in parallel.
+
+On success, look for at least one trace analyzed and the service's actual token usage. Zero discovered issues is possible. It does not establish regulatory compliance. Proposed fixes remain recommendations for the human reviewer.
 
 #%% code
 previous_insights = read_receipt(agent.name + "-insights")

@@ -283,9 +283,9 @@ def cited_draft(client: Any, spec: ModelSpec, guard: BudgetGuard, blocks: list[d
         raise ValueError("disable SDK retries so each attempt is budgeted")
     answer_tokens = 1_024
     allowance = output_cap(spec, answer_tokens)
-    if sar_narrative:
-        # On 17 Dec Haiku reported all 1,024 SAR tokens as thinking even
-        # with thinking disabled. Allow adaptive headroom once, then clamp.
+    if require_citations or sar_narrative:
+        # Both the cited hold note and the SAR hit 1,024 tokens with thinking
+        # disabled on Haiku. Allow headroom once before applying the limits.
         allowance = max(allowance, answer_tokens + ADAPTIVE_HEADROOM_TOKENS)
     cap = OtpmPacer.cap(spec, allowance)
     if max_tokens is not None:

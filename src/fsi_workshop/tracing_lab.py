@@ -456,7 +456,8 @@ def analyze_traces(
     deadline = time.monotonic() + timeout_seconds
     while True:
         run = operations.get_run(monitor.id, receipt["run_id"])
-        status = str(run.status)
+        # The SDK returns JobStatus for known values and may return a raw string.
+        status = getattr(run.status, "value", run.status)
         if status == "succeeded":
             break
         if status not in {"queued", "in_progress"}:
@@ -469,7 +470,7 @@ def analyze_traces(
     result = run.result
     if result is None:
         raise RuntimeError("Agent Insights reported success without a result")
-    receipt.update({"status": str(run.status), "result": result.as_dict(),
+    receipt.update({"status": status, "result": result.as_dict(),
                     "completed_utc": datetime.now(UTC).isoformat()})
     write_receipt(agent_name + "-insights", receipt)
     if result.traces_analyzed < 1:

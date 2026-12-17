@@ -13,10 +13,10 @@ audience: facilitator
 
 # Notebook 62: capstone, from front door to examiner
 
-**Live run pending (T24) for this revision.** On 17 December 2026 the hold
-note completed with citations in 656 tokens, including 516 thinking tokens.
-The SAR used all 1,024 tokens for thinking and fell back to the template.
-Allow 2,048 additional tokens for the SAR and still ask for at most 150 words.
+On 17 December 2026 the SAR spent its entire 1,024-token allowance on thinking.
+In a later attempt the hold note hit the same cap with 947 thinking tokens
+and no usable text. Both drafts now allow 2,048 extra tokens for thinking.
+Still ask for a two-sentence hold note and a SAR of at most 150 words.
 `tests/unit/test_capstone.py` replays the notebook with offline responses.
 
 ## Before (T-30)
@@ -30,7 +30,7 @@ Run `python scripts/run_notebooks.py --match 62-front-door-to-examiner --timeout
 
 For the richest pack, run notebooks 41, 43, 46, 53, 54, 56, 57, 60 and 61 first: step 7 reports which of them left local evidence. Missing evidence is shown as missing and becomes an action-plan item on purpose. Open the workshop **Board** page in a local or dedicated deployment so you can import the file in step 8.
 
-The shared guard allows USD 0.05 for two drafts, each with 6,000 projected input tokens. Haiku output caps are 1,024 for the hold note and 3,072 for the SAR. The probe has its own USD 0.01 guard for one request with up to 128 output tokens on Haiku. The helper accounts for thinking and clamps each request to the configured OTPM. SDK and cell retries are off. The guard records actual draft usage even on an incomplete reply. A transport failure keeps its reservation and the pack records usage as unknown.
+The shared guard allows USD 0.05 for two drafts, each with 6,000 projected input tokens. Haiku allows up to 3,072 output tokens per draft, including thinking. The probe has its own USD 0.01 guard for one request with up to 128 output tokens on Haiku. The helper clamps each request to the configured OTPM. SDK and cell retries are off. The guard records actual draft usage even on an incomplete reply. A transport failure keeps its reservation and the pack records usage as unknown.
 
 ## Talk track (under two minutes)
 
