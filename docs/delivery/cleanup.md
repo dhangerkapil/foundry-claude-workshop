@@ -614,6 +614,19 @@ successful delete calls. A separate read-only readback at 12:44 UTC got
 `not_found` for both agents (`readback-r6.json`). All of this private evidence is
 under `.artifacts/t24/phase2/live/`.
 
+**Validation run record, 2026-12-17 (T101 re-runs of rows 38, 53 and 62 after
+T109 round 2).** Row 38: toolbox versions 7 and 8 of
+`fsiws-nb38-meridian-toolbox` were deleted and its default restored to version 2
+(versions 1-2 kept); a list readback right after deletion showed only versions 2
+and 1 (`cleanup-38-J869.json`). Row 53: the disabled Insights monitor
+`monitor_b2a375e51e35402aade43f458ddd19b2` (its one on-demand run had already
+failed on the service side) and the external agent registration
+`fsiws-trace-fd1dee4d7a504fd599e1` were deleted; a readback returned 404 for
+both (`cleanup-53-J870.json`). The run's synthetic telemetry stays in the
+project's Application Insights under its retention policy. Row 62 creates no
+Azure resources. All of this private evidence is under
+`.artifacts/t24/phase2/live/`.
+
 ## Agent Framework and workflows inventory (45-48)
 
 | Artifact | Name or naming rule | Retention and cost notes |
