@@ -540,7 +540,8 @@ Notebook 50 reuses the new notebook 49 hosted target. Retiring its routine must
 not remove that target or any account-level role assignment used by another lab.
 
 **Validation run record, 2026-12-17 (T101 rows 49-50).** Everything these rows
-created in `kd-foundry`/`proj-kd` was retired after row 50. The routine, hosted
+created in `kd-foundry`/`proj-kd` has been retired: everything listed below except
+the toolbox right after row 50, and the toolbox at 13:12 UTC. The routine, hosted
 agents and RAI policies were read back as absent right after deletion
 (`ResourceNotFoundError` or HTTP 404). For the five role assignments, the
 deletion record shows only a successful DELETE (HTTP 200). Their absence was
@@ -555,12 +556,15 @@ IDs at 12:44 UTC (`readback-r6.json`):
   and `bbef1b79-…`. Each was revoked only after its principal id matched the journal.
 - RAI policies `fsiws-nb49-audit-797a6b706309` and `fsiws-nb49-enforced-71476088eda1`,
   removed after their agents.
+- Toolbox `fsiws-nb49-toolbox` v1, created by row 49's preparation at 08:25:15 UTC.
+  It was kept at first (the 10:30 UTC cleanup record lists it as kept) and retired
+  at 13:12 UTC: before deletion its only version was v1 with that creation time, and
+  none of the 120 agents in the project referenced it. Deleting v1 removed the
+  toolbox, and a readback returned `ResourceNotFoundError` (404).
 
-The toolbox registration `fsiws-nb49-toolbox` v1 is kept: it has no idle
-charge, and this repo ships no toolbox delete helper. The Dangling variant was
-rejected at creation (HTTP 400), so nothing exists for it. Private evidence:
-`.artifacts/t24/phase2/live/cleanup-49-50.json`, `retire-49-bc85.json` and
-`readback-r6.json`.
+The Dangling variant was rejected at creation (HTTP 400), so nothing exists for it.
+Private evidence: `.artifacts/t24/phase2/live/cleanup-49-50.json`,
+`retire-49-bc85.json`, `readback-r6.json` and `retire-nb49-toolbox.json`.
 
 **Validation run record, 2026-12-17 (T101 rows 51-52).** The memory store
 `fsiws-case-memory-51`, which row 51 created because it was absent, was deleted
