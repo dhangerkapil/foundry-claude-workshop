@@ -105,6 +105,20 @@ def routine_definition(agent_name: str, payload: str, *, enabled: bool = False) 
     }
 
 
+# Fields the service adds to a routine action on readback (observed live 2026-12-17,
+# T101 J819). Only these exact values are tolerated; anything else is a mismatch.
+SERVICE_ACTION_DEFAULTS = {"conversation_mode": "none"}
+
+
+def action_matches(actual: Any, expected: dict[str, Any]) -> bool:
+    """Exact match, except for service-added defaults the request did not set."""
+    if not isinstance(actual, dict):
+        return False
+    extra = {k: v for k, v in actual.items() if k not in expected}
+    return ({k: actual.get(k) for k in expected} == expected
+            and all(SERVICE_ACTION_DEFAULTS.get(k, object()) == v for k, v in extra.items()))
+
+
 def create_disabled_routine(project: Any, agent_name: str, payload: str) -> Any:
     """Create a content-addressed routine, refusing to overwrite existing state."""
     from azure.core.exceptions import ResourceNotFoundError
@@ -119,7 +133,7 @@ def create_disabled_routine(project: Any, agent_name: str, payload: str) -> Any:
     raw = existing.as_dict()
     if (raw.get("description") != expected["description"] or raw.get("enabled") is not False
             or raw.get("authorization") != expected["authorization"].as_dict()
-            or raw.get("action") != expected["action"].as_dict()
+            or not action_matches(raw.get("action"), expected["action"].as_dict())
             or raw.get("triggers") != {k: v.as_dict() for k, v in expected["triggers"].items()}):
         raise RoutineLabError("Existing routine does not match; refusing to change it.")
     return existing

@@ -161,3 +161,24 @@ def test_dispatch_rejects_a_changed_trigger_and_naive_clock_before_enabling():
     with pytest.raises(lab.RoutineLabError, match="schedule trigger"):
         lab.dispatch_once(project, routine, "snapshot")
     operation.create_or_update.assert_not_called()
+
+
+def test_existing_routine_tolerates_only_the_service_action_default():
+    pytest.importorskip("azure.ai.projects")
+    definition = lab.routine_definition("fsiws-nb49-hardened", "snapshot")
+    raw = {"description": definition["description"], "enabled": False,
+           "authorization": definition["authorization"].as_dict(),
+           "action": {**definition["action"].as_dict(), "conversation_mode": "none"},
+           "triggers": {k: v.as_dict() for k, v in definition["triggers"].items()}}
+    operation = Mock()
+    operation.get.return_value = SimpleNamespace(as_dict=lambda: raw)
+    project = SimpleNamespace(beta=SimpleNamespace(routines=operation))
+    assert lab.create_disabled_routine(project, "fsiws-nb49-hardened", "snapshot") is operation.get.return_value
+    for bad in ({"conversation_mode": "new"}, {"store": True}, {"input": "other"}):
+        raw["action"] = {**definition["action"].as_dict(), **bad}
+        with pytest.raises(lab.RoutineLabError, match="does not match"):
+            lab.create_disabled_routine(project, "fsiws-nb49-hardened", "snapshot")
+    raw["action"] = {k: v for k, v in definition["action"].as_dict().items() if k != "input"}
+    with pytest.raises(lab.RoutineLabError, match="does not match"):
+        lab.create_disabled_routine(project, "fsiws-nb49-hardened", "snapshot")
+    operation.create_or_update.assert_not_called()
