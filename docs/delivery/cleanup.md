@@ -539,6 +539,24 @@ outside this inventory.
 Notebook 50 reuses the new notebook 49 hosted target. Retiring its routine must
 not remove that target or any account-level role assignment used by another lab.
 
+**Validation run record, 2026-12-17 (T101 rows 49-50).** Everything these rows
+created in `kd-foundry`/`proj-kd` was retired after row 50, and each item was
+confirmed absent by readback (HTTP 404):
+- Routine `fsiws-nb50-095742f8c8f01c81`.
+- Hosted agents `fsiws-nb49-audit-121c42a8ce42` and `fsiws-nb49-enforced-121c42a8ce42`,
+  plus the superseded `-bc85de219659` pair. These were deleted with `force=true`,
+  because idle sessions block a plain delete.
+- The notebook 36 baseline `fsiws-hosted-analyst`, redeployed for the regression check.
+- Foundry User assignments `0f670647-…`, `cf9ebde6-…`, `e2c14d0f-…`, `ae264684-…`
+  and `bbef1b79-…`. Each was revoked only after its principal id matched the journal.
+- RAI policies `fsiws-nb49-audit-797a6b706309` and `fsiws-nb49-enforced-71476088eda1`,
+  removed after their agents.
+
+The toolbox registration `fsiws-nb49-toolbox` v1 is kept: it has no idle
+charge, and this repo ships no toolbox delete helper. The Dangling variant was
+rejected at creation (HTTP 400), so nothing exists for it. Private evidence:
+`.artifacts/t24/phase2/live/cleanup-49-50.json` and `retire-49-bc85.json`.
+
 ## Agent Framework and workflows inventory (45-48)
 
 | Artifact | Name or naming rule | Retention and cost notes |
