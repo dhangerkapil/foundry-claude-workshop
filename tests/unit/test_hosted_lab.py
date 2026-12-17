@@ -239,3 +239,30 @@ def test_routine_input_is_pending_even_with_injected_decision():
     value["exceptions"][0]["synthetic"] = False
     with pytest.raises(ValueError, match="synthetic"):
         parse_sweep(json.dumps(value))
+
+
+def test_policy_readback_tolerates_service_defaults_but_not_changes():
+    from fsi_workshop.rai_policy import policy_readback_matches
+
+    wanted = egress_policy_payload(["a.services.ai.azure.com"], mode="Enforced")
+    actual = deepcopy(wanted)
+    props = actual["properties"]
+    props["type"] = "UserManaged"
+    props["contentFilters"] = [dict(row, action="NONE") for row in props["contentFilters"]] + [
+        {"action": "NONE", "blocking": True, "enabled": True, "name": "purview", "source": "Prompt"},
+        {"action": "NONE", "blocking": False, "enabled": True, "name": "Indirect Attack", "source": "Prompt"}]
+    assert policy_readback_matches(wanted, actual)
+    weakened = deepcopy(actual)
+    weakened["properties"]["contentFilters"][0]["blocking"] = False
+    assert not policy_readback_matches(wanted, weakened)
+    missing = deepcopy(actual)
+    del missing["properties"]["contentFilters"][1]
+    assert not policy_readback_matches(wanted, missing)
+    egress = deepcopy(actual)
+    egress["properties"]["egressPolicy"]["mode"] = "Audit"
+    assert not policy_readback_matches(wanted, egress)
+    extra_rule = deepcopy(actual)
+    extra_rule["properties"]["egressPolicy"]["rules"].append(
+        {"name": "x", "ruleType": "Fqdn", "match": {"host": "evil.example"}, "action": {"actionType": "Allow"}})
+    assert not policy_readback_matches(wanted, extra_rule)
+    assert not policy_readback_matches(wanted, {"properties": {}})

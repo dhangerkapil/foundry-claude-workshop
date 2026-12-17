@@ -46,6 +46,7 @@ from fsi_workshop.hosted_lab import (
     inspect_guardrail_attachment,
     stage_runtime,
 )
+from fsi_workshop.rai_policy import policy_readback_matches
 
 ROOT = repo_root()
 agentbus = shutil.which('agentbus')
@@ -164,7 +165,7 @@ def prepare():
             readback = arm.get(target, params={'api-version': '2026-09-01'})
             readback.raise_for_status()
             actual = readback.json()
-            if any(actual['properties'].get(key) != value for key, value in wanted['properties'].items()):
+            if not policy_readback_matches(wanted, actual):
                 raise RuntimeError('Existing policy differs; refusing to update it')
             prepared['policies'][mode] = actual
             (OUT / 'hosted-preparation.json').write_text(json.dumps(prepared, indent=2), encoding='utf-8')
