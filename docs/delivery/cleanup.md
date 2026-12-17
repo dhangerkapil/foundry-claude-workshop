@@ -540,8 +540,12 @@ Notebook 50 reuses the new notebook 49 hosted target. Retiring its routine must
 not remove that target or any account-level role assignment used by another lab.
 
 **Validation run record, 2026-12-17 (T101 rows 49-50).** Everything these rows
-created in `kd-foundry`/`proj-kd` was retired after row 50, and each item was
-confirmed absent by readback (HTTP 404):
+created in `kd-foundry`/`proj-kd` was retired after row 50. The routine, hosted
+agents and RAI policies were read back as absent right after deletion
+(`ResourceNotFoundError` or HTTP 404). For the five role assignments, the
+deletion record shows only a successful DELETE (HTTP 200). Their absence was
+confirmed separately by a read-only GET that returned 404 for each of the five
+IDs at 12:44 UTC (`readback-r6.json`):
 - Routine `fsiws-nb50-095742f8c8f01c81`.
 - Hosted agents `fsiws-nb49-audit-121c42a8ce42` and `fsiws-nb49-enforced-121c42a8ce42`,
   plus the superseded `-bc85de219659` pair. These were deleted with `force=true`,
@@ -555,7 +559,8 @@ confirmed absent by readback (HTTP 404):
 The toolbox registration `fsiws-nb49-toolbox` v1 is kept: it has no idle
 charge, and this repo ships no toolbox delete helper. The Dangling variant was
 rejected at creation (HTTP 400), so nothing exists for it. Private evidence:
-`.artifacts/t24/phase2/live/cleanup-49-50.json` and `retire-49-bc85.json`.
+`.artifacts/t24/phase2/live/cleanup-49-50.json`, `retire-49-bc85.json` and
+`readback-r6.json`.
 
 **Validation run record, 2026-12-17 (T101 rows 51-52).** The memory store
 `fsiws-case-memory-51`, which row 51 created because it was absent, was deleted
@@ -575,9 +580,12 @@ versions 5 and 6 of `fsiws-nb38-meridian-toolbox` were deleted and its default
 restored to version 2 (versions 1-2 kept). Row 51: the memory store
 `fsiws-case-memory-51` was deleted. Row 52: the voice agent
 `fsiws-nb52-cascaded-claude` was deleted. Row 53: the external agent registration
-`fsiws-trace-d2fd96bf1657477ea61d` was deleted. Each removal was confirmed by
-readback. Private evidence: `.artifacts/t24/phase2/live/cleanup-38-J841.json`,
-`cleanup-51-J843.json`, `cleanup-52-J845.json` and `cleanup-53-J846.json`.
+`fsiws-trace-d2fd96bf1657477ea61d` was deleted. Rows 38 and 51 were read back
+right after deletion (`cleanup-38-J841.json`, `cleanup-51-J843.json`). The row 52
+and row 53 records (`cleanup-52-J845.json`, `cleanup-53-J846.json`) show only
+successful delete calls. A separate read-only readback at 12:44 UTC got
+`not_found` for both agents (`readback-r6.json`). All of this private evidence is
+under `.artifacts/t24/phase2/live/`.
 
 ## Agent Framework and workflows inventory (45-48)
 
