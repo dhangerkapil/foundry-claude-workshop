@@ -20,6 +20,7 @@ from fsi_workshop.data import load_dataset
 ROUTINE_PREFIX = "fsiws-nb50-"
 CRON = "0 8 * * *"
 TIME_ZONE = "UTC"
+CLOCK_MARGIN = timedelta(minutes=15)
 
 
 class RoutineLabError(RuntimeError):
@@ -124,14 +125,15 @@ def create_disabled_routine(project: Any, agent_name: str, payload: str) -> Any:
     return existing
 
 
-def dispatch_once(project: Any, routine: Any, payload: str, *, timeout_seconds: int = 180) -> dict[str, Any]:
+def dispatch_once(project: Any, routine: Any, payload: str, *, timeout_seconds: int = 180,
+                  now: datetime | None = None) -> dict[str, Any]:
     """Observe a matching terminal dispatch; leave the created schedule disabled.
 
     A terminal service receipt proves dispatch only. The SDK sample documents
     that retrieving the dispatch response body is unsupported; callers must not
     label a separate direct invocation as the same run's returned body.
     """
-    from azure.ai.projects.models import InvokeAgentResponsesApiDispatchPayload, TimerRoutineTrigger
+    from azure.ai.projects.models import InvokeAgentResponsesApiDispatchPayload
 
     if not 1 <= timeout_seconds <= 300:
         raise ValueError("Dispatch timeout must be between one and 300 seconds.")
@@ -146,16 +148,25 @@ def dispatch_once(project: Any, routine: Any, payload: str, *, timeout_seconds: 
     if action.get("input") != payload:
         raise RoutineLabError("Dispatch input must match the registered D07 snapshot.")
     base = {k: raw[k] for k in ("description", "triggers", "action", "authorization")}
+    if raw.get("triggers") != {"morning_sweep": {"type": "schedule", "cron_expression": CRON, "time_zone": TIME_ZONE}}:
+        raise RoutineLabError("Dispatch requires the lab's single 08:00 UTC schedule trigger.")
+    # The service refuses to change a routine's trigger after creation (observed live
+    # 2026-12-17, T101 J817), so the trigger stays the disabled 08:00 UTC cron. It is
+    # enabled only for this bounded dispatch, and only when the next 08:00 UTC fire is
+    # further away than the whole wait plus a margin, so no clock run can start meanwhile.
+    current = now or datetime.now(UTC)
+    if current.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
+    current = current.astimezone(UTC)
+    next_fire = current.replace(hour=8, minute=0, second=0, microsecond=0)
+    if next_fire <= current:
+        next_fire += timedelta(days=1)
+    if next_fire - current <= timedelta(seconds=timeout_seconds) + CLOCK_MARGIN:
+        raise RoutineLabError("Too close to the 08:00 UTC schedule; dispatch after it, not before.")
     operation = project.beta.routines
     try:
-        # Do not enable the 08:00 cron around a manual dispatch: if this run
-        # crosses 08:00, the service could start a second, unbudgeted invocation.
-        # The sample's future timer permits manual dispatch without an imminent
-        # clock event. Restore the original disabled cron in finally below.
-        manual = {**base, "triggers": {"manual_window": TimerRoutineTrigger(
-            at=datetime.now(UTC) + timedelta(days=1),
-        )}}
-        operation.create_or_update(name, enabled=True, **manual)
+        # Same trigger, enabled only for this bounded window; restored disabled in finally.
+        operation.create_or_update(name, enabled=True, **base)
         dispatch = operation.dispatch(name, payload=InvokeAgentResponsesApiDispatchPayload(input=payload))
         deadline = time.monotonic() + timeout_seconds
         while time.monotonic() < deadline:

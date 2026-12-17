@@ -114,11 +114,13 @@ print({"registered": True, "enabled": False, "time_zone": routines.TIME_ZONE})
 ## 3. Dispatch once and prove the schedule ends disabled
 
 This invokes one bounded manual dispatch. It does not witness an 08:00 clock
-trigger. Only the matching dispatch ID can satisfy the check. For dispatch the
-helper temporarily replaces the cron with a one-day-future timer, preventing an
-extra scheduled run if this exercise crosses 08:00. It restores the original
-disabled cron in `finally`, including after a dispatch error. If a process is
-forcibly terminated, inspect and disable only this new lab routine before retrying.
+trigger. Only the matching dispatch ID can satisfy the check. The service does
+not allow a routine's trigger to change after creation, so the helper keeps the
+08:00 UTC cron and enables it only for this bounded dispatch. It refuses to start
+when the next 08:00 UTC fire is within the dispatch wait plus 15 minutes, so the
+schedule cannot start an extra run meanwhile. It disables the routine again in
+`finally`, including after a dispatch error. If a process is forcibly terminated,
+inspect and disable only this new lab routine before retrying.
 
 The dispatch body is unavailable from the service API. Reserve its maximum Claude
 cost and identify that reservation separately from measured usage. Do not treat a

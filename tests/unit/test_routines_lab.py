@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -69,6 +70,9 @@ def test_real_sdk_serializes_eight_am_schedule():
         lab.routine_definition("existing-agent", "snapshot")
 
 
+SAFE_CLOCK = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)  # far from the 08:00 UTC fire
+
+
 def routine_and_project():
     definition = lab.routine_definition("fsiws-nb49-hardened", "snapshot")
     raw = {"name": "fsiws-nb50-test", **definition}
@@ -88,13 +92,13 @@ def test_dispatch_disables_on_failure():
     routine, project, operation = routine_and_project()
     operation.dispatch.side_effect = RuntimeError("transport failure")
     with pytest.raises(RuntimeError, match="transport failure"):
-        lab.dispatch_once(project, routine, "snapshot")
+        lab.dispatch_once(project, routine, "snapshot", now=SAFE_CLOCK)
     assert [call.kwargs["enabled"] for call in operation.create_or_update.call_args_list] == [True, False]
     assert all(call.kwargs["authorization"] == {"identity": "agent"}
                for call in operation.create_or_update.call_args_list)
     enable, disable = operation.create_or_update.call_args_list
-    assert set(enable.kwargs["triggers"]) == {"manual_window"}
-    assert enable.kwargs["triggers"]["manual_window"].as_dict()["type"] == "timer"
+    # The service refuses trigger changes after creation (J817); the cron is kept.
+    assert enable.kwargs["triggers"] == routine.as_dict()["triggers"]
     assert disable.kwargs["triggers"] == routine.as_dict()["triggers"]
     operation.get.assert_called_once()
 
@@ -105,7 +109,7 @@ def test_dispatch_ignores_unrelated_runs_and_preserves_pending_boundary():
     unrelated = SimpleNamespace(dispatch_id="someone-else", phase="failed")
     ours = SimpleNamespace(dispatch_id="ours", phase="completed", as_dict=lambda: {"dispatch_id": "ours"})
     operation.list_runs.return_value = [unrelated, ours]
-    assert lab.dispatch_once(project, routine, "snapshot") == {"dispatch_id": "ours"}
+    assert lab.dispatch_once(project, routine, "snapshot", now=SAFE_CLOCK) == {"dispatch_id": "ours"}
     assert operation.create_or_update.call_args.kwargs["enabled"] is False
 
 
@@ -122,5 +126,38 @@ def test_dispatch_rejects_implicit_identity_before_enabling():
     routine, project, operation = routine_and_project()
     routine.as_dict()["authorization"] = {"identity": "user"}
     with pytest.raises(lab.RoutineLabError, match="agent identity"):
+        lab.dispatch_once(project, routine, "snapshot")
+    operation.create_or_update.assert_not_called()
+
+
+@pytest.mark.parametrize("clock,allowed", [
+    ("2026-12-17T10:12:00+00:00", True),
+    ("2026-12-17T07:41:59+00:00", True),   # 18 min 1 s before 08:00 > 180 s + 15 min
+    ("2026-12-17T07:42:00+00:00", False),  # exactly 180 s + 15 min before: refused
+    ("2026-12-17T07:59:59+00:00", False),
+    ("2026-12-17T08:00:00+00:00", True),   # the fire time itself has passed; next is tomorrow
+    ("2026-12-17T02:42:00-05:00", False),  # same instant as 07:42 UTC
+])
+def test_dispatch_refuses_near_the_eight_am_fire_before_enabling(clock, allowed):
+    pytest.importorskip("azure.ai.projects")
+    routine, project, operation = routine_and_project()
+    operation.list_runs.return_value = [SimpleNamespace(
+        dispatch_id="ours", phase="completed", as_dict=lambda: {"dispatch_id": "ours"})]
+    now = datetime.fromisoformat(clock)
+    if allowed:
+        assert lab.dispatch_once(project, routine, "snapshot", now=now) == {"dispatch_id": "ours"}
+    else:
+        with pytest.raises(lab.RoutineLabError, match="08:00"):
+            lab.dispatch_once(project, routine, "snapshot", now=now)
+        operation.create_or_update.assert_not_called()
+
+
+def test_dispatch_rejects_a_changed_trigger_and_naive_clock_before_enabling():
+    pytest.importorskip("azure.ai.projects")
+    routine, project, operation = routine_and_project()
+    with pytest.raises(ValueError, match="timezone"):
+        lab.dispatch_once(project, routine, "snapshot", now=datetime(2026, 12, 17, 10, 0))
+    routine.as_dict()["triggers"]["morning_sweep"]["cron_expression"] = "*/5 * * * *"
+    with pytest.raises(lab.RoutineLabError, match="schedule trigger"):
         lab.dispatch_once(project, routine, "snapshot")
     operation.create_or_update.assert_not_called()
