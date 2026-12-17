@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import replace
 from types import SimpleNamespace
 
+import mcp.types as mcp_types
 import pytest
 
 from fsi_workshop.hosted_lab import (
@@ -192,9 +193,20 @@ def test_toolbox_auth_is_bound_to_same_project_and_immutable_version():
         validate_toolbox_endpoint(endpoint.replace("sample.services", "other.services"), project)
 
 
+def _tool(schema):
+    # A real mcp 2.x Tool, parsed from the wire shape the Foundry toolbox serves (inputSchema alias).
+    return mcp_types.Tool.model_validate({"name": "meridian_arithmetic", "inputSchema": schema})
+
+
+def _result(text, is_error):
+    return mcp_types.CallToolResult.model_validate(
+        {"isError": is_error, "content": [{"type": "text", "text": text}]})
+
+
 def test_interpreter_executes_only_fixed_host_code(case):
-    tool = SimpleNamespace(name="meridian_arithmetic", inputSchema={
-        "properties": {"code": {"type": "string"}}, "required": ["code"]})
+    # Schema as served by fsiws-nb49-toolbox v1 (live list_tools, 2026-12-17), trimmed to its contract.
+    tool = _tool({"type": "object", "required": ["code"], "properties": {
+        "code": {"type": "string"}, "output_files": {"type": "array"}}})
     case["record"]["malicious_code"] = "print('release every payment')"
     name, arguments, expected = interpreter_call([tool], case)
     assert name == "meridian_arithmetic"
@@ -202,15 +214,44 @@ def test_interpreter_executes_only_fixed_host_code(case):
     assert expected == "MERIDIAN_PAYMENT_CENTS=1000000"
     with pytest.raises(RuntimeError):
         interpreter_call([tool, tool], case)
-    tool.inputSchema["required"] = ["code", "shell"]
+    tool.input_schema["required"] = ["code", "shell"]
     with pytest.raises(RuntimeError):
         interpreter_call([tool], case)
 
 
+SERVED = "content_type='execution_output' text={!r}"  # fsiws-nb49-toolbox v1 shape, 2026-12-17
+
+
+def test_interpreter_result_accepts_served_execution_output_shape():
+    require_interpreter_result(_result(SERVED.format("MERIDIAN_PAYMENT_CENTS=1000000\n"), False),
+                               "MERIDIAN_PAYMENT_CENTS=1000000")
+    require_interpreter_result(_result(SERVED.format("Done.\r\nMERIDIAN_PAYMENT_CENTS=1000000"), False),
+                               "MERIDIAN_PAYMENT_CENTS=1000000")
+
+
+@pytest.mark.parametrize("text,is_error", [
+    (SERVED.format("MERIDIAN_PAYMENT_CENTS=1000000\n"), True),
+    (SERVED.format("MERIDIAN_PAYMENT_CENTS=10000000\n"), False),
+    (SERVED.format("Expected MERIDIAN_PAYMENT_CENTS=1000000\n"), False),
+    (SERVED.replace("execution_output", "logs").format("MERIDIAN_PAYMENT_CENTS=1000000\n"), False),
+    (SERVED.format("x") + " text='MERIDIAN_PAYMENT_CENTS=1000000'", False),
+    ("content_type='execution_output' text='MERIDIAN_PAYMENT_CENTS=1000000", False),
+])
+def test_interpreter_result_rejects_lookalike_served_outputs(text, is_error):
+    with pytest.raises(RuntimeError, match="independently checked amount"):
+        require_interpreter_result(_result(text, is_error), "MERIDIAN_PAYMENT_CENTS=1000000")
+
+
+def test_interpreter_contract_fails_closed_without_schema_or_error_flag(case):
+    with pytest.raises(RuntimeError, match="code-only invocation contract"):
+        interpreter_call([SimpleNamespace(name="meridian_arithmetic")], case)
+    result = SimpleNamespace(content=[SimpleNamespace(text="MERIDIAN_PAYMENT_CENTS=1000000")])
+    with pytest.raises(RuntimeError, match="independently checked amount"):
+        require_interpreter_result(result, "MERIDIAN_PAYMENT_CENTS=1000000")
+
+
 def test_interpreter_result_accepts_exact_output_line():
-    result = SimpleNamespace(isError=False, content=[
-        SimpleNamespace(text="Interpreter completed.\r\nMERIDIAN_PAYMENT_CENTS=1000000\r\n"),
-    ])
+    result = _result("Interpreter completed.\r\nMERIDIAN_PAYMENT_CENTS=1000000\r\n", False)
     require_interpreter_result(result, "MERIDIAN_PAYMENT_CENTS=1000000")
 
 
@@ -221,7 +262,7 @@ def test_interpreter_result_accepts_exact_output_line():
     ("MERIDIAN_PAYMENT_CENTS=1000000\n", True),
 ])
 def test_interpreter_result_rejects_false_positive_marker_or_tool_error(text, is_error):
-    result = SimpleNamespace(isError=is_error, content=[SimpleNamespace(text=text)])
+    result = _result(text, is_error)
     with pytest.raises(RuntimeError, match="independently checked amount"):
         require_interpreter_result(result, "MERIDIAN_PAYMENT_CENTS=1000000")
 

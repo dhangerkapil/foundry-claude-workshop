@@ -8,6 +8,7 @@ The hosted model receives no approval or execution tool.
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import re
@@ -276,7 +277,9 @@ def interpreter_call(tools: list[Any], case: dict[str, Any]) -> tuple[str, dict[
     matches = []
     for tool in tools:
         name = getattr(tool, "name", "")
-        schema = getattr(tool, "inputSchema", {})
+        schema = getattr(tool, "input_schema", None)  # mcp 2.x name; the wire alias is inputSchema.
+        if not isinstance(schema, dict):
+            schema = {}
         if (name == "meridian_arithmetic" or "code_interpreter" in name
                 or name.endswith("_meridian_arithmetic")):
             if (schema.get("properties", {}).get("code", {}).get("type") == "string"
@@ -294,10 +297,29 @@ def interpreter_call(tools: list[Any], case: dict[str, Any]) -> tuple[str, dict[
     return matches[0], {"code": f'print("MERIDIAN_PAYMENT_CENTS=" + str({cents}))'}, marker
 
 
+# The Foundry toolbox code interpreter (observed live 2026-12-17) returns each output
+# item as the repr of a typed object, for example:
+#   content_type='execution_output' text='MERIDIAN_PAYMENT_CENTS=1000000\n'
+# Only that exact shape is decoded, and only its execution_output text counts.
+_EXECUTION_OUTPUT = re.compile(
+    r"content_type='execution_output' text=('(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\")")
+
+
+def _interpreter_lines(result: Any) -> list[str]:
+    lines: list[str] = []
+    for item in result.content:
+        text = getattr(item, "text", "")
+        match = _EXECUTION_OUTPUT.fullmatch(text.strip())
+        if match:
+            text = ast.literal_eval(match.group(1))
+        lines.extend(text.splitlines())
+    return lines
+
+
 def require_interpreter_result(result: Any, expected: str) -> None:
     """Require a successful tool result containing the exact arithmetic output line."""
-    text = "\n".join(getattr(item, "text", "") for item in result.content)
-    if result.isError or expected not in text.splitlines():
+    # mcp 2.x exposes is_error (wire alias isError). A result without the field fails closed.
+    if getattr(result, "is_error", True) is not False or expected not in _interpreter_lines(result):
         raise RuntimeError("Interpreter did not return the independently checked amount")
 
 
