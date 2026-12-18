@@ -91,6 +91,9 @@ in the surrounding two minutes. Haiku 5.5 used 725 input and 84 output tokens
 reads or writes: USD 0.0002268 at the configured rates. That replaced the
 USD 0.001392 reservation. The check fails closed on any missing, extra or
 disagreeing row. Private exports and the verifier are in `.artifacts/t114/`.
+J935 ran the earlier strict usage check. The shipped notebook reports
+unexposed usage instead of raising, keeping each reservation; that change has
+only offline tests.
 
 ## Reconcile a result
 

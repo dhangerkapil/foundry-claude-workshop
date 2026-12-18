@@ -351,6 +351,45 @@ def test_speech_meters_only_are_unreported_claude_usage_not_a_free_response(mode
         require_claude_usage(result)
 
 
+# J935's exact speech-only shapes: 42 audio in, then 238 audio out, zero Claude text tokens.
+_J935_USAGE = (
+    {"total_tokens": 42, "input_tokens": 42, "output_tokens": 0,
+     "input_token_details": {"text_tokens": 0, "audio_tokens": 42, "cached_tokens": 0,
+                             "cache_write_tokens": 0},
+     "output_token_details": {"text_tokens": 0, "audio_tokens": 0}},
+    {"total_tokens": 238, "input_tokens": 0, "output_tokens": 238,
+     "input_token_details": {"text_tokens": 0, "audio_tokens": 0, "cached_tokens": 0,
+                             "cache_write_tokens": 0},
+     "output_token_details": {"text_tokens": 0, "audio_tokens": 238}},
+)
+
+
+def test_notebook_report_mode_keeps_reservation_for_speech_only_usage(model, clock_and_gate):
+    _, gate, _ = clock_and_gate
+    guard = BudgetGuard(max_usd=.25, max_requests=3, max_turns=3)
+    result = exchange_audio(_tool_turn(*_J935_USAGE), b"\0\0" * 2400, gate, model, guard)
+    with pytest.raises(VoiceLabError, match="unreported_reserved"):
+        require_claude_usage(result)  # strict (default) still raises
+    detail = require_claude_usage(result, strict=False)
+    assert [d["response_id"] for d in detail] == ["resp_1", "resp_2"]
+    assert all(d["claude_usage"] is None and d["claude_usage_status"] == "unreported_reserved"
+               for d in detail)
+    assert guard.usage.input_tokens == 12000 and guard.usage.output_tokens == 384
+
+
+def test_report_mode_still_raises_on_missing_id_invalid_usage_or_count_mismatch():
+    base = {"response_id": "r1", "claude_usage": None, "claude_usage_status": "unreported_reserved"}
+    for bad, why in (({**base, "response_id": None}, "no response ID"),
+                     ({**base, "claude_usage_status": "invalid_usage_reserved"}, "invalid_usage"),
+                     ({**base, "claude_usage_status": "error_reserved"}, "error_reserved")):
+        with pytest.raises(VoiceLabError, match=why):
+            require_claude_usage({"responses": 1, "responses_detail": [bad]}, strict=False)
+    with pytest.raises(VoiceLabError, match="do not match"):
+        require_claude_usage({"responses": 2, "responses_detail": [base]}, strict=False)
+    with pytest.raises(VoiceLabError, match="do not match"):
+        require_claude_usage({"responses": 0, "responses_detail": []}, strict=False)
+
+
 def test_reported_claude_text_usage_is_recorded_with_response_ids_and_cache(model, clock_and_gate):
     _, gate, _ = clock_and_gate
     first = {"input_tokens": 1500, "output_tokens": 30,

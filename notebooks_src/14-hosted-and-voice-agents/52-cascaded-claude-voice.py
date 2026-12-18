@@ -297,8 +297,18 @@ receipt["token_estimate"] = guard.usage.as_dict()
 project.close()
 claude_client.close()
 # The receipt is saved first, so a failed check below still leaves its evidence.
-require_claude_usage(unverified)
-print("PASS: every voice response has its response ID and actual Claude usage")
+# Report mode: the realtime API may expose only speech meters. Missing IDs, malformed
+# or contradictory usage still raise; unexposed Claude usage keeps its reservation.
+voice_responses = require_claude_usage(unverified, strict=False)
+unexposed = [r for r in voice_responses if r["claude_usage"] is None]
+for r in voice_responses:
+    print("Response", r["response_id"], r["claude_usage_status"], r["claude_usage"], f"USD {r['usd']}")
+if unexposed:
+    print(f"NOTE: the realtime API did not expose Claude usage for {len(unexposed)} response(s); "
+          "each keeps its USD 0.000696 reservation (bounded by the caps). Facilitators: read the "
+          "measured usage from the Foundry account's diagnostic logs (run sheet 52).")
+else:
+    print("PASS: every voice response has its response ID and actual Claude usage")
 
 #%% md
 ## Why this works

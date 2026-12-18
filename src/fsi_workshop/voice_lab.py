@@ -457,14 +457,23 @@ def _claude_usage(usage: Any, row: dict[str, int]) -> dict[str, int] | None:
             "cache_read_input_tokens": cached, "cache_creation_input_tokens": 0}
 
 
-def require_claude_usage(result: dict[str, Any]) -> list[dict[str, Any]]:
-    """Fail unless every realtime response has its response ID and actual Claude usage."""
+def require_claude_usage(result: dict[str, Any], *, strict: bool = True) -> list[dict[str, Any]]:
+    """Fail unless every realtime response has its response ID and actual Claude usage.
+
+    strict=False is the notebook's report mode: a response with its ID whose usage the
+    realtime API simply did not expose (speech meters only, status unreported_reserved)
+    is accepted with its reservation kept. Missing IDs, malformed or contradictory
+    usage and a response count mismatch still raise in both modes.
+    """
     responses = result.get("responses_detail") or []
     missing = [
         f"#{index} {item.get('response_id') or '<no id>'}: "
         + ("no response ID" if not item.get("response_id") else item.get("claude_usage_status", "missing"))
         for index, item in enumerate(responses, 1)
-        if not item.get("response_id") or item.get("claude_usage") is None
+        if not item.get("response_id") or (
+            item.get("claude_usage") is None
+            and (strict or item.get("claude_usage_status") != "unreported_reserved")
+        )
     ]
     if not responses or len(responses) != result.get("responses"):
         missing.append("response records do not match the responses requested")
