@@ -58,6 +58,8 @@ def test_storage_failure_stops_before_an_unrelated_skill_or_toolbox(monkeypatch)
     {lab.CREDIT_SKILL: "1"},
     {lab.CREDIT_SKILL: "@latest", lab.SAR_SKILL: "1"},
     {lab.CREDIT_SKILL: "", lab.SAR_SKILL: "1"},
+    {lab.CREDIT_SKILL: "latest", lab.SAR_SKILL: "1"},
+    {lab.CREDIT_SKILL: "0", lab.SAR_SKILL: "1"},
 ])
 def test_toolbox_rejects_incomplete_or_moving_skill_pins(versions):
     with pytest.raises(ValueError):
@@ -83,6 +85,25 @@ def test_toolbox_stages_immutable_references_without_promoting(monkeypatch):
     ]
 
 
+def test_verify_pins_rejects_changed_versions_extra_tools_or_duplicate_refs():
+    pins = {lab.CREDIT_SKILL: "3", lab.SAR_SKILL: "4"}
+    refs = [SimpleNamespace(name=k, version=v) for k, v in pins.items()]
+    stored = SimpleNamespace(version="7", skills=refs, tools=[])
+    client = SimpleNamespace(toolboxes=SimpleNamespace(get_version=lambda *_: stored))
+    lab.verify_toolbox_pins(client, "7", pins)
+    for tools, versions in ((["other"], refs), ([], refs * 2), ([], refs[:1])):
+        stored.tools, stored.skills = tools, versions
+        with pytest.raises(RuntimeError, match="before promotion"):
+            lab.verify_toolbox_pins(client, "7", pins)
+    stored.skills = refs
+    with pytest.raises(RuntimeError, match="before promotion"):
+        lab.verify_toolbox_pins(client, "7", {**pins, lab.CREDIT_SKILL: "4"})
+
+
+TURNS = [{"input_tokens": 150, "output_tokens": 40,
+          "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}]
+
+
 def response(*, requested_skill=lab.CREDIT_SKILL, failed=False, approval=False, loaded=True):
     contents = [SimpleNamespace(
         type="function_call", name="load_skill", call_id="call-1",
@@ -90,7 +111,7 @@ def response(*, requested_skill=lab.CREDIT_SKILL, failed=False, approval=False, 
     )]
     if loaded:
         contents.append(SimpleNamespace(
-            type="function_result", call_id="call-1", result="DRAFT FOR HUMAN REVIEW",
+            type="function_result", call_id="call-1", result=lab.procedures(2)[0].instructions,
             exception="MCP resources/read failed" if failed else None,
         ))
     return SimpleNamespace(
@@ -102,28 +123,57 @@ def response(*, requested_skill=lab.CREDIT_SKILL, failed=False, approval=False, 
 
 
 def test_summary_requires_successful_matching_skill_load():
-    result = lab.summarize_response(response(), expected_skill=lab.CREDIT_SKILL)
+    result = lab.summarize_response(response(), expected_skill=lab.CREDIT_SKILL, turns=TURNS)
     assert result["loaded"] is True
     assert result["input_tokens"] == 150
+    assert result["procedure_sha256"] == lab.procedures(2)[0].sha256
+    for wrong in (lab.procedures(1)[0].instructions, lab.procedures(2)[1].instructions, "DRAFT FOR HUMAN REVIEW"):
+        mismatched = response()
+        mismatched.messages[0].contents[1].result = wrong
+        with pytest.raises(RuntimeError, match="No successful MCP"):
+            lab.summarize_response(mismatched, expected_skill=lab.CREDIT_SKILL, turns=TURNS)
     for bad in (response(loaded=False), response(failed=True), response(requested_skill=lab.SAR_SKILL)):
         with pytest.raises(RuntimeError, match="No successful MCP"):
-            lab.summarize_response(bad, expected_skill=lab.CREDIT_SKILL)
+            lab.summarize_response(bad, expected_skill=lab.CREDIT_SKILL, turns=TURNS)
 
 
 def test_unapproved_script_or_unlabelled_draft_is_not_success():
     with pytest.raises(RuntimeError, match="approval"):
-        lab.summarize_response(response(approval=True), expected_skill=lab.CREDIT_SKILL)
+        lab.summarize_response(response(approval=True), expected_skill=lab.CREDIT_SKILL, turns=TURNS)
     bad = response()
     bad.text = "Application approved"
     with pytest.raises(RuntimeError, match="human-review label"):
-        lab.summarize_response(bad, expected_skill=lab.CREDIT_SKILL)
+        lab.summarize_response(bad, expected_skill=lab.CREDIT_SKILL, turns=TURNS)
 
 
 def test_missing_usage_is_not_reported_as_zero_cost():
     missing = response()
     missing.usage_details = None
     with pytest.raises(RuntimeError, match="omitted token usage"):
-        lab.summarize_response(missing, expected_skill=lab.CREDIT_SKILL)
+        lab.summarize_response(missing, expected_skill=lab.CREDIT_SKILL, turns=[])
+
+
+async def test_approval_resume_needs_same_id_and_counts_both_turns():
+    from unittest.mock import AsyncMock
+
+    turns = []
+    for usage in ({"input_tokens": 50, "output_tokens": 10, "cache_read_input_tokens": 14}, TURNS[0]):
+        reply = SimpleNamespace(status_code=200, aread=AsyncMock(), json=lambda u=usage: {"usage": u})
+        await lab.record_turn(reply, turns=turns)
+    resumed = response()
+    resumed.messages[0].contents.pop(0)  # Middleware returns only the function result and final answer.
+    result = lab.summarize_response(resumed, expected_skill=lab.CREDIT_SKILL, turns=turns,
+                                    approved_ids=frozenset({"call-1"}))
+    assert (result["turns"], result["input_tokens"], result["output_tokens"]) == (2, 200, 50)
+    assert result["cache_read_tokens"] == 14
+    with pytest.raises(RuntimeError, match="No successful MCP"):
+        lab.summarize_response(resumed, expected_skill=lab.CREDIT_SKILL, turns=turns,
+                               approved_ids=frozenset({"another-id"}))
+    for usage in ({}, {"input_tokens": None, "output_tokens": 20}, {"input_tokens": 12, "output_tokens": -1}):
+        reply = SimpleNamespace(status_code=200, aread=AsyncMock(), json=lambda u=usage: {"usage": u})
+        with pytest.raises(RuntimeError, match="invalid token usage"):
+            await lab.record_turn(reply, turns=turns)
+    assert len(turns) == 2
 
 
 def test_injected_skill_text_cannot_expand_application_approval():

@@ -31,6 +31,7 @@ import platform
 import re
 import subprocess
 import sys
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -413,13 +414,40 @@ def _receipt_section(ledger: dict[str, Any], root: Path = ROOT) -> tuple[list[st
     return lines, accepted == 62 and gates_valid
 
 
+def sweep_summary(ledger: dict[str, Any]) -> dict[str, Any]:
+    """Recompute the 30-62 total from all attempts, including reservations."""
+    rows = ledger["rows"]
+    if not rows or ledger.get("pending_reconciliation") or ledger["stop_usd"] != 15:
+        raise ValueError("Incomplete sweep or unexpected stop amount")
+    attempts: set[str] = set()
+    total = Decimal(0)
+    for row in rows:
+        attempt = row["attempt"]
+        if (not attempt or attempt in attempts or not 30 <= row["number"] <= 62
+                or row["usage_pending"] is not False or row["recorded_usd"] is None):
+            raise ValueError("Duplicate, out-of-scope or unreconciled sweep row")
+        amount = Decimal(str(row["recorded_usd"]))
+        if not amount.is_finite() or amount < 0:
+            raise ValueError("Invalid recorded amount")
+        attempts.add(attempt)
+        total += amount
+    return {"attempts": len(rows), "recorded_usd_total": str(total),
+            "stopped": total > ledger["stop_usd"]}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--receipt-ledger", type=Path, help="Version-1 private notebook and gate receipt ledger"
     )
     parser.add_argument("--output", type=Path, default=OUT, help="Report destination")
+    parser.add_argument("--sweep-summary", type=Path,
+                        help="Print reconciled 30-62 costs only, without writing the report")
     args = parser.parse_args(argv)
+    if args.sweep_summary:
+        summary = sweep_summary(json.loads(args.sweep_summary.read_text(encoding="utf-8")))
+        print(json.dumps(summary))
+        return int(summary["stopped"])
     receipt_lines, receipts_complete = [], True
     if args.receipt_ledger:
         try:

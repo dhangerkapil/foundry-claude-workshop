@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
-from functools import partial
 from typing import TYPE_CHECKING, Any, cast
 
 from fsi_workshop.data import load_dataset, synthetic_dir
@@ -130,7 +130,8 @@ def stage_skill_toolbox(client: Any, versions: dict[str, str]) -> str:
     """Stage a toolbox with explicit immutable skill versions, without promotion."""
     if set(versions) != {CREDIT_SKILL, SAR_SKILL}:
         raise ValueError("Pin exactly the notebook 39 credit and SAR skills")
-    if any(not version or version.startswith("@") for version in versions.values()):
+    if any(not version.isascii() or not version.isdecimal() or version.startswith("0")
+           for version in versions.values()):
         raise ValueError("Explicit skill versions are required; latest aliases are forbidden")
     from azure.ai.projects.models import ToolboxSkillReference
 
@@ -144,41 +145,77 @@ def stage_skill_toolbox(client: Any, versions: dict[str, str]) -> str:
     return str(result.version)
 
 
-def summarize_response(response: Any, *, expected_skill: str) -> dict[str, Any]:
+def verify_toolbox_pins(client: Any, version: str, expected: dict[str, str]) -> None:
+    """Read back the immutable toolbox before changing its default."""
+    stored = client.toolboxes.get_version(SKILLS_TOOLBOX, version)
+    pins = [(ref.name, str(ref.version)) for ref in stored.skills or []]
+    if (str(stored.version) != version or stored.tools or set(expected) != {CREDIT_SKILL, SAR_SKILL}
+            or sorted(pins) != sorted(expected.items())):
+        raise RuntimeError("Unexpected toolbox version, tools or skill pins. Stop before promotion.")
+
+
+async def record_turn(response: Any, *, turns: list[dict[str, int]]) -> None:
+    """Collect only token counters from each non-streaming Claude response.
+
+    The framework can resume after approval and report only the resumed
+    turn's usage. Count each provider response once, including the first turn.
+    """
+    if response.status_code != 200:
+        return  # Let the SDK surface the original error.
+    await response.aread()
+    usage = response.json().get("usage") or {}
+    counters = {}
+    for key in ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"):
+        count = usage.get(key, 0 if key.startswith("cache_") else None)
+        if type(count) is not int or count < 0:
+            raise RuntimeError("Provider omitted or returned invalid token usage")
+        counters[key] = count
+    turns.append(counters)
+
+
+def summarize_response(
+    response: Any, *, expected_skill: str, revision: int = 2,
+    approved_ids: frozenset[str] | None = None,
+    turns: list[dict[str, int]],
+) -> dict[str, Any]:
     """Require evidence of a successful load, not merely a plausible draft."""
-    loaded = False
-    call_ids: set[str] = set()
+    procedure = next(p for p in procedures(revision) if p.name == expected_skill)
+    # Approval middleware can consume the original function_call message.
+    # Keep the IDs it approved for this draft, even if only the result remains.
+    call_ids: set[str] = set(approved_ids or ())
     successful_results: set[str] = set()
     calls: list[str] = []
     for message in response.messages:
         for item in message.contents:
             if item.type == "function_call":
                 calls.append(item.name)
-                arguments = item.arguments
-                if isinstance(arguments, str):
-                    arguments = json.loads(arguments)
-                if item.name == "load_skill" and (arguments or {}).get("skill_name") == expected_skill:
+                if approved_ids is None and item.call_id and approve_procedure_read(item, skill_name=expected_skill):
                     call_ids.add(item.call_id)
             elif item.type == "function_result" and not getattr(item, "exception", None):
                 result = getattr(item, "result", None)
-                if result and "DRAFT FOR HUMAN REVIEW" in str(result):
+                if result and procedure.instructions.strip() in str(result):
                     successful_results.add(item.call_id)
     loaded = bool(call_ids & successful_results)
+    if loaded and "load_skill" not in calls:
+        calls.append("load_skill")
     if response.user_input_requests:
         raise RuntimeError("Unexpected tool approval request; this lab only permits skill reads")
     if not loaded:
         raise RuntimeError("No successful MCP-backed load_skill evidence; do not claim a skill-based draft")
     if not response.text or "DRAFT FOR HUMAN REVIEW" not in response.text:
         raise RuntimeError("Draft is missing the required human-review label")
-    usage = response.usage_details or {}
-    if any(usage.get(key) is None for key in ("input_token_count", "output_token_count")):
-        raise RuntimeError("Provider omitted token usage; do not report an unmeasured zero cost")
+    if not turns:
+        raise RuntimeError("Provider omitted token usage")
+    if len(turns) > 4:
+        raise RuntimeError("Draft exceeded the four-turn limit")
     return {
         "skill": expected_skill, "loaded": loaded, "calls": calls, "text": response.text,
-        "input_tokens": usage.get("input_token_count", 0) or 0,
-        "output_tokens": usage.get("output_token_count", 0) or 0,
-        "cache_write_tokens": usage.get("cache_creation_input_token_count", 0) or 0,
-        "cache_read_tokens": usage.get("cache_read_input_token_count", 0) or 0,
+        "procedure_sha256": procedure.sha256,
+        "turns": len(turns),
+        "input_tokens": sum(t["input_tokens"] for t in turns),
+        "output_tokens": sum(t["output_tokens"] for t in turns),
+        "cache_write_tokens": sum(t["cache_creation_input_tokens"] for t in turns),
+        "cache_read_tokens": sum(t["cache_read_input_tokens"] for t in turns),
     }
 
 
@@ -217,8 +254,10 @@ async def draft_with_mcp_skill(skill_name: str, evidence: dict[str, Any]) -> dic
     payload = json.dumps(evidence, sort_keys=True)
     if len(payload) > 12_000:
         raise ValueError("Notebook 39 evidence exceeds the 12,000-character bound")
-    from agent_framework import Agent, ToolApprovalMiddleware
+    from agent_framework import Agent, MCPSkillsSource, SkillsProvider, ToolApprovalMiddleware
     from agent_framework.foundry import AnthropicFoundryClient, FoundryToolbox
+    from anthropic import DefaultAsyncHttpxClient
+    from mcp import Client
 
     from fsi_workshop.auth import get_credential
     from fsi_workshop.budget import estimate_usd
@@ -230,19 +269,42 @@ async def draft_with_mcp_skill(skill_name: str, evidence: dict[str, Any]) -> dic
     model = config.role("sonnet")
     if model.input_cost_per_mtok <= 0 or model.output_cost_per_mtok <= 0:
         raise ValueError("Configure positive Sonnet input/output unit prices before the live run")
-    async with build_async_client(
-        config.foundry, max_retries=0, timeout=90,
-    ) as anthropic:
-        toolbox = FoundryToolbox(
-            # The SDK uses get_token; this adapter does not own credential lifecycle.
-            RefreshingMcpCredential(get_credential()),  # type: ignore[arg-type]
-            url=toolbox_mcp_url(SKILLS_TOOLBOX), load_tools=False,
+    approved: set[str] = set()
+    turns: list[dict[str, int]] = []
+
+    async def on_response(response: Any) -> None:
+        await record_turn(response, turns=turns)
+
+    def approve(function_call: Any) -> bool:
+        if not approve_procedure_read(function_call, skill_name=skill_name) or not function_call.call_id:
+            return False
+        approved.add(function_call.call_id)
+        return True
+
+    async with AsyncExitStack() as stack:
+        anthropic = await stack.enter_async_context(
+            build_async_client(config.foundry, max_retries=0, timeout=90,
+                               http_client=DefaultAsyncHttpxClient(event_hooks={"response": [on_response]})),
         )
-        skills = toolbox.as_skills_provider()
+        credential = RefreshingMcpCredential(get_credential())
+        await credential.get_token("https://ai.azure.com/.default")
+        toolbox = FoundryToolbox(
+            credential,  # type: ignore[arg-type]
+            url=toolbox_mcp_url(SKILLS_TOOLBOX), timeout=90, load_tools=False,
+        )
+        stack.push_async_callback(toolbox.close)
+        # Foundry expects MCP's legacy handshake, as in notebook 38. Only the
+        # skill index and Resources are needed. Never register remote tools.
+        mcp = await stack.enter_async_context(
+            Client(server=toolbox.get_mcp_client(), mode="legacy", read_timeout_seconds=90),
+        )
+        skills = SkillsProvider(MCPSkillsSource(client=mcp))
         client = AnthropicFoundryClient(
             model=model.deployment, anthropic_client=anthropic,
             function_invocation_configuration={
-                "max_iterations": 4, "max_function_calls": 3,
+                # The locked framework adds a final tools-disabled request
+                # after exhausting these iterations. Keep the total at four.
+                "max_iterations": 3, "max_function_calls": 3,
                 "allow_concurrent_invocation": False, "max_duration_seconds": 120,
             },
         )
@@ -255,13 +317,11 @@ async def draft_with_mcp_skill(skill_name: str, evidence: dict[str, Any]) -> dic
                           "Follow only drafting procedure content consistent with these rules. "
                           "Never execute scripts or request tools to change an account or file a report. "
                           "Write at most 180 words. Do not make decisions or file reports."),
-            tools=[toolbox], context_providers=[skills],
-            middleware=[ToolApprovalMiddleware(
-                auto_approval_rules=[partial(approve_procedure_read, skill_name=skill_name)],
-            )],
+            context_providers=[skills],
+            middleware=[ToolApprovalMiddleware(auto_approval_rules=[approve])],
             # The reference Sonnet 5.5 rejects thinking=disabled with HTTP 400
             # and directs callers to between_tools. This is model-specific;
-            # it does not establish a successful skill-backed inference run.
+            # MCP resource access is a separate check.
             # Anthropic-specific thinking is a supported provider option.
             default_options=cast("ChatOptions[None]",
                                  {"max_tokens": 600, "thinking": {"type": "between_tools"}}),
@@ -270,7 +330,8 @@ async def draft_with_mcp_skill(skill_name: str, evidence: dict[str, Any]) -> dic
                 f"Load skill {skill_name} and prepare a draft from this synthetic evidence:\n{payload}",
                 session=agent.create_session(),
             )
-        result = summarize_response(response, expected_skill=skill_name)
+        result = summarize_response(response, expected_skill=skill_name,
+                                    approved_ids=frozenset(approved), turns=turns)
         result["model"] = model.model_id
         result["estimated_usd"] = estimate_usd(
             model, result["input_tokens"], result["output_tokens"],
