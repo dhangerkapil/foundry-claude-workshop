@@ -18,7 +18,7 @@ by: codex
 
 # 52 - Cascaded Claude voice: facilitator run sheet
 
-**Held on 2026-12-17.** The recorder missed realtime usage for two responses. The USD 0.001392 reservation covers both. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+**Held after the 2026-12-18 re-run.** Both realtime responses now carry their response IDs, but the service reports only speech meters for them (no Claude text tokens), so the notebook's usage check fails closed after saving its receipt. The USD 0.001392 reservation covers both responses. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 Do not advertise this as a
 successfully delivered voice lab until the receipt contains playable audio and a live

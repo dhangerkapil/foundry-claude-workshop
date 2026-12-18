@@ -51,7 +51,7 @@ each check established.
 | --- | --- | --- |
 | **39 · Not run** | Linked storage refused the Skills package upload with HTTP 403. An inherited Azure Policy can rewrite the network setting. No readable skill version was available. | Use the [prerequisite guide](docs/delivery/skills-prerequisites.md) and the local revision check. No model request was sent for this lab. |
 | **50 · Held** | The scheduled dispatch completed, but reading its body returned HTTP 403. The separate draft used 530 input and 735 output tokens. | Show the controls and distinguish the synthetic approval fixture from an authenticated decision. The draft accounts for USD 0.0004205. The dispatch adds a USD 0.0017000 reservation. |
-| **52 · Held** | The caller exchange and denial checks completed. The realtime recorder captured speech meters without Claude usage or response IDs. | Explain the local step-up. Both responses retain a USD 0.000696 reservation each, USD 0.001392 together. No measured Claude charge is claimed. |
+| **52 · Held** | The 18 December re-run (`J935`) completed the caller exchange and denial checks and recorded both response IDs. The service reported only speech meters for each response: 42 audio input tokens, then 238 audio output tokens, and zero Claude text tokens. The notebook's usage check then failed closed. | Explain the local step-up. Each response retains a USD 0.000696 reservation, USD 0.001392 together. No measured Claude charge is claimed: the realtime cascade does not expose Claude usage. |
 
 ### How to read the evidence
 
@@ -96,9 +96,10 @@ Acceptance covers that exercise and the conditions described here.
 
 ### Cost and capacity
 
-The 30 to 62 ledger records **USD 0.74779331 against a USD 15 stop**.
-The first 53 entries total USD 0.60537391. The two subsequent checks added
-USD 0.1405212 for 53 and USD 0.0018982 for 62. The ledger includes earlier
+The 30 to 62 ledger records **USD 0.74918531 against a USD 15 stop**.
+The first 53 entries total USD 0.60537391. The subsequent checks added
+USD 0.1405212 for 53, USD 0.0018982 for 62 and a USD 0.001392 reservation
+for the 52 re-run. The ledger includes earlier
 attempts, known usage and retained reservations. The table lists only the
 selected attempt for each exercise.
 
@@ -190,7 +191,7 @@ unmeasured usage.
 | [49 hardened hosted claude](14-hosted-and-voice-agents/49-hardened-hosted-claude.ipynb) | 17 Dec | Accepted | Haiku hosted | 0.0000337 | `0afc533` | `J816` |
 | [50 routines human approval](14-hosted-and-voice-agents/50-routines-human-approval.ipynb) | 17 Dec | Held | Haiku hosted | 0.0021205 mixed | `15cbece` | `J821` |
 | [51 resilient case agent](14-hosted-and-voice-agents/51-resilient-case-agent.ipynb) | 17 Dec | Accepted | Haiku | 0.000517 | `1a73efa` | `J843` |
-| [52 cascaded claude voice](14-hosted-and-voice-agents/52-cascaded-claude-voice.ipynb) | 17 Dec | Held | Haiku voice | 0.001392 reserved | `1a73efa` | `J845` |
+| [52 cascaded claude voice](14-hosted-and-voice-agents/52-cascaded-claude-voice.ipynb) | 18 Dec | Held | Haiku voice | 0.001392 reserved | `15795c8` | `J935` |
 | [53 claude tracing insights](15-evaluate-observe-improve/53-claude-tracing-insights.ipynb) | 17 Dec | Accepted | Haiku + GPT | 0.1405212 | `29fa31f` | `J876` |
 | [54 cloud fsi evaluations](15-evaluate-observe-improve/54-cloud-fsi-evaluations.ipynb) | 17 Dec | Accepted | Haiku + GPT | 0.091564 | `15cbece` | `J827` |
 | [55 red team claude](15-evaluate-observe-improve/55-red-team-claude.ipynb) | 17 Dec | Accepted | Haiku | 0.0001519 | `15cbece` | `J828` |
