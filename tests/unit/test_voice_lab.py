@@ -541,3 +541,28 @@ def test_cache_writes_are_not_priced_as_ordinary_input(model, clock_and_gate, wr
                             gate, model, BudgetGuard())
     status = result["responses_detail"][0]["claude_usage_status"]
     assert status == ("unreported_reserved" if writes else "reported")
+
+
+@pytest.mark.parametrize("writes", [0, 5])
+def test_sdk_model_cache_writes_keep_the_reservation(model, clock_and_gate, writes):
+    # F316: the Azure SDK keeps cache_write_tokens only as a mapping key, not an attribute.
+    from azure.ai.projects.models import RealtimeResponseUsage
+
+    _, gate, _ = clock_and_gate
+    usage = RealtimeResponseUsage({
+        "input_tokens": 20, "output_tokens": 10,
+        "input_token_details": {"text_tokens": 20, "audio_tokens": 0, "cached_tokens": 0,
+                                "cache_write_tokens": writes,
+                                "cached_tokens_details": {"text_tokens": 0}},
+        "output_token_details": {"text_tokens": 10, "audio_tokens": 0}})
+    assert getattr(usage.input_token_details, "cache_write_tokens", None) is None
+    result = exchange_audio(_conn([*_speech(), _done(usage=usage, id="r1")]), b"\0\0" * 2400,
+                            gate, model, BudgetGuard())
+    detail = result["responses_detail"][0]
+    assert detail["response_id"] == "r1"
+    if writes:
+        assert detail["claude_usage_status"] == "unreported_reserved"
+        assert detail["claude_usage"] is None
+    else:
+        assert detail["claude_usage_status"] == "reported"
+        assert detail["claude_usage"]["cache_creation_input_tokens"] == 0

@@ -62,16 +62,25 @@ The team retained earlier failures when a correction received a separate
 authorized attempt. Each row below cites its own run.
 Acceptance covers that exercise and the conditions described here.
 
-- The 17 December audit matched 61 executed copies to the recorded Git blobs,
-  code cells and output hashes. All code cells executed without an uncaught
-  error. The combined `scripts/check_executed.py --require --require-network`
-  check returned 0 on those 61 copies. The checker exempts 01 and 27 from
-  its text-based network check. Notebook 01 made control-plane reads and 27
-  ran locally. The later 39 runner and output check both exited 1.
+- The 17 December audit is an archived snapshot. It matched the 61 executed
+  copies of that date (including 52's `J845` run on `1a73efa`) to the recorded
+  Git blobs, code cells and output hashes. In those copies all code cells
+  executed without an uncaught error. The combined
+  `scripts/check_executed.py --require --require-network` check returned 0 on
+  those 61 copies. The checker exempts 01 and 27 from its text-based network
+  check. Notebook 01 made control-plane reads and 27 ran locally. The later 39
+  runner and output check both exited 1.
+- The audit does not cover replacement runs made after it. Notebook 52's
+  selected run is `J935` on `15795c8`: its output check reports 7 cells run,
+  1 error and 0 skipped (the notebook's usage check raised `VoiceLabError`),
+  and the runner and output check both exited 1. Four of its seven code cells
+  differ from `J845`'s, and the executed cells match `15795c8`. Row 52 stays
+  held; `J845` stays in the record.
 - In that audit, **36 of the 61 notebooks matched their run sources exactly**
   after newline normalization (01 to 36). **24 had only Markdown changes**
-  (37, 38 and 40 to 61, including the earlier edits to 53). Their code cells
-  matched. The comparison predates the 18 December code changes.
+  (37, 38 and 40 to 61, including the earlier edits to 53; 52 here means the
+  archived `J845` copy, not `J935`). Their code cells matched. The comparison
+  predates the 18 December code changes.
   Notebook 62's run predates an offline change to its prompt and file-note
   export. These comparisons cover notebook files. For shared libraries, use
   the commit in each row.

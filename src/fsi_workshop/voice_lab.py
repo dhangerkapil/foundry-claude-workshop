@@ -19,7 +19,7 @@ import secrets
 import subprocess
 import time
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -362,7 +362,14 @@ def _contains_definition(actual: Any, expected: Any) -> bool:
 
 
 def _value(obj: Any, key: str, default: Any = None) -> Any:
-    return obj.get(key, default) if isinstance(obj, dict) else getattr(obj, key, default)
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    value = getattr(obj, key, None)
+    if value is None and isinstance(obj, Mapping):
+        # Azure SDK models are mappings that keep fields they don't model (such as
+        # cache_write_tokens) only as keys, so getattr alone would miss them (F316).
+        value = obj.get(key)
+    return default if value is None else value
 
 
 def _voice_usage_row(usage: Any) -> dict[str, int]:
