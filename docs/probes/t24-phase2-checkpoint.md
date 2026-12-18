@@ -1,9 +1,9 @@
 # Release evidence for 0.2.0 on 18 December 2026
 
 The [validation report](../../WORKSHOP-VALIDATION-REPORT.md) lists the limits
-of each delivery claim. Of 62 exercises, 60 are accepted. Notebook 39 failed
-its credit draft check. Notebook 52 remains on hold because its realtime responses
-reported speech meters without Claude usage.
+of each delivery claim. Of 62 exercises, 61 are accepted. Notebook 39 failed
+its credit draft check. Notebook 52's Claude usage came from service logs,
+because its realtime responses reported only speech meters to the client.
 
 ## 18 December follow-up
 
@@ -71,6 +71,26 @@ The previous USD 0.0017 dispatch reservation was replaced with USD 0.000453.
 The ledger retains earlier attempts, including the earlier voice reservation.
 The latest 52 attempt, J935, adds USD 0.001392 reserved. Keep response bodies,
 service identifiers and raw receipts private.
+
+### 52 · Realtime cascade usage from service logs
+
+J935 ran on `15795c8` once, on 18 December. The caller exchange, step-up
+denial, HTTP 400 negative test and replay check passed. Both realtime responses
+recorded their response IDs, but the realtime client received only speech
+meters, so the notebook's own usage check failed closed and the runner and
+output check exited 1. No further live run was made.
+
+A read-only AzureDiagnostics query on the Foundry account then covered the
+exchange cell. Each of the two voice `ResponseDone` rows carries the response
+ID and the Anthropic usage. For each, exactly one Anthropic messages call with
+HTTP 200 lay inside the response's request-to-response interval, with no
+other Anthropic call overlapping it, and its correlated usage event named the
+same caller and the same tokens. No other usage event from that caller fell
+in the surrounding two minutes. Haiku 5.5 used 725 input and 84 output tokens
+(52 of them thinking), then 788 input and 67 output tokens, with no cache
+reads or writes: USD 0.0002268 at the configured rates. That replaced the
+USD 0.001392 reservation. The check fails closed on any missing, extra or
+disagreeing row. Private exports and the verifier are in `.artifacts/t114/`.
 
 ## Reconcile a result
 

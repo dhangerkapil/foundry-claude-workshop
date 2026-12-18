@@ -26,11 +26,10 @@ No further changes beyond the 0.2.0 candidate below.
 ## [0.2.0] - Unreleased
 
 The [16 to 18 December validation](WORKSHOP-VALIDATION-REPORT.md) covers
-62 notebooks. The 60 accepted exercises include the local exercise in 27
-and the manual dispatch in 50, verified through service logs. Notebook 39
-read both procedures over MCP in a separate basic project, then failed
-the credit draft's review label check. Notebook 52 remains on hold for
-missing Claude usage.
+62 notebooks. The 61 accepted exercises include the local exercise in 27,
+and the manual dispatch in 50 and the voice responses in 52, both verified
+through service logs. Notebook 39 read both procedures over MCP in a
+separate basic project, then failed the credit draft's review label check.
 
 On 18 December 2026, `foundry-skills-over-mcp` changed to Partial for Azure.
 The [Skills guide](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/skills)

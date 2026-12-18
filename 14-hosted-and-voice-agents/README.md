@@ -1,6 +1,6 @@
 # Hosted and voice agents
 
-The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 49, 50 and 51. On 18 December 2026, service logs confirmed usage for the original manual dispatch in 50. Its body was unreadable and it reached the 800-token limit. Hold 52 because the service reported speech meters without Claude usage. The voice step-up remains a local fixture.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 49 to 52. On 18 December 2026, service logs confirmed usage for the original manual dispatch in 50. Its body was unreadable and it reached the 800-token limit. For 52, the realtime client received only speech meters, so service logs supplied each response's Claude usage; the notebook's final usage check still stops with an error. The voice step-up remains a local fixture.
 
 | | |
 | --- | --- |

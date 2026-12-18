@@ -8,7 +8,7 @@ Microsoft Ignite 2026 ran from 17 to 20 November 2026. This page maps the announ
 
 **Treatment** is the curriculum category, not availability: **Core** is a lab every delivery includes. **Extension** is an optional lab that may need extra resources. **Demo** is shown by the facilitator. **Talk** is discussed only. **Out** is out of scope.
 
-**Lab availability:** the [hands-on labs](../labs/) page lists published notebooks. A lab marked *(planned)* is not yet published. As of 18 December 2026, 60 of 62 exercises are accepted. Service logs confirmed dispatch usage for 50. In 39, demonstrate through step 5. Both procedures loaded over MCP, but the credit draft lacked the required review label. Hold 52 for missing Claude usage. Each result covers only the path exercised in that lab.
+**Lab availability:** the [hands-on labs](../labs/) page lists published notebooks. A lab marked *(planned)* is not yet published. As of 18 December 2026, 61 of 62 exercises are accepted. Service logs confirmed usage for 50 and for 52's voice responses. In 39, demonstrate through step 5. Both procedures loaded over MCP, but the credit draft lacked the required review label. Each result covers only the path exercised in that lab.
 
 ## Claude on Foundry (pillar 2)
 

@@ -2,9 +2,9 @@
 
 # Workshop validation report
 
-**0.2.0 release candidate · 18 December 2026.** **60 of 62 notebooks are
-accepted.** Notebook 39 failed its draft check. Notebook 52 remains on hold.
-Service logs resolved the usage question for 50.
+**0.2.0 release candidate · 18 December 2026.** **61 of 62 notebooks are
+accepted.** Notebook 39 failed its draft check. Service logs resolved the
+usage questions for 50 and 52.
 The [individual results](#current-notebook-execution-receipts)
 distinguish live service calls, local controls and later offline fixes.
 
@@ -43,7 +43,7 @@ outputs and required network markers. It predates the later runs of 39 and 52.
 
 ## Current notebook execution receipts
 
-**60 accepted, one failed and one held.** The 16 to 18 December checks
+**61 accepted and one failed.** The 16 to 18 December checks
 covered all 62 published notebooks. Use the run sheets for prerequisites
 and the [probe register](docs/probes/t24-phase2-checkpoint.md) for what
 each check established.
@@ -52,7 +52,7 @@ each check established.
 | --- | --- | --- |
 | **39 · Failed** | The [basic project](docs/delivery/skills-prerequisites.md) served both pinned procedures over MCP. Sonnet loaded the approved credit procedure. Its next response reached 600 output tokens without the required `DRAFT FOR HUMAN REVIEW` label. The check stopped execution before SAR drafting. | Demonstrate steps 1 to 5 only. Two responses used 4,697 input and 674 output tokens (USD 0.016134). The revised draft instructions and clearer error reporting have only offline coverage. |
 | **50 · Accepted** | On 18 December, the [service log check](docs/probes/t24-phase2-checkpoint.md#18-december-follow-up) uniquely matched the original 17 December dispatch to 530 input and 800 output tokens (USD 0.000453). The separate draft used 530 input and 735 output tokens (USD 0.0004205). | Show manual dispatch and the synthetic approval control. The dispatch reached the output limit. HTTP 403 prevented body review, so content and possible truncation remain unknown. The exercise establishes neither clock execution nor authenticated approval. |
-| **52 · Held** | The 18 December re-run (`J935`) completed the caller exchange and denial checks and recorded both response IDs. The service reported only speech meters for each response: 42 audio input tokens, then 238 audio output tokens, and zero Claude text tokens. The notebook's usage check then failed closed. | Explain the local step-up. Each response retains a USD 0.000696 reservation, USD 0.001392 together. No measured Claude charge is claimed: the realtime cascade does not expose Claude usage. |
+| **52 · Accepted** | The 18 December re-run (`J935`) completed the caller exchange and denial checks and recorded both response IDs. The realtime client received only speech meters (42 audio input tokens, then 238 audio output tokens), so the notebook's own usage check failed closed and the run exited 1. A [service log check](docs/probes/t24-phase2-checkpoint.md#18-december-follow-up) then bound each response ID to exactly one Anthropic call inside its interval and its correlated usage event: 725 input and 84 output tokens, then 788 input and 67 output tokens, with no cache reads or writes (USD 0.0002268). | Explain the local step-up. The service logs, not the realtime client, carry the Claude usage, so the notebook's final usage check still stops with an error. The USD 0.001392 reservation was released. |
 
 ### How to read the evidence
 
@@ -74,8 +74,8 @@ Acceptance covers that exercise and the conditions described here.
   selected run is `J935` on `15795c8`: its output check reports 7 cells run,
   1 error and 0 skipped (the notebook's usage check raised `VoiceLabError`),
   and the runner and output check both exited 1. Four of its seven code cells
-  differ from `J845`'s, and the executed cells match `15795c8`. Row 52 stays
-  held; `J845` stays in the record.
+  differ from `J845`'s, and the executed cells match `15795c8`. Row 52 is
+  accepted on service-log evidence for that run only; `J845` stays in the record.
 - In that audit, **36 of the 61 notebooks matched their run sources exactly**
   after newline normalization (01 to 36). **24 had only Markdown changes**
   (37, 38 and 40 to 61, including the earlier edits to 53; 52 here means the
@@ -108,10 +108,12 @@ Acceptance covers that exercise and the conditions described here.
 
 ### Cost and capacity
 
-The 57 entries for 30 to 62 total **USD 0.76407231 against a USD 15 stop**.
+The 57 entries for 30 to 62 total **USD 0.76290711 against a USD 15 stop**.
 The USD 0.74918531 subtotal included the 52 re-run reservation of USD 0.001392.
 Replacing the USD 0.001700 dispatch reservation for 50 with USD 0.000453
 reduced that subtotal by USD 0.001247. The failed run of 39 added USD 0.016134.
+Replacing the 52 re-run reservation with the USD 0.0002268 measured from
+service logs reduced the total by USD 0.0011652.
 The ledger includes earlier attempts and retained reservations. The table
 lists only the selected attempt for each exercise.
 
@@ -203,7 +205,7 @@ unmeasured usage.
 | [49 hardened hosted claude](14-hosted-and-voice-agents/49-hardened-hosted-claude.ipynb) | 17 Dec | Accepted | Haiku hosted | 0.0000337 | `0afc533` | `J816` |
 | [50 routines human approval](14-hosted-and-voice-agents/50-routines-human-approval.ipynb) | 17 Dec | Accepted | Haiku hosted | 0.0008735 | `15cbece` | `J821` |
 | [51 resilient case agent](14-hosted-and-voice-agents/51-resilient-case-agent.ipynb) | 17 Dec | Accepted | Haiku | 0.000517 | `1a73efa` | `J843` |
-| [52 cascaded claude voice](14-hosted-and-voice-agents/52-cascaded-claude-voice.ipynb) | 18 Dec | Held | Haiku voice | 0.001392 reserved | `15795c8` | `J935` |
+| [52 cascaded claude voice](14-hosted-and-voice-agents/52-cascaded-claude-voice.ipynb) | 18 Dec | Accepted (service logs) | Haiku voice | 0.0002268 | `15795c8` | `J935` |
 | [53 claude tracing insights](15-evaluate-observe-improve/53-claude-tracing-insights.ipynb) | 17 Dec | Accepted | Haiku + GPT | 0.1405212 | `29fa31f` | `J876` |
 | [54 cloud fsi evaluations](15-evaluate-observe-improve/54-cloud-fsi-evaluations.ipynb) | 17 Dec | Accepted | Haiku + GPT | 0.091564 | `15cbece` | `J827` |
 | [55 red team claude](15-evaluate-observe-improve/55-red-team-claude.ipynb) | 17 Dec | Accepted | Haiku | 0.0001519 | `15cbece` | `J828` |

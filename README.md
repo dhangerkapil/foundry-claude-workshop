@@ -12,9 +12,9 @@ They are concrete examples of patterns that transfer to other industries. Every
 dataset is synthetic.
 
 > **Version 0.2.0 is a release candidate.** As of 18 December 2026,
-> 60 of 62 exercises are accepted, including 50 on service log evidence.
+> 61 of 62 exercises are accepted, including 50 and 52 on service log evidence.
 > In 39, demonstrate through step 5. The credit draft failed its review label
-> check. Hold 52 because the service did not report Claude usage.
+> check.
 > See the [validation report](WORKSHOP-VALIDATION-REPORT.md) and
 > [deployment requirements](docs/compatibility.md) before planning a session.
 
@@ -388,7 +388,7 @@ Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with ch
 
 ### Phase 10 - Hosted and voice agents
 
-Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 51 accepted, including 50 on service log evidence. Hold 52 for missing Claude usage. 4 notebooks, about 3.8 hours.
+Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 52 accepted, including 50 and 52 on service log evidence. 4 notebooks, about 3.8 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |

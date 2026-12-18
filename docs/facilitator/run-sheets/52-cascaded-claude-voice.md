@@ -18,7 +18,7 @@ by: codex
 
 # 52 - Cascaded Claude voice: facilitator run sheet
 
-**Held after the 2026-12-18 re-run.** Both realtime responses now carry their response IDs, but the service reports only speech meters for them (no Claude text tokens), so the notebook's usage check fails closed after saving its receipt. The USD 0.001392 reservation covers both responses. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+**Accepted on service-log evidence after the 2026-12-18 re-run.** Both realtime responses carry their response IDs, but the realtime client receives only speech meters, so the notebook's final usage check still stops with an error after saving its receipt. That is expected: the Claude usage is in the Foundry account's diagnostic logs, not in the realtime events. A read-only log check matched each response ID to one Anthropic call and its usage (725/84 and 788/67 Haiku 5.5 tokens, USD 0.0002268), replacing the USD 0.001392 reservation. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 Do not advertise this as a
 successfully delivered voice lab until the receipt contains playable audio and a live

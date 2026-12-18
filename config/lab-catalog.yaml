@@ -226,7 +226,7 @@ folders:
     overview:
       group: agents
       description: 'S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation.
-        49 to 51 accepted, including 50 on service log evidence. Hold 52 for missing Claude usage.'
+        49 to 52 accepted, including 50 and 52 on service log evidence.'
   15-evaluate-observe-improve/:
     blurb: evaluate, observe and improve
     sdk: azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation
@@ -318,7 +318,7 @@ phases:
   - '35'
   - '36'
 - title: Phase 10 - Hosted and voice agents
-  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 51 accepted, including 50 on service log evidence. Hold 52 for missing Claude usage.
+  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 52 accepted, including 50 and 52 on service log evidence.
   modules:
   - '37'
   - '38'
