@@ -120,7 +120,13 @@ jobs:
         if: matrix.python-version == '3.13'
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --verbose --no-progress --exclude-path site './**/*.md'
+          # Pages deploys after merge. Check the README hub and guide against
+          # their sources here. The site workflow tests both rendered routes.
+          args: >-
+            --verbose --no-progress --exclude-path site
+            --remap '^https://github[.]com/dhangerkapil/foundry-claude-workshop/(blob|tree)/main/(.*)$ https://github.com/dhangerkapil/foundry-claude-workshop/$1/${{ github.event.pull_request.head.sha || github.sha }}/$2'
+            --remap '^https://dhangerkapil[.]github[.]io/foundry-claude-workshop/(guide/)?$ https://github.com/dhangerkapil/foundry-claude-workshop/blob/${{ github.event.pull_request.head.sha || github.sha }}/site/src/content/docs/${1}index.mdx'
+            './**/*.md'
           fail: true
 
   audit:

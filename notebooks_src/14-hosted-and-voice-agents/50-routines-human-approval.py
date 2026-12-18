@@ -293,4 +293,4 @@ and exception IDs; do not read long raw JSON objects aloud during delivery.
 
 - [Foundry routines](https://learn.microsoft.com/azure/foundry/agents/concepts/routines)
 - [Hosted agents](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents)
-- [Claude in Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/foundry-models/concepts/claude-models)
+- [Claude in Microsoft Foundry](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude)

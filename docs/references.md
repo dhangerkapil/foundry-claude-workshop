@@ -128,7 +128,7 @@ successful live exercise. Exact MIT adaptation paths and SHAs are in
 | Routines | https://learn.microsoft.com/azure/foundry/agents/concepts/routines |
 | Memory | https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory |
 | Cascaded voice | https://learn.microsoft.com/azure/foundry/agents/how-to/configure-voice-agent |
-| Claude models | https://learn.microsoft.com/azure/ai-foundry/foundry-models/concepts/claude-models |
+| Claude models | https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude |
 | Pinned memory API sample | https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/memories/sample_memory_basic.py |
 | Pinned durable case sample | https://github.com/BethanyJep/Foundry-Agents/blob/bed7bf4caccd89464efe53e3d97358ee4fdd4ccb/demo3-run-hosted/src/caldova-ops-runtime/runtime.py |
 | Pinned voice samples | https://github.com/Azure/azure-sdk-for-python/tree/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/agents/voice |

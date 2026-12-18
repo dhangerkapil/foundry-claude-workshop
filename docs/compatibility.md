@@ -293,7 +293,7 @@ Historical probe environment (2026-12-17): Account-level API, no model call.
 
 ### `auth-entra-id`
 
-*Observed 2026-12-15.* T6 (2026-12-14) sent Messages requests to Haiku 5.5 and Sonnet 5.5 Hosted on Azure with tokens for https://ai.azure.com/.default and https://cognitiveservices.azure.com/.default: all returned 200 under both API versions, so no scope conflict exists on /anthropic. A token minted in another tenant returns 400 "Token tenant ... does not match resource tenant". T9 (2026-12-15) direct, agent, Agent Framework and Copilot SDK BYOK calls all used the ai.azure.com audience and succeeded. See docs/probes/2026-12-15-token-scope.md.
+*Observed 2026-12-15.* T6 (2026-12-14) sent Messages requests to Haiku 5.5 and Sonnet 5.5 Hosted on Azure with tokens for `https://ai.azure.com/.default` and `https://cognitiveservices.azure.com/.default`. All returned 200 under both API versions, so no scope conflict exists on /anthropic. A token minted in another tenant returns 400 "Token tenant ... does not match resource tenant". T9 (2026-12-15) direct, agent, Agent Framework and Copilot SDK BYOK calls all used the ai.azure.com audience and succeeded. See docs/probes/2026-12-15-token-scope.md.
 
 ### `azure-ai-gateway-claude`
 
