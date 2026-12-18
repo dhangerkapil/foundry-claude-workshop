@@ -122,12 +122,14 @@ from fsi_workshop.clients import build_client
 from fsi_workshop.config import get_config
 from fsi_workshop.foundry_agents import project_endpoint
 from fsi_workshop.voice_lab import (
-    AGENT_NAME, StepUpGate, SyntheticStepUpProvider, create_voice_agent,
+    AGENT_NAME, StepUpGate, SyntheticStepUpProvider, VoiceLabError, create_voice_agent,
     exchange_audio, read_lost_card_call, read_pcm_wav, require_claude_usage,
     synthesize_fixture_wav, write_pcm_wav,
 )
 
 started_utc = datetime.now(UTC).isoformat()
+# Set by the validation harness; binds both receipt forms to one recorded attempt.
+attempt_id = os.getenv("T24_ATTEMPT_ID") or None
 call = read_lost_card_call(REPO_ROOT / "data/synthetic/contact_center_calls/CALL-2026-1109.txt")
 artifacts = REPO_ROOT / ".artifacts"
 voice_dir = artifacts / "nb52"
@@ -200,8 +202,16 @@ reply and read its transcript. A text reply alone, silent audio, a failed turn o
 missing usage is not a successful voice run.
 
 #%% code
-with project.voice_agents.realtime.connect(agent_name=AGENT_NAME) as connection:
-    unverified = exchange_audio(connection, pcm, gate, model, guard)
+try:
+    with project.voice_agents.realtime.connect(agent_name=AGENT_NAME) as connection:
+        unverified = exchange_audio(connection, pcm, gate, model, guard)
+except VoiceLabError as error:
+    # Keep the response IDs, raw usage and reservations gathered before the failure.
+    partial = {"attempt_id": attempt_id, "started_utc": started_utc,
+               "failed_utc": datetime.now(UTC).isoformat(), "failed": str(error),
+               "unverified": getattr(error, "partial", None), "token_estimate": guard.usage.as_dict()}
+    (voice_dir / "receipt.partial.json").write_text(json.dumps(partial, indent=2), encoding="utf-8")
+    raise
 assert gate.ticket is None
 assert any(event.get("status") == "step_up_required" for event in unverified["gate_events"])
 first_audio = write_pcm_wav(voice_dir / "unverified.wav", unverified["audio"], artifact_root=artifacts)
@@ -231,7 +241,7 @@ gate.accept_step_up(verifier.complete(gate))
 verified = gate.dispatch("local-verified", "queue_card_freeze", "{}")
 assert gate.ticket is not None and gate.ticket["status"] == "queued_for_human"
 receipt = {
-    "started_utc": started_utc, "completed_utc": datetime.now(UTC).isoformat(),
+    "attempt_id": attempt_id, "started_utc": started_utc, "completed_utc": datetime.now(UTC).isoformat(),
     "deployment": model.deployment, "model_family": model.model_id,
     "agent_version": agent.version,
     "data": call["call_id"], "synthetic_identity_provider": True,

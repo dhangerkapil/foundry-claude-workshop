@@ -240,7 +240,8 @@ def test_malformed_usage_stops_before_tool_dispatch_or_another_response(model, c
     with pytest.raises(VoiceLabError, match="token usage"):
         exchange_audio(conn, b"\0\0" * 2400, gate, model, guard)
     assert gate.events == [] and gate.ticket is None
-    assert guard.usage.requests == 0
+    # The failed response keeps its reservation and its partial evidence (F311).
+    assert guard.usage.requests == 1 and guard.usage.output_tokens == 192
     conn.conversation.item.create.assert_not_called()
     assert conn.response.create.call_count == 1
 
@@ -409,3 +410,121 @@ def test_totals_or_one_sided_breakdown_are_not_attributed_to_claude(model, clock
     assert (guard.usage.input_tokens, guard.usage.output_tokens) == (6000, 192)
     with pytest.raises(VoiceLabError, match="unreported_reserved"):
         require_claude_usage(result)
+
+
+
+def _sdk_usage(cached=None, split=None, audio=22):
+    from azure.ai.projects.models import RealtimeResponseUsage
+    details = {"text_tokens": 20, "audio_tokens": audio}
+    if cached is not None:
+        details["cached_tokens"] = cached
+    if split is not None:
+        details["cached_tokens_details"] = {"text_tokens": split[0], "audio_tokens": split[1]}
+    return RealtimeResponseUsage({"input_tokens": 20 + audio, "output_tokens": 10,
+                                  "input_token_details": details,
+                                  "output_token_details": {"text_tokens": 10, "audio_tokens": 0}})
+
+
+@pytest.mark.parametrize("as_mapping", [False, True])
+def test_cached_tokens_without_a_modality_split_are_not_attributed(model, clock_and_gate, as_mapping):
+    _, gate, _ = clock_and_gate
+    usage = _sdk_usage(cached=5)
+    usage = usage.as_dict() if as_mapping else usage
+    result = exchange_audio(_conn([*_speech(), _done(usage=usage, id="r1")]), b"\0\0" * 2400,
+                            gate, model, BudgetGuard())
+    assert result["responses_detail"][0]["claude_usage"] is None  # F310
+
+
+@pytest.mark.parametrize("as_mapping", [False, True])
+@pytest.mark.parametrize(("kwargs", "expected"), [
+    ({"cached": 5, "split": (3, 2)}, (17, 3)),
+    ({"audio": 0}, (20, 0)),  # text-only input, optional cached_tokens absent
+])
+def test_sdk_and_mapping_usage_shapes_attribute_the_same_tokens(model, clock_and_gate, as_mapping,
+                                                                kwargs, expected):
+    _, gate, _ = clock_and_gate
+    usage = _sdk_usage(**kwargs)
+    usage = usage.as_dict() if as_mapping else usage
+    result = exchange_audio(_conn([*_speech(), _done(usage=usage, id="r1")]), b"\0\0" * 2400,
+                            gate, model, BudgetGuard())
+    claude = require_claude_usage(result)[0]["claude_usage"]
+    assert (claude["input_tokens"], claude["cache_read_input_tokens"]) == expected
+
+
+def test_missing_usage_on_second_response_keeps_ids_and_partial_evidence(model, clock_and_gate):
+    _, gate, _ = clock_and_gate
+    reported = {"input_tokens": 100, "output_tokens": 20,
+                "input_token_details": {"text_tokens": 100, "audio_tokens": 0},
+                "output_token_details": {"text_tokens": 20, "audio_tokens": 0}}
+    conn = _tool_turn(reported, None)
+    guard = BudgetGuard(max_requests=3, max_turns=3)
+    with pytest.raises(VoiceLabError, match="No token usage") as caught:
+        exchange_audio(conn, b"\0\0" * 2400, gate, model, guard)
+    detail = caught.value.partial["responses_detail"]
+    assert [item["response_id"] for item in detail] == ["resp_1", "resp_2"]
+    assert [item["claude_usage_status"] for item in detail] == ["reported", "missing_usage_reserved"]
+    assert guard.usage.output_tokens == 20 + 192
+    assert caught.value.partial["gate_events"][0]["status"] == "step_up_required"
+
+
+@pytest.mark.parametrize("as_mapping", [False, True])
+def test_unclassified_input_tokens_keep_the_reservation(model, clock_and_gate, as_mapping):
+    # 42 input tokens, only 20 classified as text, an unsplit cache: nothing proves text-only input.
+    from azure.ai.projects.models import RealtimeResponseUsage
+    _, gate, _ = clock_and_gate
+    usage = RealtimeResponseUsage({"input_tokens": 42, "output_tokens": 10,
+                                   "input_token_details": {"text_tokens": 20, "cached_tokens": 5},
+                                   "output_token_details": {"text_tokens": 10}})
+    usage = usage.as_dict() if as_mapping else usage
+    guard = BudgetGuard()
+    result = exchange_audio(_conn([*_speech(), _done(usage=usage, id="r1")]), b"\0\0" * 2400,
+                            gate, model, guard)
+    detail = result["responses_detail"][0]
+    assert detail["claude_usage"] is None and detail["claude_usage_status"] == "unreported_reserved"
+    assert (guard.usage.input_tokens, guard.usage.output_tokens) == (6000, 192)
+    with pytest.raises(VoiceLabError, match="r1: unreported_reserved"):
+        require_claude_usage(result)
+
+
+@pytest.mark.parametrize("as_mapping", [False, True])
+def test_invalid_cache_count_on_second_response_keeps_both_ids_and_reservations(
+    model, clock_and_gate, monkeypatch, as_mapping,
+):
+    from azure.ai.projects.models import RealtimeResponseUsage
+
+    import fsi_workshop.validation_budget as validation_budget
+    _, gate, _ = clock_and_gate
+    reported = {"input_tokens": 100, "output_tokens": 20,
+                "input_token_details": {"text_tokens": 100, "audio_tokens": 0},
+                "output_token_details": {"text_tokens": 20, "audio_tokens": 0}}
+    bad = RealtimeResponseUsage({"input_tokens": 20, "output_tokens": 10,
+                                 "input_token_details": {"text_tokens": 20, "cached_tokens": 21},
+                                 "output_token_details": {"text_tokens": 10}})
+    bad = bad.as_dict() if as_mapping else bad
+    ledger = Mock()
+    ledger.reserve_bound.side_effect = [1, 2]
+    monkeypatch.setattr(validation_budget, "validation_ledger", lambda: ledger)
+    guard = BudgetGuard(max_requests=3, max_turns=3)
+    with pytest.raises(VoiceLabError, match="cached text tokens") as caught:
+        exchange_audio(_tool_turn(reported, bad), b"\0\0" * 2400, gate, model, guard)
+    detail = caught.value.partial["responses_detail"]
+    assert [item["response_id"] for item in detail] == ["resp_1", "resp_2"]
+    assert [item["claude_usage_status"] for item in detail] == ["reported", "invalid_usage_reserved"]
+    assert detail[1]["raw_usage"]["input_token_details"]["cached_tokens"] == 21
+    assert guard.usage.requests == 2 and guard.usage.output_tokens == 20 + 192
+    calls = ledger.reconcile_external.call_args_list
+    assert [(c.args[0], c.args[1]) for c in calls] == [(1, "resp_1"), (2, "resp_2")]
+    assert calls[1].args[2] is None and calls[1].kwargs["reason"] == "invalid_usage"
+
+
+def test_invalid_cache_count_on_first_response_keeps_its_id(model, clock_and_gate):
+    _, gate, _ = clock_and_gate
+    bad = {"input_tokens": 20, "output_tokens": 10,
+           "input_token_details": {"text_tokens": 20, "cached_tokens": 21},
+           "output_token_details": {"text_tokens": 10}}
+    guard = BudgetGuard()
+    with pytest.raises(VoiceLabError, match="cached text tokens") as caught:
+        exchange_audio(_conn([*_speech(), _done(usage=bad, id="r1")]), b"\0\0" * 2400,
+                       gate, model, guard)
+    assert [d["response_id"] for d in caught.value.partial["responses_detail"]] == ["r1"]
+    assert guard.usage.requests == 1

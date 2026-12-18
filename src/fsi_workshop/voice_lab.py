@@ -421,10 +421,22 @@ def _claude_usage(usage: Any, row: dict[str, int]) -> dict[str, int] | None:
         or row["output_tokens"] <= 0
     ):
         return None
-    cached_details = _value(details, "cached_tokens_details")
-    cached = _value(cached_details, "text_tokens")
+    # The modality breakdown must account for every input token; unclassified input
+    # tokens could be anything, so the response stays unreported (F310).
+    # SDK models return None for an absent optional field; mappings omit it.
+    counts = [_value(details, key) or 0 for key in ("audio_tokens", "image_tokens")]
+    if any(isinstance(n, bool) or not isinstance(n, int) or n < 0 for n in counts):
+        raise VoiceLabError("Invalid voice token usage: input modality tokens.")
+    other = sum(counts)
+    if row["input_tokens"] + other != row["total_input_tokens"]:
+        return None
+    cached = _value(_value(details, "cached_tokens_details"), "text_tokens")
     if cached is None:
-        cached = _value(details, "cached_tokens", 0) if _value(details, "audio_tokens") in (None, 0) else 0
+        total_cached = _value(details, "cached_tokens") or 0
+        if total_cached and other:
+            # Cached tokens without a modality split cannot be attributed (F310).
+            return None
+        cached = total_cached
     if isinstance(cached, bool) or not isinstance(cached, int) or not 0 <= cached <= row["input_tokens"]:
         raise VoiceLabError("Invalid voice token usage: cached text tokens.")
     return {"input_tokens": row["input_tokens"] - cached, "output_tokens": row["output_tokens"],
@@ -457,8 +469,6 @@ def exchange_audio(
     is budget checked. The guard covers Claude token estimates; voice service
     meters are separate and require the facilitator's resource price schedule.
     """
-    from azure.ai.projects.models import RealtimeConversationItemFunctionCallOutput
-
     if not pcm or len(pcm) % 2 or len(pcm) > SAMPLE_RATE * 2 * MAX_INPUT_SECONDS:
         raise ValueError("Provide at most 15 seconds of valid PCM16 input.")
     if not 1 <= timeout_seconds <= 120:
@@ -491,15 +501,24 @@ def exchange_audio(
         response_count += 1
         connection.response.create()
 
-    def record_response(response: Any, usage: Any, row: dict[str, int]) -> None:
+    def record_response(response: Any, usage: Any, row: dict[str, int] | None,
+                        failure: str | None = None) -> None:
+        # Capture the ID, status and raw usage before anything can fail (F311).
         response_id = _value(response, "id")
         response_id = response_id if isinstance(response_id, str) and response_id else None
-        claude = _claude_usage(usage, row)
+        claude, error = None, None
+        if not failure and row is not None:
+            try:
+                claude = _claude_usage(usage, row)
+            except VoiceLabError as exc:
+                # Malformed cache counts keep the ID, raw usage and reservation (F311).
+                failure, error = "invalid_usage", exc
         if claude is None:
             # Keep the pre-send reservation: unreported usage is never recorded as zero.
             reserved = {"input_tokens": PROJECTED_INPUT_TOKENS, "output_tokens": MAX_RESPONSE_TOKENS}
             guard.record(model, reserved)
-            status, usd = "unreported_reserved", estimate_usd(model, **reserved)
+            status = f"{failure}_reserved" if failure else "unreported_reserved"
+            usd = estimate_usd(model, **reserved)
         else:
             guard.record(model, claude)
             status = "reported"
@@ -507,10 +526,33 @@ def exchange_audio(
                                claude["cache_creation_input_tokens"], claude["cache_read_input_tokens"])
         if ledger is not None:
             ledger.reconcile_external(tickets[len(details)], response_id, claude,
-                                      reason="realtime response reported no Claude text usage")
+                                      reason=failure or "realtime response reported no Claude text usage")
         details.append({"response_id": response_id, "status": _value(response, "status"),
                         "claude_usage": claude, "claude_usage_status": status,
                         "usd": round(usd, 8), "speech_meters": row, "raw_usage": _raw(usage)})
+        if error is not None:
+            raise error
+
+    try:
+        return _exchange_events(
+            connection, pcm, gate, deadline, pending, output, transcripts, usage_rows,
+            details, event_start, request_response, record_response,
+        )
+    except VoiceLabError as error:
+        # Partial evidence for the caller's receipt: earlier responses and their IDs.
+        error.partial = {"responses": response_count, "responses_detail": details,  # type: ignore[attr-defined]
+                         "transcripts": transcripts, "usage": usage_rows,
+                         "gate_events": list(gate.events[event_start:])}
+        raise
+
+
+def _exchange_events(
+    connection: Any, pcm: bytes, gate: StepUpGate, deadline: float,
+    pending: list[tuple[str, str, str]], output: bytearray, transcripts: list[dict[str, str]],
+    usage_rows: list[dict[str, int]], details: list[dict[str, Any]], event_start: int,
+    request_response: Callable[[], None], record_response: Callable[..., None],
+) -> dict[str, Any]:
+    from azure.ai.projects.models import RealtimeConversationItemFunctionCallOutput
 
     # Explicit commit + response.create, with VAD disabled, prevents automatic unbudgeted calls.
     for offset in range(0, len(pcm), 4800):
@@ -541,12 +583,18 @@ def exchange_audio(
             pending.append((_value(event, "call_id"), _value(event, "name"), _value(event, "arguments")))
         elif kind == "response.done":
             response = _value(event, "response")
-            if _value(response, "status") != "completed":
-                raise VoiceLabError("Voice response was incomplete; no tool was executed.")
             usage = _value(response, "usage")
+            if _value(response, "status") != "completed":
+                record_response(response, usage, None, "incomplete")
+                raise VoiceLabError("Voice response was incomplete; no tool was executed.")
             if usage is None:
+                record_response(response, usage, None, "missing_usage")
                 raise VoiceLabError("No token usage returned; further requests cannot be budgeted.")
-            row = _voice_usage_row(usage)
+            try:
+                row = _voice_usage_row(usage)
+            except VoiceLabError:
+                record_response(response, usage, None, "invalid_usage")
+                raise
             record_response(response, usage, row)
             usage_rows.append(row)
             if pending:
@@ -570,6 +618,6 @@ def exchange_audio(
                 return {"audio": bytes(output), "transcripts": transcripts, "usage": usage_rows,
                         "input_seconds": len(pcm) / (SAMPLE_RATE * 2),
                         "output_seconds": len(output) / (SAMPLE_RATE * 2),
-                        "responses": response_count, "responses_detail": details,
+                        "responses": len(details), "responses_detail": details,
                         "gate_events": list(gate.events[event_start:])}
     raise VoiceLabError("Voice event count exceeded its bound.")
