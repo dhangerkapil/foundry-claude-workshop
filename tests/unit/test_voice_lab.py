@@ -18,6 +18,7 @@ from fsi_workshop.voice_lab import (
     exchange_audio,
     read_lost_card_call,
     read_pcm_wav,
+    require_claude_usage,
     voice_definition,
     write_pcm_wav,
 )
@@ -260,8 +261,10 @@ def test_valid_usage_preserves_totals_and_only_reported_audio_counts(model, cloc
     assert row["output_tokens"] == (0 if details else 20)
     assert ("input_audio_tokens" in row) is details
     assert ("output_audio_tokens" in row) is details
-    assert guard.usage.input_tokens == row["input_tokens"]
-    assert guard.usage.output_tokens == row["output_tokens"]
+    # Totals alone or zero output text tokens are not attributable Claude usage (F309):
+    # the reservation is kept instead of recording the speech meters as Claude tokens.
+    assert result["responses_detail"][0]["claude_usage"] is None
+    assert (guard.usage.input_tokens, guard.usage.output_tokens) == (6000, 192)
 
 
 def test_local_gate_check_cannot_supply_evidence_for_a_live_tool_call(model, clock_and_gate):
@@ -310,3 +313,99 @@ def test_wav_roundtrip_and_path_bounds(tmp_path):
         write_pcm_wav(target, b"x", artifact_root=root)
     with pytest.raises(VoiceLabError, match="silence"):
         write_pcm_wav(target, b"\0\0" * SAMPLE_RATE, artifact_root=root)
+
+
+# T114: notebook 52 (J845) recorded speech meters as a free Claude response and kept no
+# response IDs. The payloads below are fabricated in the realtime response.done shape.
+_J845_USAGE = [
+    {"total_tokens": 42, "input_tokens": 42, "output_tokens": 0,
+     "input_token_details": {"text_tokens": 0, "audio_tokens": 42, "cached_tokens": 0},
+     "output_token_details": {"text_tokens": 0, "audio_tokens": 0}},
+    {"total_tokens": 214, "input_tokens": 0, "output_tokens": 214,
+     "input_token_details": {"text_tokens": 0, "audio_tokens": 0, "cached_tokens": 0},
+     "output_token_details": {"text_tokens": 0, "audio_tokens": 214}},
+]
+
+
+def _tool_turn(first_usage, second_usage, ids=("resp_1", "resp_2")):
+    return _conn([
+        {"type": "response.function_call_arguments.done", "call_id": "c1",
+         "name": "queue_card_freeze", "arguments": "{}"},
+        _done(usage=first_usage, id=ids[0]), *_speech(), _done(usage=second_usage, id=ids[1]),
+    ])
+
+
+def test_speech_meters_only_are_unreported_claude_usage_not_a_free_response(model, clock_and_gate):
+    _, gate, _ = clock_and_gate
+    guard = BudgetGuard(max_usd=.25, max_requests=3, max_turns=3)
+    result = exchange_audio(_tool_turn(*_J845_USAGE), b"\0\0" * 2400, gate, model, guard)
+    detail = result["responses_detail"]
+    assert [item["response_id"] for item in detail] == ["resp_1", "resp_2"]
+    assert [item["claude_usage_status"] for item in detail] == ["unreported_reserved"] * 2
+    assert detail[1]["raw_usage"]["output_token_details"]["audio_tokens"] == 214
+    # Each response keeps its 6,000 in / 192 out reservation instead of USD 0.
+    assert guard.usage.input_tokens == 12000 and guard.usage.output_tokens == 384
+    assert guard.usage.usd == pytest.approx(2 * (6000 * 1 + 192 * 5) / 1e6)
+    with pytest.raises(VoiceLabError, match="resp_1: unreported_reserved; #2 resp_2"):
+        require_claude_usage(result)
+
+
+def test_reported_claude_text_usage_is_recorded_with_response_ids_and_cache(model, clock_and_gate):
+    _, gate, _ = clock_and_gate
+    first = {"input_tokens": 1500, "output_tokens": 30,
+             "input_token_details": {"text_tokens": 1450, "audio_tokens": 50, "cached_tokens": 1200,
+                                     "cached_tokens_details": {"text_tokens": 1200, "audio_tokens": 0}},
+             "output_token_details": {"text_tokens": 30, "audio_tokens": 0}}
+    second = {"input_tokens": 1600, "output_tokens": 260,
+              "input_token_details": {"text_tokens": 1600, "audio_tokens": 0, "cached_tokens": 0},
+              "output_token_details": {"text_tokens": 46, "audio_tokens": 214}}
+    guard = BudgetGuard(max_usd=.25, max_requests=3, max_turns=3)
+    result = exchange_audio(_tool_turn(first, second), b"\0\0" * 2400, gate, model, guard)
+    detail = require_claude_usage(result)
+    assert detail[0]["claude_usage"] == {"input_tokens": 250, "output_tokens": 30,
+                                         "cache_read_input_tokens": 1200,
+                                         "cache_creation_input_tokens": 0}
+    assert detail[1]["claude_usage"] == {"input_tokens": 1600, "output_tokens": 46,
+                                         "cache_read_input_tokens": 0,
+                                         "cache_creation_input_tokens": 0}
+    assert guard.usage.input_tokens == 1850 and guard.usage.output_tokens == 76
+    assert guard.usage.cache_read_tokens == 1200
+    assert sum(item["usd"] for item in detail) == pytest.approx(guard.usage.usd)
+
+
+def test_missing_response_id_fails_the_usage_requirement(model, clock_and_gate):
+    _, gate, _ = clock_and_gate
+    usage = {"input_tokens": 100, "output_tokens": 20,
+             "input_token_details": {"text_tokens": 100, "audio_tokens": 0},
+             "output_token_details": {"text_tokens": 20, "audio_tokens": 0}}
+    result = exchange_audio(_tool_turn(usage, usage, ids=("resp_1", "")), b"\0\0" * 2400,
+                            gate, model, BudgetGuard(max_requests=3, max_turns=3))
+    with pytest.raises(VoiceLabError, match="no response ID"):
+        require_claude_usage(result)
+
+
+def test_cached_tokens_cannot_exceed_text_input(model, clock_and_gate):
+    _, gate, _ = clock_and_gate
+    usage = {"input_tokens": 100, "output_tokens": 20,
+             "input_token_details": {"text_tokens": 100, "cached_tokens_details": {"text_tokens": 101}},
+             "output_token_details": {"text_tokens": 20}}
+    with pytest.raises(VoiceLabError, match="cached"):
+        exchange_audio(_conn([*_speech(), _done(usage=usage, id="r")]), b"\0\0" * 2400,
+                       gate, model, BudgetGuard())
+
+
+@pytest.mark.parametrize("usage", [
+    {"input_tokens": 1500, "output_tokens": 260},
+    {"input_tokens": 1500, "output_tokens": 260, "output_token_details": {"text_tokens": 46}},
+    {"input_tokens": 1500, "output_tokens": 260, "input_token_details": {"text_tokens": 1500}},
+])
+def test_totals_or_one_sided_breakdown_are_not_attributed_to_claude(model, clock_and_gate, usage):
+    _, gate, _ = clock_and_gate
+    guard = BudgetGuard()
+    result = exchange_audio(_conn([*_speech(), _done(usage=usage, id="resp_1")]), b"\0\0" * 2400,
+                            gate, model, guard)
+    detail = result["responses_detail"][0]
+    assert detail["claude_usage"] is None and detail["raw_usage"] == usage
+    assert (guard.usage.input_tokens, guard.usage.output_tokens) == (6000, 192)
+    with pytest.raises(VoiceLabError, match="unreported_reserved"):
+        require_claude_usage(result)

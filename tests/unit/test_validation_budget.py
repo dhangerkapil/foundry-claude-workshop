@@ -593,3 +593,39 @@ async def test_async_complete_stream_records_completion(tmp_path):
     assert final.stop_reason == "end_turn"
     observed = [e for e in _journal(shared) if e["event"] == "stream_observed"]
     assert len(observed) == 1 and observed[0]["complete"] is True and len(shared.holds) == 1
+
+
+def _events(tmp_path):
+    return [json.loads(line) for line in (tmp_path / "receipt.jsonl").read_text().splitlines()]
+
+
+def test_realtime_response_reserves_before_send_and_reconciles_with_its_id(tmp_path):
+    shared = ledger(tmp_path)
+    ticket = shared.reserve_bound("test-haiku", 6000, 192, source="voice_realtime_response")
+    hold = shared.accounted_usd
+    assert hold == pytest.approx((6000 * 0.1 + 192 * 0.5) / 1e6)
+    shared.reconcile_external(ticket, "resp_1", {"input_tokens": 250, "output_tokens": 30,
+                                                 "cache_read_input_tokens": 1200,
+                                                 "cache_creation_input_tokens": 0})
+    completed = _events(tmp_path)[-1]
+    assert completed["event"] == "completed" and completed["response_id"] == "resp_1"
+    assert completed["usage"]["cache_read_input_tokens"] == 1200
+    assert shared.holds == {} and shared.accounted_usd == pytest.approx(completed["estimated_usd"])
+
+
+def test_realtime_response_without_claude_usage_keeps_its_reservation(tmp_path):
+    shared = ledger(tmp_path)
+    ticket = shared.reserve_bound("test-haiku", 6000, 192, source="voice_realtime_response")
+    shared.reconcile_external(ticket, "resp_2", None, reason="speech meters only")
+    unknown = _events(tmp_path)[-1]
+    assert unknown["event"] == "unknown_reserved" and unknown["response_id"] == "resp_2"
+    assert shared.accounted_usd > 0 and ticket in shared.holds
+
+
+def test_realtime_reservation_respects_model_and_aggregate_ceilings(tmp_path):
+    shared = ledger(tmp_path, max_requests=1)
+    with pytest.raises(BudgetExceeded, match="unconfigured"):
+        shared.reserve_bound("other", 6000, 192, source="voice")
+    shared.reserve_bound("test-haiku", 6000, 192, source="voice")
+    with pytest.raises(BudgetExceeded, match="ceiling"):
+        shared.reserve_bound("test-haiku", 6000, 192, source="voice")

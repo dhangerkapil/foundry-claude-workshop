@@ -387,6 +387,52 @@ class ValidationLedger:
         with self.lock:
             self._write({"event": "count_tokens", "inference": False})
 
+    def reserve_bound(self, deployment: str, input_tokens: int, max_tokens: int, *,
+                      source: str) -> int:
+        """Hold a request the service sends for us (for example a realtime response).
+
+        No Messages body is visible, so the caller states the bound it enforces.
+        """
+        model = self.models.get(deployment)
+        if model is None:
+            raise BudgetExceeded("validation refuses an unconfigured model deployment")
+        input_tokens = _positive_integer(input_tokens, "input_tokens")
+        max_tokens = _positive_integer(max_tokens, "max_tokens")
+        if input_tokens > self.max_input_tokens:
+            raise BudgetExceeded("validation input bound exceeds the dispatch manifest")
+        amount = estimate_usd(model, input_tokens, max_tokens)
+        with self.lock:
+            if self._stopped:
+                raise BudgetExceeded(_ITERATION_OVERRUN)
+            if self.requests >= self.max_requests or self.accounted_usd + amount > self.max_usd:
+                self._write({"event": "denied", "reason": "aggregate ceiling",
+                             "requests": self.requests, "accounted_usd": self.accounted_usd})
+                raise BudgetExceeded("validation aggregate request or USD ceiling reached before send")
+            self.requests += 1
+            ticket = self.requests
+            self.accounted_usd += amount
+            self.holds[ticket] = model, amount, 1
+            self._write({"event": "reserved", "ticket": ticket, "model": deployment,
+                         "pricing_model": model.model_id, "model_version": model.model_version,
+                         "input_bound": input_tokens, "input_passes": 1, "media_tokens": 0,
+                         "max_tokens": max_tokens, "reserved_usd": amount,
+                         "accounted_usd": self.accounted_usd, "source": source})
+            return ticket
+
+    def reconcile_external(self, ticket: int, response_id: str | None,
+                           usage: Mapping[str, int] | None, *, reason: str = "") -> None:
+        """Settle a ``reserve_bound`` hold with the service's response ID and usage.
+
+        ``usage`` is Anthropic-shaped. ``None`` keeps the reservation as unknown.
+        """
+        if usage is None:
+            with self.lock:
+                self._write({"event": "unknown_reserved", "ticket": ticket,
+                             "reason": reason or "missing usage", "response_id": response_id,
+                             "accounted_usd": self.accounted_usd})
+            return
+        self.reconcile(ticket, {"id": response_id, "usage": dict(usage)})
+
     def reconcile(self, ticket: int, data: Any, request_id: str | None = None) -> None:
         if hasattr(data, "model_dump"):
             data = data.model_dump()

@@ -123,7 +123,7 @@ from fsi_workshop.config import get_config
 from fsi_workshop.foundry_agents import project_endpoint
 from fsi_workshop.voice_lab import (
     AGENT_NAME, StepUpGate, SyntheticStepUpProvider, create_voice_agent,
-    exchange_audio, read_lost_card_call, read_pcm_wav,
+    exchange_audio, read_lost_card_call, read_pcm_wav, require_claude_usage,
     synthesize_fixture_wav, write_pcm_wav,
 )
 
@@ -207,6 +207,9 @@ assert any(event.get("status") == "step_up_required" for event in unverified["ga
 first_audio = write_pcm_wav(voice_dir / "unverified.wav", unverified["audio"], artifact_root=artifacts)
 print(json.dumps({"gate": "step_up_required", "wav": first_audio,
                   "transcripts": unverified["transcripts"]}, indent=2))
+for item in unverified["responses_detail"]:
+    print("Response", item["response_id"] or "<no id>", item["claude_usage_status"],
+          item["claude_usage"], f"USD {item['usd']:.6f}")
 
 #%% code
 from IPython.display import Audio, display
@@ -243,12 +246,15 @@ print(guard.summary(), "(Claude token estimate; separate voice meters excluded)"
 print("Positive step-up evidence is a local synthetic callback, not a second voice session")
 
 #%% md
-## 6. Model-specific negative test and receipt replay
+## 6. Model-specific negative test, receipt replay and usage check
 
 Voice does not restore Claude 5.5's unsupported sampling controls. The shared Messages
 client deliberately sends `temperature` and expects HTTP 400. The exact service body
 may vary; the cell validates its error class and status without printing endpoint or
 request identifiers. Replaying the same step-up assertion must also fail.
+The last check requires every voice response to carry its response ID and Claude's
+own text-token usage. Speech meters or unbroken totals are not Claude usage: such a
+response keeps its pre-send reservation and the check fails after the receipt is saved.
 
 #%% code
 from anthropic import BadRequestError
@@ -280,6 +286,9 @@ receipt["token_estimate"] = guard.usage.as_dict()
 (voice_dir / "receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
 project.close()
 claude_client.close()
+# The receipt is saved first, so a failed check below still leaves its evidence.
+require_claude_usage(unverified)
+print("PASS: every voice response has its response ID and actual Claude usage")
 
 #%% md
 ## Why this works
@@ -341,6 +350,7 @@ Voice agent: <workshop-agent>; model_type=self_deployed; max_output_tokens=192
 gate=step_up_required, WAV duration>0, caller and assistant transcripts present
 PASS: local signed session-bound fixture enabled only the synthetic review queue
 PASS: Claude sampling negative test returned HTTP 400
+PASS: every voice response has its response ID and actual Claude usage
 ```
 
 The quoted output is an acceptance example, not a recorded execution. Run

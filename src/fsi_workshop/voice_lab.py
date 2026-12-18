@@ -24,13 +24,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from fsi_workshop.budget import BudgetGuard
+from fsi_workshop.budget import BudgetGuard, estimate_usd
 from fsi_workshop.config import ModelSpec
 
 SAMPLE_RATE: Literal[24000] = 24_000
 MAX_INPUT_SECONDS = 15
 MAX_OUTPUT_SECONDS = 45
 MAX_RESPONSE_TOKENS = 192
+PROJECTED_INPUT_TOKENS = 6000
 AGENT_NAME = "fsiws-nb52-cascaded-claude"
 INSTRUCTIONS = (
     "You are Meridian Bank's synthetic lost-card hotline PoC. Disclose that you are an AI. "
@@ -393,6 +394,59 @@ def _voice_usage_row(usage: Any) -> dict[str, int]:
     return row
 
 
+def _raw(value: Any) -> Any:
+    """A JSON-safe verbatim copy of a service object, keeping fields the SDK doesn't model."""
+    if hasattr(value, "as_dict"):
+        value = value.as_dict()
+    if isinstance(value, dict):
+        return {str(key): _raw(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_raw(item) for item in value]
+    return value if value is None or isinstance(value, (str, int, float, bool)) else str(value)
+
+
+def _claude_usage(usage: Any, row: dict[str, int]) -> dict[str, int] | None:
+    """Claude's own usage in the Anthropic shape, or None when the service didn't report it.
+
+    A completed Claude response has at least one output token, so zero (or absent)
+    output text tokens means the cascade reported speech meters only. That is
+    unreported usage, never a free response. Realtime usage counts cached tokens
+    inside the input text tokens; Anthropic usage counts them separately.
+    """
+    details = _value(usage, "input_token_details")
+    # Totals alone can be speech meters: attribute only explicit text-token counts (F309).
+    if (
+        _value(details, "text_tokens") is None
+        or _value(_value(usage, "output_token_details"), "text_tokens") is None
+        or row["output_tokens"] <= 0
+    ):
+        return None
+    cached_details = _value(details, "cached_tokens_details")
+    cached = _value(cached_details, "text_tokens")
+    if cached is None:
+        cached = _value(details, "cached_tokens", 0) if _value(details, "audio_tokens") in (None, 0) else 0
+    if isinstance(cached, bool) or not isinstance(cached, int) or not 0 <= cached <= row["input_tokens"]:
+        raise VoiceLabError("Invalid voice token usage: cached text tokens.")
+    return {"input_tokens": row["input_tokens"] - cached, "output_tokens": row["output_tokens"],
+            "cache_read_input_tokens": cached, "cache_creation_input_tokens": 0}
+
+
+def require_claude_usage(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Fail unless every realtime response has its response ID and actual Claude usage."""
+    responses = result.get("responses_detail") or []
+    missing = [
+        f"#{index} {item.get('response_id') or '<no id>'}: "
+        + ("no response ID" if not item.get("response_id") else item.get("claude_usage_status", "missing"))
+        for index, item in enumerate(responses, 1)
+        if not item.get("response_id") or item.get("claude_usage") is None
+    ]
+    if not responses or len(responses) != result.get("responses"):
+        missing.append("response records do not match the responses requested")
+    if missing:
+        raise VoiceLabError("Claude usage is not recorded for every voice response: " + "; ".join(missing))
+    return responses
+
+
 def exchange_audio(
     connection: Any, pcm: bytes, gate: StepUpGate, model: ModelSpec, guard: BudgetGuard,
     *, timeout_seconds: float = 120,
@@ -415,16 +469,48 @@ def exchange_audio(
     transcripts: list[dict[str, str]] = []
     response_count = 0
     usage_rows: list[dict[str, int]] = []
+    details: list[dict[str, Any]] = []
+    tickets: list[int] = []
     event_start = len(gate.events)
+    from fsi_workshop.validation_budget import validation_ledger
+
+    ledger = validation_ledger()
 
     def request_response() -> None:
         nonlocal response_count
         if response_count >= 2:
             raise VoiceLabError("Voice tool loop exceeded two responses for this turn.")
         guard.check_turn(response_count)
-        guard.check_before_request(model, projected_input=6000, projected_output=MAX_RESPONSE_TOKENS)
+        guard.check_before_request(model, projected_input=PROJECTED_INPUT_TOKENS,
+                                   projected_output=MAX_RESPONSE_TOKENS)
+        if ledger is not None:
+            tickets.append(ledger.reserve_bound(
+                model.deployment, PROJECTED_INPUT_TOKENS, MAX_RESPONSE_TOKENS,
+                source="voice_realtime_response",
+            ))
         response_count += 1
         connection.response.create()
+
+    def record_response(response: Any, usage: Any, row: dict[str, int]) -> None:
+        response_id = _value(response, "id")
+        response_id = response_id if isinstance(response_id, str) and response_id else None
+        claude = _claude_usage(usage, row)
+        if claude is None:
+            # Keep the pre-send reservation: unreported usage is never recorded as zero.
+            reserved = {"input_tokens": PROJECTED_INPUT_TOKENS, "output_tokens": MAX_RESPONSE_TOKENS}
+            guard.record(model, reserved)
+            status, usd = "unreported_reserved", estimate_usd(model, **reserved)
+        else:
+            guard.record(model, claude)
+            status = "reported"
+            usd = estimate_usd(model, claude["input_tokens"], claude["output_tokens"],
+                               claude["cache_creation_input_tokens"], claude["cache_read_input_tokens"])
+        if ledger is not None:
+            ledger.reconcile_external(tickets[len(details)], response_id, claude,
+                                      reason="realtime response reported no Claude text usage")
+        details.append({"response_id": response_id, "status": _value(response, "status"),
+                        "claude_usage": claude, "claude_usage_status": status,
+                        "usd": round(usd, 8), "speech_meters": row, "raw_usage": _raw(usage)})
 
     # Explicit commit + response.create, with VAD disabled, prevents automatic unbudgeted calls.
     for offset in range(0, len(pcm), 4800):
@@ -461,7 +547,7 @@ def exchange_audio(
             if usage is None:
                 raise VoiceLabError("No token usage returned; further requests cannot be budgeted.")
             row = _voice_usage_row(usage)
-            guard.record(model, row)
+            record_response(response, usage, row)
             usage_rows.append(row)
             if pending:
                 if len(pending) > 2:
@@ -484,5 +570,6 @@ def exchange_audio(
                 return {"audio": bytes(output), "transcripts": transcripts, "usage": usage_rows,
                         "input_seconds": len(pcm) / (SAMPLE_RATE * 2),
                         "output_seconds": len(output) / (SAMPLE_RATE * 2),
-                        "responses": response_count, "gate_events": list(gate.events[event_start:])}
+                        "responses": response_count, "responses_detail": details,
+                        "gate_events": list(gate.events[event_start:])}
     raise VoiceLabError("Voice event count exceeded its bound.")
