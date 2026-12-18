@@ -157,6 +157,57 @@ async def test_label_alone_cannot_make_a_truncated_or_unfinished_draft_pass(reas
         lab.summarize_response(response(), expected_skill=lab.CREDIT_SKILL, turns=turns)
 
 
+async def test_credit_draft_at_600_tokens_without_label_reports_the_failed_check(monkeypatch):
+    """Reconstruct the failed credit turn without contacting Foundry or a model."""
+    import asyncio
+    from contextlib import nullcontext
+    from unittest.mock import AsyncMock, Mock
+
+    import agent_framework
+    import agent_framework.foundry
+    import anthropic
+    import mcp
+
+    from fsi_workshop import auth, clients, config
+
+    model = SimpleNamespace(deployment="claude-sonnet-5-5", input_cost_per_mtok=2, output_cost_per_mtok=10)
+    cfg = SimpleNamespace(foundry=object(), role=lambda _: model)
+    monkeypatch.setattr(config, "get_config", lambda: (None, cfg))
+    monkeypatch.setattr(auth, "get_credential", Mock())
+    monkeypatch.setattr(lab, "toolbox_mcp_url", Mock(return_value="https://example.invalid/mcp"))
+    http = Mock(side_effect=lambda **kwargs: kwargs["event_hooks"]["response"][0])
+    monkeypatch.setattr(anthropic, "DefaultAsyncHttpxClient", http)
+    monkeypatch.setattr(clients, "build_async_client", Mock(return_value=nullcontext(object())))
+    monkeypatch.setattr("fsi_workshop.toolbox_lab.RefreshingMcpCredential", Mock(return_value=AsyncMock()))
+    monkeypatch.setattr(agent_framework.foundry, "FoundryToolbox",
+                        Mock(return_value=Mock(close=AsyncMock())))
+    monkeypatch.setattr(agent_framework.foundry, "AnthropicFoundryClient", Mock())
+    # The transport exits through a task group. A failure inside it would be
+    # wrapped in an ExceptionGroup instead of surfacing the draft error.
+    monkeypatch.setattr(mcp, "Client", Mock(return_value=asyncio.TaskGroup()))
+    for name in ("SkillsProvider", "MCPSkillsSource", "ToolApprovalMiddleware"):
+        monkeypatch.setattr(agent_framework, name, Mock())
+    reply = response()
+    reply.text = "Evidence incomplete"
+
+    async def run(*args, **kwargs):
+        approve = agent_framework.ToolApprovalMiddleware.call_args.kwargs["auto_approval_rules"][0]
+        assert approve(reply.messages[0].contents[0])
+        record = http.call_args.kwargs["event_hooks"]["response"][0]
+        for inputs, outputs, stop in ((2129, 74, "tool_use"), (2568, 600, "max_tokens")):
+            data = {"usage": {"input_tokens": inputs, "output_tokens": outputs}, "stop_reason": stop}
+            await record(SimpleNamespace(status_code=200, aread=AsyncMock(), json=lambda d=data: d))
+        return reply
+
+    agent = Mock(return_value=nullcontext(Mock(run=run)))
+    monkeypatch.setattr(agent_framework, "Agent", agent)
+    with pytest.raises(RuntimeError, match="human-review label"):
+        await lab.draft_with_mcp_skill(lab.CREDIT_SKILL, {"synthetic": True})
+    instructions = agent.call_args.kwargs["instructions"]
+    assert "exact first line:\nDRAFT FOR HUMAN REVIEW\n" in instructions
+    assert "under 100 words" in instructions
+
+
 def test_missing_usage_is_not_reported_as_zero_cost():
     missing = response()
     missing.usage_details = None
