@@ -430,6 +430,13 @@ def _claude_usage(usage: Any, row: dict[str, int]) -> dict[str, int] | None:
     other = sum(counts)
     if row["input_tokens"] + other != row["total_input_tokens"]:
         return None
+    writes = _value(details, "cache_write_tokens") or 0
+    if isinstance(writes, bool) or not isinstance(writes, int) or writes < 0:
+        raise VoiceLabError("Invalid voice token usage: cache write tokens.")
+    if writes:
+        # The realtime shape doesn't say which modality or TTL a cache write priced at, so
+        # a positive write is not attributable to Claude's cost categories; keep the reservation.
+        return None
     cached = _value(_value(details, "cached_tokens_details"), "text_tokens")
     if cached is None:
         total_cached = _value(details, "cached_tokens") or 0

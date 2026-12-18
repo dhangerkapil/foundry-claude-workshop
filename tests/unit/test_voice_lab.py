@@ -528,3 +528,16 @@ def test_invalid_cache_count_on_first_response_keeps_its_id(model, clock_and_gat
                        gate, model, guard)
     assert [d["response_id"] for d in caught.value.partial["responses_detail"]] == ["r1"]
     assert guard.usage.requests == 1
+
+
+@pytest.mark.parametrize("writes", [0, 5])
+def test_cache_writes_are_not_priced_as_ordinary_input(model, clock_and_gate, writes):
+    _, gate, _ = clock_and_gate
+    usage = {"input_tokens": 20, "output_tokens": 10,
+             "input_token_details": {"text_tokens": 20, "audio_tokens": 0, "cached_tokens": 0,
+                                     "cache_write_tokens": writes},
+             "output_token_details": {"text_tokens": 10, "audio_tokens": 0}}
+    result = exchange_audio(_conn([*_speech(), _done(usage=usage, id="r1")]), b"\0\0" * 2400,
+                            gate, model, BudgetGuard())
+    status = result["responses_detail"][0]["claude_usage_status"]
+    assert status == ("unreported_reserved" if writes else "reported")
