@@ -5,6 +5,20 @@ published pricing with measured workshop usage; it is not an invoice forecast.
 
 ---
 
+## Notebook 39 basic setup
+
+The separate East US 2 basic project reuses the workshop's existing
+pay-per-token Sonnet 5.5 deployment. It adds no provisioned inference
+capacity, hosted compute or customer-managed storage. No additional fixed
+hourly charge was identified. Check current service pricing and any optional
+private networking or diagnostic charges for your deployment.
+
+On 18 December 2026, two credit-draft calls used 4,697 input and 674 output
+tokens with no cache usage. At USD 2 and USD 10 per million respectively,
+the estimate is USD 0.016134. The draft failed validation before SAR inference.
+Keep the USD 0.25 planning allowance separate from that partial measurement.
+See [retirement steps](cleanup.md#notebook-39-basic-project).
+
 ## Verified rate table
 
 Sources: [Anthropic model pricing](https://platform.claude.com/docs/en/about-claude/pricing)

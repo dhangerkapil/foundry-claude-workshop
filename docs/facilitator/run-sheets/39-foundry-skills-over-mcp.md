@@ -7,43 +7,43 @@ capacity: {drafts_per_learner: 2, max_turns_per_draft: 4, max_output_tokens_per_
 tasks: [TLS-008, TLS-009]
 zt: [AI_171]
 last_verified: pending
-last_live_attempt: 2026-12-15
-live_status: not run
+last_live_attempt: 2026-12-18
+live_status: failed
 by: codex
 ---
 
 # Run sheet: 39 - Foundry Skills served to Claude over MCP
 
-**Not run on 2026-12-17.** Linked storage blocked package upload. Check the [prerequisites](../../delivery/skills-prerequisites.md) before scheduling this lab. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+**Demonstrate through step 5. The full run failed on 18 December 2026.**
+A separate basic project passed the [storage checks](../../delivery/skills-prerequisites.md).
+Both credit-memo and SAR skills were readable at versions 1 and 2. Each toolbox
+version pinned the corresponding pair. Separate MCP checks read both procedure
+bodies at each revision and matched the reviewed text.
 
-**Status: published with blocked-live limitation. Last live attempt:
-2026-12-15 UTC. No successful end-to-end run.** The exact source-revision-1
-credit package returned HTTP 403 at upload in both the configured reference
-project and a new additive workshop project. SAR upload, skills-toolbox creation,
-MCP skill loading and skill-backed inference were not reached. Do not present
-the fallback as a successful skill deployment. See the
-[environment evidence](../../probes/skills-environment.md) and the earlier
-[SDK upload-route evidence](../../probes/foundry-sdk-2-12.md).
+The credit draft loaded revision 2 but reached 600 output tokens without
+the required human-review label. The guard stopped execution before the SAR
+draft. The revised prompt asks for the label first and a draft under
+100 words. It has not been validated live. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
 
 **Scenario:** S04 credit memo and S06 SAR narrative, using Public synthetic
 Meridian D04 and D03 facts. **Audience role:** model-risk reviewer working with
 an underwriter and BSA officer. **Time box:** 45 minutes, pending delivery dry run.
 
 Source: [notebook specification](../../../notebooks_src/11-tools-mcp-and-skills/39-foundry-skills-over-mcp.py).
-The notebook is built for inspection and prerequisite diagnosis; publication
-does not establish a successful skill run.
-For a future live run, resolve the storage prerequisite and validate
-the complete notebook before release.
+Keep the two successful procedure reads separate from the unaccepted drafts.
 [Pillar context](../../../11-tools-mcp-and-skills/README.md).
 
 ## Before the session
 
 Use the locked environment including `foundry`, `agent-framework`, `hosting`
 and `notebooks`. `FoundryToolbox` is supplied by the hosting package even when
-the client runs locally; this lab creates no hosted compute. Confirm that the
-existing project package-storage route works and that both skill names are
-either absent or have a readable version. A registered name stuck in Creating
-does not satisfy readiness. Confirm the configured `sonnet` role and Entra sign-in.
+the client runs locally. This lab creates no hosted compute. Set
+`FOUNDRY_PROJECT_ENDPOINT` in a fresh shell to the basic project endpoint.
+Start the kernel there and preserve the existing `sonnet` inference locator.
+Sign in with Entra and confirm Foundry User on the basic account. Perform
+the disposable package check before step 3. A registration stuck in
+`Creating` cannot supply a usable skill. For customer-managed storage, use
+the [private networking guidance](../../delivery/skills-prerequisites.md).
 
 The planned allowance is USD 0.25 per learner; it is not a measured ceiling or
 an enforced billing quota. Two drafts use 600 output tokens per turn and a
@@ -70,16 +70,16 @@ approves credit, files a SAR, or bypasses a model's unsupported API features.
 | Run version promotion | Cell 12 under step 5 | Uploads revision 2; staging leaves default unchanged; explicit update promotes it | Default before and after update | Review first, promote explicitly | New pinned versions and explicit promotion | Compare local digests; label the service path untested |
 | Run the draft loop | Cell 14 under step 6 | MCP Resources feed a SkillsProvider; Claude loads the named procedure | Matching successful `load_skill`, labels and usage | A plausible answer alone does not prove the procedure was loaded | Two labelled drafts, source references and measured token counts | Read the procedure and synthetic facts manually; no canned output passed off as live |
 
-**Current delivery boundary:** step 2 is the coherent offline stop. Step 3 is
-an optional client-only live diagnostic before package upload; an expected
-model HTTP 400 is not evidence of working skills. The observed live attempts
-stop at the credit upload in step 4. Steps 5-6 and the success-shaped outputs
-in the table remain a conditional path, not demonstrated results.
+**Delivery boundary.** Step 2 is the offline stop. The expected HTTP 400
+in step 3 checks the Claude client. Step 5 is the live demonstration stop.
+Use step 6 to explain the failed guard. The example two-draft output in
+the table is illustrative.
 
 ## What must be challenged
 
 The helper refuses success without a matching successful skill-load result and
-the `DRAFT FOR HUMAN REVIEW` label. Independently check the source references:
+the `DRAFT FOR HUMAN REVIEW` label. The revised helper also checks for
+`end_turn` on the final response. Independently check the source references.
 a load proves instruction delivery, not factual accuracy or policy compliance.
 The application exposes no credit decision, account write, or SAR filing tool.
 Only `load_skill` for the selected skill, with exactly its declared argument, is
@@ -103,16 +103,17 @@ calls, token usage, configured-price estimate and any errors. Keep raw endpoint
 identifiers and executed notebook output under ignored `.artifacts/`; redact
 public evidence. Run
 `python scripts/run_notebooks.py --match 39-foundry-skills-over-mcp --timeout 300`
-with the blocked-live limitation visible; a failed storage or MCP prerequisite
-must remain nonzero. The two 2026-12-15 credit-upload failures produced no
-skill-backed model usage to price. The 600-token per-turn configuration and
-USD 0.25 planning allowance remain unvalidated by an end-to-end run.
+only for a planned validation. Preserve any nonzero exit. The 18 December
+credit attempt used 4,697 input and 674 output tokens in two Claude calls,
+USD 0.016134 at configured rates. No complete two-draft price was measured.
 
-The [cleanup owner](../../delivery/cleanup.md) retains the two
-`fsiws-nb39-*` skills and `fsiws-nb39-procedures` if created, including any failed
-credit registration, for inspection. The recorded attempts did not reach SAR
-or toolbox creation. Never add automated deletion. There is no hosted session
-to stop.
+Close the shell and kernel to clear the project override. The facilitator
+retains both skill versions and the toolbox in the [basic project](../../delivery/cleanup.md#notebook-39-basic-project).
+The recorded versions 1 and 2 belong to the 18 December run. On a future
+delivery, starting again at source revision 1 while revision 2 is current
+can create new service versions. Record all returned versions, verify the
+new pins and update the inventory before retirement. Leave the original
+failed registrations alone. There is no hosted session to stop.
 
 The notebook's diagram has a full prose equivalent and outputs are selectable
 text. Read digests only to identify version changes; do not require learners

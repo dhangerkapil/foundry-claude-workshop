@@ -582,12 +582,13 @@ See the [compatibility matrix](compatibility.md), whose
 
 ## Hardened hosting, routines, memory and voice (49-52)
 
-On 17 December 2026, reviewers accepted the hosted and memory exercises
-(49 and 51) and held the routine and voice exercises (50 and 52). Enforced
-egress blocked Application Insights in 49. A reviewer checked eight stored
-Foundry responses before cleanup. In 50 the dispatch completed, but reading
-its body returned HTTP 403. In 52 the recorder captured speech meters without
-Claude usage or response IDs. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+Reviewers accepted the hosted and memory exercises (49 and 51) on
+17 December 2026. Enforced egress blocked Application Insights in 49.
+A reviewer checked eight stored Foundry responses before cleanup. On
+18 December, service logs confirmed the original manual dispatch usage in
+50. The dispatch reached its 800-token limit and the body remained unreadable
+(HTTP 403). The new run of 52 captured response IDs and speech meters. It
+remains on hold because the service did not report Claude usage. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
 and the [hosted and voice guide](../14-hosted-and-voice-agents/README.md).
 
 The hosted PoC uses a dedicated runtime, a pinned toolbox version and an

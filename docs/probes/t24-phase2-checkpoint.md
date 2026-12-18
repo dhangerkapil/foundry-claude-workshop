@@ -1,9 +1,76 @@
-# Release evidence for 0.2.0 on 17 December 2026
+# Release evidence for 0.2.0 on 18 December 2026
 
-The [validation report](../../WORKSHOP-VALIDATION-REPORT.md) lists all 62
-notebooks and the limits of each delivery claim. Reviewers accepted 59.
-Usage evidence remains incomplete for 50 and 52. The storage prerequisite
-prevented execution of 39. The release candidate remains unpublished.
+The [validation report](../../WORKSHOP-VALIDATION-REPORT.md) lists the limits
+of each delivery claim. Of 62 exercises, 60 are accepted. Notebook 39 failed
+its credit draft check. Notebook 52 remains on hold because its realtime responses
+reported speech meters without Claude usage.
+
+## 18 December follow-up
+
+### 39 · Separate basic project
+
+The [basic setup](../delivery/skills-prerequisites.md) used Microsoft-managed
+storage and the existing Sonnet 5.5 deployment. J924 provisioned the new
+account, project and account-scoped Foundry User assignment. J926 created a
+disposable synthetic skill, checked version 1 and its package, removed it and
+confirmed a 404. The probe made no model requests. J937 and J944 independently
+matched both procedure bodies over MCP against the reviewed text at toolbox
+versions 1 and 2. See the [retained inventory](../delivery/cleanup.md#notebook-39-basic-project).
+
+J943 ran the committed notebook on `3064a6b` once. The expected unsupported
+parameter returned HTTP 400. Both toolbox versions passed the pin checks.
+The credit request loaded the approved revision 2 procedure. The next response
+reached 600 output tokens without the human-review label. No SAR inference
+followed. The failure appeared in standard error. Both the runner and the
+executed-output checker exited 1. The empty notebook error list cannot
+establish a pass. Subsequent draft instructions and completion checks have
+no live model validation. A separate check used the actual revision 2
+MCP reads and simulated model responses for both drafts. It verified the
+request limits, approval handling, completion check and per-turn accounting.
+
+J946 checked the attempt hashes and two distinct successful response IDs.
+Sonnet used 2,129 input and 74 output tokens, then 2,568 input and 600 output
+tokens, with no cache usage. At USD 2 per million input tokens and USD 10
+per million output tokens the failed attempt cost USD 0.016134. Private
+receipts are in `.artifacts/t115/` as `infra.json`, `probe.json`, `mcp.json`,
+`mcp-v2.json` and `receipt39.json`.
+
+### 50 · Original manual dispatch
+
+J821 ran on `15cbece` on 17 December. The archived notebook records one
+completed manual dispatch and a disabled schedule. The stored dispatch
+body returned HTTP 403. No new dispatch was made. J932 retrieved 15 service
+events in the original 19.54003-second cell window. J945 reconciled the
+charge after the following checks.
+
+1. Match the archived routine run and dispatch IDs to the recorded response
+   ID and agent name. Resolve the agent's principal from the creation record.
+2. Require exactly one dispatch of that routine, one successful Messages
+   request and one matching usage event by correlation ID. Check the agent
+   identity on the request, usage and storage operations.
+3. Require one response creation and one successful write to the exact
+   response path in that project, followed by a successful routine poll.
+   Reject partial queries, competing matches and events out of order.
+4. Exclude the earlier configuration read and the later foreground draft by
+   time and response ID. The draft has its own stored usage record.
+
+The dispatch used 530 input and 800 output tokens on Haiku 5.5. It reached the
+output limit. Content and possible truncation remain unknown. The separate
+draft used 530 input and 735 output tokens. The measured USD 0.0008735 covers
+both. This result does not validate a clock trigger or authenticated approval.
+
+Facilitators with the private originals can reproduce both the service log
+check and the 57-entry ledger total of USD 0.76407231 offline.
+
+```sh
+python scripts/verify_routine_dispatch.py --evidence-dir .artifacts/t115/evidence50
+python scripts/validation_report.py --sweep-summary .artifacts/t24/phase2/live/sweep-30-62-ledger.json
+```
+
+The previous USD 0.0017 dispatch reservation was replaced with USD 0.000453.
+The ledger retains earlier attempts, including the earlier voice reservation.
+The latest 52 attempt, J935, adds USD 0.001392 reserved. Keep response bodies,
+service identifiers and raw receipts private.
 
 ## Reconcile a result
 
@@ -24,7 +91,7 @@ prevented execution of 39. The release candidate remains unpublished.
    holds the row mapping, hashes, output check, inventory and probe receipts.
    Keep raw output, account identifiers, transcripts and deployment data
    out of the public repository.
-5. For the post-run wording update, compare each published notebook to
+5. For the 17 December wording update, compare the notebooks at that date to
    `8b6c4f7` with only Markdown source text removed. All 345 code cells and
    the remaining notebook fields match. The comparison in
    `.artifacts/t24/f298/notebook-comparison.json` separately checks the
@@ -34,12 +101,12 @@ prevented execution of 39. The release candidate remains unpublished.
    Content Understanding prerequisite message changes no model selection
    or request logic. No notebook was executed again for these edits.
 
-## What the checks covered
+## What the 17 December checks covered
 
 | Check | Record | Scope |
 | --- | --- | --- |
 | Notebook evidence | J884 | Matched 61 executed notebooks to their Git blobs and checked outputs, cell completion and reviews. The independent path comparison resolved every published path. The isolated output checker had only the saved outputs and checker script, so its path discovery alone could not locate the source tree. |
-| Execution and cost | T101, J876, J878 | All 55 ledger entries for 30 to 62, including the two later accepted attempts. The total is USD 0.74779331. Previous attempts and unpriced service meters remain visible. |
+| Execution and cost | T101, J876, J878 | The 55 ledger entries for 30 to 62 on 17 December totalled USD 0.74779331. The 18 December reconciliation above supersedes this figure. |
 | Python | J684, J888 | The original three locked installations and 17 December checks of the updated code and catalog. The 3.13 report generator ran on a clean export. The other two used the lead's full gate script. |
 | Site | J685, J890 | The lockfile and package manifest matched the clean install. Both site editions and all 32 site unit tests ran. |
 | Browser | J883, J887 | The earlier J685 customer build passed 15 desktop checks. One page timed out, then browser connections timed out. Remaining desktop and mobile checks are unverified. |

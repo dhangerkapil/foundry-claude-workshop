@@ -12,13 +12,25 @@ capacity:
   cold_start: true
 tasks: []
 zt: []
-last_verified: null
+last_verified: 2026-12-18
 by: codex
 ---
 
 # 50 - Routines with human approval
 
-**Held on 2026-12-17.** The draft was readable. Dispatch usage was inaccessible because storage returned HTTP 403. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+**Accepted on service-log evidence on 18 December 2026.** The original
+17 December manual dispatch completed. In its 19.54-second cell, the recorded
+run and response mapped to one agent identity, one model call with a matching
+usage event and one write of that response. Haiku 5.5 used 530 input and
+800 output tokens, reaching the output cap. **The body returned HTTP 403.**
+We could check neither its content nor possible truncation. Show only the
+separate, readable draft (530 input and 735 output tokens). Its approval
+remains a synthetic fixture. No clock-triggered run or new dispatch was needed.
+
+The [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+records USD 0.000453 for the dispatch and USD 0.0004205 for the separate draft.
+The measured total of USD 0.0008735 supersedes the USD 0.0021205 estimate
+that included a USD 0.0017 dispatch reservation.
 
 Do not present configuration or mocked tests as a completed
 service run. The schedule is **08:00 UTC**, not facilitator local time.

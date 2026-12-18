@@ -898,7 +898,7 @@ capabilities:
     live_verified: 2026-12-17
     live_deployments: "Account-level API, no model call"
     live_evidence: >-
-      GET /anthropic/v1/skills?beta=true&limit=1 returned HTTP 200 with the skills-2025-10-02 beta header. A list response proves neither creation nor model execution. The older HTTP 500 has ambiguous API attribution. Notebook 39 uses the separate Foundry project Skills service and its storage prerequisite remains blocked.
+      GET /anthropic/v1/skills?beta=true&limit=1 returned HTTP 200 with the skills-2025-10-02 beta header. A list response proves neither creation nor model execution. The older HTTP 500 has ambiguous API attribution. For the separate project Skills service used in notebook 39, see foundry-skills-over-mcp.
     workshop_treatment: extension
     owner: kapil-dhanger
     next_review: 2027-03-14
@@ -2965,11 +2965,11 @@ capabilities:
   - capability: foundry-skills-over-mcp
     area: tool-use
     status:
-      hosted_on_azure: conflict
+      hosted_on_azure: partial
       hosted_on_anthropic: conflict
     qualifier:
-      both: Skills CRUD is GA in SDK 2.12 (.skills); Learn still says preview. Claude consumption through the
-        MCP extension is inferred; shell skills are OpenAI-only.
+      hosted_on_azure: A basic project served both pinned procedures over MCP. The credit draft failed the review label check.
+      hosted_on_anthropic: SDK 2.12 exposes GA Skills CRUD while Learn labels the feature preview. This hosting path remains untested.
     scope: foundry-platform
     verification_method: fetched
     source_urls:
@@ -2982,17 +2982,16 @@ capabilities:
     last_verified: 2026-12-14
     evidence: 'Documentation audit recorded in the upgrade research (2026-12-14, section 5.3): The SDK changelog
       moves beta.skills to skills; Learn and samples lag. Skills can attach to toolboxes and use the MCP skills
-      extension, but a Claude end-to-end probe is still pending. This update imports that audit; it is not a
-      new live probe.'
-    live_verified: 2026-12-15
+      extension. Learn describes the feature as preview. Shell skills are OpenAI-only.'
+    live_verified: 2026-12-18
+    live_deployments: "Sonnet 5.5 version 2 on Azure"
     live_evidence: >-
-      T15 own-name GA inline upload on 2026-12-15 returned 403 forbidden:
-      the configured storage account denied the package upload. GET then
-      returned 409 Creating with no readable skill. T7 also tested ZIP upload.
-      See docs/probes/tools-mcp-skills.md for exact sanitized error, route audit
-      and source revisions. Claude consumption of Foundry skills over MCP remains
-      unverified; notebook 39 did not run on 2026-12-17 because linked storage blocked upload.
-      This is not evidence about Anthropic server-side Skills support.
+      Linked storage denied uploads in the original project (403). In a separate
+      basic project both skills and toolbox versions 1 and 2 were readable. MCP
+      returned the matching procedure bodies. Notebook 39 loaded the approved credit
+      procedure, then reached 600 output tokens without the human-review label.
+      SAR drafting did not run. See docs/delivery/skills-prerequisites.md.
+      This check does not cover Anthropic server-side Skills.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28
@@ -3612,9 +3611,14 @@ capabilities:
     source_pin: Upgrade research 2026-12-14, section 5.6; footnotes l-routines, s-ap-changelog
     last_verified: 2026-12-14
     evidence: >-
-      Documentation audit recorded in the upgrade research (2026-12-14, section 5.6): Routines are documented with conflicting maturity labels. Claude invocation through the hosted runtime is inferred; no trigger or approval test is claimed. This update imports that audit; it is not a new live probe.
-      Notebook 50 ran on 2026-12-17. Dispatch usage was unreadable (storage 403). The run does not prove a clock trigger or authenticated approval.
-      See docs/probes/hosted-voice-validation.md.
+      The 2026-12-14 documentation audit identified conflicting maturity labels for routines.
+    live_verified: 2026-12-18
+    live_deployments: "Haiku 5.5 version 2 on Azure"
+    live_evidence: >-
+      Service logs matched the original 2026-12-17 manual dispatch in notebook 50
+      to 530 input and 800 output tokens. The response reached the output limit and
+      its body was unreadable (HTTP 403). Content, clock triggers and authenticated
+      approval remain unverified. See docs/probes/t24-phase2-checkpoint.md.
     workshop_treatment: core
     owner: kapil-dhanger
     next_review: 2027-01-28

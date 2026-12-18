@@ -3,10 +3,13 @@
 
 **Duration** 45 minutes | **Tier** Core | **Role** Meridian payments checker
 
-[Capability status: routines](../docs/compatibility.md) | **Held on 17 December 2026.**
-The scheduled dispatch completed, but reading its body returned HTTP 403.
-The separate draft used 530 input and 735 output tokens. Dispatch usage
-remains unknown, with USD 0.0017000 reserved. The approval fixture is synthetic.
+[Capability status: routines](../docs/compatibility.md) | **Accepted on 18 December 2026.**
+Service logs matched the 17 December manual dispatch to 530 input and 800 output
+tokens. The dispatch reached its output limit. Reading the body returned HTTP 403,
+so its content and possible truncation remain unverified. The separate draft used
+530 input and 735 output tokens. Together they cost an estimated USD 0.0008735.
+The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+explains the evidence. The approval fixture is synthetic.
 
 ## Learning objectives
 

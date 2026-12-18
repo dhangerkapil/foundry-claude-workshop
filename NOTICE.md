@@ -91,8 +91,9 @@ Attribution records source reuse; it does not claim live service support.
 
 ## Hosted, routine, memory and voice lab adaptations (T18)
 
-On 17 December 2026, reviewers accepted notebooks 49 and 51. They held
-50 and 52 because usage evidence was incomplete. See the
+Reviewers accepted notebooks 49 and 51 on 17 December 2026. On 18 December,
+service logs resolved the dispatch usage question for 50. Notebook 52
+remained on hold for missing Claude usage. See the
 [validation report](WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
 for the scope of each run. The table below documents source reuse.
 

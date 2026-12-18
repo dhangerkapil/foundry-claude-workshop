@@ -468,7 +468,7 @@ do not make a new name merely to bypass a failed skill upload.
 | Automatic code-interpreter session | Service-assigned session opened by `fsiws-nb38-meridian-toolbox` | Facilitator; retain the execution receipt and check the region's session meter; this is separate from model token cost |
 | Credit procedure skill | `<original-project>/fsiws-nb39-credit-memo` and `<skills-project>/fsiws-nb39-credit-memo` | Storage denied both uploads (403). The [separate project probe](../probes/skills-environment.md) dates to 15 December. The 17 December check confirmed 409 `Creating` and zero versions in the original project. Retain both registrations. |
 | SAR procedure skill | `fsiws-nb39-sar-narrative` | GET returned 404 in the original project on 17 December. Nothing to remove there. |
-| Skills toolbox and immutable versions | `fsiws-nb39-procedures` | Keep notebook 39 `not_run` until [both skill versions are readable](skills-prerequisites.md). The network review created no toolbox or versions. |
+| Skills toolbox and immutable versions | `fsiws-nb39-procedures` | The 17 December network review created none. The [basic project](#notebook-39-basic-project) has separate skills and toolbox versions 1 and 2. |
 | Local MCP audit and subprocess diagnostics | `.artifacts/nb40/<run-id>/` | Learner; Public synthetic data only; no listener or cloud server remains after the stdio context closes |
 | Executed notebooks / raw probe receipts | `.artifacts/executed/`, `.artifacts/t15/` | Facilitator; ignored local evidence, review identifiers before sharing |
 | Additive Skills project | `<skills-project>` on `<your-foundry-resource>` | Facilitator; purpose=fsi-workshop. Created for the bounded storage experiment; retain until review, then remove only this new project by its private receipt ID |
@@ -503,6 +503,82 @@ Delete by the names step 1 printed, one at a time. Do not write a loop over a
 prefix - in a project that also held 60 agents belonging to someone else, a
 prefix that looked safe when you typed it is the failure mode this whole page
 exists to prevent.
+
+### Notebook 39 basic project
+
+**Retain for delivery.** On 18 December 2026 the facilitator created the
+East US 2 S0 account `fsiws-skills-1218kd`, project `fsiws-skills-lab39`
+and one Foundry User assignment for the delivery identity at account scope.
+The project holds versions 1 and 2 of `fsiws-nb39-credit-memo`,
+`fsiws-nb39-sar-narrative` and `fsiws-nb39-procedures`. Toolbox version 2
+is the default. The disposable check skill was removed and returned 404.
+No hosted compute, extra model quota or customer storage was provisioned.
+The [cost model](cost-model.md#notebook-39-basic-setup) separates usage charges.
+
+The facilitator keeps the ARM IDs, grant ID and endpoint in the private
+creation receipt (`.artifacts/t115/infra.json` for this delivery). Never
+delete the shared resource group, shared inference deployment or any
+original project registration. In another delivery use its own receipt.
+If other owners have added anything, stop and reconcile ownership first.
+
+**Retirement order after retention ends**
+
+1. Open the basic project in Foundry. Confirm both procedure names, toolbox
+   pins and version lists against the retained inventory and the private
+   `mcp.json` and `mcp-v2.json` receipts. Delete only
+   `fsiws-nb39-procedures` with both versions, then
+   `fsiws-nb39-credit-memo` and `fsiws-nb39-sar-narrative` with their
+   versions. With the Projects 2.12 SDK, `toolboxes.delete(name)` and
+   `skills.delete(name)` each remove the named object and its versions.
+   Confirm all three exact lookups return 404.
+2. From the repository root, verify the recorded scope and the grant's
+   principal. This PowerShell block is read-only. Stop on any mismatch.
+
+   ```powershell
+   $r = Get-Content -Raw -LiteralPath .artifacts/t115/infra.json | ConvertFrom-Json
+   $sub = $env:AZURE_SUBSCRIPTION_ID
+   $account = $r.account.name
+   $group = ($r.account_id -split '/')[4]
+   $scope = "/subscriptions/$sub/resourceGroups/$group/providers/Microsoft.CognitiveServices/accounts/$account"
+   if ($account -ne 'fsiws-skills-1218kd' -or $r.account_id -ne $scope -or
+       $r.project_id -ne "$scope/projects/fsiws-skills-lab39" -or
+       $r.assignment_id -ne "$scope/providers/Microsoft.Authorization/roleAssignments/$($r.role.name)") {
+       throw 'Unexpected scope. Stop retirement.'
+   }
+   $a = az resource show --ids $r.account_id --api-version 2025-06-01 --subscription $sub -o json | ConvertFrom-Json
+   if ($LASTEXITCODE -or $a.id -ne $scope -or $a.tags.purpose -ne 'fsi-workshop' -or
+       $a.location -ne 'eastus2') { throw 'Account mismatch' }
+   $p = az resource show --ids $r.project_id --api-version 2025-06-01 --subscription $sub -o json | ConvertFrom-Json
+   if ($LASTEXITCODE -or $p.id -ne $r.project_id -or $p.tags.purpose -ne 'fsi-workshop') {
+       throw 'Project mismatch'
+   }
+   $grant = az rest --method get --url "https://management.azure.com$($r.assignment_id)?api-version=2022-04-01" --subscription $sub -o json | ConvertFrom-Json
+   if ($LASTEXITCODE -or $grant.id -ne $r.assignment_id -or $grant.properties.scope -ne $scope -or
+       $grant.properties.principalId -ne $r.role.properties.principalId -or
+       $grant.properties.roleDefinitionId -ne $r.role.properties.roleDefinitionId) {
+       throw 'Assignment mismatch'
+   }
+   ```
+
+3. Delete the basic project. Wait for its exact GET to return 404, then remove
+   only the journalled role assignment. Remove the dedicated account last.
+   Run each command separately and stop on error.
+
+   ```powershell
+   az resource delete --ids $r.project_id --api-version 2025-06-01 --subscription $sub
+   az role assignment delete --ids $r.assignment_id --subscription $sub
+   az cognitiveservices account delete --name $account --resource-group $group --subscription $sub
+   ```
+
+4. Confirm soft deletion in East US 2. **Purge is irreversible.** After
+   checking the name and group again, purge only this account to release
+   its name and any retained quota. Confirm it disappears from the deleted list.
+
+   ```powershell
+   az cognitiveservices account list-deleted --subscription $sub --query "[?name=='$account']"
+   az cognitiveservices account purge --name $account --resource-group $group --location eastus2 --subscription $sub
+   az cognitiveservices account list-deleted --subscription $sub --query "[?name=='$account']"
+   ```
 
 ## Evaluation and observability inventory (53-56)
 

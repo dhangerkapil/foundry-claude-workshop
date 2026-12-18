@@ -196,7 +196,7 @@ folders:
     concept_doc: docs/07-tool-use.md
     overview:
       group: agents
-      description: 'S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Defer 39 until Skills storage is available.'
+      description: 'S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Stop after step 5 in 39 because the credit draft failed its review label check.'
   12-knowledge-and-iq/:
     blurb: knowledge and iq
     sdk: anthropic, azure-search-documents, azure-ai-projects, azure-ai-contentunderstanding
@@ -226,7 +226,7 @@ folders:
     overview:
       group: agents
       description: 'S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation.
-        49 and 51 accepted. Usage evidence incomplete for 50 and 52.'
+        49 to 51 accepted, including 50 on service log evidence. Hold 52 for missing Claude usage.'
   15-evaluate-observe-improve/:
     blurb: evaluate, observe and improve
     sdk: azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation
@@ -298,7 +298,7 @@ phases:
   modules:
   - '25'
 - title: Phase 7 - Tools, MCP and skills
-  intro: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Defer 39 until Skills storage is available.
+  intro: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Stop after step 5 in 39 because the credit draft failed its review label check.
   modules:
   - '26'
   - '27'
@@ -318,7 +318,7 @@ phases:
   - '35'
   - '36'
 - title: Phase 10 - Hosted and voice agents
-  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Usage evidence incomplete for 50 and 52.
+  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 51 accepted, including 50 on service log evidence. Hold 52 for missing Claude usage.
   modules:
   - '37'
   - '38'

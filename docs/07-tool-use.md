@@ -67,10 +67,8 @@ before accepting a narrative. Toolbox `require_approval` metadata describes what
 consumer should enforce; notebook 38's trusted client grant is the actual boundary.
 A denied call must never reach the MCP endpoint.
 
-Notebook 39 is built with an explicit blocked-live prerequisite: package storage
-returned HTTP 403, so no skill-backed inference has succeeded. Once that
-prerequisite is resolved, its code pins credit-memo and SAR procedure versions
-and reads them as MCP skill resources. The client supplies refreshing Entra credentials through the shared
+Notebook 39 pins credit-memo and SAR procedure versions in a separate
+[basic project](delivery/skills-prerequisites.md) and reads them as MCP skill resources. The client supplies refreshing Entra credentials through the shared
 credential helper. Skill text is untrusted instruction content: it cannot acquire
 script access, change the system role or widen an approved tool set. The workshop
 requires a real load of both selected versions before accepting the drafts.
@@ -192,9 +190,9 @@ for the Toolbox-over-MCP route.
 
 **22 tracked capabilities in this area.**
 
-On Hosted on Azure: 8 native, 3 partial, 1 preview, 3 custom work, 1 conflicting sources, 6 missing.
+On Hosted on Azure: 8 native, 4 partial, 1 preview, 3 custom work, 6 missing.
 
-6 of these behave differently depending on hosting type: `agent-skills-api`, `code-execution`, `foundry-toolbox-tool-search`, `programmatic-tool-calling`, `web-fetch`, `web-search`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
+7 of these behave differently depending on hosting type: `agent-skills-api`, `code-execution`, `foundry-skills-over-mcp`, `foundry-toolbox-tool-search`, `programmatic-tool-calling`, `web-fetch`, `web-search`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
@@ -207,7 +205,7 @@ On Hosted on Azure: 8 native, 3 partial, 1 preview, 3 custom work, 1 conflicting
 | `claude-managed-agents` | Missing | Missing | excluded<br>(deliberately out of scope) | separate Anthropic hosted-agent product |
 | `code-execution` | Missing | Native | extension<br>(self-paced extension) | Anthropic server-side code execution is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `computer-use-and-browser-use-toolsets` | Missing | Missing | excluded<br>(deliberately out of scope) | computer_toolset_20260801 and browser_toolset_20260801 unavailable; legacy beta computer-use versions remain |
-| `foundry-skills-over-mcp` | Conflicting sources | Conflicting sources | core<br>(taught in the main path) | Skills CRUD is GA in SDK 2.12 (.skills); Learn still says preview. Claude consumption through the MCP extension is inferred; shell skills are OpenAI-only. |
+| `foundry-skills-over-mcp` | Partial | Conflicting sources | core<br>(taught in the main path) | **Azure:** A basic project served both pinned procedures over MCP. The credit draft failed the review label check. **Anthropic:** SDK 2.12 exposes GA Skills CRUD while Learn labels the feature preview. This hosting path remains untested. |
 | `foundry-toolbox-tool-search` | Partial | Not documented | core<br>(taught in the main path) | **Azure:** A Claude prompt agent searches and calls toolbox tools (probed 2026-12-15), but a zero-match tool_search ends the whole agent run with tool_user_error; a GPT agent fails the same way. Notebook 38 passed on 2026-12-17 using the signed interpreter result. **Anthropic:** Not probed; no Anthropic-hosted Claude 5.5 deployment on the validation resource. |
 | `mcp-connector-messages-api` | Preview | Preview | extension<br>(self-paced extension) | beta header mcp-client-2025-11-20; remote HTTP/SSE servers only |
 | `parallel-tool-use` | Native | Native | core<br>(taught in the main path) | multiple tool_use blocks in one assistant turn; application chooses execution order |
@@ -341,8 +339,10 @@ not establish current capacity; the shared deployment also serves other work.
 
 Notebooks 38 and 39 select the configured `sonnet` role. On 17 December 2026,
 the interpreter in 38 matched the independent calculation of 10,968,202 cents.
-Notebook 39 did not run because linked storage rejected the package upload
-with HTTP 403. No skill-backed inference took place.
+On 18 December, notebook 39 passed the upload and toolbox checks. Separate
+MCP reads matched both procedures. The credit draft reached the 600-token
+limit without the required review label. Execution stopped before SAR drafting.
+The two credit responses cost an estimated USD 0.016134.
 Their USD 0.50 and USD 0.25 planning allowances are not measured billing ceilings.
 Notebook 38 also incurs a separate sandbox session charge.
 

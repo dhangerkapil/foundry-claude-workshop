@@ -11,9 +11,10 @@ analysis, card-fraud alerts, claims review, credit memos, and trade surveillance
 They are concrete examples of patterns that transfer to other industries. Every
 dataset is synthetic.
 
-> **Version 0.2.0 is a release candidate.** On 16 and 17 December 2026,
-> reviewers accepted 59 of 62 notebooks. Defer 39 until Skills storage is
-> available. Treat 50 and 52 as demonstrations with incomplete usage evidence.
+> **Version 0.2.0 is a release candidate.** As of 18 December 2026,
+> 60 of 62 exercises are accepted, including 50 on service log evidence.
+> In 39, demonstrate through step 5. The credit draft failed its review label
+> check. Hold 52 because the service did not report Claude usage.
 > See the [validation report](WORKSHOP-VALIDATION-REPORT.md) and
 > [deployment requirements](docs/compatibility.md) before planning a session.
 
@@ -84,7 +85,7 @@ The workshop is maintained as a living resource. Current coverage is measured by
 | | Count |
 | --- | ---: |
 | Capabilities documented in the matrix | 163 of 163 |
-| Capabilities exercised in a runnable notebook | 96 of 163 |
+| Capabilities exercised in a runnable notebook | 97 of 163 |
 | Modules built, with notebooks you can run | 39 of 39 |
 | Modules specified but not yet built | 0 |
 | Legacy module IDs re-homed or covered elsewhere | 11 |
@@ -355,7 +356,7 @@ Beta Claude features for long agent runs on Hosted on Azure - compaction, task b
 
 ### Phase 7 - Tools, MCP and skills
 
-Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Defer 39 until Skills storage is available. 3 notebooks, about 2.5 hours.
+Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Stop after step 5 in 39 because the credit draft failed its review label check. 3 notebooks, about 2.5 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |
@@ -387,7 +388,7 @@ Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with ch
 
 ### Phase 10 - Hosted and voice agents
 
-Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. Usage evidence incomplete for 50 and 52. 4 notebooks, about 3.8 hours.
+Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 51 accepted, including 50 on service log evidence. Hold 52 for missing Claude usage. 4 notebooks, about 3.8 hours.
 
 | Notebook | What you build | Example scenario |
 | --- | --- | --- |

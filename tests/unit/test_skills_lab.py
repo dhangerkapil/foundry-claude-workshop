@@ -101,7 +101,7 @@ def test_verify_pins_rejects_changed_versions_extra_tools_or_duplicate_refs():
 
 
 TURNS = [{"input_tokens": 150, "output_tokens": 40,
-          "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}]
+          "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "stop_reason": "end_turn"}]
 
 
 def response(*, requested_skill=lab.CREDIT_SKILL, failed=False, approval=False, loaded=True):
@@ -146,6 +146,17 @@ def test_unapproved_script_or_unlabelled_draft_is_not_success():
         lab.summarize_response(bad, expected_skill=lab.CREDIT_SKILL, turns=TURNS)
 
 
+@pytest.mark.parametrize("reason", ["max_tokens", "tool_use", "refusal", None])
+async def test_label_alone_cannot_make_a_truncated_or_unfinished_draft_pass(reason):
+    from unittest.mock import AsyncMock
+
+    turns = []
+    body = {"usage": {"input_tokens": 2568, "output_tokens": 600}, "stop_reason": reason}
+    await lab.record_turn(SimpleNamespace(status_code=200, aread=AsyncMock(), json=lambda: body), turns=turns)
+    with pytest.raises(RuntimeError, match="Incomplete draft"):
+        lab.summarize_response(response(), expected_skill=lab.CREDIT_SKILL, turns=turns)
+
+
 def test_missing_usage_is_not_reported_as_zero_cost():
     missing = response()
     missing.usage_details = None
@@ -157,8 +168,10 @@ async def test_approval_resume_needs_same_id_and_counts_both_turns():
     from unittest.mock import AsyncMock
 
     turns = []
-    for usage in ({"input_tokens": 50, "output_tokens": 10, "cache_read_input_tokens": 14}, TURNS[0]):
-        reply = SimpleNamespace(status_code=200, aread=AsyncMock(), json=lambda u=usage: {"usage": u})
+    first = {"input_tokens": 50, "output_tokens": 10, "cache_read_input_tokens": 14}
+    for usage, reason in ((first, "tool_use"), (TURNS[0], "end_turn")):
+        body = {"usage": usage, "stop_reason": reason}
+        reply = SimpleNamespace(status_code=200, aread=AsyncMock(), json=lambda b=body: b)
         await lab.record_turn(reply, turns=turns)
     resumed = response()
     resumed.messages[0].contents.pop(0)  # Middleware returns only the function result and final answer.

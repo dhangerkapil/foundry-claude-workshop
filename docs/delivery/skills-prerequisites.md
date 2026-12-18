@@ -1,7 +1,45 @@
 # Notebook 39 prerequisites for Foundry Skills over MCP
 
-**Record notebook 39 as `not_run` in the reference project.** On 17 December
-2026, no skill version was available for the toolbox. Linked storage blocked
+**Use steps 1 to 5 for the verified demonstration.** On 18 December 2026,
+the separate basic project served both reviewed credit-memo and SAR procedures
+over MCP. Step 6 failed the credit draft's human-review label check before SAR
+drafting. See the [run sheet](../facilitator/run-sheets/39-foundry-skills-over-mcp.md)
+and the [validation report](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+
+## Basic setup for synthetic demonstrations
+
+1. Create a separate Foundry account and project in basic setup. This PoC
+   used East US 2, S0, managed identities and Entra authentication with local
+   keys disabled. Assign Foundry User on the new account to the delivery
+   identity. The account and project had no customer connections or capability
+   hosts. Foundry managed the package storage. No customer Blob, vault,
+   Cosmos DB, Search or additional model deployment was needed.
+2. Check effective policy and read back the account's access settings before
+   uploading anything. Stop if the identity or network cannot reach it.
+   Keep the request ID and review the approved deployment design.
+3. In a fresh shell, set `FOUNDRY_PROJECT_ENDPOINT` to the project endpoint
+   shown in Foundry and start the notebook kernel from that shell. The value
+   overrides the project in the local config for publishing and MCP reads.
+   Leave the existing Sonnet 5.5 inference locator unchanged. Close that shell
+   and kernel after the demonstration.
+4. Before sending a model request, follow the disposable skill check below.
+   On 18 December the create, version 1 GET and matching package download
+   returned HTTP 200. The GA 2.12 SDK returns a version synchronously and has
+   no separate skill state field. Only the disposable skill was removed.
+   Its final GET returned 404. The team then verified the MCP index and both
+   procedure bodies against the reviewed text at each promoted version.
+
+The [Skills feature support table](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/skills)
+includes private networking. This publicly reachable, Entra-only PoC is for
+synthetic data. For financial institutions that require customer-owned storage
+or network isolation, plan standard setup with approved private endpoints
+or a managed virtual network. Verify identity permissions, DNS and routing
+from both the service and the delivery network. The PoC leaves the original
+project's network restrictions in place.
+
+## Original project findings
+
+On 17 December 2026, no skill version was available for the toolbox. Linked storage blocked
 the package upload (HTTP 403). The three [`fsiws-` registrations checked that day](cleanup.md#known-un-cleanable-leftovers)
 returned HTTP 409 `Creating` with empty version lists. The SAR skill returned
 404. This review made no Azure changes, created no skill and sent no model
@@ -60,6 +98,7 @@ Do not enable all networks or change the shared project's default connections.
 
 | Choice | Cost and operational risk |
 | --- | --- |
+| Use the separate basic project for Public synthetic data | No new model deployment. Confirm the identity, access settings and disposable probe. Demonstrate through step 5 and discuss the failed draft. |
 | Defer this lab | No new infrastructure or inference charge. Use the dated probes for discussion and leave the live demonstration out. |
 | Pilot a [managed virtual network](https://learn.microsoft.com/en-us/azure/foundry/how-to/managed-virtual-network) in an isolated deployment | Use approved private endpoints for `blob` and `vault`. Budget for Private Link and any firewall required by FQDN rules. Enabling isolation is irreversible on that resource and affects agent egress across projects. |
 | Deploy [Foundry with VNet injection](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/virtual-networks) | Plan a new deployment with a same-region delegated subnet of `/27` or larger, private endpoints, DNS and a connected client. Budget for endpoints, DNS, connectivity and any duplicate services. Injection requires redeployment. Incorrect DNS or routing can interrupt other workloads. |
@@ -71,13 +110,15 @@ Validate each service path before moving a shared project.
 
 ## Before a future live run
 
-1. Have the network owner verify effective policy, approved endpoints and
+1. For customer-managed dependencies, have the network owner verify effective policy, approved endpoints and
    [private DNS resolution](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/agents-networking-deep-dive)
    for Blob and Key Vault. Check creation and removal of a disposable
    connection in the pilot without displaying secrets.
 2. Without invoking a model, upload one disposable synthetic skill, confirm
-   `Succeeded`, read its version and remove only that test skill. Stop on
+   `Succeeded` where a state exists, read its exact version, compare the
+   downloaded instructions and remove only that test skill. Stop on
    a 403 or a persistent `Creating` and keep the request ID.
 3. Confirm readable credit-memo and SAR versions in the delivery project.
-   Pin both in a published [network-isolated toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox-network-isolation)
-   and verify MCP discovery and content reads with the delivery identity.
+   Pin both in a published toolbox and verify MCP discovery and content reads
+   with the delivery identity. For isolated networks, also check the
+   [toolbox network configuration](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox-network-isolation).
