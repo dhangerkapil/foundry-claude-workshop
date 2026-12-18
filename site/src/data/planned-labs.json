@@ -1,5 +1,5 @@
 {
-  "_source": "docs/agentbus-ignite-upgrade-research.md section 10. Planned labs; a lab moves to 'built' when its notebook exists in the repo.",
+  "_source": "Ignite 2026 upgrade research, section 10 (unpublished maintainer notes). A lab moves to 'built' when its notebook exists in the repo.",
   "folders": {
     "10": "10-claude-advanced",
     "11": "11-tools-mcp-and-skills",

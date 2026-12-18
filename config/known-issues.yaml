@@ -35,8 +35,8 @@ meta:
   last_reviewed: "2026-12-14"
   review_cadence_days: 30
   review_basis: >-
-    Reviewed all 16 entries (14 after T6) against docs/agentbus-ignite-upgrade-research.md
-    on 2026-12-14. This was a research comparison, not a live re-probe.
+    On 2026-12-14, maintainers compared all 16 entries (14 after T6) with the
+    unpublished Ignite 2026 upgrade research. They did not repeat the live probes.
     Observation dates and measured results remain historical. Renewed expires
     dates schedule the next review; they do not establish current platform behavior.
     T6 (Claude-stack refresh, 2026-12-14) retired no-haiku-deployment

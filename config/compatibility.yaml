@@ -220,7 +220,7 @@ meta:
   - zero-data-retention
   ignite_review:
     date: 2026-12-14
-    source: docs/agentbus-ignite-upgrade-research.md
+    source: Ignite 2026 upgrade research (unpublished maintainer notes)
     method: Imported documentary audit; live probes remain dated individually. T9 performs fresh runtime validation.
     announcement_mapping:
     - section: '5.2'

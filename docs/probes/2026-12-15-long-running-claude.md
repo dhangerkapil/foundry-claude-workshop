@@ -35,4 +35,4 @@ Script: `.artifacts/t12/probe_nb37.py` (gitignored; raw output in
 
 - Anthropic: Compaction, Task budgets, Message threads, Effort, Claude in Microsoft Foundry documentation (platform availability table as bundled with the Claude API reference used on 2026-12-15).
 - Microsoft Learn: Claude models in Microsoft Foundry.
-- `docs/agentbus-ignite-upgrade-research.md` section 4.2.
+- Ignite 2026 upgrade research, section 4.2 (unpublished maintainer notes).
