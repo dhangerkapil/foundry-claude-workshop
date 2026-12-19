@@ -1668,9 +1668,9 @@ opentelemetry-instrumentation-urllib3==0.66b3 \
 opentelemetry-instrumentation-wsgi==0.66b3 \
     --hash=sha256:485907a02836c23163311107544069f0f3aa89805a918670fd6a2f54f7a6996c \
     --hash=sha256:829ec87ab46bd36da4cab51eb1bb1fb7878becd1bd05dd4d56acdf2872ccc917
-opentelemetry-proto==1.45.3 \
-    --hash=sha256:2d73eba02afff4d353d07b6c185762cdbf7af8376dd9a6674296e32a9992e6d2 \
-    --hash=sha256:5dcb9235a521ad06cdcf0931aa4c2bd51e620967925b567311a92180b79c9b49
+opentelemetry-proto==1.46.1 \
+    --hash=sha256:434cad6e36f5a009a35805abb0feb3fd7a061a9ab43fcf8b33312d2a550b9793 \
+    --hash=sha256:a7548cab4c5211b75ca87f8cc8a49dff19d2f70785fd7074833604401e5b4234
 opentelemetry-resource-detector-azure==0.4.0 \
     --hash=sha256:5f0289e7874f753fecc34f66d97c2ba69adc3e283bf4474ac1eae7caf37bdddd \
     --hash=sha256:9859d2ef07d451f6187cbd2138afd2322a5397759b45296cbeb66ef038cab51c
