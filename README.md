@@ -11,7 +11,7 @@ analysis, card-fraud alerts, claims review, credit memos, and trade surveillance
 They are concrete examples of patterns that transfer to other industries. Every
 dataset is synthetic.
 
-> **Version 0.2.0 is a release candidate.** As of 18 December 2026,
+> **Version 0.2.0 was released on 18 December 2026.**
 > 61 of 62 exercises are accepted, including 50 and 52 on service log evidence.
 > In 39, demonstrate through step 5. The credit draft failed its review label
 > check.

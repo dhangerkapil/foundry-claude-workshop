@@ -2,7 +2,7 @@
 
 # Workshop validation report
 
-**0.2.0 release candidate · 18 December 2026.** **61 of 62 notebooks are
+**0.2.0 · 18 December 2026.** **61 of 62 notebooks are
 accepted.** Notebook 39 failed its draft check. Service logs resolved the
 usage questions for 50 and 52.
 The [individual results](#current-notebook-execution-receipts)

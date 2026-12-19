@@ -19,11 +19,11 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ## [Unreleased]
 
-No further changes beyond the 0.2.0 candidate below.
+No changes since 0.2.0.
 
 ---
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-18
 
 The [16 to 18 December validation](WORKSHOP-VALIDATION-REPORT.md) covers
 62 notebooks. The 61 accepted exercises include the local exercise in 27,
@@ -75,13 +75,26 @@ cover the MCP reads and the failed draft.
   and groups 01–49, published processor test PANs, routing prefix 13 and fictional
   555-0100–555-0199 telephone numbers. Unrelated seeded values stay stable.
 
-### Validation still required
+### Known issues
 
-Before delivery, complete the sequential 62-notebook run, refresh affected
-probes and cost measurements, and reconcile the final resource inventory.
-See the [validation report](WORKSHOP-VALIDATION-REPORT.md) for Python, site,
-dependency and execution checks. Direct Messages budget reservations do not
-automatically cover remote agent loops or CLI subprocesses.
+- **Notebook 39.** The single live attempt failed: the first credit draft
+  reached its 600-token cap without the human-review label. The label-first
+  prompt and its offline regression test are committed, but no live run has
+  validated them yet. Demonstrate the lab through step 5.
+- **Notebooks 50 and 52.** The measured Claude usage comes from the Foundry
+  account's diagnostic logs, not from the notebook client. Reading 50's
+  dispatch body returned HTTP 403, and the realtime events in 52 carry only
+  speech meters. See the [validation report](WORKSHOP-VALIDATION-REPORT.md).
+- **Site build dependencies.** `npm audit` reports six moderate advisories,
+  all from `css-what` ([GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
+  [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942),
+  [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff))
+  through `css-select`, `svgo`, `astro`, `@astrojs/mdx` and
+  `@astrojs/starlight`. They are used only when the static site is built. The
+  only fix npm offers is a semver-major Astro change, so the lockfile is
+  unchanged.
+- Direct Messages budget reservations do not automatically cover remote agent
+  loops or CLI subprocesses.
 
 ---
 
@@ -198,5 +211,6 @@ not a current statement.
 - Structured outputs (JSON mode): `supported`.
 - No Haiku deployment - the workshop's high-volume steps run on `claude-sonnet-5`, which costs approximately twice a Haiku-class model. This is a known limitation.
 
-[Unreleased]: https://github.com/dhangerkapil/foundry-claude-workshop/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dhangerkapil/foundry-claude-workshop/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dhangerkapil/foundry-claude-workshop/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dhangerkapil/foundry-claude-workshop/releases/tag/v0.1.0
