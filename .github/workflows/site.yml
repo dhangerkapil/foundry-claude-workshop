@@ -1,0 +1,97 @@
+name: site
+
+# Builds the workshop site (Astro Starlight) from site/ and catalog/, runs the
+# node tests and the Playwright + axe accessibility tests, checks that the
+# facilitator edition builds, and deploys only the customer edition to GitHub
+# Pages, only from main. Actions are pinned to commit SHAs.
+#
+# Facilitator edition (decision D7: never on Pages). CI builds it for
+# validation and uploads it as an ordinary workflow artifact (14 days, no
+# secrets). The facilitator source is public in this repository, so the
+# artifact is a convenience copy, not a confidentiality control: it must never
+# contain anything confidential (see site/src/content/docs/facilitator/index.md).
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', '.github/workflows/site.yml']
+  pull_request:
+    paths: ['site/**', 'catalog/**', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      # Validate excludes site/ (its relative links are web routes, checked by
+      # npm test above), so external URLs in the site content and the
+      # generated pages are checked here instead.
+      - name: Check external links in the site content
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          # Check repository links against the revision that supplies the content.
+          args: >-
+            --no-progress --scheme https --scheme http
+            --remap '^https://github[.]com/dhangerkapil/foundry-claude-workshop/(blob|tree)/main/(.*)$ https://github.com/dhangerkapil/foundry-claude-workshop/$1/${{ github.event.pull_request.head.sha || github.sha }}/$2'
+            'site/src/content/docs/**/*.md' 'site/src/content/docs/**/*.mdx' 'catalog/tasks/*.yaml'
+          fail: true
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: site-screenshots
+          path: site/screenshots/
+          if-no-files-found: ignore
+      - name: Build the facilitator edition (never deployed to Pages)
+        run: npm run build:facilitator
+      - name: Upload the facilitator edition (workflow artifact, not Pages)
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: facilitator-edition
+          path: site/dist-facilitator/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload the customer edition for Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site/dist/
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

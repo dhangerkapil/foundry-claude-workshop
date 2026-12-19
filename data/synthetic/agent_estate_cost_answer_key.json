@@ -1,0 +1,131 @@
+{
+  "cost_by_business_unit": {
+    "Meridian Bank N.A.": 635.61,
+    "Meridian Financial Group": 730.87,
+    "Meridian Insurance Co.": 33.01,
+    "Meridian Wealth & Markets": 510.0
+  },
+  "cost_control_gap": {
+    "claude_spend_not_covered_usd": 1809.91,
+    "share_of_total_pct": 94.8
+  },
+  "dataset": "D08",
+  "evidence_pack": {
+    "complete_records": [
+      "AGT-001",
+      "AGT-002",
+      "AGT-003",
+      "AGT-005",
+      "AGT-006",
+      "AGT-008",
+      "AGT-009",
+      "AGT-010",
+      "AGT-011",
+      "AGT-012",
+      "AGT-013",
+      "AGT-014",
+      "AGT-016",
+      "AGT-017",
+      "AGT-018",
+      "AGT-019",
+      "AGT-020",
+      "AGT-025",
+      "AGT-026"
+    ],
+    "inventory_total": 26,
+    "tier_1_agents": [
+      "AGT-002",
+      "AGT-003",
+      "AGT-004",
+      "AGT-005",
+      "AGT-006",
+      "AGT-007",
+      "AGT-014",
+      "AGT-015",
+      "AGT-016",
+      "AGT-019",
+      "AGT-024"
+    ]
+  },
+  "governance_gaps": {
+    "bypasses_ai_gateway": [
+      "AGT-007",
+      "AGT-012",
+      "AGT-017",
+      "AGT-021",
+      "AGT-022",
+      "AGT-023"
+    ],
+    "eval_missing_or_failed": [
+      "AGT-004",
+      "AGT-024"
+    ],
+    "missing_entra_agent_id": [
+      "AGT-007",
+      "AGT-022"
+    ],
+    "missing_owner": [
+      "AGT-021",
+      "AGT-023"
+    ],
+    "not_in_model_inventory": [
+      "AGT-015",
+      "AGT-023"
+    ],
+    "tier_1_without_required_hitl": [
+      "AGT-024"
+    ],
+    "unapproved_deployment": [
+      "AGT-021",
+      "AGT-023"
+    ]
+  },
+  "month": "2026-11",
+  "notes": [
+    "Prices are illustrative list prices from the December 2026 research snapshot; verify current pricing before quoting them.",
+    "The workshop records no canonical gpt-5.5 price, so D08 prices gpt-5.5 at USD 1.25 input and USD 10.00 output per million tokens as a placeholder.",
+    "Foundry Cost Control budgets in preview do not cover Claude usage, so Claude spend needs its own tracking (the cost-control gap).",
+    "unapproved_deployment: AGT-021 (web-faq-haiku, claude-haiku-5-5) and AGT-023 (mkt-copy-haiku, claude-haiku-5-5) call an approved model through a deployment that is not in the approved AI inventory (POL-GRP-002 section 4)."
+  ],
+  "over_budget": [
+    "AGT-006",
+    "AGT-013",
+    "AGT-021",
+    "AGT-022"
+  ],
+  "router_candidates": [
+    {
+      "agent_id": "AGT-013",
+      "estimated_monthly_saving_usd": 91.78,
+      "from": "claude-opus-5-5",
+      "to": "claude-sonnet-5-5"
+    },
+    {
+      "agent_id": "AGT-022",
+      "estimated_monthly_saving_usd": 218.0,
+      "from": "claude-opus-5-5",
+      "to": "claude-sonnet-5-5"
+    }
+  ],
+  "synthetic": true,
+  "top_cost_per_case": [
+    {
+      "agent_id": "AGT-006",
+      "cost_per_case_usd": 0.5506
+    },
+    {
+      "agent_id": "AGT-004",
+      "cost_per_case_usd": 0.3763
+    },
+    {
+      "agent_id": "AGT-020",
+      "cost_per_case_usd": 0.36
+    }
+  ],
+  "totals": {
+    "cases": 139594,
+    "claude_cost_usd": 1809.91,
+    "cost_usd": 1909.49,
+    "non_claude_cost_usd": 99.58
+  }
+}

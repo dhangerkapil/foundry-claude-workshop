@@ -5,6 +5,10 @@
 # Pinned. Foundry rebuilds this container on every deploy, so an unpinned range
 # means a deploy that worked in the morning can fail in the afternoon for reasons
 # unrelated to anything you changed.
-claude-agent-sdk==0.2.144
-azure-ai-agentserver-responses==2.1.0
+# 0.2.190 is the newest release on the package index as of 2026-12-14; the plan
+# names 0.2.193, which is not published there yet. Raise the pin when it is.
+claude-agent-sdk==0.2.190
+# core 2.3.0 needs responses >= 2.4.0; upgrade the two together.
+azure-ai-agentserver-core==2.3.0
+azure-ai-agentserver-responses==2.4.0
 httpx<1.0

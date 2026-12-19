@@ -24,6 +24,7 @@ import re
 from pathlib import Path
 
 import pytest
+from scripts.workshop_catalog import iter_markdown, published_notebooks
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO / "scripts"
@@ -37,31 +38,11 @@ COMMAND = re.compile(
     r"((?:[ \t]+(?!-->)(?!#)[^\s`\n]+)*)",
 )
 
-# Markdown that is deliberately illustrative rather than runnable.
-SKIP_FILES = {
-    # None today. Add with a written reason, never to silence a real failure.
-}
-
-
-def _markdown_files() -> list[Path]:
-    out: list[Path] = []
-    for path in REPO.rglob("*.md"):
-        parts = set(path.parts)
-        if parts & {".venv", ".artifacts", "node_modules", ".git", "runs"}:
-            continue
-        if path.name in SKIP_FILES:
-            continue
-        out.append(path)
-    return sorted(out)
-
-
 def _documented_commands() -> list[tuple[Path, str, list[str]]]:
     """Return (markdown file, script name, argv) for every documented command."""
     found: list[tuple[Path, str, list[str]]] = []
-    sources = [(path, path.read_text(encoding="utf-8")) for path in _markdown_files()]
-    for path in REPO.rglob("*.ipynb"):
-        if set(path.parts) & {".venv", ".artifacts", ".archive", ".git"}:
-            continue
+    sources = [(path, path.read_text(encoding="utf-8")) for path in iter_markdown(REPO)]
+    for path in published_notebooks(repo_root=REPO):
         notebook = json.loads(path.read_text(encoding="utf-8"))
         text = "\n".join(
             "".join(cell.get("source", []))
@@ -164,7 +145,7 @@ def test_workshop_wrapper_verbs_in_docs_exist() -> None:
 
     pattern = re.compile(r"(?:\./scripts/workshop\.sh|scripts\\workshop\.ps1)\s+([a-z-]+)")
     used: list[tuple[Path, str]] = []
-    for path in _markdown_files():
+    for path in iter_markdown(REPO):
         for match in pattern.finditer(path.read_text(encoding="utf-8")):
             used.append((path, match.group(1)))
 
@@ -276,7 +257,7 @@ GENERATED_OR_TEMPLATE = {
 
 def test_backticked_repository_paths_exist() -> None:
     referenced: dict[str, list[str]] = {}
-    for path in _markdown_files():
+    for path in iter_markdown(REPO):
         # A plan describes what is intended, so it legitimately names files that
         # do not exist yet. Holding it to this check would either force fake
         # files into the tree or force the plan to be edited into a description

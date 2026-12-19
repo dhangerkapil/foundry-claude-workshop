@@ -1,0 +1,199 @@
+pillar: claude-on-foundry
+title: "Claude on Foundry: model fundamentals"
+order: 2
+prefix: CLD
+summary: >-
+  Use Claude well through the Messages API on Microsoft Foundry: prompting and
+  context, structured outputs, model behaviour, Claude 5.5 role selection and
+  the long-running features such as compaction and task budgets.
+lab_folders: [02-prompting-and-context, 03-structured-outputs, 05-model-behaviour, 10-claude-advanced]
+areas:
+  - name: Model selection
+    swimlanes: [Tier and role mapping, Lifecycle]
+  - name: Prompting and outputs
+    swimlanes: [Prompt and context engineering, Structured outputs]
+  - name: Model behaviour
+    swimlanes: [Reasoning and effort, Long-running work]
+tasks:
+  - id: CLD-001
+    area: Model selection
+    swimlane: Tier and role mapping
+    title: Define which Claude 5.5 tier serves each use case
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Write a short role map: Haiku for high-volume classification, Sonnet as
+      the default, Opus for deep analysis. Each use case names its tier and
+      the reason, so a model change is a deliberate decision.
+    fsi_angle: Simple KYC checks go to Haiku and credit memos to Opus.
+    labs: [1, 2, 18]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    zt_refs: [AI_077]
+    status: not-reviewed
+  - id: CLD-002
+    area: Model selection
+    swimlane: Lifecycle
+    title: Track Claude model retirements and plan migrations
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Subscribe to the retirement schedule and record the retirement date of
+      every deployed model. Where sources disagree on a date, plan for the
+      earlier one.
+    fsi_angle: Under SR 26-2 a model version change triggers revalidation, so retirement dates drive the validation calendar.
+    labs: [1]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    zt_refs: [AI_128]
+    status: not-reviewed
+  - id: CLD-003
+    area: Prompting and outputs
+    swimlane: Prompt and context engineering
+    title: Version system prompts and keep them out of user-controlled input
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Store system prompts in source control with an owner and a version.
+      Separate trusted instructions from customer-supplied text with clear
+      delimiters and test that the separation holds.
+    labs: [6, 7, 8, 9]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    zt_refs: [AI_025]
+    status: not-reviewed
+  - id: CLD-004
+    area: Prompting and outputs
+    swimlane: Prompt and context engineering
+    title: Use prompt caching for long, stable policy context
+    phase: Then
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Cache long policy and product documents that every request repeats.
+      Measure cache hit rates and cost per request before and after.
+    fsi_angle: The credit policy manual is identical across thousands of memo requests.
+    labs: [7, 20]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: CLD-005
+    area: Prompting and outputs
+    swimlane: Structured outputs
+    title: Enforce structured outputs with a schema and validate every response
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Ask Claude for JSON that matches a schema and validate it in code before
+      anything downstream reads it. Invalid responses are retried or routed to
+      a person, never passed through.
+    fsi_angle: A malformed adverse-action reason code must never reach a customer letter.
+    labs: [10, 11, 12, 13]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: CLD-006
+    area: Model behaviour
+    swimlane: Reasoning and effort
+    title: Set extended thinking and effort per task, not per application
+    phase: Then
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Choose thinking budgets and effort levels per task type and record the
+      choice with its measured quality and latency. Per-message effort lets
+      one conversation mix cheap and deep steps.
+    labs: [18, 19, 37]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: CLD-007
+    area: Model behaviour
+    swimlane: Reasoning and effort
+    title: Document known model behaviours and refusals for each use case
+    phase: Then
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Capture how Claude behaves on edge cases in each use case, including
+      refusals, hedging and uncertainty statements. The record feeds the model
+      risk documentation and the evaluation set.
+    labs: [4, 18, 29]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    zt_refs: [AI_107]
+    status: not-reviewed
+  - id: CLD-008
+    area: Model behaviour
+    swimlane: Long-running work
+    title: Bound long-running Claude work with task budgets and compaction
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Use task budgets to cap tokens for a long task and compaction to keep
+      long conversations inside the context window. Test what happens when a
+      budget is exhausted mid-task.
+    fsi_angle: A long credit-memo run must stop cleanly at its token budget rather than overrun.
+    prerequisites: [Claude beta features enabled on the deployment]
+    labs: [37]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: CLD-009
+    area: Model behaviour
+    swimlane: Long-running work
+    title: Use message threads and mid-conversation system messages for case work
+    phase: Next
+    priority: P3
+    effort: Medium
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Organise multi-step case work into threads and inject updated
+      instructions mid-conversation when policy changes. Label these as beta
+      features in any PoC.
+    labs: [37]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: CLD-010
+    area: Model selection
+    swimlane: Lifecycle
+    title: Decide where Anthropic-hosted preview models may be evaluated
+    phase: Next
+    priority: P3
+    effort: Low
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Anthropic-hosted and gated preview models raise residency and data
+      processing questions. Agree a rule for when they may be evaluated and
+      keep them out of customer data paths until the rule is met. Any model
+      evaluated in this workshop must be version 5.5 or later.
+    labs: [1]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    zt_refs: [AI_105]
+    status: not-reviewed

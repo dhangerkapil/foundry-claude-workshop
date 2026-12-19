@@ -1,0 +1,23 @@
+[project]
+name = "fsi-workshop-governance"
+version = "0.1.0"
+description = "Isolated governance lab tools (OpenAI 2.x compatibility)"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "assert-ai[analysis]>=0.3,<0.4",
+    # ACS publishes a Linux x86_64 wheel only; use the workshop devcontainer.
+    "agent-control-specification==0.3.1b1; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "openai<3",
+]
+
+[tool.uv]
+required-version = "==0.13.13"
+package = false
+exclude-newer = "2026-12-14T00:00:00Z"
+constraint-dependencies = [
+    "agent-framework!=1.26.1,!=1.26.2",
+    "durabletask!=1.4.1,!=1.4.2,!=1.4.3",
+    "litellm!=1.82.7,!=1.82.8,!=1.107.0",
+    "claude-agent-sdk>=0.2.121",
+    "mcp>=2.2,<3",
+]

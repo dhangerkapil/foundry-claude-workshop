@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D01 anchor-to-record link.",
+  "properties": {
+    "anchor": {
+      "enum": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5"
+      ]
+    },
+    "customer_id": {
+      "pattern": "^MFG-C-\\d{5}$",
+      "type": "string"
+    },
+    "dataset": {
+      "enum": [
+        "core",
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08"
+      ]
+    },
+    "file": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "legacy_customer_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "link_id": {
+      "pattern": "^XW-\\d{3}$",
+      "type": "string"
+    },
+    "note": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "relation": {
+      "enum": [
+        "customer_record",
+        "pinned_existing_row",
+        "account",
+        "seeded_pattern",
+        "aml_alert",
+        "screening_check",
+        "loan_packet",
+        "call",
+        "dispute",
+        "open_payment"
+      ]
+    },
+    "story_act": {
+      "maximum": 8,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "synthetic": {
+      "const": true
+    }
+  },
+  "required": [
+    "anchor",
+    "customer_id",
+    "dataset",
+    "file",
+    "legacy_customer_id",
+    "link_id",
+    "note",
+    "record_id",
+    "relation",
+    "story_act",
+    "synthetic"
+  ],
+  "title": "MeridianCrosswalk",
+  "type": "object"
+}

@@ -1,0 +1,29 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1109
+brand: Meridian Bank N.A.
+queue: card_lost_stolen
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10013
+caller: Imogen Norland
+started_at: 2026-11-10T15:00:00Z
+duration_seconds: 188
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:06] CUSTOMER: I lost my debit card, I think at the gym last night.
+[00:15] VIRTUAL AGENT: I will block it before anything else. What are the last four digits of the card?
+[00:28] CUSTOMER: It ends 1111.
+[00:35] VIRTUAL AGENT: The card ending 1111 is blocked now, so nobody can use it.
+[00:46] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:58] CUSTOMER: It's 1943-12-24, and the last four are 3897.
+[01:08] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:26] CUSTOMER: It's 282174.
+[01:39] VIRTUAL AGENT: That matches, you are verified.
+[01:54] VIRTUAL AGENT: The replacement goes to your address on file on Wharf Road. Is that right?
+[02:01] CUSTOMER: Yes, same address.
+[02:12] VIRTUAL AGENT: It will arrive in 5 to 7 business days. Do you see any transactions you do not recognise?
+[02:28] CUSTOMER: No, nothing odd.
+[02:39] VIRTUAL AGENT: Is there anything else I can help with today?
+[02:45] CUSTOMER: No, that's everything. Thanks.
+[03:01] VIRTUAL AGENT: Thank you for calling. Goodbye.

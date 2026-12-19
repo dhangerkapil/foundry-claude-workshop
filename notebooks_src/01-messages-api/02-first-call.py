@@ -11,7 +11,7 @@ comes back. Not just the answer - the answer is the least interesting part.
 ## What you will learn
 
 1. How an Entra token, not an API key, authenticates the call.
-2. Why `response.content[0].text` is a bug waiting to happen on Claude 5.
+2. Why `response.content[0].text` is a bug waiting to happen on Claude 5.5.
 3. Which response fields you must log if you ever want to debug a live system.
 
 ## Example scenario
@@ -143,8 +143,12 @@ print(complaint_block(row))
 #%% md
 ## 4. The call
 
-Note what is *not* in this call: no `temperature`, no `top_k`. Claude 5 models
-reject both, and notebook 04 shows you exactly how.
+Note what is *not* in this call: no `temperature`, no `top_p`, no `top_k`.
+Sampling parameters are gone from the Claude 5.5 request: `anthropic` 2.x has no
+argument for them, and Microsoft Foundry returns HTTP 400 for them under both
+`anthropic-version: 2023-06-01` and the 2.x default `2026-10-21`. Notebook 04
+shows you exactly how. Steer variation with the prompt, examples and
+`output_config` instead.
 
 #%% code
 from fsi_workshop.telemetry import timed
@@ -183,7 +187,7 @@ print(f"usage        input={message.usage.input_tokens} "
 
 `message.content` is a **list of blocks**, not a string.
 
-Claude 5 uses adaptive thinking, so the model decides per request whether to
+The Claude 5.5 models use adaptive thinking, so the model decides per request whether to
 emit a `thinking` block before its answer. Run the next cell, then run it again
 after re-running the call above - you may well see a different block list.
 

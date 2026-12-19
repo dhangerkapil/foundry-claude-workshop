@@ -1,3 +1,5 @@
+[Workshop hub](https://dhangerkapil.github.io/foundry-claude-workshop/) · [Workshop guide](https://dhangerkapil.github.io/foundry-claude-workshop/guide/)
+
 # 🤖 Claude on Microsoft Foundry - Immersion Workshop
 
 Hands-on notebooks for building AI systems with **Anthropic Claude models
@@ -9,9 +11,12 @@ analysis, card-fraud alerts, claims review, credit memos, and trade surveillance
 They are concrete examples of patterns that transfer to other industries. Every
 dataset is synthetic.
 
-> **🚧 Status: v0.1. This repository is a living document.** Claude support on
-> Foundry is moving. [The compatibility matrix](docs/compatibility.md) is
-> re-verified on a schedule rather than written once and left to rot.
+> **Version 0.2.0 was released on 18 December 2026.**
+> 61 of 62 exercises are accepted, including 50 and 52 on service log evidence.
+> In 39, demonstrate through step 5. The credit draft failed its review label
+> check.
+> See the [validation report](WORKSHOP-VALIDATION-REPORT.md) and
+> [deployment requirements](docs/compatibility.md) before planning a session.
 
 ---
 
@@ -69,26 +74,32 @@ maintained compatibility matrix.
 ## Workshop scope and boundaries
 
 It will not tell you Claude on Foundry is a drop-in replacement for Claude on
-Anthropic. It is not. Of the 100 capabilities tracked, a substantial number are
+Anthropic. It is not. Among the capabilities tracked, a substantial number are
 degraded or absent on Azure-hosted deployments, and some of those are
 load-bearing for real designs. The matrix names them.
 
 The workshop is maintained as a living resource. Current coverage is measured by
 `scripts/check_coverage.py`:
 
+<!-- BEGIN GENERATED: completeness -->
 | | Count |
 | --- | ---: |
-| Capabilities documented in the matrix | 100 of 100 |
-| Capabilities exercised in a runnable notebook | 66 of 100 |
-| Modules built, with notebooks you can run | 13 of 24 |
-| Modules specified but not yet built | 11 |
-| Matrix rows verified by a live probe rather than by reading docs | 6 |
+| Capabilities documented in the matrix | 163 of 163 |
+| Capabilities exercised in a runnable notebook | 97 of 163 |
+| Modules built, with notebooks you can run | 39 of 39 |
+| Modules specified but not yet built | 0 |
+| Legacy module IDs re-homed or covered elsewhere | 11 |
+| Matrix rows verified by a live probe rather than by reading docs | 24 |
+<!-- END GENERATED: completeness -->
 
-So: **the compatibility matrix is complete, the notebooks are not.** 34
-capabilities are described in prose without a cell you can run, and the Agent
-Framework, RAG, MCP, observability and capstone modules are specified rather
-than written. The coverage script prints both numbers on every run precisely so
-the larger one cannot be quoted as if it were the smaller one.
+The matrix includes planned capabilities as well as the shipped material.
+**Designed modules are not runnable labs.** The generated counts above separate
+documented coverage from notebook coverage; the catalog reserves future notebook
+names without publishing them. See the [planned pillar folders](docs/README.md#planned-pillar-folders)
+for the Ignite additions and their prerequisites.
+
+Legacy module IDs are counted separately. Re-homed modules and topics covered
+by another built module do not represent duplicate future notebooks.
 
 Nothing here is production guidance. These are PoC and MVP patterns intended to
 be reviewed by your own architecture and risk functions before they go anywhere
@@ -101,32 +112,41 @@ near a customer system.
 
 ```
 .
-|-- 00-setup/                   Environment, auth and the preflight check
-|-- 01-messages-api/            5 notebooks - what you are running, and how to call it
-|-- 02-prompting-and-context/   4 notebooks - prompt contracts, caching order, long context
-|-- 03-structured-outputs/      4 notebooks - JSON you can hand to a downstream system
-|-- 04-documents-and-citations/ 4 notebooks - images, PDFs and native citations
-|-- 05-model-behaviour/         4 notebooks - thinking, streaming, caching, token limits
-|-- 06-tool-use/                4 notebooks - tool loops with a human approval gate
-|-- 07-safety-and-evaluation/   4 notebooks - injection, PII, grounding, refusals
-|-- 08-claude-agent-sdk/        4 notebooks - the Claude Code harness as a library
-|-- 09-foundry-agent-service/   3 notebooks - agents registered inside Foundry
+|-- 00-setup/                         Environment, auth and the preflight check
+|-- 01-messages-api/                  5 notebooks - what you are running, and how to call it
+|-- 02-prompting-and-context/         4 notebooks - prompt contracts, caching order, long context
+|-- 03-structured-outputs/            4 notebooks - JSON you can hand to a downstream system
+|-- 04-documents-and-citations/       4 notebooks - images, PDFs and native citations
+|-- 05-model-behaviour/               4 notebooks - thinking, streaming, caching, token limits
+|-- 06-tool-use/                      4 notebooks - tool loops with a human approval gate
+|-- 07-safety-and-evaluation/         4 notebooks - injection, PII, grounding, refusals
+|-- 08-claude-agent-sdk/              4 notebooks - the Claude Code harness as a library
+|-- 09-foundry-agent-service/         3 notebooks - agents registered inside Foundry
+|-- 10-claude-advanced/               1 notebooks - claude advanced
+|-- 11-tools-mcp-and-skills/          3 notebooks - tools, mcp and skills
+|-- 12-knowledge-and-iq/              4 notebooks - knowledge and iq
+|-- 13-agent-framework-and-workflows/ 4 notebooks - agent framework and workflows
+|-- 14-hosted-and-voice-agents/       4 notebooks - hosted and voice agents
+|-- 15-evaluate-observe-improve/      4 notebooks - evaluate, observe and improve
+|-- 16-secure-and-govern/             3 notebooks - secure and govern
+|-- 17-operate-and-cost/              2 notebooks - operate and cost
+|-- 18-capstone/                      1 notebooks - capstone: front door to examiner
 |-- docs/
-|   |-- README.md               Concept index - read before you run
-|   |-- 01..11-*.md             11 capability deep dives
-|   |-- compatibility.md        What works, what does not, and how we know
-|   |-- governance/             Residency, data handling, responsible AI, threat model
-|   |-- facilitator/            Running this as a workshop
-|   `-- delivery/               Cost model, cleanup, lab tenant setup
-|-- src/fsi_workshop/           Shared helpers every notebook imports
-|-- data/                       Synthetic example datasets and JSON schemas
-|-- config/                     Capability matrix, lab catalogue, known issues
-|-- notebooks_src/              Notebook sources - edit these, not the .ipynb
-|-- scripts/                    Build, render and validation tooling
-`-- tests/                      Contract tests that keep docs and source aligned
+|   |-- README.md                     Concept index - read before you run
+|   |-- 01..15-*.md                   15 capability deep dives
+|   |-- compatibility.md              What works, what does not, and how we know
+|   |-- governance/                   Residency, data handling, responsible AI, threat model
+|   |-- facilitator/                  Running this as a workshop
+|   `-- delivery/                     Cost model, cleanup, lab tenant setup
+|-- src/fsi_workshop/                 Shared helpers every notebook imports
+|-- data/                             Synthetic example datasets and JSON schemas
+|-- config/                           Capability matrix, lab catalogue, known issues
+|-- notebooks_src/                    Notebook sources - edit these, not the .ipynb
+|-- scripts/                          Build, render and validation tooling
+`-- tests/                            Contract tests that keep docs and source aligned
 ```
 
-One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `36` across the whole repository, so the number alone tells you the running order.
+One notebook folder per capability, named after the deep dive that explains it, so `docs/04-structured-outputs.md` and `03-structured-outputs/` are the same subject. Notebooks are numbered `01` to `62` across the whole repository, so the number alone tells you the running order.
 
 **Which SDK does each folder use?**
 
@@ -141,10 +161,23 @@ One notebook folder per capability, named after the deep dive that explains it, 
 | `07-safety-and-evaluation/` | `anthropic` | Your machine, against the Foundry inference endpoint |
 | `08-claude-agent-sdk/` | `claude-agent-sdk` | Your machine, but through the Claude Code harness |
 | `09-foundry-agent-service/` | `azure-ai-projects` | **Inside Foundry** - persistent resources; usage-based charges |
+| `10-claude-advanced/` | `anthropic` | Your machine, against the Foundry inference endpoint |
+| `11-tools-mcp-and-skills/` | `anthropic, azure-ai-projects, agent-framework, mcp` | Your machine and Foundry project tools; persistent toolboxes and skills |
+| `12-knowledge-and-iq/` | `anthropic, azure-search-documents, azure-ai-projects, azure-ai-contentunderstanding` | Your machine, AI Search and Content Understanding; optional facilitator IQ services |
+| `13-agent-framework-and-workflows/` | `agent-framework-anthropic, agent-framework-core, agent-framework-a2a` | Your machine, against the Foundry inference endpoint; A2A servers run in memory, no port is opened |
+| `14-hosted-and-voice-agents/` | `azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting` | Inside Foundry and Voice Live; persistent agents and active-session compute charges |
+| `15-evaluate-observe-improve/` | `azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation` | Your machine and Foundry evaluation services; telemetry and judge usage charges |
+| `16-secure-and-govern/` | `anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment` | Your machine, a dedicated Audit-policy scope and optional AI Gateway |
+| `17-operate-and-cost/` | `anthropic, azure-ai-projects` | Your machine, Claude inference and the optional model router |
+| `18-capstone/` | `anthropic, azure-ai-projects, agent-framework-core` | Across the workshop services; reuses the previous pillar resources |
 
 The Claude Agent SDK and Foundry Agent Service are separated because they are genuinely different surfaces, not different topics. `08-claude-agent-sdk/` still points `ANTHROPIC_BASE_URL` at the same inference endpoint the first seven folders use - it is a harness on your laptop. `09-foundry-agent-service/` calls the Foundry *project* endpoint instead, and leaves persistent agent resources behind. Hosted compute is charged only during active sessions, including its warm timeout, and then deprovisions; Code Interpreter has separate session billing. It is the only folder with a cleanup ownership obligation: see [docs/delivery/cleanup.md](docs/delivery/cleanup.md).
 
 <!-- END GENERATED: structure -->
+
+The [planned pillar folders](docs/README.md#planned-pillar-folders) extend this
+published structure. Their READMEs describe the scenarios and SDKs; notebooks
+will appear only after implementation and validation.
 
 ## Key concepts in 60 seconds
 
@@ -165,24 +198,26 @@ Longer versions of each, with evidence: [docs/README.md](docs/README.md).
 
 ## Getting started
 
-**Prerequisites:** Python 3.10+, Azure CLI, a Foundry resource with at least one
+**Prerequisites:** Python 3.13 recommended (3.11–3.14 supported),
+[uv 0.13.13](https://docs.astral.sh/uv/getting-started/installation/), Azure CLI, a Foundry resource with at least one
 Claude deployment, and an Entra identity holding a Foundry inference role.
 
 ### Option A - Dev container
 
 Open the repository in VS Code and choose **Reopen in Container**. The
-[.devcontainer](.devcontainer/devcontainer.json) definition installs Python,
-the Azure CLI and every dependency. You still need `az login`.
+[.devcontainer](.devcontainer/devcontainer.json) definition installs Python 3.13,
+Azure CLI with Bicep, azd with the Foundry extension, Node 22, and the locked
+workshop dependencies. You still need `az login`.
 
 ### Option B - Local setup
 
 ```bash
 git clone <this-repo> && cd foundry-claude-workshop
 
-python -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 # Windows:      .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 
 cp .env.example .env                                # then edit
 cp config/models.example.yaml config/models.yaml    # then edit
@@ -190,6 +225,13 @@ cp config/models.example.yaml config/models.yaml    # then edit
 az login
 python -m fsi_workshop.cli preflight
 ```
+
+Select `.venv` as the Python interpreter and notebook kernel in VS Code.
+The `dev` dependency group is included by default; `--all-extras` installs the
+notebook and lab SDKs. Red teaming requires Python 3.11–3.13 and is skipped on
+3.14. Governance tools use the separate [governance environment](governance/README.md).
+If your package mirror requires pip, use the
+[hashed requirements fallback](requirements/README.md).
 
 ### Verify before you start
 
@@ -214,12 +256,14 @@ validation script, so there is one entry point rather than eight:
 ./scripts/workshop.sh audit       # what actually ran, from .artifacts/executed/
 ```
 
+<!-- BEGIN GENERATED: known-issues -->
 Before delivering, read
 [`config/known-issues.yaml`](config/known-issues.yaml). It records what is
 currently broken or substituted, with an expiry date on every entry so nothing
-becomes permanent folklore. **1 of the 16 entries is currently `blocking`**, and
-it has a tested workaround. A contract test keeps that count synchronized with
+becomes permanent folklore. **0 of the 17 entries are currently `blocking`**, and
+review their documented workarounds. A contract test keeps that count synchronized with
 the source register.
+<!-- END GENERATED: known-issues -->
 
 ## Learning path
 
@@ -267,7 +311,7 @@ Vision, PDFs and citations, plus the behaviour and cost controls. 8 notebooks, a
 | [`14-vision-and-images.ipynb`](04-documents-and-citations/14-vision-and-images.ipynb) | Vision input with a base64 image | Insurance claim documents and bank filing citations |
 | [`15-pdf-documents.ipynb`](04-documents-and-citations/15-pdf-documents.ipynb) | PDF document blocks on the Foundry endpoint | Insurance claim documents and bank filing citations |
 | [`16-citations.ipynb`](04-documents-and-citations/16-citations.ipynb) | Native citations over a filing excerpt | Insurance claim documents and bank filing citations |
-| [`17-search-result-blocks.ipynb`](04-documents-and-citations/17-search-result-blocks.ipynb) | Search result blocks compatibility probe | Insurance claim documents and bank filing citations |
+| [`17-search-result-blocks.ipynb`](04-documents-and-citations/17-search-result-blocks.ipynb) | Search result blocks, and the citations-on-user-text 400 | Insurance claim documents and bank filing citations |
 | [`18-thinking-and-effort.ipynb`](05-model-behaviour/18-thinking-and-effort.ipynb) | Adaptive thinking and effort | Fraud operations and credit-risk workloads |
 | [`19-streaming.ipynb`](05-model-behaviour/19-streaming.ipynb) | Streaming messages | Fraud operations and credit-risk workloads |
 | [`20-prompt-caching-measured.ipynb`](05-model-behaviour/20-prompt-caching-measured.ipynb) | Prompt caching measured on a 10-K excerpt | Fraud operations and credit-risk workloads |
@@ -302,7 +346,96 @@ The Claude Agent SDK, then agents registered in Foundry itself. 7 notebooks, abo
 | [`35-toolbox-and-skills.ipynb`](09-foundry-agent-service/35-toolbox-and-skills.ipynb) | Toolbox and Skills for Claude agents | Grounded fraud pattern lookup |
 | [`36-hosted-claude-agent.ipynb`](09-foundry-agent-service/36-hosted-claude-agent.ipynb) | Hosted agents: bring your own Claude runtime | Surveillance analyst assistant on a managed identity |
 
-**Total: 36 notebooks, about 14.8 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
+### Phase 6 - Claude advanced
+
+Beta Claude features for long agent runs on Hosted on Azure - compaction, task budgets, server-held threads and per-message effort - measured on a synthetic credit case file under a cost ceiling. 1 notebooks, about 45 minutes.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`37-long-running-claude.ipynb`](10-claude-advanced/37-long-running-claude.ipynb) | Long-running Claude: compaction, task budgets, threads and effort | S04: Credit memo and covenant monitoring |
+
+### Phase 7 - Tools, MCP and skills
+
+Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Stop after step 5 in 39 because the credit draft failed its review label check. 3 notebooks, about 2.5 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`38-foundry-toolbox-for-claude.ipynb`](11-tools-mcp-and-skills/38-foundry-toolbox-for-claude.ipynb) | Foundry Toolbox for Claude | S16/S05: Payment exceptions and card-fraud triage |
+| [`39-foundry-skills-over-mcp.ipynb`](11-tools-mcp-and-skills/39-foundry-skills-over-mcp.ipynb) | Foundry Skills served to Claude over MCP | S04/S06: Credit memo and SAR narrative drafting |
+| [`40-read-only-banking-mcp.ipynb`](11-tools-mcp-and-skills/40-read-only-banking-mcp.ipynb) | Read-only banking MCP with an approval policy | S16: Payment disputes and treasury investigations |
+
+### Phase 8 - Knowledge and IQ
+
+Search, permission filters, loan intake and a local Web IQ provenance exercise. 4 notebooks, about 3.5 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`41-foundry-iq-claude-citations.ipynb`](12-knowledge-and-iq/41-foundry-iq-claude-citations.ipynb) | Foundry IQ evidence to Claude citations | S09: Policy and procedure Q&A |
+| [`42-document-level-acls.ipynb`](12-knowledge-and-iq/42-document-level-acls.ipynb) | Need-to-know retrieval with document ACLs | S09: Permission-aware policy and procedure Q&A |
+| [`43-loan-kyc-content-understanding.ipynb`](12-knowledge-and-iq/43-loan-kyc-content-understanding.ipynb) | Loan and KYC evidence with confidence gates | S03/S02: Loan packet intake and KYC review |
+| [`44-web-iq-adverse-media.ipynb`](12-knowledge-and-iq/44-web-iq-adverse-media.ipynb) | Web IQ boundaries: local provenance exercise | S02/S10: EDD screening and regulatory-change monitoring |
+
+### Phase 9 - Agent Framework and workflows
+
+Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent. 4 notebooks, about 4.2 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`45-agent-framework-claude.ipynb`](13-agent-framework-and-workflows/45-agent-framework-claude.ipynb) | Microsoft Agent Framework with Claude on Foundry | S09: Loan-policy assistant |
+| [`46-aml-sar-workflow.ipynb`](13-agent-framework-and-workflows/46-aml-sar-workflow.ipynb) | AML alert to SAR draft: a workflow with a human decision and checkpoints | S06: AML investigation and SAR drafting |
+| [`47-harness-research-assistant.ipynb`](13-agent-framework-and-workflows/47-harness-research-assistant.ipynb) | A harness agent with skills: research and portfolio-risk assistant | S13: Research and portfolio-risk review |
+| [`48-a2a-kyc-orchestration.ipynb`](13-agent-framework-and-workflows/48-a2a-kyc-orchestration.ipynb) | 48 (extension) - A2A: a KYC orchestrator with sanctions and adverse-media agents | S02/S15: KYC specialist coordination and mandate-bound negotiation |
+
+### Phase 10 - Hosted and voice agents
+
+Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 52 accepted, including 50 and 52 on service log evidence. 4 notebooks, about 3.8 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`49-hardened-hosted-claude.ipynb`](14-hosted-and-voice-agents/49-hardened-hosted-claude.ipynb) | Harden a hosted Claude payment reviewer | S05/S14: Fraud triage and trade surveillance |
+| [`50-routines-human-approval.ipynb`](14-hosted-and-voice-agents/50-routines-human-approval.ipynb) | Schedule a payment-exception sweep for human review | S16: Scheduled payment-exception sweep |
+| [`51-resilient-case-agent.ipynb`](14-hosted-and-voice-agents/51-resilient-case-agent.ipynb) | Resume a durable AML case with qualified memory | S06: Long-running AML case investigation |
+| [`52-cascaded-claude-voice.ipynb`](14-hosted-and-voice-agents/52-cascaded-claude-voice.ipynb) | Cascaded Claude voice with host-enforced step-up | S08/S07: Lost-card hotline and sanctions-wire escalation |
+
+### Phase 11 - Evaluate, observe and improve
+
+Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision. 4 notebooks, about 3.8 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`53-claude-tracing-insights.ipynb`](15-evaluate-observe-improve/53-claude-tracing-insights.ipynb) | Trace Claude and inspect Agent Insights | S20: Agent-estate observability and model-risk evidence |
+| [`54-cloud-fsi-evaluations.ipynb`](15-evaluate-observe-improve/54-cloud-fsi-evaluations.ipynb) | Evaluate Claude responses with a GPT judge | S01/S19: Complaint handling and suitability review |
+| [`55-red-team-claude.ipynb`](15-evaluate-observe-improve/55-red-team-claude.ipynb) | Red-team a Claude complaint agent | S20: Adversarial assurance of the agent estate |
+| [`56-release-gate.ipynb`](15-evaluate-observe-improve/56-release-gate.ipynb) | Release gate: optimizer candidates and a held-out set | S06/S20: AML release approval and model-risk evidence |
+
+### Phase 12 - Secure and govern
+
+Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls. 3 notebooks, about 2.2 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`57-runtime-policy-acs-hooks.ipynb`](16-secure-and-govern/57-runtime-policy-acs-hooks.ipynb) | Runtime policy as code around Claude: Agent Control Specification and hooks | S16: Payment maker-checker controls |
+| [`58-agent-identity-approved-models.ipynb`](16-secure-and-govern/58-agent-identity-approved-models.ipynb) | Agent identity and approved-model governance for Claude | S20: Identity and approved-model controls for the agent estate |
+| [`59-ai-gateway-claude.ipynb`](16-secure-and-govern/59-ai-gateway-claude.ipynb) | AI Gateway in front of Claude: token limits, metrics and MCP governance | S20: Governed model and MCP access |
+
+### Phase 13 - Operate and cost
+
+Estimate cost per case and test quota and fallback behavior. 2 notebooks, about 1.5 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`60-claude-router-cost-per-case.ipynb`](17-operate-and-cost/60-claude-router-cost-per-case.ipynb) | Claude model router and cost per case | S20: Agent-estate FinOps and model selection |
+| [`61-quota-resilience-fallback.ipynb`](17-operate-and-cost/61-quota-resilience-fallback.ipynb) | Quota, resilience and fallback for Claude | S08: Peak-load contact-centre resilience |
+
+### Phase 14 - Capstone: front door to examiner
+
+One anchor customer from onboarding to the examiner evidence pack and a board export, reusing the earlier labs' helpers. 1 notebooks, about 1.5 hours.
+
+| Notebook | What you build | Example scenario |
+| --- | --- | --- |
+| [`62-front-door-to-examiner.ipynb`](18-capstone/62-front-door-to-examiner.ipynb) | Capstone: from front door to examiner | S01-S20: Tidewater Provisions onboarding through the examiner evidence pack |
+
+**Total: 62 notebooks, about 38.5 hours of facilitated hands-on time**, plus 30 minutes of setup. That is a two-day workshop, or a self-paced month of lunchtimes.
 
 <!-- END GENERATED: learning-path -->
 
@@ -321,11 +454,12 @@ Recurring themes to expect:
   are Anthropic-hosted only. Most return `400` on an Azure-hosted deployment;
   Skills creation returned `500` in the reference project, which is recorded as
   an observed diagnostic finding rather than the documented response.
-- **Newer Claude models reject legacy parameters.** `temperature` and `top_k`
-  are rejected on Opus 5 and Sonnet 5. In `anthropic` 1.0.0 they are not even in
-  the method signature, so you get a client-side `TypeError` before any request
-  leaves your machine. `thinking.type: "enabled"` is also rejected; those models
-  want `"adaptive"` plus `output_config.effort`.
+- **Use the parameters supported by the selected 5.5 deployment.** The current
+  `anthropic` 2.x method signature omits `temperature` and `top_k`, so passing
+  them raises `TypeError` before a request leaves your machine. The recorded
+  Haiku 5.5 probe also rejected `temperature` over raw HTTP. Use adaptive
+  thinking and `output_config.effort` where supported; notebook 18 checks the
+  selected models explicitly.
 - **Structured outputs and citations are mutually exclusive.** Use the two-pass
   cite-then-structure pattern.
 - **There is no built-in content filter on a Claude model deployment.** Direct
@@ -371,8 +505,10 @@ The deployment resource returned the RPM and input-token allocation shown
 above. For output-heavy workloads, also check the current subscription-tier
 OTPM in [Microsoft Learn](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models?tabs=pay-go#rate-limits-by-subscription-type).
 
-**The Claude Agent SDK is a different cost regime, and its cold and warm costs
-differ by a factor of fifteen.** Measured, not estimated:
+### Historical Agent SDK measurements (2026-08-30)
+
+These token counts and costs were measured on the earlier deployments below.
+For the December Opus 5.5 cold and warm sessions, see the [new measurements](WORKSHOP-VALIDATION-REPORT.md#cost-and-capacity).
 
 | Path | Deployment | Uncached input | Cache read | Cost |
 | --- | --- | ---: | ---: | ---: |
@@ -389,8 +525,10 @@ simultaneous cold starts.** The cache is `ephemeral_5m`, so a break makes the
 room cold again. Whether one learner's cache warms another's session was **not**
 verified - plan as though everyone pays their own cold start.
 
-Stagger the starts, run Agent SDK notebooks on Opus, and keep the segment
-continuous. Preflight treats insufficient headroom as a **failure**, not a
+### Plan the current Agent SDK session
+
+Stagger starts, choose an approved 5.5 deployment with the headroom preflight
+reports, and keep the segment continuous. Preflight treats insufficient headroom as a **failure**, not a
 warning, because discovering it live in front of a customer is the worst
 possible time. Mitigations are in the
 [facilitator guide](docs/facilitator/README.md).

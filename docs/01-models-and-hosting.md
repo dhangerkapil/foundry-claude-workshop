@@ -33,10 +33,13 @@ model name:
 
 | Quota pool name | Hosting type |
 | --- | --- |
-| `AIServices.GlobalStandard.claude-opus-5.Azure` | Hosted on Azure |
-| `AIServices.GlobalStandard.claude-opus-5` | Hosted on Anthropic |
+| `AIServices.GlobalStandard.claude-opus-5-5.Azure` | Hosted on Azure |
+| `AIServices.GlobalStandard.claude-opus-5-5` | Hosted on Anthropic |
 
-The `.Azure` suffix is the signal. Notebook 01 does this against your own subscription.
+The `.Azure` suffix is the signal. The deployment's model `version` corroborates it: for the
+5.5 models, `1` is Hosted on Anthropic and `2` is Hosted on Azure, and `fsi-workshop preflight`
+checks it. Version numbering is per model, so quota consumption stays the primary evidence.
+Notebook 01 does this against your own subscription.
 
 ---
 
@@ -56,7 +59,11 @@ it obvious:
 | Claude Code and the Agent SDK | No token plumbing at all. When neither `ANTHROPIC_FOUNDRY_API_KEY` nor `ANTHROPIC_FOUNDRY_AUTH_TOKEN` is set, it falls through to the Azure SDK default credential chain. |
 | Hosted agents | Managed identity. |
 
-The scope is `https://ai.azure.com/.default` on all four. There is no scope conflict.
+The workshop requests the `https://ai.azure.com/.default` scope. The `/anthropic` endpoint also
+accepts the older `https://cognitiveservices.azure.com/.default` audience (probed for both API
+versions, see [the token-scope probe](probes/2026-12-15-token-scope.md)), which matters because
+Claude Code in native Foundry mode requests that audience itself. Either way, the token must be
+minted in the resource's tenant.
 
 ### Two traps that cost real time
 
@@ -103,27 +110,33 @@ A current Microsoft Learn page on configuring Claude Code says "Claude models ar
 available in East US 2 and Sweden Central". That is true for Anthropic-hosted only. Someone
 reading it will abandon a perfectly good `westus3` deployment.
 
-**A note on model names before the numbers.** Alongside Opus, Sonnet and Haiku you will see
-**Claude Fable 5** and **Claude Mythos 5** in the compatibility matrix and in later deep dives.
-They are additional Claude model families that [`config/compatibility.yaml`](../config/compatibility.yaml)
-tracks because their behaviour differs on specific rows - system-prompt handling, context
-window, temperature rejection, quota. Neither is deployed in the reference environment, so in
-this workshop they appear only as matrix rows and caveats, never as a model you call.
+**A note on model names before the numbers.** The workshop roles resolve to the Claude 5.5
+line-up: `opus` is `claude-opus-5-5`, `sonnet` is `claude-sonnet-5-5`, and `small` is
+`claude-haiku-5-5`. All three are GA on both hosting types.
+`claude-opus-5-5-fast` is a separate, optional deployment that Foundry retires on
+2027-01-15; no role points at it.
+
+Historical catalog note (2026-12-14): `claude-fable-5-2` was listed as an
+Anthropic-hosted preview and `claude-mythos-5-2` as a gated research preview.
+These entries are retained only in dated evidence and are outside the
+workshop's 5.5-or-later model policy.
 
 **Quota facts that change your plan:**
 
-- Published pay-as-you-go pool: Opus 5, Opus 4.8 and Sonnet 5 at 40 RPM / 40K
-  ITPM / 8K OTPM.
-  Sonnet 4.6, Sonnet 4.5 and Haiku 4.5 at 80 / 80K / 16K.
-- Enterprise and MCA-E: 10,000 RPM / 10M ITPM / 2M OTPM for the listed Opus,
-  Sonnet, and Haiku models; Fable 5 and 5.1 use 4,000 / 4M / 800K.
+- Published pay-as-you-go default for the 5.x models, including Opus, Sonnet and Haiku 5.5:
+  40 RPM / 40K ITPM / 8K OTPM.
+- Quota is **subscription-wide per model and version**. Opus 5.5, Sonnet 5.5 and Haiku 5.5
+  are separate pools, and so are version 1 (Hosted on Anthropic) and version 2 (Hosted on
+  Azure) of the same model.
+- Enterprise and MCA-E subscriptions get higher published limits. Check the current Learn
+  quota table rather than a number copied into a slide.
 - **Free Trial is zero across all listed model and deployment-type combinations.** The
   failure is a quota error, not a permission error, which sends people to the wrong page.
 - Since 2026-05-07, Global Standard deployments of the same model and version share **one
   pool across all regions** in a subscription. Deploying elsewhere is not extra capacity.
-- An individual deployment can expose a lower allocation than the published
-  subscription pool. The reference Sonnet deployment currently reports 20 RPM
-  and 20K input tokens per minute; preflight reads the deployment values.
+- An individual deployment can expose a different allocation from the published
+  default. Preflight reads the deployment's own `rateLimits` values rather than trusting
+  the published numbers.
 - Every request counts toward RPM. Only **uncached input** counts toward ITPM;
   cache reads do not. Generated output counts toward the separate OTPM limit.
 - Anthropic models are the only partner models that support quota-increase requests.
@@ -170,10 +183,10 @@ the pool, and the next event fails in a way that looks nothing like the cause. A
 
 Two rows in this area carry **conflicting first-party sources**:
 
-- `claude-code-default-deployments` - a current Learn example uses Opus 4.6 and Sonnet 4.6,
-  which the model table makes Anthropic-hosted-only; the official hosted-agent sample pins Opus
-  4.7, same problem. **Always export actual deployment names and fail startup if they do not
-  resolve.** Do not trust a sample's default model.
+- `claude-code-default-deployments` - the dated compatibility evidence records
+  upstream samples whose model defaults did not match Azure hosting.
+  **Export verified 5.5-or-later deployment names and fail startup if they do
+  not resolve.** Do not trust a sample's default model.
 - `foundry-base-url-examples` - canonical Claude clients use
   `https://{resource}.services.ai.azure.com/anthropic`, but one Agent Framework example uses
   `/models/anthropic`. Prefer resource configuration over a hand-written base URL.
@@ -195,23 +208,27 @@ unsupported:
 <!-- Regenerate with: python scripts/render_concepts.py
      Source of truth: config/compatibility.yaml -->
 
-**17 tracked capabilities in this area.**
+**19 tracked capabilities in this area.**
 
-On Hosted on Azure: 5 native, 4 partial, 2 conflicting sources, 4 not documented, 2 missing.
+On Hosted on Azure: 7 native, 4 partial, 2 conflicting sources, 4 not documented, 2 missing.
+
+1 of these behave differently depending on hosting type: `claude-opus-5-5-fast`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
-| `auth-entra-id` | Native | Native | core<br>(taught in the main path) | supported on all four paths; the workshop is Entra-only by decision |
+| `auth-entra-id` | Native | Native | core<br>(taught in the main path) | supported on all four paths; the workshop is Entra-only by decision; /anthropic accepts both the ai.azure.com and cognitiveservices.azure.com audiences (probed) |
 | `auth-rbac-roles` | Native | Native | core<br>(taught in the main path) | inference, deployment and hosted-agent actions need different roles and scopes |
 | `ccu-billing` | Native | Native | core<br>(taught in the main path) | $0.01 per CCU fixed; MACC-eligible; arrears only |
+| `claude-5-5-models` | Native | Native | core<br>(taught in the main path) | Opus, Sonnet and Haiku 5.5 are GA on both hosting types; confirm region/SKU availability and actual model.version. Names use 5-5 in deployment examples. |
 | `claude-code-default-deployments` | Conflicting sources | Conflicting sources | core<br>(taught in the main path) | current sample defaults can name models unavailable on the selected hosting version |
+| `claude-opus-5-5-fast` | Native | Missing | core<br>(taught in the main path) | **Azure:** Separate GA deployment claude-opus-5-5-fast; retires 2027-01-15. Optional, not the default role. **Anthropic:** This Foundry fast deployment is unavailable; do not confuse it with the direct Anthropic fast-mode API. |
 | `fine-tuning` | Not documented | Not documented | excluded<br>(deliberately out of scope) | no Claude fine-tuning path found on any primary source |
 | `foundry-base-url-examples` | Conflicting sources | Conflicting sources | gated<br>(has a prerequisite or caveat) | canonical /anthropic base URL versus one /models/anthropic Agent Framework example |
 | `inference-geo-parameter` | Missing | Missing | core<br>(taught in the main path) | parameter unsupported; US Data Zone Standard is the deployment-level equivalent |
 | `marketplace-terms-attestation` | Native | Native | core<br>(taught in the main path) | first deployment accepts Anthropic commercial terms; IaC can auto-sign |
 | `private-networking` | Not documented | Not documented | gated<br>(has a prerequisite or caveat) | generic Foundry networking guidance is not Claude-specific evidence |
 | `provisioned-throughput` | Not documented | Not documented | excluded<br>(deliberately out of scope) | only Global Standard and Data Zone Standard are documented |
-| `quota-limits` | Partial | Partial | core<br>(taught in the main path) | subscription-scoped pool; tier-dependent; Free Trial is zero |
+| `quota-limits` | Partial | Partial | core<br>(taught in the main path) | The 5.x pay-as-you-go default is 40 RPM / 40K ITPM / 8K OTPM; region, hosting version and subscription tier still constrain availability. |
 | `rate-limit-headers` | Missing | Missing | core<br>(taught in the main path) | anthropic-ratelimit-* headers not returned |
 | `region-availability` | Partial | Partial | core<br>(taught in the main path) | **Azure:** 9 regions **Anthropic:** eastus2 and swedencentral only |
 | `sovereign-cloud` | Not documented | Not documented | excluded<br>(deliberately out of scope) | no Claude-specific source |

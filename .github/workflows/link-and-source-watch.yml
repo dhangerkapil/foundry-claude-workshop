@@ -1,7 +1,7 @@
 # Weekly source watch for config/compatibility.yaml.
 #
-# This keeps the living document alive: the contract test fails when rows pass
-# next_review, source URLs are probed before generated docs drift, and an issue is
+# This keeps the living document alive: release mode fails when any row passes
+# next_review, source URLs are probed independently of generated docs, and an issue is
 # opened or updated with the stale rows that need owner action.
 
 name: Link and source watch
@@ -13,26 +13,43 @@ on:
 
 permissions:
   contents: read
-  issues: write
+
+env:
+  PYTHONNOUSERSITE: "1"
 
 jobs:
   link-and-source-watch:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v6
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          python-version: "3.11"
+          persist-credentials: false
 
-      - name: Install package with dev extras
-        run: python -m pip install -e ".[dev]"
+      - name: Set up Python 3.13
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.13.13"
+
+      - name: Install the locked package
+        run: uv sync --locked
+
+      - run: python -S scripts/check_pth.py --venv .venv
+      - run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Run next-review contract test
         id: stale_contract
         continue-on-error: true
+        env:
+          FSI_WORKSHOP_RELEASE: "1"
         run: pytest tests/contract/test_compatibility_schema.py::test_compatibility_rows_are_not_past_next_review -q
 
       - name: Check compatibility source URLs and collect stale rows
@@ -98,7 +115,7 @@ jobs:
 
       - name: Open or update source-watch issue
         if: steps.source_watch.outputs.has_findings == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const fs = require('fs');

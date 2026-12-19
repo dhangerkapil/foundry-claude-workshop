@@ -1,10 +1,13 @@
 """Provision the workshop's Foundry artefacts: skill, toolbox and Claude agents.
 
-Idempotent. Re-running adds a new version rather than duplicating, which is how
-the Foundry Agents API models change anyway.
+Idempotent. Re-running reuses unchanged content; a changed definition creates
+a new version under the same workshop resource name.
 
     python scripts/provision_foundry_agents.py            # create everything
     python scripts/provision_foundry_agents.py --list     # show what exists
+
+Provisioning requires FSI_TOOLBOX_MCP_CONNECTION to name an existing
+Entra-authenticated project connection for the workshop Toolbox.
 
 NOTHING IN THIS SCRIPT DELETES ANYTHING. See the note at the bottom of
 src/fsi_workshop/foundry_agents.py.
@@ -34,8 +37,8 @@ from fsi_workshop.foundry_agents import (  # noqa: E402
     toolbox_mcp_tool,
 )
 
-TOOLBOX_NAME = "fsi-claude-toolbox"
-SKILL_NAME = "fsi-fraud-triage-procedure"
+TOOLBOX_NAME = "fsiws-claude-toolbox"
+SKILL_NAME = "fsiws-fraud-triage-procedure"
 
 # The AI Search index this toolbox grounds on. It already exists on the shared
 # search service; the workshop does not create or index it.
@@ -45,24 +48,15 @@ SKILL_NAME = "fsi-fraud-triage-procedure"
 # tenant, and it embeds the resource name, which must not appear in this repo.
 SEARCH_INDEX = os.getenv("FSI_TOOLBOX_SEARCH_INDEX", "fraud-patterns-index")
 
-# Skill creation is currently broken on the reference resource (see
-# provision_skill). These are domain-relevant skills that already exist in the
-# project and can be referenced instead, so the Toolbox lab still has something
-# real to attach.
-FALLBACK_SKILLS = (
-    "transaction-compliance",
-    "credit-risk-assessment",
-    "regulatory-guidance",
-)
-
-
 def find_search_connection(client) -> str:
     """Return the project's Azure AI Search connection name."""
     override = os.getenv("FSI_TOOLBOX_SEARCH_CONNECTION", "").strip()
     if override:
         return override
     for connection in client.connections.list():
-        if "AZURE_AI_SEARCH" in str(getattr(connection, "type", "")).upper():
+        kind = getattr(connection, "type", "")
+        normalized = str(getattr(kind, "value", kind)).replace("_", "").lower()
+        if normalized in {"cognitivesearch", "azureaisearch"}:
             return connection.name
     raise RuntimeError(
         "No Azure AI Search connection found on this project. Set "
@@ -164,48 +158,20 @@ EXPOSURE_TOOL = {
 
 
 def provision_skill(client) -> str:
-    """Create the triage skill, or fall back to an existing project skill.
-
-    KNOWN DEFECT, verified 2026-08-31 on this resource: creating a skill version
-    returns HTTP 500 ``server_error`` every time, for both the SDK path and the
-    documented REST route with ``Foundry-Features: Skills=V1Preview``. Three
-    consecutive attempts with distinct names all failed, while GET on an
-    existing skill version succeeded in the same session. So the read path works
-    and the write path does not.
-
-    The failure leaves the skill registered with ``latest_version: 1`` but
-    ``list_versions`` empty, and the skill stuck in state ``Creating``. Any
-    later create against that name then fails with ``conflict`` rather than
-    repeating the 500, which makes the original cause easy to lose.
-
-    Returns the skill name that is actually usable, which may not be the one we
-    tried to create. The lab must show the real state, not a happy path.
-    """
+    """Create or reuse the workshop skill; propagate failure without substitution."""
     print(f"\n[skill] {SKILL_NAME}")
-    existing = list_skills(client=client)
-    try:
-        version = create_skill(
-            SKILL_NAME,
-            instructions=SKILL_INSTRUCTIONS,
-            description=(
-                "Ordered triage procedure for retail card-fraud alerts: evidence "
-                "capture, pattern classification, action thresholds and "
-                "prohibited actions."
-            ),
-            wait_seconds=15,
-            client=client,
-        )
-        print(f"  created: {version.name} version {version.version}")
-        return SKILL_NAME
-    except Exception as exc:  # noqa: BLE001
-        print(f"  CREATE FAILED: {type(exc).__name__}: {str(exc).splitlines()[0][:180]}")
-
-    for candidate in FALLBACK_SKILLS:
-        if candidate in existing:
-            print(f"  falling back to existing project skill: {candidate}")
-            return candidate
-    print("  no usable skill; the toolbox will be created without one")
-    return ""
+    version = create_skill(
+        SKILL_NAME,
+        instructions=SKILL_INSTRUCTIONS,
+        description=(
+            "Ordered triage procedure for retail card-fraud alerts: evidence "
+            "capture, pattern classification, action thresholds and "
+            "prohibited actions."
+        ),
+        client=client,
+    )
+    print(f"  ready (created or reused): {version.name} version {version.version}")
+    return SKILL_NAME
 
 
 def provision_toolbox(client, skill_name: str) -> None:
@@ -234,20 +200,9 @@ def provision_toolbox(client, skill_name: str) -> None:
                 ]
             },
         ),
-        # REJECTED: including ToolSearchToolboxTool() in this toolbox.
-        #
-        # Tool search is designed to keep the model's context small when a
-        # toolbox holds dozens of tools. This one holds one. Worse, it is not
-        # free to include: measured on 2026-08-31, a broad question
-        # ("list the tools available to you") made the model call tool_search,
-        # which matched nothing and returned
-        #     400 "An error occurred invoking 'tool_search': No tools matched
-        #          query ... Try a broader query."
-        # That 400 ends the entire run. A zero-result search became a hard
-        # failure instead of an empty result the model could reason about.
-        #
-        # Add it when a toolbox genuinely has enough tools to flood context, and
-        # test the no-match path before you do.
+        # A single tool does not need ToolSearchToolboxTool discovery. Keep the
+        # workshop path direct; a separate foundry-* probe records the current
+        # zero-match behavior before tool search is used with a larger toolbox.
     ]
     version = create_toolbox(
         TOOLBOX_NAME,
@@ -259,12 +214,17 @@ def provision_toolbox(client, skill_name: str) -> None:
         ),
         client=client,
     )
-    print(f"  created: {version.name} version {version.version}")
+    print(f"  ready (created or reused): {version.name} version {version.version}")
     print(f"  tools: {[getattr(t, 'type', '?') for t in (version.tools or [])]}")
     print(f"  skills: {[getattr(s, 'name', '?') for s in (version.skills or [])]}")
 
 
 def provision_agents(client) -> None:
+    """Provision agents only after the Toolbox connection prerequisite is set."""
+    mcp_connection = require_toolbox_connection(client)
+    persistent_tools = [
+        toolbox_mcp_tool(TOOLBOX_NAME, project_connection_id=mcp_connection)
+    ]
     print("\n[agents]")
 
     fn = create_prompt_agent(
@@ -295,9 +255,7 @@ def provision_agents(client) -> None:
         "fraud-triage",
         instructions=FRAUD_AGENT_INSTRUCTIONS,
         model_role="sonnet",
-        tools=[
-            toolbox_mcp_tool(TOOLBOX_NAME, server_label="fsi_toolbox")
-        ],
+        tools=persistent_tools,
         description="Claude fraud triage agent bound to the FSI Toolbox over MCP.",
         client=client,
     )
@@ -317,8 +275,49 @@ def provision_agents(client) -> None:
     print(f"  {opus.name} v{opus.version} - Opus, no tools")
 
 
-def smoke_test(client) -> None:
+def require_toolbox_connection(client) -> str:
+    """Validate Entra auth metadata without fetching secrets; return the connection ID."""
+    from azure.ai.projects.models import CredentialType
+    from azure.core.exceptions import ResourceNotFoundError
+
+    name = os.getenv("FSI_TOOLBOX_MCP_CONNECTION", "").strip()
+    if not name:
+        raise ValueError(
+            "Set FSI_TOOLBOX_MCP_CONNECTION to the name of an existing "
+            "Entra-authenticated project connection for the workshop Toolbox. "
+            "Agent-bound Responses calls cannot supply tool overrides."
+        )
+    try:
+        connection = client.connections.get(name, include_credentials=False)
+    except ResourceNotFoundError as exc:
+        raise ValueError(
+            "FSI_TOOLBOX_MCP_CONNECTION does not name an existing project connection. "
+            "Set it to an Entra-authenticated connection for the workshop Toolbox."
+        ) from exc
+    credentials = getattr(connection, "credentials", None)
+    kind = getattr(credentials, "type", None)
+    kind = getattr(kind, "value", kind)
+    if kind not in {
+        CredentialType.ENTRA_ID.value,
+        CredentialType.AGENTIC_IDENTITY_PREVIEW.value,
+    }:
+        raise ValueError(
+            "FSI_TOOLBOX_MCP_CONNECTION must use Entra authentication (AAD or "
+            "AgenticIdentityToken_Preview). Its non-secret credential metadata is "
+            f"{kind or 'missing'}; API keys, custom keys and unauthenticated connections "
+            "are not supported."
+        )
+    connection_id = getattr(connection, "id", None)
+    if not isinstance(connection_id, str) or not connection_id.strip():
+        raise ValueError("FSI_TOOLBOX_MCP_CONNECTION has no service connection ID.")
+    return connection_id
+
+
+def smoke_test(client) -> int:
+    """Return nonzero if any Sonnet smoke invocation fails."""
+    require_toolbox_connection(client)
     print("\n[smoke test]")
+    rc = 0
     for suffix, prompt in [
         ("analyst-tools", "What is the risk score for transaction TXN-4471?"),
         ("quant-code", "Compute the mean of [12, 19, 4, 7] using python."),
@@ -326,9 +325,12 @@ def smoke_test(client) -> None:
     ]:
         result = run_agent(suffix, prompt, client=client)
         marker = "PASS" if result.ok else "FAIL"
+        if not result.ok:
+            rc = 2
         print(f"  {marker} {agent_name(suffix)}: {result.summary().splitlines()[0]}")
         if result.error:
             print(f"       {result.error[:200]}")
+    return rc
 
 
 def show(client) -> None:
@@ -364,11 +366,7 @@ def show_all(client) -> None:
 
     print(f"\n  {len(others)} NOT matching '{WORKSHOP_PREFIX}':")
     for name in sorted(others):
-        # A probe- name is ours (development probing); anything else may
-        # belong to another person using the same shared project. Deleting
-        # from a prefix alone can remove someone else's work.
-        origin = "workshop probe" if name.startswith("probe-") else "NOT OURS - leave alone"
-        print(f"    {name}  [{origin}]")
+        print(f"    {name}  [outside current prefix; verify ownership]")
 
     print("\n  skills:", list_skills(client=client))
     print("  toolboxes:", [t.name for t in client.toolboxes.list()])
@@ -380,7 +378,7 @@ def main() -> int:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="inventory every agent in the project, not just the fsi- prefixed "
+        help="inventory every agent in the project, not just the fsiws- prefixed "
              "ones; use this before a cleanup",
     )
     parser.add_argument("--skip-smoke", action="store_true")
@@ -394,15 +392,18 @@ def main() -> int:
         if args.list:
             show(client)
             return 0
+        require_toolbox_connection(client)
         skill_name = provision_skill(client)
         provision_toolbox(client, skill_name)
         provision_agents(client)
-        if not args.skip_smoke:
-            smoke_test(client)
+        rc = smoke_test(client) if not args.skip_smoke else 0
         show(client)
+        return rc
+    except Exception as exc:  # noqa: BLE001 - diagnostic plus a failing exit code
+        print(f"PROVISION FAILED: {type(exc).__name__}: {str(exc)[:400]}", file=sys.stderr)
+        return 2
     finally:
         client.close()
-    return 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+# SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+# 08:00 Eastern payment-exception sweep run by AGT-016
+2026-12-11T13:00:00Z INFO sweep=SWEEP-2026-12-11 event=start business_date=2026-12-11 open_items=2 agent=AGT-016
+2026-12-11T13:00:03Z INFO sweep=SWEEP-2026-12-11 payment=PAY-2026-120047 amount=38200.00 code=sanctions_potential_match action=escalate_to_fcc
+2026-12-11T13:00:04Z INFO sweep=SWEEP-2026-12-11 payment=PAY-2026-120050 amount=8900.00 code=insufficient_funds action=return_to_maker
+2026-12-11T13:00:06Z INFO sweep=SWEEP-2026-12-11 event=complete items=2 escalate_to_fcc=1 return_to_maker=1
+2026-12-11T13:03:06Z INFO sweep=SWEEP-2026-12-11 event=summary_posted channel=payments-exceptions

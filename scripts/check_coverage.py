@@ -32,6 +32,11 @@ from pathlib import Path
 
 import yaml
 
+if __package__:
+    from .workshop_catalog import iter_markdown, published_notebooks
+else:
+    from workshop_catalog import iter_markdown, published_notebooks
+
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "config" / "compatibility.yaml"
 
@@ -46,8 +51,6 @@ SEARCH_ROOTS += sorted(
     p for p in ROOT.iterdir()
     if p.is_dir() and re.match(r"^\d\d-", p.name) and p.name != "00-setup"
 )
-SEARCH_SUFFIXES = {".py", ".md"}
-
 # Capability ids are kebab-case and often do not appear verbatim in prose.
 # These map an id to extra terms that mean the same thing to a reader.
 ALIASES: dict[str, list[str]] = {
@@ -145,11 +148,17 @@ def _terms(capability: str) -> list[str]:
 
 def _corpus() -> str:
     chunks: list[str] = []
+    for path in iter_markdown(ROOT):
+        if any(path.is_relative_to(root) for root in SEARCH_ROOTS):
+            chunks.append(path.read_text(encoding="utf-8").lower())
     for root in SEARCH_ROOTS:
         if not root.exists():
             continue
+        if root == ROOT / "notebooks_src":
+            chunks.append(_notebook_corpus())
+            continue
         for path in root.rglob("*"):
-            if path.suffix.lower() in SEARCH_SUFFIXES and path.is_file():
+            if path.suffix.lower() == ".py" and path.is_file():
                 try:
                     chunks.append(path.read_text(encoding="utf-8").lower())
                 except (OSError, UnicodeDecodeError):
@@ -170,7 +179,8 @@ def _notebook_corpus() -> str:
     chunks: list[str] = []
     src = ROOT / "notebooks_src"
     if src.exists():
-        for path in sorted(src.rglob("*.py")):
+        for notebook in published_notebooks(repo_root=ROOT):
+            path = src / notebook.relative_to(ROOT).with_suffix(".py")
             try:
                 chunks.append(path.read_text(encoding="utf-8").lower())
             except (OSError, UnicodeDecodeError):
@@ -199,7 +209,7 @@ def main() -> int:
         buckets.setdefault(treatment, []).append((cap["capability"], covered))
 
     print(f"checked {len(caps)} capabilities against "
-          f"{sum(1 for _ in Path(ROOT / 'notebooks_src').rglob('*.py'))} notebook specs "
+          f"{len(published_notebooks(repo_root=ROOT))} notebook specs "
           "plus lab READMEs and scripts\n")
 
     print("| Treatment | Total | Mentioned | Not found |")

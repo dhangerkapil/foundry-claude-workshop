@@ -20,8 +20,9 @@ behave differently for Claude:
                    Creating a Claude-backed assistant returns HTTP 200 and the
                    agent shows up. Every RUN then fails with
                        invalid_deployment: "Requested API is currently not supported"
-                   Verified live, with a same-project gpt-4o control that
-                   succeeded at the same moment. See probe_assistants_api().
+                   Historical control evidence is retained in the dated
+                   compatibility record. See probe_assistants_api(); current
+                   workshop control deployments must satisfy the 5.5 policy.
 
     /agents      - the newer versioned Agents API, driven through
                    ``responses.create``. This one RUNS Claude, including
@@ -44,12 +45,14 @@ them in the portal after the lab ends.
 
 from __future__ import annotations
 
+import hashlib
 import io
+import json
 import time
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .config import get_config, load_env
 
@@ -57,7 +60,7 @@ from .config import get_config, load_env
 # prefix. The reference project already holds 40-plus agents from an unrelated
 # workshop; without a prefix a learner cannot tell which ones are theirs, and an
 # instructor cannot clean up afterwards without reading each one.
-WORKSHOP_PREFIX = "fsi-"
+WORKSHOP_PREFIX = "fsiws-"
 
 # Foundry agent names are DNS-label shaped: alphanumeric at both ends, hyphens
 # permitted in the middle, 63 characters maximum. An underscore returns
@@ -70,13 +73,17 @@ class FoundryAgentsUnavailable(RuntimeError):
     """Raised when azure-ai-projects or a project endpoint is not available."""
 
 
+class SkillProvisioningError(RuntimeError):
+    """A skill upload prerequisite failed or a prior creation is still stuck."""
+
+
 def _require_sdk() -> Any:
     try:
         from azure.ai.projects import AIProjectClient
     except ImportError as exc:  # pragma: no cover - environment dependent
         raise FoundryAgentsUnavailable(
             "azure-ai-projects is not installed. Install it with:\n"
-            "    pip install -e .[agents]"
+            "    uv sync --locked --extra foundry"
         ) from exc
     return AIProjectClient
 
@@ -104,26 +111,27 @@ def project_endpoint() -> str:
     return endpoint.rstrip("/")
 
 
-def project_client(*, allow_preview: bool = True) -> Any:
+def project_client(*, allow_preview: bool = False) -> Any:
     """Return an AIProjectClient authenticated with Entra ID.
 
-    Note the credential scope is handled by the SDK and targets the project
-    audience (``https://ai.azure.com/.default``), not the inference audience
-    (``https://cognitiveservices.azure.com/.default``). A token minted for one
-    is rejected by the other with a 401 that does not explain why.
+    The SDK uses ``https://ai.azure.com/.default``. In SDK 2.12, skills,
+    toolboxes, hosted code deployment and agent-bound Responses clients are GA.
+    Opt in only for preview configuration such as RAI attachment or hosted
+    egress credential rules. Supplied clients must have the same opt-in when
+    callers attach these preview fields.
 
-    ``allow_preview`` defaults to True because most of what this workshop touches
-    - hosted agents, toolboxes, skills - is preview surface. The SDK only attaches
-    the ``Foundry-Features`` header when this is set, and without that header the
-    preview operations fail with errors that look like permissions problems rather
-    than a missing opt-in.
+    The credential is the workshop chain (``auth.get_credential``), which pins
+    ``AZURE_TENANT_ID``. A bare ``DefaultAzureCredential`` asks the Azure CLI for
+    a token in the CLI's *default* tenant, so a learner whose default is another
+    tenant is refused with a permissions error for an identity they do not
+    recognise.
     """
-    from azure.identity import DefaultAzureCredential
+    from fsi_workshop.auth import get_credential
 
     client_cls = _require_sdk()
     return client_cls(
         endpoint=project_endpoint(),
-        credential=DefaultAzureCredential(),
+        credential=get_credential(),
         allow_preview=allow_preview,
     )
 
@@ -131,11 +139,42 @@ def project_client(*, allow_preview: bool = True) -> Any:
 def agent_name(suffix: str) -> str:
     """Return a valid, prefixed Foundry agent name for ``suffix``."""
     raw = f"{WORKSHOP_PREFIX}{suffix}".lower().replace("_", "-")
-    cleaned = "".join(ch if (ch.isalnum() or ch == "-") else "-" for ch in raw)
+    cleaned = "".join(ch if (ch.isascii() and ch.isalnum() or ch == "-") else "-" for ch in raw)
     cleaned = cleaned.strip("-")[:MAX_AGENT_NAME].rstrip("-")
     if not cleaned:
         raise ValueError(f"Cannot build a valid agent name from {suffix!r}")
     return cleaned
+
+
+def _fingerprint(value: Any) -> str:
+    """Hash desired content, including SDK models, without persisting secrets."""
+    encoded = json.dumps(
+        value, sort_keys=True, separators=(",", ":"),
+        default=lambda model: model.as_dict(),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _metadata(fingerprint: str) -> dict[str, str]:
+    return {"purpose": "fsi-workshop", "fsiws_content_sha256": fingerprint}
+
+
+def _matching_version(operation: Any, fingerprint: str, **kwargs: Any) -> Any:
+    """Reuse a healthy matching version; only a missing resource means create."""
+    from azure.core.exceptions import ResourceNotFoundError
+
+    try:
+        for version in operation(**kwargs):
+            metadata = getattr(version, "metadata", None) or {}
+            raw = getattr(version, "status", "")
+            state = str(getattr(raw, "value", raw) or "").lower()
+            if (metadata.get("fsiws_content_sha256") == fingerprint
+                    and metadata.get("purpose") == "fsi-workshop"
+                    and state not in {"failed", "canceled", "cancelled", "deleting", "deleted"}):
+                return version
+    except ResourceNotFoundError:
+        pass
+    return None
 
 
 @dataclass
@@ -168,9 +207,10 @@ def create_prompt_agent(
     model_role: str = "sonnet",
     tools: list[dict[str, Any]] | None = None,
     description: str = "",
+    rai_config: Any = None,
     client: Any = None,
 ) -> Any:
-    """Create (or add a version to) a Claude-backed Foundry prompt agent.
+    """Create or reuse a Claude prompt agent version and pin its endpoint.
 
     Returns the SDK agent-version object. The agent is registered in the project
     and visible in the Foundry portal.
@@ -179,24 +219,42 @@ def create_prompt_agent(
     ``sonnet`` / ``small``), not a raw deployment name, so a cohort running on a
     differently-named deployment does not have to edit every notebook.
     """
-    from azure.ai.projects.models import PromptAgentDefinition
+    from azure.ai.projects.models import PromptAgentDefinition, Tool
 
-    deployment = get_config()[1].role(model_role).deployment
-    owns_client = client is None
-    client = client or project_client()
-    try:
-        return client.agents.create_version(
-            agent_name=agent_name(suffix),
-            definition=PromptAgentDefinition(
-                model=deployment,
-                instructions=instructions,
-                tools=tools or [],
-            ),
-            description=description or None,
+    if any(tool.get("authorization") for tool in tools or []):
+        raise ValueError(
+            "Do not persist MCP bearer tokens. Configure an Entra-authenticated "
+            "project connection and use project_connection_id."
         )
+    deployment = get_config()[1].role(model_role).deployment
+    definition = PromptAgentDefinition(
+        # Azure model deserialization accepts REST tool mappings at runtime.
+        model=deployment, instructions=instructions, tools=cast(list[Tool], tools or []),
+        **({"rai_config": rai_config} if rai_config is not None else {}),
+    )
+    fingerprint = _fingerprint({"definition": definition, "description": description})
+    owns_client = client is None
+    client = client or project_client(allow_preview=rai_config is not None)
+    try:
+        version = _matching_version(
+            client.agents.list_versions, fingerprint, agent_name=agent_name(suffix),
+        )
+        if version is None:
+            version = client.agents.create_version(
+                agent_name=agent_name(suffix), definition=definition,
+                metadata=_metadata(fingerprint), description=description or None,
+            )
+        activate_agent(suffix, str(version.version), client=client)
+        return version
     finally:
         if owns_client:
             client.close()
+
+
+# Per-run bounds for agent-bound Responses calls. The agent definition has no
+# output cap, so each run carries one; the agent endpoint accepts and echoes both.
+AGENT_RUN_MAX_OUTPUT_TOKENS = 2048
+AGENT_RUN_MAX_TOOL_CALLS = 8
 
 
 def run_agent(
@@ -205,27 +263,31 @@ def run_agent(
     *,
     conversation_id: str | None = None,
     client: Any = None,
+    max_output_tokens: int = AGENT_RUN_MAX_OUTPUT_TOKENS,
+    max_tool_calls: int = AGENT_RUN_MAX_TOOL_CALLS,
 ) -> AgentRun:
     """Run a registered Foundry agent and return a flattened result.
 
     Errors are captured rather than raised. A lab that demonstrates a failure
     mode needs the failure printed next to the success, not a traceback that
     stops the notebook.
+
+    Every run is bounded: ``max_output_tokens`` caps the answer and
+    ``max_tool_calls`` caps the built-in tool calls the agent may make.
     """
     owns_client = client is None
     client = client or project_client()
     name = agent_name(suffix)
     try:
-        openai_client = client.get_openai_client()
         body: dict[str, Any] = {
             "input": prompt,
-            "extra_body": {
-                "agent_reference": {"name": name, "type": "agent_reference"}
-            },
+            "max_output_tokens": max_output_tokens,
+            "max_tool_calls": max_tool_calls,
         }
         if conversation_id:
             body["conversation"] = conversation_id
-        response = openai_client.responses.create(**body)
+        with client.get_openai_client(agent_name=name) as openai_client:
+            response = openai_client.responses.create(**body)
         return _flatten(response)
     except Exception as exc:  # noqa: BLE001 - surfaced, not swallowed
         return AgentRun(status="failed", text="", error=f"{type(exc).__name__}: {exc}")
@@ -237,19 +299,29 @@ def run_agent(
 def _flatten(response: Any) -> AgentRun:
     output_types: list[str] = []
     tool_calls: list[dict[str, Any]] = []
+    tool_errors: list[str] = []
     for item in getattr(response, "output", []) or []:
         kind = getattr(item, "type", "unknown")
         output_types.append(kind)
-        if kind in {"function_call", "mcp_call", "custom_tool_call"}:
+        if kind in {"function_call", "mcp_call", "custom_tool_call", "mcp_list_tools"}:
+            status = getattr(item, "status", "") or ""
+            error = getattr(item, "error", None)
+            detail = _error_text(error)
+            if error or status == "failed":
+                tool_errors.append(f"{getattr(item, 'name', None) or kind}: {detail or status}")
             tool_calls.append(
                 {
                     "name": getattr(item, "name", ""),
                     "arguments": getattr(item, "arguments", ""),
                     "call_id": getattr(item, "call_id", None)
                     or getattr(item, "id", ""),
+                    "status": status,
+                    "error": detail,
                 }
             )
     usage = getattr(response, "usage", None)
+    error = getattr(response, "error", None)
+    errors = [_error_text(error), *tool_errors]
     return AgentRun(
         status=getattr(response, "status", "unknown"),
         text=getattr(response, "output_text", "") or "",
@@ -257,7 +329,18 @@ def _flatten(response: Any) -> AgentRun:
         tool_calls=tool_calls,
         input_tokens=getattr(usage, "input_tokens", 0) or 0,
         output_tokens=getattr(usage, "output_tokens", 0) or 0,
+        error="; ".join(error for error in errors if error),
     )
+
+
+def _error_text(error: Any) -> str:
+    if not error:
+        return ""
+    if isinstance(error, dict):
+        code, message = error.get("code", ""), error.get("message", str(error))
+    else:
+        code, message = getattr(error, "code", ""), getattr(error, "message", str(error))
+    return f"{code}: {message}" if code else str(message)
 
 
 def list_workshop_agents(client: Any = None) -> list[dict[str, str]]:
@@ -401,12 +484,17 @@ def create_toolbox(
     owns_client = client is None
     client = client or project_client()
     try:
-        version = client.toolboxes.create_version(
-            name,
-            tools=tools,
-            skills=skills or None,
-            description=description or None,
+        fingerprint = _fingerprint(
+            {"tools": tools, "skills": skills or [], "description": description}
         )
+        version = _matching_version(
+            client.toolboxes.list_versions, fingerprint, name=name,
+        )
+        if version is None:
+            version = client.toolboxes.create_version(
+                name, tools=tools, skills=skills or None,
+                metadata=_metadata(fingerprint), description=description or None,
+            )
         if make_default:
             client.toolboxes.update(name, default_version=str(version.version))
         return version
@@ -430,45 +518,28 @@ def toolbox_mcp_tool(
     *,
     server_label: str = "fsi_toolbox",
     require_approval: str = "never",
+    project_connection_id: str | None = None,
 ) -> dict[str, Any]:
-    """Build the MCP tool definition that attaches a Toolbox to a Foundry agent.
+    """Attach a Toolbox through an existing Entra-authenticated connection.
 
-    Authentication is the awkward part, and it is worth being explicit about it
-    rather than letting a learner discover it through a 401.
-
-    * A bare MCP tool with no credential gets ``401 PermissionDenied``. The
-      toolbox endpoint requires client-side Entra authentication even though
-      both the agent and the toolbox live in the same project.
-    * Passing ``headers={"Authorization": ...}`` is REJECTED outright by the
-      service: "Headers that can include sensitive information are not allowed
-      in the headers property for MCP tools. Use project_connection_id instead."
-    * The field that works is ``authorization``, carrying the RAW token with no
-      ``Bearer `` prefix.
-
-    Downside you must state to a customer, not hide: the token is captured into
-    the stored agent version. Entra access tokens last about an hour, so an
-    agent created this way stops being able to reach its own toolbox after that,
-    and the failure appears as a tool error rather than an auth error. For
-    anything beyond a lab, register the toolbox through a project connection and
-    reference it with ``project_connection_id`` so the service holds the
-    credential and refreshes it.
-
-    REJECTED: shipping the ``authorization`` form as the recommended pattern,
-    because a stored bearer token is both short-lived and a secret sitting in an
-    agent definition that other project members can read.
-    Second runtime constraint: an MCP tool definition accepts a ``description`` at CREATE time
-    and then rejects it at RUN time with ``Unknown parameter:
-    'tools[0].description'``. The agent therefore stores fine and fails only
-    when someone invokes it. This helper does not emit ``description`` at all.
+    The agent-bound endpoint rejects invocation-time ``tools`` overrides with
+    HTTP 400. Persist a stable connection reference in the agent definition;
+    do not store an expiring bearer token or inject one through ``run_agent``.
+    Connection creation and its identity permissions are project prerequisites.
+    The helper deliberately omits the MCP ``description`` field: older runtimes
+    accepted it during creation but rejected it during invocation.
     """
-    from .auth import FOUNDRY_PROJECT_SCOPE, token_provider
-
+    if not project_connection_id or not project_connection_id.strip():
+        raise ValueError(
+            "A configured Entra-authenticated project_connection_id is required "
+            "for a Toolbox-bound agent; the agent endpoint rejects tools overrides."
+        )
     return {
         "type": "mcp",
         "server_label": server_label,
         "server_url": toolbox_mcp_url(name),
         "require_approval": require_approval,
-        "authorization": token_provider(FOUNDRY_PROJECT_SCOPE)(),
+        "project_connection_id": project_connection_id.strip(),
     }
 
 
@@ -480,61 +551,108 @@ def create_skill(
     wait_seconds: int = 120,
     client: Any = None,
 ) -> Any:
-    """Create a versioned Foundry Skill from inline markdown content.
+    """Create or reuse a GA skill and verify the resulting version is readable.
 
-    Skills answer "HOW is this task performed"; tools answer "WHAT can be
-    called". A skill is immutable once versioned, which is the property a bank's
-    change-control process actually cares about: you can point at the exact
-    procedure text that was in force on the day a decision was made.
-
-    Skills live under the beta operation group in azure-ai-projects. A REST call
-    to ``{project_endpoint}/skills`` returns 403, which reads like a permissions
-    problem but is really the wrong route.
-    Skills are provisioned ASYNCHRONOUSLY. ``create`` returns while the skill is
-    still in state ``Creating``, and a second create against the same name in
-    that window fails with ``conflict``. This helper waits for the skill to
-    settle so a notebook cell can be re-run without a confusing error.
+    SDK 2.12 returns a SkillVersion synchronously; it has no ``state`` field.
+    ``wait_seconds`` bounds retries for a briefly unavailable read after create,
+    not polling of a removed preview state. For reuse, download the default
+    version's SKILL.md and compare its actual instructions and description.
     """
-    import time
+    import yaml
+    from azure.ai.projects.models import SkillInlineContent
+    from azure.core.exceptions import HttpResponseError, ResourceExistsError, ResourceNotFoundError
 
     owns_client = client is None
     client = client or project_client()
     try:
-        from azure.ai.projects.models import SkillInlineContent
+        try:
+            details = client.skills.get(name)
+        except ResourceNotFoundError:
+            details = None
+        except ResourceExistsError as exc:
+            raise SkillProvisioningError(
+                f"Skill {name!r} is in a Creating/conflict state and cannot be reused. "
+                "A failed package upload can leave a registered skill with no versions. "
+                "Verify storage network access from the Foundry project and its managed "
+                "identity's Storage Blob Data Contributor write permission, then inspect the "
+                "stuck skill before retrying. This helper does not delete it."
+            ) from exc
+        default = getattr(details, "default_version", None)
+        if default:
+            current = client.skills.get_version(name, str(default))
+            archive_bytes = b"".join(client.skills.download_version(name, str(default)))
+            with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+                candidates = [p for p in archive.namelist() if p == "SKILL.md" or
+                              p == f"{name}/SKILL.md"]
+                if len(candidates) == 1:
+                    markdown = archive.read(candidates[0]).decode("utf-8-sig")
+                    lines = markdown.splitlines(keepends=True)
+                    end = next((i for i in range(1, len(lines))
+                                if lines[i].strip() == "---"), None)
+                    if lines and lines[0].strip() == "---" and end is not None:
+                        header = yaml.safe_load("".join(lines[1:end])) or {}
+                        if (isinstance(header, dict)
+                                and header.get("description") == (description or name)
+                                and "".join(lines[end + 1:]).strip() == instructions.strip()):
+                            return current
 
-        version = client.beta.skills.create(
-            name,
-            inline_content=SkillInlineContent(
-                description=description or name,
-                instructions=instructions,
-            ),
-            default=True,
-        )
-        for _ in range(int(wait_seconds / 3)):
-            state = str(getattr(client.beta.skills.get(name), "state", "")).lower()
-            if state and state not in {"creating", "updating", "pending"}:
-                break
-            time.sleep(3)
+        try:
+            version = client.skills.create(
+                name,
+                inline_content=SkillInlineContent(
+                    description=description or name,
+                    instructions=instructions,
+                    metadata={"purpose": "fsi-workshop"},
+                ),
+                default=True,
+            )
+        except HttpResponseError as exc:
+            if exc.status_code != 403:
+                raise
+            raise SkillProvisioningError(
+                f"Skill {name!r} upload was forbidden (403). Verify storage network "
+                "access from the Foundry project and its managed identity's Storage "
+                "Blob Data Contributor write permission. The failed create may leave a "
+                "Creating skill with no readable version; inspect it before retrying. "
+                f"Service detail: {exc}"
+            ) from exc
+        if not getattr(version, "version", None):
+            raise RuntimeError(f"skill {name} create returned no version")
+        wait_for_skill(name, wait_seconds=wait_seconds, version=str(version.version), client=client)
         return version
     finally:
         if owns_client:
             client.close()
 
 
-def wait_for_skill(name: str, *, wait_seconds: int = 120, client: Any = None) -> str:
-    """Block until ``name`` leaves a transitional state. Returns the final state."""
-    import time
+def wait_for_skill(
+    name: str, *, wait_seconds: int = 120, version: str | None = None, client: Any = None,
+) -> str:
+    """Compatibility helper: return ``ready`` only when a GA version is readable.
+
+    Only 404s are retried. Auth, throttling and service failures propagate so a
+    failed create never becomes a false success after an arbitrary sleep.
+    """
+    from azure.core.exceptions import ResourceNotFoundError
 
     owns_client = client is None
     client = client or project_client()
+    deadline = time.monotonic() + max(wait_seconds, 0)
     try:
-        state = ""
-        for _ in range(int(wait_seconds / 3)):
-            state = str(getattr(client.beta.skills.get(name), "state", "")).lower()
-            if state and state not in {"creating", "updating", "pending"}:
-                return state
-            time.sleep(3)
-        return state or "unknown"
+        while True:
+            try:
+                selected = version or client.skills.get(name).default_version
+                if not selected:
+                    raise RuntimeError(f"skill {name} has no default version")
+                found = client.skills.get_version(name, str(selected))
+                if str(getattr(found, "version", "")) != str(selected):
+                    raise RuntimeError(f"skill {name} did not return version {selected}")
+                return "ready"
+            except ResourceNotFoundError:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"skill {name} version not readable after {wait_seconds}s") from None
+                time.sleep(min(3, remaining))
     finally:
         if owns_client:
             client.close()
@@ -545,7 +663,7 @@ def list_skills(client: Any = None) -> list[str]:
     owns_client = client is None
     client = client or project_client()
     try:
-        return sorted(getattr(skill, "name", "") for skill in client.beta.skills.list())
+        return sorted(getattr(skill, "name", "") for skill in client.skills.list())
     finally:
         if owns_client:
             client.close()
@@ -563,18 +681,31 @@ def zip_source(source_dir: Path) -> bytes:
     __pycache__ is both slow to upload and a way to leak a local .env into a
     shared registry.
     """
-    skip_dirs = {".venv", "__pycache__", ".git", ".pytest_cache", "node_modules"}
-    skip_files = {".env"}
+    source_dir = Path(source_dir)
+    if not source_dir.is_dir():
+        raise ValueError(f"Hosted source directory does not exist: {source_dir}")
+    skip_dirs = {".venv", "__pycache__", ".git", ".pytest_cache", ".ruff_cache", "node_modules"}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        def add_file(name: str, path: Path) -> None:
+            # Stable metadata keeps version fingerprints independent of checkout time.
+            info = zipfile.ZipInfo(name)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, path.read_bytes())
+
         for path in sorted(source_dir.rglob("*")):
-            if not path.is_file():
+            if not path.is_file() or path.is_symlink():
                 continue
             if set(path.relative_to(source_dir).parts) & skip_dirs:
                 continue
-            if path.name in skip_files:
+            if path.name == ".env" or path.name.startswith(".env."):
                 continue
-            archive.write(path, path.relative_to(source_dir).as_posix())
+            add_file(path.relative_to(source_dir).as_posix(), path)
+        if source_dir.name == "fsi-claude-hosted":
+            # Lab 36 uploads this archive directly, without hosted_lab.stage_runtime.
+            for name in ("__init__.py", "thinking.py"):
+                add_file(f"fsi_workshop/{name}", Path(__file__).with_name(name))
     return buffer.getvalue()
 
 
@@ -588,8 +719,7 @@ class _NamedZipStream(io.BytesIO):
         bad_request: Code part filename must end with .zip.
 
     which reads like a problem with the archive rather than a missing attribute.
-    ``io.BytesIO`` has no ``__dict__``, so the name cannot simply be assigned -
-    hence the subclass.
+    The subclass supplies the multipart filename consistently to every upload.
     """
 
     name = "code.zip"
@@ -606,6 +736,8 @@ def deploy_hosted_agent(
     entry_point: list[str] | None = None,
     environment_variables: dict[str, str] | None = None,
     description: str = "",
+    rai_config: Any = None,
+    egress_policy: Any = None,
     client: Any = None,
 ) -> Any:
     """Deploy a container-hosted agent that brings its own Claude runtime.
@@ -636,7 +768,14 @@ def deploy_hosted_agent(
       - ``protocol_versions``: Responses is at "2.0.0". The "1.0.0" strings in
         older samples are stale.
 
-    This does NOT route traffic to the new version. See ``activate_hosted_agent``.
+    An unchanged definition and source archive reuses its existing version.
+    Optional ``rai_config`` references an existing policy; it does not prove
+    Claude filtering. Egress credential rules are preview; empty rules do not
+    deny all network traffic. Neither feature is an application approval gate.
+
+    This does NOT pin traffic to the version. Wait for the build, then call
+    ``activate_agent``. A service default of @latest can still expose a newly
+    built version; use a pinned existing endpoint for staged updates.
     """
     from azure.ai.projects.models import (
         CodeConfiguration,
@@ -644,19 +783,36 @@ def deploy_hosted_agent(
         ProtocolVersionRecord,
     )
 
+    cfg = get_config()[1]
+    model = cfg.role(model_role)
+    # Exactly one native locator, taken from whichever one config/models.yaml sets.
+    # The raw ``base_url`` field is empty when the config names a ``resource``
+    # (the default), and an empty locator crashes the Messages container at
+    # startup; the invoke then fails with a 424 "session did not become ready".
+    resource = (getattr(cfg.foundry, "resource", "") or "").strip()
+    base_url = (getattr(cfg.foundry, "base_url", "") or "").strip()
+    if not resource and not base_url:
+        raise ValueError("config/models.yaml must set foundry.resource or foundry.base_url")
+    locator = (
+        {"ANTHROPIC_FOUNDRY_BASE_URL": base_url.rstrip("/")}
+        if base_url
+        else {"ANTHROPIC_FOUNDRY_RESOURCE": resource}
+    )
     env: dict[str, str] = {
-        "ANTHROPIC_MODEL": get_config()[1].role(model_role).deployment,
-        "ANTHROPIC_BASE_URL": get_config()[1].foundry.base_url,
+        "ANTHROPIC_MODEL": model.deployment,
+        **locator,
         "FOUNDRY_PROJECT_ENDPOINT": project_endpoint(),
         **(environment_variables or {}),
     }
+    if Path(source_dir).name == "fsi-claude-hosted" and env["ANTHROPIC_MODEL"] == model.deployment:
+        env["FSI_CLAUDE_MODEL_ID"] = model.model_id or model.deployment
     owns_client = client is None
-    client = client or project_client()
+    client = client or project_client(
+        allow_preview=rai_config is not None or egress_policy is not None
+    )
     try:
         code = zip_source(source_dir)
-        return client.agents.create_version_from_code(
-            agent_name(suffix),
-            definition=HostedAgentDefinition(
+        definition = HostedAgentDefinition(
                 cpu=cpu,
                 memory=memory,
                 code_configuration=CodeConfiguration(
@@ -668,8 +824,22 @@ def deploy_hosted_agent(
                 protocol_versions=[
                     ProtocolVersionRecord(protocol="responses", version="2.0.0")
                 ],
-            ),
+                **({"rai_config": rai_config} if rai_config is not None else {}),
+                **({"egress_policy": egress_policy} if egress_policy is not None else {}),
+        )
+        fingerprint = _fingerprint({
+            "definition": definition, "description": description,
+            "code_sha256": hashlib.sha256(code).hexdigest(),
+        })
+        version = _matching_version(
+            client.agents.list_versions, fingerprint, agent_name=agent_name(suffix),
+        )
+        if version is not None:
+            return version
+        return client.agents.create_version_from_code(
+            agent_name(suffix), definition=definition,
             code=_NamedZipStream(code),
+            metadata=_metadata(fingerprint),
             description=description or None,
         )
     finally:
@@ -758,8 +928,8 @@ def hosted_agent_identity(suffix: str, version: str, client: Any = None) -> dict
             client.close()
 
 
-def activate_hosted_agent(suffix: str, version: str, client: Any = None) -> Any:
-    """Pin 100% of traffic to one specific hosted agent version.
+def activate_agent(suffix: str, version: str, client: Any = None) -> Any:
+    """Pin the Responses endpoint to one specific prompt or hosted version.
 
     Not required for a first deploy. Foundry sets a default rule of ``@latest`` at
     100%, so a newly deployed agent does serve traffic. Measured, not assumed -
@@ -805,23 +975,31 @@ def activate_hosted_agent(suffix: str, version: str, client: Any = None) -> Any:
             client.close()
 
 
-def run_hosted_agent(suffix: str, prompt: str, *, client: Any = None) -> str:
+def run_hosted_agent(
+    suffix: str,
+    prompt: str,
+    *,
+    client: Any = None,
+    max_output_tokens: int = AGENT_RUN_MAX_OUTPUT_TOKENS,
+) -> str:
     """Invoke a hosted agent.
 
-    Note the difference from ``run_agent``: a hosted agent gets its own bound
-    client via ``get_openai_client(agent_name=...)``, which targets
-    ``/agents/{name}/endpoint/protocols/openai/responses``. It does NOT use the
-    ``agent_reference`` extra_body that prompt agents use - that is the shared
-    project route and it will not find a hosted agent.
+    Both prompt and hosted agents use ``get_openai_client(agent_name=...)``,
+    targeting ``/agents/{name}/endpoint/protocols/openai/responses``. The
+    request carries ``max_output_tokens``; the container keeps its own limits.
     """
     owns_client = client is None
     client = client or project_client()
     try:
         with client.get_openai_client(agent_name=agent_name(suffix)) as oai:
-            return oai.responses.create(input=prompt).output_text
+            return oai.responses.create(input=prompt, max_output_tokens=max_output_tokens).output_text
     finally:
         if owns_client:
             client.close()
+
+
+# Preserve existing notebook imports while sharing the current endpoint path.
+activate_hosted_agent = activate_agent
 
 
 # ---------------------------------------------------------------------------
@@ -858,7 +1036,10 @@ def run_hosted_agent(suffix: str, prompt: str, *, client: Any = None) -> str:
 __all__ = [
     "AgentRun",
     "FoundryAgentsUnavailable",
+    "SkillProvisioningError",
     "WORKSHOP_PREFIX",
+    "activate_agent",
+    "activate_hosted_agent",
     "agent_name",
     "create_prompt_agent",
     "create_skill",
@@ -870,7 +1051,11 @@ __all__ = [
     "project_client",
     "project_endpoint",
     "run_agent",
+    "run_hosted_agent",
     "toolbox_mcp_tool",
     "toolbox_mcp_url",
     "zip_source",
+    "wait_for_skill",
+    "wait_for_hosted_agent",
+    "hosted_agent_identity",
 ]

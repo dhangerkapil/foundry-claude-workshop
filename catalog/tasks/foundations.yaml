@@ -1,0 +1,231 @@
+pillar: foundations
+title: Foundations and readiness
+order: 1
+prefix: FND
+summary: >-
+  Get a Microsoft Foundry account and project ready for Claude: the right
+  region, hosting version and data zone, quota headroom, Entra-only access and
+  a preflight that every learner passes before the first session.
+lab_folders: [00-setup, 01-messages-api]
+areas:
+  - name: Platform baseline
+    swimlanes: [Account and project, Hosting and residency, Quota and eligibility]
+  - name: Access and identity
+    swimlanes: [Entra-only authentication, Human access]
+  - name: Workshop readiness
+    swimlanes: [Preflight and assessment, Developer tooling]
+tasks:
+  - id: FND-001
+    area: Platform baseline
+    swimlane: Account and project
+    title: Create a Microsoft Foundry account and project in a Claude-enabled region
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Confirm that the Foundry account and project exist in a region that
+      offers the Claude 5.5 family. Record the account, project and region so
+      every lab and the readiness assessment point at the same place.
+    fsi_angle: Meridian keeps one named project per business line so model risk can trace every call.
+    prerequisites: [Eligible Azure subscription, Foundry account create rights]
+    labs: [0, 1]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    checks: [RA-F01, RA-F02]
+    status: not-reviewed
+  - id: FND-002
+    area: Platform baseline
+    swimlane: Account and project
+    title: Deploy Opus, Sonnet and Haiku 5.5 with named workshop roles
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Deploy the three Claude 5.5 tiers and map them to reasoning, default and
+      high-volume roles in config. Labs read deployment names from config
+      rather than hard-coding them.
+    fsi_angle: Haiku handles high-volume triage while Opus is reserved for credit analysis.
+    prerequisites: [Marketplace terms accepted, Quota in the chosen region]
+    labs: [0, 1, 2]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    checks: [RA-F03]
+    status: not-reviewed
+  - id: FND-003
+    area: Platform baseline
+    swimlane: Hosting and residency
+    title: Record the hosting version and data zone of every Claude deployment
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Read the hosting type from the deployment model version (1 means
+      Anthropic-hosted, 2 means Hosted on Azure) and record the SKU and data
+      zone. This is the evidence a residency or outsourcing review asks for.
+    fsi_angle: Residency and third-party processing questions from the regulator are answered from this record.
+    prerequisites: [Reader on the Foundry account]
+    labs: [0]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    zt_refs: [AI_069, AI_075]
+    checks: [RA-F04, RA-F05]
+    status: not-reviewed
+  - id: FND-004
+    area: Platform baseline
+    swimlane: Hosting and residency
+    title: Review Anthropic's role as a data processor for Anthropic-hosted models
+    phase: First
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      For any Anthropic-hosted deployment or preview model, confirm with
+      privacy and third-party risk whether Anthropic acts as a processor and
+      which terms apply. Hosted on Azure deployments are the default for the
+      workshop.
+    fsi_angle: Third-party risk and the data protection officer sign off before any Anthropic-hosted model is used.
+    labs: [0]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    zt_refs: [AI_105]
+    status: not-reviewed
+  - id: FND-005
+    area: Platform baseline
+    swimlane: Quota and eligibility
+    title: Confirm quota headroom (RPM, ITPM, OTPM) for the room
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Compare the per-deployment rate limits with the number of learners and
+      the per-learner load in the run sheets. Raise quota or split learners
+      across deployments before the session, not during it.
+    prerequisites: [Quota request rights]
+    labs: [0, 21]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models
+    checks: [RA-F06]
+    status: not-reviewed
+  - id: FND-006
+    area: Platform baseline
+    swimlane: Quota and eligibility
+    title: Check subscription eligibility, Marketplace terms and soft-deleted accounts
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Confirm the subscription type can buy Claude through the Marketplace and
+      that terms are accepted. Find soft-deleted Foundry accounts that still
+      hold quota and purge them through the cleanup process.
+    labs: [0]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/concepts/claude-models-billing
+    checks: [RA-F07, RA-F08]
+    status: not-reviewed
+  - id: FND-007
+    area: Access and identity
+    swimlane: Entra-only authentication
+    title: Disable local (key) authentication on the Foundry account
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Medium
+    risk_tier: High
+    overview: >-
+      Set disableLocalAuth so every call uses Entra ID tokens. The workshop
+      uses no API keys anywhere, and the regulated readiness profile treats
+      local auth as a failure.
+    fsi_angle: Keys cannot be attributed to a person, so they break the audit trail model risk relies on.
+    labs: [0, 1]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    zt_refs: [AI_000, AI_003]
+    checks: [RA-I01]
+    status: not-reviewed
+  - id: FND-008
+    area: Access and identity
+    swimlane: Human access
+    title: Grant learners the Foundry User role, not Owner or Contributor
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Assign the least-privilege Foundry User role for inference and remove
+      Owner or Contributor grants that were added for convenience. Preflight
+      reports any learner who is missing the role.
+    labs: [0]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    zt_refs: [AI_004, AI_005]
+    checks: [RA-I02]
+    status: not-reviewed
+  - id: FND-009
+    area: Workshop readiness
+    swimlane: Preflight and assessment
+    title: Run the readiness assessment and share a redacted export
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      The customer runs the read-only readiness assessment under its own
+      identity, reviews and redacts the export, and shares it one to two weeks
+      before the sessions. Imported results only suggest a status; the room
+      decides.
+    labs: [0]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+    checks: [RA-F01, RA-I01, RA-N01, RA-G01]
+    status: not-reviewed
+  - id: FND-010
+    area: Workshop readiness
+    swimlane: Preflight and assessment
+    title: Get preflight green for at least 90 percent of learners
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Medium
+    risk_tier: Low
+    overview: >-
+      Every learner runs the preflight command before day one and fixes what
+      it reports. The dry run confirms the same command passes on the
+      facilitator tenant.
+    labs: [0, 1]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    status: not-reviewed
+  - id: FND-011
+    area: Workshop readiness
+    swimlane: Developer tooling
+    title: Install the Foundry Dev Pack, azd AI extensions and the Foundry skill for coding agents
+    phase: Then
+    priority: P2
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Set up the Foundry Toolkit, the azd AI agent extension and the Microsoft
+      Foundry skill so a coding agent such as Claude Code can scaffold and
+      deploy agents. These are used in the hosted-agent labs and demos.
+    labs: [0]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/install-cli-foundry-extensions
+      - https://learn.microsoft.com/azure/foundry/how-to/develop/use-microsoft-foundry-skill
+      - https://devblogs.microsoft.com/foundry/the-foundry-dev-pack-is-here-build-foundry-agents-your-way/
+    status: not-reviewed

@@ -1,0 +1,70 @@
+{
+  "applicant": {
+    "address": {
+      "address_line": "412 Ferry Landing Way",
+      "city": "Norfolk",
+      "country": "US",
+      "region": "VA"
+    },
+    "customer_id": "MFG-C-10001",
+    "entity_type": "llc",
+    "established": "2016-03-01",
+    "industry": "Wholesale grocery and food-service distribution",
+    "legal_name": "Tidewater Provisions LLC",
+    "owners": [
+      {
+        "name": "Rosalind Avery",
+        "ownership_pct": 60
+      },
+      {
+        "name": "Gideon Marsh",
+        "ownership_pct": 40
+      }
+    ],
+    "tax_id": "00-3419719"
+  },
+  "application_id": "LP-2026-0001",
+  "brand": "Meridian Bank N.A.",
+  "channel": "relationship_manager",
+  "declarations": {
+    "bankruptcy_last_7_years": false,
+    "litigation_pending": false
+  },
+  "documents": [
+    "01_business_tax_return_2025.md",
+    "02_bank_statement_2026-10.md",
+    "03_bank_statement_2026-05.md",
+    "04_personal_financial_statement_1.md",
+    "04_personal_financial_statement_2.md",
+    "05_personal_guarantee_1.txt",
+    "05_personal_guarantee_2.txt",
+    "06_insurance_certificate.txt",
+    "09_applicant_letter.txt"
+  ],
+  "request": {
+    "amount": 650000,
+    "collateral_offered": [
+      {
+        "description": "Warehouse at 412 Ferry Landing Way, Norfolk",
+        "stated_value": 780000,
+        "type": "real_estate"
+      },
+      {
+        "description": "Refrigeration units and pallet racking",
+        "stated_value": 210000,
+        "type": "equipment"
+      }
+    ],
+    "indicative_rate_pct": 7.25,
+    "product": "term_loan",
+    "purpose": "Expand the refrigerated warehouse and replace two cold rooms",
+    "term_months": 84
+  },
+  "stated_financials": {
+    "annual_revenue": 5400000,
+    "existing_annual_debt_service": 96000,
+    "fiscal_year": 2025
+  },
+  "submitted_on": "2026-11-18",
+  "synthetic": true
+}

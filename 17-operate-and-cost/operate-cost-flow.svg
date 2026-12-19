@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="740" viewBox="0 0 1000 740" role="img" aria-labelledby="title desc">
+  <title id="title">Operate and cost: two bounded Claude lab flows</title>
+  <desc id="desc">Notebook 60 reads synthetic D08, reserves a request budget, and sends one Entra-authenticated direct Claude call. Its Auto gate rejects locally. Notebook 61 plans quotas, injects a 429 locally, checks the approved data boundary, and sends one real fallback call. Both save local usage receipts.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#3d5c75"/></marker>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #172b3b; font-size: 20px; }
+      .heading { font-size: 25px; font-weight: 700; }
+      .small { font-size: 18px; }
+      .box { fill: #edf4fa; stroke: #3d5c75; stroke-width: 2; rx: 10; }
+      .local { fill: #f1edf8; stroke: #665180; stroke-width: 2; rx: 10; }
+      .line { fill: none; stroke: #3d5c75; stroke-width: 2.5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1000" height="740" fill="white"/>
+  <text x="24" y="39" class="heading">60: Cost per case and routing constraints</text>
+  <text x="24" y="69" class="small">Local calculations and a guarded direct call; positive Auto routing is not demonstrated.</text>
+  <rect x="24" y="110" width="225" height="84" class="local"/>
+  <text x="136" y="143" text-anchor="middle">Public synthetic D08</text>
+  <text x="136" y="173" text-anchor="middle">Tokens and case counts</text>
+  <rect x="350" y="110" width="285" height="84" class="local"/>
+  <text x="492" y="143" text-anchor="middle">Notebook + shared budget</text>
+  <text x="492" y="173" text-anchor="middle">Reserve before each attempt</text>
+  <rect x="751" y="110" width="225" height="84" class="box"/>
+  <text x="863" y="143" text-anchor="middle">Foundry Messages</text>
+  <text x="863" y="173" text-anchor="middle">Direct Claude call</text>
+  <path d="M249 152 H340" class="line"/>
+  <path d="M635 152 H741" class="line"/>
+  <text x="692" y="133" text-anchor="middle" class="small">Entra ID</text>
+  <rect x="350" y="245" width="285" height="74" class="local"/>
+  <text x="492" y="275" text-anchor="middle">Auto pool unverified</text>
+  <text x="492" y="303" text-anchor="middle">Reject locally; no request</text>
+  <path d="M492 194 V235" class="line"/>
+  <rect x="751" y="245" width="225" height="74" class="local"/>
+  <text x="863" y="275" text-anchor="middle">Local usage receipt</text>
+  <text x="863" y="303" text-anchor="middle">Tokens + estimated USD</text>
+  <path d="M863 194 V235" class="line"/>
+  <path d="M24 358 H976" stroke="#c1cbd4" stroke-width="1.5"/>
+  <text x="24" y="402" class="heading">61: Quota planning and an approved fallback</text>
+  <text x="24" y="432" class="small">The 429 is injected locally. Only the selected fallback performs real inference.</text>
+  <rect x="24" y="472" width="225" height="84" class="local"/>
+  <text x="136" y="505" text-anchor="middle">D08 demand estimate</text>
+  <text x="136" y="535" text-anchor="middle">Primary Sonnet quotas</text>
+  <rect x="350" y="472" width="285" height="84" class="local"/>
+  <text x="492" y="505" text-anchor="middle">Injected 429 + bounded retry</text>
+  <text x="492" y="535" text-anchor="middle">Approved boundary check</text>
+  <rect x="751" y="472" width="225" height="84" class="box"/>
+  <text x="863" y="505" text-anchor="middle">Foundry Messages</text>
+  <text x="863" y="535" text-anchor="middle">Live Claude fallback</text>
+  <path d="M249 514 H340" class="line"/>
+  <path d="M635 514 H741" class="line"/>
+  <text x="692" y="495" text-anchor="middle" class="small">Entra ID</text>
+  <text x="24" y="611">RPM, input TPM and output TPM remain separate planning limits.</text>
+  <text x="24" y="643">Both notebooks also send one unsupported-temperature probe and expect HTTP 400.</text>
+  <text x="24" y="683" class="small">USD 0.10 / notebook; at most 4 attempted requests; SDK retries disabled.</text>
+  <text x="24" y="713" class="small">No cloud resources created. Drafts and receipts support a human service owner.</text>
+</svg>

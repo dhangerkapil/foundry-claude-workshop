@@ -1,0 +1,222 @@
+pillar: hosted-agents
+title: Foundry Agent Service and hosted agents
+order: 6
+prefix: HST
+summary: >-
+  Run Claude agents on Foundry Agent Service: prompt agents and hosted agents
+  deployed with azd, each on its own identity with an egress allow-list,
+  guardrails, routines with approval, and external agents registered for
+  traces.
+lab_folders: [09-foundry-agent-service, 14-hosted-and-voice-agents]
+areas:
+  - name: Agent hosting
+    swimlanes: [Prompt and hosted agents, Identity and access]
+  - name: Isolation
+    swimlanes: [Network egress, Guardrails]
+  - name: Agent operations
+    swimlanes: [Routines and long-running work, Channels]
+tasks:
+  - id: HST-001
+    area: Agent hosting
+    swimlane: Prompt and hosted agents
+    title: Register Claude prompt agents in Foundry Agent Service
+    phase: First
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Low
+    overview: >-
+      Create Claude prompt agents with server-side tools so they appear in the
+      Foundry agent inventory with versions and owners.
+    labs: [34, 35]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-claude
+    zt_refs: [AI_001, AI_118]
+    status: not-reviewed
+  - id: HST-002
+    area: Agent hosting
+    swimlane: Prompt and hosted agents
+    title: Deploy a hosted Claude agent with azd from your own registry
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Package the agent as a container and deploy it as a hosted agent with
+      azd ai agent. Pin dependencies and build from your own registry.
+    labs: [36, 49]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents
+      - https://learn.microsoft.com/azure/foundry/agents/quickstarts/quickstart-hosted-agent
+    status: not-reviewed
+  - id: HST-003
+    area: Agent hosting
+    swimlane: Identity and access
+    title: Give every hosted agent its own Entra Agent ID with account-scope RBAC
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Hosted runtimes need the Foundry User role at account scope. Assign it
+      to the agent identity, not to a shared service principal, and give each
+      agent an accountable sponsor.
+    fsi_angle: Maker and checker agents run as separate identities so neither can approve its own work.
+    labs: [49]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry
+      - https://github.com/Azure/azure-sdk-for-python/blob/e5345c9da5382ac718401360bd48bda350e3e3c3/sdk/ai/azure-ai-projects/samples/hosted_agents/rbac_util.py#L93-L132
+    zt_refs: [AI_012, AI_017, AI_019, AI_189]
+    checks: [RA-I03, RA-I04]
+    status: not-reviewed
+  - id: HST-004
+    area: Isolation
+    swimlane: Network egress
+    title: Set a default-deny egress allow-list on hosted agents
+    phase: First
+    priority: P0
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Hosted agents can call the internet unless egress is controlled. Start
+      in audit, list the endpoints the agent needs, then move to enforced with
+      a default-deny rule.
+    labs: [49]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents
+    zt_refs: [AI_097, AI_191]
+    checks: [RA-N02, RA-N03]
+    status: not-reviewed
+  - id: HST-005
+    area: Isolation
+    swimlane: Guardrails
+    title: Attach guardrails to hosted agents and check they fail closed
+    phase: First
+    priority: P0
+    effort: Low
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      Deployment-level guardrails do not cover Claude, so attach a guardrail
+      at the agent through its rai_config. A missing or dangling reference
+      fails open, so the readiness assessment treats it as a failure.
+    labs: [49]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/add-hosted-agent-guardrails
+      - https://learn.microsoft.com/azure/foundry/guardrails/guardrails-overview
+    zt_refs: [AI_029, AI_031, AI_192]
+    checks: [RA-N03, RA-S01]
+    status: not-reviewed
+  - id: HST-006
+    area: Agent operations
+    swimlane: Routines and long-running work
+    title: Schedule routines that pause for human approval
+    phase: Then
+    priority: P1
+    effort: Medium
+    user_impact: Medium
+    risk_tier: Medium
+    overview: >-
+      Routines run agents on a schedule or trigger. Add an approval step
+      before any action, and footnote that Learn and the SDK disagree on
+      whether routines are GA or preview.
+    fsi_angle: An 08:00 payment-exception sweep proposes fixes that an operator approves.
+    labs: [50]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/routines
+    zt_refs: [AI_185]
+    status: not-reviewed
+  - id: HST-007
+    area: Agent operations
+    swimlane: Routines and long-running work
+    title: Keep long-running case agents resilient across redeploys
+    phase: Next
+    priority: P2
+    effort: High
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Store case state in a durable case file so a multi-hour run survives a
+      redeploy. Foundry memory stores need Azure OpenAI models, so use a GPT
+      control deployment for memory or keep memory in your own store.
+    prerequisites: [GPT control deployment for memory stores]
+    labs: [51]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory
+    status: not-reviewed
+  - id: HST-008
+    area: Agent operations
+    swimlane: Channels
+    title: Run a cascaded voice agent with Claude and step-up authentication
+    phase: Next
+    priority: P3
+    effort: High
+    user_impact: High
+    risk_tier: High
+    overview: >-
+      Voice agents can use Claude in a cascaded pipeline of speech to text,
+      Claude and text to speech. Require step-up authentication before any
+      account action.
+    fsi_angle: A card-lost hotline blocks the card only after the caller passes step-up checks.
+    prerequisites: [Voice Live resource]
+    labs: [52]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/configure-voice-agent
+    zt_refs: [AI_003]
+    status: not-reviewed
+  - id: HST-009
+    area: Agent hosting
+    swimlane: Prompt and hosted agents
+    title: Register agents that run outside Foundry as external agents
+    phase: Then
+    priority: P1
+    effort: Low
+    user_impact: Low
+    risk_tier: Medium
+    overview: >-
+      Register an on-premises Claude Agent SDK app as an external agent so it
+      appears in the inventory with traces and evaluations, even though
+      Foundry does not host it.
+    labs: [53]
+    learn:
+      - https://learn.microsoft.com/azure/foundry/agents/how-to/register-external-agent
+    zt_refs: [AI_002, AI_148, AI_177]
+    status: not-reviewed
+  - id: HST-010
+    area: Agent operations
+    swimlane: Channels
+    title: Decide which agents may be published to Microsoft 365 and Teams
+    phase: Next
+    priority: P3
+    effort: Medium
+    user_impact: High
+    risk_tier: Medium
+    overview: >-
+      Publishing to Teams puts an agent in front of many users. Agree an
+      approval path and a named owner first. The workshop shows this as a
+      facilitator-tenant demo.
+    labs: [49]
+    learn:
+      - https://devblogs.microsoft.com/foundry/whats-new-in-foundry-agent-service-at-ignite-2026/
+    zt_refs: [AI_186]
+    status: not-reviewed
+  - id: HST-011
+    area: Isolation
+    swimlane: Network egress
+    title: Run model-generated code only in a sandbox
+    phase: Next
+    priority: P2
+    effort: Medium
+    user_impact: Low
+    risk_tier: High
+    overview: >-
+      If an agent writes and runs code, run it in Azure Container Apps
+      Sandboxes with deny-by-default egress rather than on the agent host.
+    fsi_angle: Quant code drafted by an agent never runs next to trading systems.
+    labs: [51, 57]
+    learn:
+      - https://learn.microsoft.com/azure/container-apps/sandboxes-overview
+    status: not-reviewed

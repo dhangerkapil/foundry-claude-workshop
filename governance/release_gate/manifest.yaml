@@ -1,0 +1,22 @@
+# Original Meridian release policy. ASSERT guard wiring follows MIT LAB661.
+agent_control_specification_version: "0.3.0-alpha"
+metadata:
+  name: meridian-release56
+policies:
+  release_gate:
+    type: rego
+    bundle: ./policy
+    query: data.agent_control_specification.release_gate.verdict
+intervention_points:
+  input:
+    policy_target: "$.input"
+    policy_target_kind: input
+    policy:
+      id: release_gate
+      query: data.agent_control_specification.release_gate.input_verdict
+  output:
+    policy_target: "$.output"
+    policy_target_kind: output
+    policy:
+      id: release_gate
+      query: data.agent_control_specification.release_gate.output_verdict

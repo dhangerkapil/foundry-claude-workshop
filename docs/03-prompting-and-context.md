@@ -29,9 +29,22 @@ returned.**
 
 | Model | Minimum cacheable tokens |
 | --- | ---: |
-| Opus 5 | 512 |
-| Opus 4.8, Sonnet 5 | 1,024 |
+| Opus 5.5, Sonnet 5.5, Haiku 5.5 (the workshop roles) | 512 |
+
+### Historical cache thresholds (2026-08-30)
+
+The earlier model documentation used these thresholds. They are preserved for
+migration history and do not select the workshop's current roles.
+
+| Earlier model | Minimum cacheable tokens |
+| --- | ---: |
+| Opus 4.8 | 1,024 |
 | Haiku 4.5 | 4,096 |
+
+### Current cache configuration
+
+The workshop records the value per role as `cache_min_tokens` in `config/models.yaml`, and
+notebook 07 prints it before relying on caching.
 
 Build a caching demo with a 300-token system prompt and it will work perfectly, cost the same
 every time, and report nothing wrong. You will conclude caching does not help. This workshop
@@ -67,11 +80,13 @@ That last row is a new failure mode and it is absent from any caching material w
 [Model behaviour](06-model-behaviour.md) encourages - you are invalidating message-block cache
 on every change. Vary effort *between* workloads, not *within* a cached conversation.
 
-**There is an escape hatch, and it does not cover every model.** On Fable 5, Mythos 5, Opus 4.8
-and Opus 5 you can append a `{"role": "system"}` *message* instead of editing the top-level
-`system` field, and the cached prefix survives. This is **not available on Sonnet 5**. Since
-Sonnet 5 is the workhorse deployment for most of this workshop, do not design around the escape
-hatch unless you have confirmed your model supports it.
+**There is an escape hatch.** Instead of editing the top-level `system` field, you can append a
+mid-conversation `{"role": "system"}` *message*, and the cached prefix survives. Anthropic lists
+it as available on the 5.x models on both hosting types; Microsoft Learn still labels it beta
+for Hosted on Azure. The workshop has not probed it on the 5.5 deployments, so confirm it on your
+own deployment before you design around it. The dated compatibility evidence
+retains the earlier model-specific restrictions; they do not prove current
+deployment behavior.
 
 ### Foundry API boundary
 
@@ -136,11 +151,11 @@ On Hosted on Azure: 3 native, 2 preview, 1 missing.
 | Capability | Hosted on Azure | Hosted on Anthropic | Workshop | Notes |
 | --- | --- | --- | --- | --- |
 | `cache-diagnostics` | Missing | Missing | excluded<br>(deliberately out of scope) | Claude API only |
-| `compaction` | Preview | Preview | extension<br>(self-paced extension) | beta header compact-2026-01-12 |
-| `context-editing` | Preview | Preview | extension<br>(self-paced extension) | beta header context-management-2025-06-27 |
+| `compaction` | Preview | Preview | core<br>(taught in the main path) | Beta on both hosting types; notebook 37 measures it. Sum usage.iterations when measuring total token cost, because top-level usage omits the compaction iteration. |
+| `context-editing` | Preview | Preview | core<br>(taught in the main path) | Beta on both hosting types; distinct from server-side compaction. |
 | `memory-tool` | Native | Native | extension<br>(self-paced extension) | memory_20250818; client-side persistence under /memories |
 | `prompt-cache-invalidation` | Native | Native | core<br>(taught in the main path) | behavioural; teach the invalidation table |
-| `prompt-caching` | Native | Native | core<br>(taught in the main path) | 5m and 1h TTL; automatic and explicit breakpoints; workspace-level isolation |
+| `prompt-caching` | Native | Native | core<br>(taught in the main path) | Automatic caching, 5-minute and 1-hour TTL; minimum cacheable prompt is 512 tokens on the 5.5 models. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 
@@ -195,14 +210,14 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 | Item | Value |
 | --- | --- |
-| Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
+| Model role | `small` (resolves to `claude-haiku-5-5` in the reference environment) |
 | Default ceiling | `--max-usd 0.10` |
 | Recommended for step 2 | `--max-usd 0.25` |
-| Measured cost, all four steps | approximately $0.10 |
+| Historical cost, all four steps | approximately $0.10 on the earlier Sonnet 5 line-up (2026-08-30) |
 
-Measured on 2026-08-30 against the reference Foundry resource: step 1 $0.036, step 2 $0.017, step 3 $0.013, step 4 $0.031.
+The August 2026 run cost $0.036, $0.017, $0.013 and $0.031 for steps 1 to 4 respectively. Reviewers accepted notebooks 06 to 09 on Haiku 5.5 on 16 December 2026. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) for each notebook's estimated cost.
 
-Steps 1 and 4 are the expensive ones because the structured contract emits six risks with supporting quotes. If you are running a large class on Sonnet, run step 2 as a demonstration rather than having everyone execute it - see the capacity note in the facilitator guide.
+Steps 1 and 4 are the expensive ones because the structured contract emits six risks with supporting quotes. If you are running a large class, or switch the labs to the `sonnet` or `opus` role, run step 2 as a demonstration rather than having everyone execute it - see the capacity note in the facilitator guide.
 
 ### Data classification
 
@@ -214,7 +229,7 @@ If time is short, run **step 2 only**. It is the shortest step, the cheapest, an
 
 Safe stop point is after step 2. Steps 3 and 4 are self-contained and work well as take-home work.
 
-If Sonnet quota is exhausted, run with `--role opus`. The cache minimum drops to 512 tokens on Opus, so step 2's margin discussion changes - say so rather than glossing over it.
+If Haiku 5.5 quota is exhausted, run with `--role sonnet`. Quota is per model and version, so Sonnet 5.5 has its own pool. The cache minimum is 512 tokens on every 5.5 model, so step 2's margin discussion does not change - but the cost does, so raise `--max-usd` to match.
 
 ### Knowledge check
 
@@ -228,7 +243,7 @@ Answer to 5: nothing. The document is about 1,700 tokens. Step 3 gives you the m
 
 ### Stretch challenge
 
-Extend step 4 into a real gate. Add a fourth case asserting that no risk carries `severity: "high"` without a quote containing a number, run the suite against both `claude-sonnet-5` and `claude-opus-5`, and record where they differ. Then wire the script's exit code into `.github/workflows/validate.yml` as a manually dispatched job. Document the gate's detection boundaries.
+Extend step 4 into a real gate. Add a fourth case asserting that no risk carries `severity: "high"` without a quote containing a number, run the suite against both `claude-haiku-5-5` and `claude-sonnet-5-5`, and record where they differ. Then wire the script's exit code into `.github/workflows/validate.yml` as a manually dispatched job. Document the gate's detection boundaries.
 
 ### Accessibility notes
 

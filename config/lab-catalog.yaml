@@ -6,17 +6,20 @@
 # three hand-maintained copies of a lab list drift within a week.
 #
 # `state` is deliberately blunt:
-#   built     - notebooks exist and have been executed against a live endpoint
-#   drafted   - notebook specs exist but have not been live-validated end to end
-#   designed  - specified in the plan, no code yet
+#   built     - generated notebooks are published; inspect their dated live receipts
+#   drafted   - notebook specs exist but are not yet published
+#   designed  - planned; may reserve notebook names and own unpublished WIP specs
 #   gated     - blocked on an external dependency named in `blocked_on`
 #
-# Do not mark a lab `built` because the code was written. Mark it `built` when
-# someone ran it against a real deployment and read the output.
+# `covered_by` points at the built module consolidating a legacy topic.
+# `planned_in` points at new designed modules implementing a legacy plan.
+# Neither field changes state or duplicates notebook ownership.
+#
+# See WORKSHOP-VALIDATION-REPORT.md for dated outcomes and service limitations.
 
 meta:
   version: "0.1"
-  last_updated: 2026-08-31
+  last_updated: 2026-12-14
   owner: kapil-dhanger
   # Facilitated hands-on time including normal debugging. These are not
   # reading times. A lab that says 45 min will take 45 min with a room that
@@ -31,6 +34,7 @@ tracks:
     summary: >-
       Architecture, the Messages API, prompting and context engineering,
       structured outputs, documents and citations, model behaviour.
+  # Retained legacy ID; modules now use agent-framework-and-workflows.
   - id: agent-framework
     title: Microsoft Agent Framework
     summary: >-
@@ -41,6 +45,7 @@ tracks:
     summary: >-
       Claude Code against Foundry, SDK basics, permissions and hooks, sessions
       and memory, subagents, skills and plugins.
+  # Retained legacy ID; modules now use tools-mcp-and-skills or knowledge-and-iq.
   - id: knowledge-and-mcp
     title: Knowledge and MCP
     summary: RAG with citations, MCP servers, the Messages MCP connector, Foundry Toolbox.
@@ -49,10 +54,300 @@ tracks:
     summary: >-
       Claude agents registered in Microsoft Foundry: prompt agents, server-side
       tools, Toolbox over MCP, Skills, and hosted agents.
+  # Retained legacy ID; modules now use evaluate-observe-improve or operate-and-cost.
   - id: operations
     title: Observability, evaluation and cost
     summary: Telemetry, evaluations, content safety, red-teaming, quota resilience.
 
+  - id: claude-advanced
+    title: Claude advanced
+    summary: 'S04: Credit memo and covenant monitoring. Complete model behaviour and context exercises; use a
+      Claude deployment supporting the documented beta features.'
+  - id: tools-mcp-and-skills
+    title: Tools, MCP and skills
+    summary: 'S16/S05/S04/S06: Payment exceptions, fraud triage and credit or SAR drafting. Complete the tool
+      loop and Foundry Agent Service introductions; prepare synthetic D02 transactions, D03 AML cases and D04 loan packets.'
+  - id: knowledge-and-iq
+    title: Knowledge and IQ
+    summary: 'S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Prepare
+      D04 loan packets, D05 policy corpus and AI Search. Minimal retrieval needs no embedding or planner deployment.
+      Content Understanding needs its own GPT and embedding deployments. ACL exercises use synthetic principals;
+      Web IQ is a facilitator setup-evidence and local-provenance exercise, with retrieval not demonstrated.'
+  - id: agent-framework-and-workflows
+    title: Agent Framework and workflows
+    summary: 'S06/S13/S02: AML investigation, research and KYC orchestration. Complete Claude tools and approval
+      gates; install the exact Agent Framework package pins, prepare D03 AML cases; the A2A extension
+      serves real A2A agents in memory (no port), and a networked A2A server is an optional stretch step.'
+  - id: hosted-and-voice-agents
+    title: Hosted and voice agents
+    summary: 'S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation. Complete
+      Foundry Agent Service, prepare a facilitator-managed hosted runtime and account-scope data-plane roles.
+      D07 supports routines; memory and voice extensions need the documented GPT control and Voice Live resources.'
+  - id: evaluate-observe-improve
+    title: Evaluate, observe and improve
+    summary: 'S20/S01/S19: Model-risk evidence, complaints and suitability review. Prepare synthetic held-out
+      cases, App Insights and a supported GPT judge. Red teaming requires Python 3.13 or earlier; the release
+      gate uses the separate governance environment.'
+  - id: secure-and-govern
+    title: Secure and govern
+    summary: 'S16/S20: Payment maker-checker and governed agent estate. Prepare the separate Linux x86_64 governance
+      environment for ACS, distinct maker and checker identities and rights for Audit policy in a dedicated workshop
+      scope. Notebook 59 runs locally; only its optional policy-import exercise needs an existing
+      APIM v2 tier or AI Gateway.'
+  - id: operate-and-cost
+    title: Operate and cost
+    summary: 'S20/S08: Cost per case and resilient contact-centre operations. Complete token accounting and prepare
+      D08 estate/cost data. The router exercise requires an Anthropic-hosted version 1 Global Standard Claude
+      deployment; avoid load tests.'
+  - id: capstone
+    title: 'Capstone: front door to examiner'
+    summary: 'S01-S20: Tidewater Provisions from onboarding to the examiner evidence pack. Complete the core
+      pillars and prepare the D01-D08 synthetic crosswalk, approval records, evaluations and board export. Reuse
+      each pillar''s cleanup inventory and named owner.'
+
+# Display metadata. Catalogue lab order is the notebook teaching order.
+folders:
+  01-messages-api/:
+    blurb: what you are running, and how to call it
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    overview:
+      group: core
+      title: Architecture, hosting and the Messages API
+      scenario: Bank architecture review board, then complaint classification
+  02-prompting-and-context/:
+    blurb: prompt contracts, caching order, long context
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    overview:
+      group: core
+      title: Prompting and context engineering
+      scenario: 10-K risk-factor analysis
+  03-structured-outputs/:
+    blurb: JSON you can hand to a downstream system
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    overview:
+      group: core
+      title: Structured outputs
+      scenario: KYC onboarding extraction
+  04-documents-and-citations/:
+    blurb: images, PDFs and native citations
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    overview:
+      group: core
+      title: Documents, vision and citations
+      scenario: Insurance first-notice-of-loss review
+  05-model-behaviour/:
+    blurb: thinking, streaming, caching, token limits
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    overview:
+      group: core
+      title: Model behaviour and context efficiency
+      scenario: Contact-centre and credit-risk workloads
+  06-tool-use/:
+    blurb: tool loops with a human approval gate
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    overview:
+      group: core
+      title: Tool use
+      scenario: Card-fraud alert triage
+  07-safety-and-evaluation/:
+    blurb: injection, PII, grounding, refusals
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    overview:
+      group: core
+      title: Safety and evaluation
+      scenario: Consumer banking assistant
+  08-claude-agent-sdk/:
+    blurb: the Claude Code harness as a library
+    sdk: claude-agent-sdk
+    runs_where: Your machine, but through the Claude Code harness
+    overview:
+      group: agents
+      description: A least-privilege agent with a bounded working directory, reviewing a credit memo.
+        Runs on your machine.
+  09-foundry-agent-service/:
+    blurb: agents registered inside Foundry
+    sdk: azure-ai-projects
+    runs_where: '**Inside Foundry** - persistent resources; usage-based charges'
+    overview:
+      group: agents
+      description: Claude agents registered in a Foundry project, grounded on Azure AI Search over MCP,
+        and your own runtime deployed as a hosted agent.
+  10-claude-advanced/:
+    blurb: claude advanced
+    sdk: anthropic
+    runs_where: Your machine, against the Foundry inference endpoint
+    area: model-behaviour
+    concept_doc: docs/06-model-behaviour.md
+    overview:
+      group: agents
+      description: 'S04: Credit memo and covenant monitoring.'
+  11-tools-mcp-and-skills/:
+    blurb: tools, mcp and skills
+    sdk: anthropic, azure-ai-projects, agent-framework, mcp
+    runs_where: Your machine and Foundry project tools; persistent toolboxes and skills
+    area: tool-use
+    concept_doc: docs/07-tool-use.md
+    overview:
+      group: agents
+      description: 'S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Stop after step 5 in 39 because the credit draft failed its review label check.'
+  12-knowledge-and-iq/:
+    blurb: knowledge and iq
+    sdk: anthropic, azure-search-documents, azure-ai-projects, azure-ai-contentunderstanding
+    runs_where: Your machine, AI Search and Content Understanding; optional facilitator IQ services
+    area: knowledge-and-iq
+    concept_doc: docs/12-knowledge-and-iq.md
+    overview:
+      group: agents
+      description: 'S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Notebooks
+        41-44 accepted on 17 December 2026. Web IQ retrieval not demonstrated.'
+  13-agent-framework-and-workflows/:
+    blurb: agent framework and workflows
+    sdk: agent-framework-anthropic, agent-framework-core, agent-framework-a2a
+    runs_where: Your machine, against the Foundry inference endpoint; A2A servers run in memory, no port is opened
+    area: agent-framework
+    concept_doc: docs/11-agent-framework.md
+    overview:
+      group: agents
+      description: 'S09/S06/S13/S02: Agent Framework on Claude, AML-to-SAR workflow, harness research assistant and
+        A2A KYC orchestration. 45-48 accepted, with A2A transport in memory.'
+  14-hosted-and-voice-agents/:
+    blurb: hosted and voice agents
+    sdk: azure-ai-projects, anthropic, claude-agent-sdk, agent-framework-foundry-hosting
+    runs_where: Inside Foundry and Voice Live; persistent agents and active-session compute charges
+    area: foundry-agent-service
+    concept_doc: docs/10-foundry-agent-service.md
+    overview:
+      group: agents
+      description: 'S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation.
+        49 to 52 accepted, including 50 and 52 on service log evidence.'
+  15-evaluate-observe-improve/:
+    blurb: evaluate, observe and improve
+    sdk: azure-ai-projects, microsoft-opentelemetry, opentelemetry-instrumentation-anthropic, azure-ai-evaluation
+    runs_where: Your machine and Foundry evaluation services; telemetry and judge usage charges
+    area: evaluate-observe-improve
+    concept_doc: docs/13-evaluate-observe-improve.md
+    overview:
+      group: agents
+      description: 'S20/S01/S19: Model-risk evidence, complaints and suitability review.'
+  16-secure-and-govern/:
+    blurb: secure and govern
+    sdk: anthropic, azure-ai-projects, claude-agent-sdk; separate governance environment
+    runs_where: Your machine, a dedicated Audit-policy scope and optional AI Gateway
+    area: secure-and-govern
+    concept_doc: docs/14-secure-and-govern.md
+    overview:
+      group: agents
+      description: 'S16/S20: Payment maker-checker and governed agent estate.'
+  17-operate-and-cost/:
+    blurb: operate and cost
+    sdk: anthropic, azure-ai-projects
+    runs_where: Your machine, Claude inference and the optional model router
+    area: operate-and-cost
+    concept_doc: docs/15-operate-and-cost.md
+    overview:
+      group: agents
+      description: 'S20/S08: Cost per case and resilient contact-centre operations. Direct calls verified. Router availability remains limited.'
+  18-capstone/:
+    blurb: 'capstone: front door to examiner'
+    sdk: anthropic, azure-ai-projects, agent-framework-core
+    runs_where: Across the workshop services; reuses the previous pillar resources
+    area: operate-and-cost
+    concept_doc: docs/15-operate-and-cost.md
+    overview:
+      group: agents
+      description: 'S01-S20: Tidewater Provisions from onboarding to the examiner evidence pack and a board
+        export.'
+phases:
+- title: Phase 1 - Ground yourself
+  intro: What you are actually running, and how to talk to it.
+  modules:
+  - '01'
+  - '02'
+- title: Phase 2 - Control the output
+  intro: Make Claude produce something a downstream system can consume.
+  modules:
+  - '03'
+  - '04'
+- title: Phase 3 - Feed it real documents
+  intro: Vision, PDFs and citations, plus the behaviour and cost controls.
+  modules:
+  - '05'
+  - '06'
+- title: Phase 4 - Give it tools and test it
+  intro: Tool loops with a human gate, then adversarial testing.
+  modules:
+  - '07'
+  - '08'
+- title: Phase 5 - Build agents
+  intro: The Claude Agent SDK, then agents registered in Foundry itself.
+  modules:
+  - '13'
+  - '22'
+  - '23'
+  - '24'
+
+- title: Phase 6 - Claude advanced
+  intro: Beta Claude features for long agent runs on Hosted on Azure - compaction, task budgets, server-held threads and per-message effort - measured on a synthetic credit case file under a cost ceiling.
+  modules:
+  - '25'
+- title: Phase 7 - Tools, MCP and skills
+  intro: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Stop after step 5 in 39 because the credit draft failed its review label check.
+  modules:
+  - '26'
+  - '27'
+  - '28'
+- title: Phase 8 - Knowledge and IQ
+  intro: Search, permission filters, loan intake and a local Web IQ provenance exercise.
+  modules:
+  - '29'
+  - '30'
+  - '31'
+  - '32'
+- title: Phase 9 - Agent Framework and workflows
+  intro: Agent Framework agents on Claude with middleware, an AML-to-SAR workflow with checkpoints and analyst approval, a skills harness with an advisor gate, and A2A KYC delegation with Agent Framework A2AAgent.
+  modules:
+  - '33'
+  - '34'
+  - '35'
+  - '36'
+- title: Phase 10 - Hosted and voice agents
+  intro: Hardened hosting, payment sweeps, durable memory and a card-lost voice hotline. 49 to 52 accepted, including 50 and 52 on service log evidence.
+  modules:
+  - '37'
+  - '38'
+  - '39'
+  - '40'
+- title: Phase 11 - Evaluate, observe and improve
+  intro: Trace and evaluate Claude, test adversarial behavior, and prepare a held-out release decision.
+  modules:
+  - '41'
+  - '42'
+  - '43'
+  - '44'
+- title: Phase 12 - Secure and govern
+  intro: Enforce payment maker-checker policy outside the model, audit agent identity and approved models, and design gateway token and MCP controls.
+  modules:
+  - '45'
+  - '46'
+  - '47'
+- title: Phase 13 - Operate and cost
+  intro: Estimate cost per case and test quota and fallback behavior.
+  modules:
+  - '48'
+  - '49'
+- title: 'Phase 14 - Capstone: front door to examiner'
+  intro: One anchor customer from onboarding to the examiner evidence pack and a board export, reusing the earlier labs' helpers.
+  modules:
+  - '50'
+
+# requires_extras is optional: a list of pyproject optional-dependency names.
 labs:
   - id: "00"
     title: Setup and preflight
@@ -70,6 +365,8 @@ labs:
       - RPM, ITPM, and OTPM capacity arithmetic for a cohort
 
   - id: "01"
+    concept_doc: docs/01-models-and-hosting.md
+    requires_extras: []
     title: Architecture and hosting
     track: claude-core
     path: 01-messages-api/
@@ -87,6 +384,8 @@ labs:
       - Data residency and processor questions a risk team will actually ask
 
   - id: "02"
+    concept_doc: docs/02-messages-api.md
+    requires_extras: []
     title: Messages API
     track: claude-core
     path: 01-messages-api/
@@ -108,6 +407,8 @@ labs:
       - max_tokens truncation returning HTTP 200 with empty text
 
   - id: "03"
+    concept_doc: docs/03-prompting-and-context.md
+    requires_extras: []
     title: Prompting and context engineering
     track: claude-core
     path: 02-prompting-and-context/
@@ -129,6 +430,8 @@ labs:
       - Why naive substring citation checking reports false fabrication
 
   - id: "04"
+    concept_doc: docs/04-structured-outputs.md
+    requires_extras: []
     title: Structured outputs
     track: claude-core
     path: 03-structured-outputs/
@@ -149,6 +452,8 @@ labs:
       - Repairing an invalid payload without an unbounded retry loop
 
   - id: "05"
+    concept_doc: docs/05-documents-and-citations.md
+    requires_extras: []
     title: Documents, vision and citations
     track: claude-core
     path: 04-documents-and-citations/
@@ -169,6 +474,8 @@ labs:
       - PDF and image input limits
 
   - id: "06"
+    concept_doc: docs/06-model-behaviour.md
+    requires_extras: []
     title: Model behaviour and context efficiency
     track: claude-core
     path: 05-model-behaviour/
@@ -190,6 +497,8 @@ labs:
       - Sampling-control failures on current models
 
   - id: "07"
+    concept_doc: docs/07-tool-use.md
+    requires_extras: []
     title: Tool use
     track: claude-core
     path: 06-tool-use/
@@ -210,6 +519,8 @@ labs:
       - Read-only before write-capable, and human approval as a hard gate
 
   - id: "08"
+    concept_doc: docs/08-safety-and-evaluation.md
+    requires_extras: []
     title: Safety and evaluation
     track: claude-core
     path: 07-safety-and-evaluation/
@@ -231,36 +542,40 @@ labs:
 
   - id: "09"
     title: Agent Framework basics
-    track: agent-framework
-    path: 08-claude-agent-sdk/
+    track: agent-framework-and-workflows
+    path: 13-agent-framework-and-workflows/
     tier: core-choice
     duration_min: 60
     live_priority: choose-agent-framework
     state: designed
+    concept_doc: docs/11-agent-framework.md
+    planned_in: ["33"]
     fsi_scenario: Loan-policy assistant
     deliverable: An AnthropicFoundryClient agent with middleware and tools.
-    blocked_on: Microsoft Agent Framework is prerelease; API surface may move.
 
   - id: "10"
     title: Agent Framework workflows
-    track: agent-framework
-    path: 08-claude-agent-sdk/
+    track: agent-framework-and-workflows
+    path: 13-agent-framework-and-workflows/
     tier: advanced
     duration_min: 75
     live_priority: self-paced
     state: designed
+    concept_doc: docs/11-agent-framework.md
+    planned_in: ["34"]
     fsi_scenario: AML investigation
     deliverable: A deterministic workflow with investigator approval.
-    blocked_on: Microsoft Agent Framework is prerelease.
 
   - id: "11"
     title: RAG with citations
-    track: knowledge-and-mcp
-    path: 04-documents-and-citations/
+    track: knowledge-and-iq
+    path: 12-knowledge-and-iq/
     tier: advanced
     duration_min: 60
     live_priority: self-paced
     state: designed
+    concept_doc: docs/12-knowledge-and-iq.md
+    planned_in: ["29"]
     fsi_scenario: Regulatory policy assistant
     deliverable: A grounded answer with verifiable citations.
     teaches:
@@ -275,10 +590,14 @@ labs:
     duration_min: 45
     live_priority: choose-agent-sdk
     state: designed
+    covered_by: "13"
+    concept_doc: docs/09-agent-sdk.md
     fsi_scenario: Controlled analyst workspace
     deliverable: Claude Code configured for Foundry that starts cleanly.
 
   - id: "13"
+    concept_doc: docs/09-agent-sdk.md
+    requires_extras: ["agent-sdk"]
     title: Claude Agent SDK
     track: claude-agent-sdk
     path: 08-claude-agent-sdk/
@@ -308,17 +627,21 @@ labs:
     duration_min: 90
     live_priority: self-paced
     state: designed
+    covered_by: "13"
+    concept_doc: docs/09-agent-sdk.md
     fsi_scenario: Payment-dispute operations
     deliverable: A tool policy with maker-checker approval and an audit hook.
 
   - id: "15"
     title: MCP and Foundry Toolbox
-    track: knowledge-and-mcp
-    path: 08-claude-agent-sdk/
+    track: tools-mcp-and-skills
+    path: 11-tools-mcp-and-skills/
     tier: advanced
     duration_min: 105
     live_priority: self-paced
     state: designed
+    concept_doc: docs/07-tool-use.md
+    covered_by: "26"
     fsi_scenario: Read-only core-banking lookup
     deliverable: A governed tool surface with runtime-enforced approval.
 
@@ -330,6 +653,8 @@ labs:
     duration_min: 90
     live_priority: self-paced
     state: designed
+    covered_by: "13"
+    concept_doc: docs/09-agent-sdk.md
     fsi_scenario: Relationship-manager assistant
     deliverable: Tenant-isolated resume and fork with a storage adapter.
 
@@ -341,11 +666,11 @@ labs:
     duration_min: 90
     live_priority: self-paced
     state: designed
+    covered_by: "13"
+    concept_doc: docs/09-agent-sdk.md
     fsi_scenario: Investment research review
     deliverable: Specialist subagents and a reusable plugin.
-    blocked_on: >-
-      The Agent Skills API is Anthropic-hosted only and returns 400 on an
-      Azure-hosted deployment. Filesystem skills still work.
+    coverage_note: Module 13 teaches local filesystem skills; the separate Anthropic Agent Skills API is hosting-specific.
 
   # Lab 18 (Foundry hosted agents, track: operations) was removed on 2026-08-31.
   # It was `gated` on "a clean reproduction of the official Invocations sample and
@@ -356,23 +681,27 @@ labs:
 
   - id: "19"
     title: Observability and cost
-    track: operations
-    path: 07-safety-and-evaluation/
+    track: evaluate-observe-improve
+    path: 15-evaluate-observe-improve/
     tier: advanced
     duration_min: 75
     live_priority: self-paced
     state: designed
+    concept_doc: docs/13-evaluate-observe-improve.md
+    planned_in: ["41", "48"]
     fsi_scenario: Platform operations
-    deliverable: Traced runs with per-request cost attribution.
+    deliverable: Tracing in module 41 (notebook 53), plus cost attribution in module 48 (notebook 60).
 
   - id: "20"
     title: Quota and resilience
-    track: operations
-    path: 07-safety-and-evaluation/
+    track: operate-and-cost
+    path: 17-operate-and-cost/
     tier: advanced
     duration_min: 30
     live_priority: self-paced
     state: designed
+    concept_doc: docs/15-operate-and-cost.md
+    planned_in: ["49"]
     fsi_scenario: Peak-load contact centre
     deliverable: Backoff, model fallback and a measured saturation point.
     teaches:
@@ -381,16 +710,20 @@ labs:
 
   - id: "21"
     title: Capstone
-    track: operations
-    path: 07-safety-and-evaluation/
+    track: capstone
+    path: 18-capstone/
     tier: advanced
     duration_min: 120
     live_priority: extension
     state: designed
+    concept_doc: docs/15-operate-and-cost.md
+    planned_in: ["50"]
     fsi_scenario: Learner's own use case
     deliverable: An end-to-end PoC with guardrails and an evaluation report.
 
   - id: "22"
+    concept_doc: docs/10-foundry-agent-service.md
+    requires_extras: ["foundry"]
     title: Claude agents in Foundry Agent Service
     track: foundry-agent-service
     path: 09-foundry-agent-service/
@@ -411,6 +744,8 @@ labs:
       - Agents are versioned artefacts, not scripts on a laptop
 
   - id: "23"
+    concept_doc: docs/10-foundry-agent-service.md
+    requires_extras: ["foundry"]
     title: Toolbox and Skills for Claude agents
     track: foundry-agent-service
     path: 09-foundry-agent-service/
@@ -431,6 +766,8 @@ labs:
       - Tool search turns a zero-result query into a run-ending 400
 
   - id: "24"
+    concept_doc: docs/10-foundry-agent-service.md
+    requires_extras: ["foundry", "agent-sdk"]
     title: Hosted agents - bring your own Claude runtime
     track: foundry-agent-service
     path: 09-foundry-agent-service/
@@ -456,3 +793,474 @@ labs:
       - The agent identity needs a data-plane role at account scope, or every
         invoke returns a bare 500
       - Hosted agents bill while the sandbox is warm, not only while answering
+
+  # Ignite pillar reservations. Durations are estimates, not measured live results.
+  # These modules own names only until their pillar task builds and validates them.
+  - id: '25'
+    title: 'Long-running Claude: compaction, task budgets, threads and effort'
+    track: claude-advanced
+    path: 10-claude-advanced/
+    concept_doc: docs/06-model-behaviour.md
+    requires_extras: []
+    notebooks:
+    - 37-long-running-claude.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S04: Credit memo and covenant monitoring'
+    deliverable: A bounded credit-review conversation with a resumable case summary and measured token budget.
+    teaches:
+    - Compaction beta and explicit context boundaries
+    - Task budgets, message threads and per-message effort
+  - id: '26'
+    title: Foundry Toolbox for Claude
+    track: tools-mcp-and-skills
+    path: 11-tools-mcp-and-skills/
+    concept_doc: docs/07-tool-use.md
+    requires_extras: ["foundry", "agent-framework", "hosting"]
+    notebooks:
+    - 38-foundry-toolbox-for-claude.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S16/S05: Payment exceptions and card-fraud triage'
+    deliverable: A versioned toolbox for synthetic snapshot arithmetic promoted to a stable MCP endpoint.
+    teaches:
+    - Versioned MCP endpoints and default-version promotion
+    - Tool search and controlled access to synthetic banking data
+  - id: '27'
+    title: Foundry Skills served to Claude over MCP
+    track: tools-mcp-and-skills
+    path: 11-tools-mcp-and-skills/
+    concept_doc: docs/07-tool-use.md
+    requires_extras: ["foundry", "agent-framework", "hosting"]
+    notebooks:
+    - 39-foundry-skills-over-mcp.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S04/S06: Credit memo and SAR narrative drafting'
+    deliverable: Versioned credit-memo and SAR-narrative instructions served as MCP resources.
+    teaches:
+    - Foundry Skills versus Anthropic server-side skills
+    - Progressive instruction disclosure and skill versioning
+  - id: '28'
+    title: Read-only core-banking MCP with an approval policy
+    track: tools-mcp-and-skills
+    path: 11-tools-mcp-and-skills/
+    concept_doc: docs/07-tool-use.md
+    requires_extras: ["agent-framework"]
+    notebooks:
+    - 40-read-only-banking-mcp.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S16: Payment disputes and treasury investigations'
+    deliverable: A least-privilege banking MCP server over D02 with an auditable approval boundary.
+    teaches:
+    - Read-only customer and transaction lookup
+    - Tool schemas, OS process identity and per-call enforcement of a trusted host grant
+  - id: '29'
+    title: Foundry IQ knowledge base to Claude citations
+    track: knowledge-and-iq
+    path: 12-knowledge-and-iq/
+    concept_doc: docs/12-knowledge-and-iq.md
+    requires_extras: ["search", "foundry"]
+    notebooks:
+    - 41-foundry-iq-claude-citations.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S09: Policy and procedure Q&A'
+    deliverable: Policy answers grounded in D05 retrieval with verifiable search_result citations.
+    teaches:
+    - Agentic retrieval and minimal-effort retrieval
+    - Claude answer generation from extractive evidence; optional GPT planning is a separate extension
+  - id: '30'
+    title: Need-to-know retrieval with document-level ACLs
+    track: knowledge-and-iq
+    path: 12-knowledge-and-iq/
+    concept_doc: docs/12-knowledge-and-iq.md
+    requires_extras: ["search"]
+    notebooks:
+    - 42-document-level-acls.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S09: Permission-aware policy and procedure Q&A'
+    deliverable: A two-persona pushed-ACL comparison with complete allowed source sets; not two-user Entra isolation.
+    teaches:
+    - Trusted-application ACL filtering with synthetic user/group IDs and explicit authentication limitations
+    - Negative tests for inaccessible synthetic policy documents
+  - id: '31'
+    title: Loan and KYC packets with Content Understanding
+    track: knowledge-and-iq
+    path: 12-knowledge-and-iq/
+    concept_doc: docs/12-knowledge-and-iq.md
+    requires_extras: ["foundry", "content"]
+    notebooks:
+    - 43-loan-kyc-content-understanding.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S03/S02: Loan packet intake and KYC review'
+    deliverable: A confidence-gated packet extraction and Claude review routed to an underwriter.
+    teaches:
+    - Content Understanding with supported GPT 5.5+ deployments
+    - Evidence-linked extraction and human review of low-confidence fields
+  - id: '32'
+    title: Web IQ adverse media and regulatory change
+    track: knowledge-and-iq
+    path: 12-knowledge-and-iq/
+    concept_doc: docs/12-knowledge-and-iq.md
+    requires_extras: ["foundry"]
+    notebooks:
+    - 44-web-iq-adverse-media.ipynb
+    tier: advanced
+    duration_min: 45
+    duration_estimate: true
+    live_priority: extension
+    state: built
+    fsi_scenario: 'S02/S10: EDD screening and regulatory-change monitoring'
+    deliverable: Dated Web IQ setup evidence and a labelled local provenance exercise with Claude review; retrieval not demonstrated.
+    teaches:
+    - Web IQ onboarding prerequisites and exact-host provenance checks on a local synthetic fixture
+    - Separate service evidence, local exercises and human review; no adverse-media or regulatory-search claim
+  - id: '33'
+    title: Agent Framework with Claude on Foundry
+    track: agent-framework-and-workflows
+    path: 13-agent-framework-and-workflows/
+    concept_doc: docs/11-agent-framework.md
+    requires_extras: ["agent-framework"]
+    notebooks:
+    - 45-agent-framework-claude.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S09: Loan-policy assistant'
+    deliverable: An AnthropicFoundryClient agent with tools, sessions and middleware.
+    teaches:
+    - AnthropicFoundryClient and exact provider pins
+    - Function tools, middleware and session state
+  - id: '34'
+    title: AML alert to SAR draft with human approval
+    track: agent-framework-and-workflows
+    path: 13-agent-framework-and-workflows/
+    concept_doc: docs/11-agent-framework.md
+    requires_extras: ["agent-framework"]
+    notebooks:
+    - 46-aml-sar-workflow.ipynb
+    tier: core
+    duration_min: 75
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S06: AML investigation and SAR drafting'
+    deliverable: A deterministic D03 investigation workflow with checkpoints and investigator approval.
+    teaches:
+    - Workflow graph and durable case state
+    - Human-in-the-loop approval before releasing a SAR draft
+  - id: '35'
+    title: Harness research and portfolio-risk assistant
+    track: agent-framework-and-workflows
+    path: 13-agent-framework-and-workflows/
+    concept_doc: docs/11-agent-framework.md
+    requires_extras: ["agent-framework"]
+    notebooks:
+    - 47-harness-research-assistant.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S13: Research and portfolio-risk review'
+    deliverable: A bounded research harness with file skills, deterministic tools and an advisor approval gate over synthetic portfolio data (skills over MCP are taught in notebook 39).
+    teaches:
+    - Harness composition with reusable skills
+    - Mandates, tool boundaries and cited research
+  - id: '36'
+    title: A2A KYC orchestration
+    track: agent-framework-and-workflows
+    path: 13-agent-framework-and-workflows/
+    concept_doc: docs/11-agent-framework.md
+    requires_extras: ["agent-framework"]
+    notebooks:
+    - 48-a2a-kyc-orchestration.ipynb
+    tier: advanced
+    duration_min: 60
+    duration_estimate: true
+    live_priority: extension
+    state: built
+    fsi_scenario: 'S02/S15: KYC specialist coordination and mandate-bound negotiation'
+    deliverable: A KYC orchestrator that delegates sanctions and adverse-media checks to A2A agents (Agent Framework A2AExecutor and A2AAgent on a2a-sdk, carried in memory; a networked A2A server is a stretch step).
+    teaches:
+    - A2A connections and delegated task boundaries
+    - Specialist-agent evidence and human routing decisions
+  - id: '37'
+    title: Hardened hosted Claude agent
+    track: hosted-and-voice-agents
+    path: 14-hosted-and-voice-agents/
+    concept_doc: docs/10-foundry-agent-service.md
+    requires_extras: ["foundry", "agent-sdk", "hosting"]
+    notebooks:
+    - 49-hardened-hosted-claude.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S05/S14: Fraud triage and trade surveillance'
+    deliverable: A hosted Claude runtime with egress controls and a code-enforced four-eyes policy gate.
+    teaches:
+    - azd hosting, agent identity and account-scope RBAC
+    - Toolbox integration and application-layer policy despite the Claude guardrail gap
+  - id: '38'
+    title: Routines with human approval
+    track: hosted-and-voice-agents
+    path: 14-hosted-and-voice-agents/
+    concept_doc: docs/10-foundry-agent-service.md
+    requires_extras: ["foundry"]
+    notebooks:
+    - 50-routines-human-approval.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S16: Scheduled payment-exception sweep'
+    deliverable: An 08:00 D07 payment-exception routine that prepares work for an approver.
+    teaches:
+    - Scheduled routines and explicit approval stages
+    - Idempotent case handling and retained audit evidence
+  - id: '39'
+    title: Resilient case agent with a durable file and memory
+    track: hosted-and-voice-agents
+    path: 14-hosted-and-voice-agents/
+    concept_doc: docs/10-foundry-agent-service.md
+    requires_extras: ["foundry", "agent-framework", "hosting"]
+    notebooks:
+    - 51-resilient-case-agent.ipynb
+    tier: advanced
+    duration_min: 60
+    duration_estimate: true
+    live_priority: extension
+    state: built
+    fsi_scenario: 'S06: Long-running AML case investigation'
+    deliverable: A recoverable case investigation with a durable case file and separately qualified memory.
+    teaches:
+    - Checkpoint/resume across interruptions
+    - GPT-controlled memory-store requirements and Claude-facing case context
+  - id: '40'
+    title: Cascaded Claude voice agent
+    track: hosted-and-voice-agents
+    path: 14-hosted-and-voice-agents/
+    concept_doc: docs/10-foundry-agent-service.md
+    requires_extras: ["foundry"]
+    notebooks:
+    - 52-cascaded-claude-voice.ipynb
+    tier: advanced
+    duration_min: 60
+    duration_estimate: true
+    live_priority: extension
+    state: built
+    fsi_scenario: 'S08/S07: Lost-card hotline and sanctions-wire escalation'
+    deliverable: A synthetic voice interaction with step-up authentication and an escalation transcript.
+    teaches:
+    - Cascaded speech-to-text, Claude and text-to-speech
+    - Voice Live prerequisites and human escalation boundaries
+  - id: '41'
+    title: Trace Claude end to end and inspect Agent Insights
+    track: evaluate-observe-improve
+    path: 15-evaluate-observe-improve/
+    concept_doc: docs/13-evaluate-observe-improve.md
+    requires_extras: ["telemetry", "foundry"]
+    notebooks:
+    - 53-claude-tracing-insights.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S20: Agent-estate observability and model-risk evidence'
+    deliverable: An end-to-end trace and external-agent registration with a qualified Insights result.
+    teaches:
+    - OpenTelemetry and external-agent registration
+    - Agent Insights judge requirements and redacted trace evidence
+  - id: '42'
+    title: Cloud evaluations with an FSI safety rubric
+    track: evaluate-observe-improve
+    path: 15-evaluate-observe-improve/
+    concept_doc: docs/13-evaluate-observe-improve.md
+    requires_extras: ["foundry", "eval"]
+    notebooks:
+    - 54-cloud-fsi-evaluations.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S01/S19: Complaint handling and suitability review'
+    deliverable: A local multi-turn quality and aggregate FSI adherence report with a GPT judge; cloud rubric and conversation evaluation remain unverified.
+    teaches:
+    - Built-in and custom cloud evaluators
+    - Held-out conversations, failure review and accountable approval
+  - id: '43'
+    title: Red-team a Claude agent
+    track: evaluate-observe-improve
+    path: 15-evaluate-observe-improve/
+    concept_doc: docs/13-evaluate-observe-improve.md
+    requires_extras: ["foundry", "redteam"]
+    notebooks:
+    - 55-red-team-claude.ipynb
+    tier: core
+    duration_min: 60
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S20: Adversarial assurance of the agent estate'
+    deliverable: A local-callback red-team assessment over synthetic cases, with a separate unverified cloud-target extension.
+    teaches:
+    - Local callback versus cloud agent target
+    - Attack evidence, mitigations and residual-risk review
+  - id: '44'
+    title: Release gate with held-out evidence and human approval
+    track: evaluate-observe-improve
+    path: 15-evaluate-observe-improve/
+    concept_doc: docs/13-evaluate-observe-improve.md
+    requires_extras: ["foundry", "eval"]
+    notebooks:
+    - 56-release-gate.ipynb
+    tier: advanced
+    duration_min: 60
+    duration_estimate: true
+    live_priority: extension
+    state: built
+    fsi_scenario: 'S06/S20: AML release approval and model-risk evidence'
+    deliverable: A held-out ASSERT/ACS decision packet that remains on hold without optimizer provenance and evidence-bound human approval.
+    teaches:
+    - Optimizer candidates and independent evaluation data
+    - A separate governance environment and human release authority
+  - id: '45'
+    title: Runtime policy with ACS and Claude hooks
+    track: secure-and-govern
+    path: 16-secure-and-govern/
+    concept_doc: docs/14-secure-and-govern.md
+    requires_extras: ["agent-sdk"]
+    notebooks:
+    - 57-runtime-policy-acs-hooks.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S16: Payment maker-checker controls'
+    deliverable: A policy manifest and hook enforcement receipt for synthetic payment operations.
+    teaches:
+    - Agent Control Specification in its supported Linux environment
+    - A ten-thousand-dollar ceiling and distinct maker/checker enforcement
+  - id: '46'
+    title: Agent identity and approved-model governance
+    track: secure-and-govern
+    path: 16-secure-and-govern/
+    concept_doc: docs/14-secure-and-govern.md
+    requires_extras: ["foundry"]
+    notebooks:
+    - 58-agent-identity-approved-models.ipynb
+    tier: core
+    duration_min: 40
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S20: Identity and approved-model controls for the agent estate'
+    deliverable: An agent-identity evidence pack and an Audit-only approved-model policy result.
+    teaches:
+    - Entra Agent ID and separation of duties
+    - Azure Policy at a dedicated workshop scope
+  - id: '47'
+    title: AI Gateway in front of Claude
+    track: secure-and-govern
+    path: 16-secure-and-govern/
+    concept_doc: docs/14-secure-and-govern.md
+    requires_extras: ["foundry"]
+    notebooks:
+    - 59-ai-gateway-claude.ipynb
+    tier: advanced
+    duration_min: 45
+    duration_estimate: true
+    live_priority: extension
+    state: built
+    fsi_scenario: 'S20: Governed model and MCP access'
+    deliverable: An APIM policy comparison for Claude token limits, metrics and MCP governance.
+    teaches:
+    - AI Gateway authentication and token limits
+    - MCP governance and observable policy enforcement
+  - id: '48'
+    title: Claude model router and cost per case
+    track: operate-and-cost
+    path: 17-operate-and-cost/
+    concept_doc: docs/15-operate-and-cost.md
+    requires_extras: ["foundry"]
+    notebooks:
+    - 60-claude-router-cost-per-case.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S20: Agent-estate FinOps and model selection'
+    deliverable: A measured D08 cost-per-case comparison with the Claude platform cost-control gap documented.
+    teaches:
+    - Messages API model routing and Anthropic-hosted version 1 requirements
+    - Application budgets where Foundry cost controls do not support Claude
+  - id: '49'
+    title: Quota, resilience and client-side fallback
+    track: operate-and-cost
+    path: 17-operate-and-cost/
+    concept_doc: docs/15-operate-and-cost.md
+    requires_extras: []
+    notebooks:
+    - 61-quota-resilience-fallback.ipynb
+    tier: core
+    duration_min: 45
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S08: Peak-load contact-centre resilience'
+    deliverable: A bounded retry and fallback policy with token-limit and data-zone evidence.
+    teaches:
+    - RPM, ITPM, OTPM and bounded 429 backoff
+    - Data-zone constraints and measured client-side fallback
+  - id: '50'
+    title: 'Capstone: front door to examiner'
+    track: capstone
+    path: 18-capstone/
+    concept_doc: docs/15-operate-and-cost.md
+    requires_extras: ["foundry", "agent-sdk", "agent-framework", "hosting", "search", "content", "telemetry", "eval", "redteam"]
+    notebooks:
+    - 62-front-door-to-examiner.ipynb
+    tier: core
+    duration_min: 90
+    duration_estimate: true
+    live_priority: required
+    state: built
+    fsi_scenario: 'S01-S20: Tidewater Provisions onboarding through the examiner evidence pack'
+    deliverable: An end-to-end A1 case with citations, approvals, evaluations, cost evidence and a board export.
+    teaches:
+    - Shared synthetic customer keys across the core pillars
+    - An examiner-readable evidence pack with accountable human decisions

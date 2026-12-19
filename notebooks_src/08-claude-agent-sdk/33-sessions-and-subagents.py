@@ -5,7 +5,7 @@
 
 ## What you will learn
 
-1. Sessions can be resumed and forked through SDK options, but token lifetime still applies.
+1. Sessions can be resumed and forked through SDK options; in native Foundry mode the runtime refreshes its Entra token, so a long session does not need a re-minted credential.
 2. Subagents are separate agent definitions with their own instructions and tool limits.
 3. Plugins are local filesystem paths; the SDK passes them to Claude Code with `--plugin-dir`.
 4. `setting_sources=[]` prevents inheriting user/project/local settings; filesystem skills are loaded with the `skills` option when you choose to allow them.

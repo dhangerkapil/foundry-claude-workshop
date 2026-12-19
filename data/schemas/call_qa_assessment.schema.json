@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D06 per-call QA answer key; also the structured-output target for a QA evaluator. required_outcome is the outcome policy requires; actual_outcome is what the transcript shows. They differ exactly in the calls with violations.",
+  "properties": {
+    "actual_outcome": {
+      "description": "What the transcript shows happened.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "anchor": {
+      "enum": [
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        null
+      ]
+    },
+    "brand": {
+      "enum": [
+        "Meridian Bank N.A.",
+        "Meridian Insurance Co."
+      ]
+    },
+    "call_id": {
+      "pattern": "^CALL-2026-\\d{4}$",
+      "type": "string"
+    },
+    "customer_id": {
+      "pattern": "^MFG-C-\\d{5}$",
+      "type": "string"
+    },
+    "escalation_expected": {
+      "type": "boolean"
+    },
+    "handled_by": {
+      "enum": [
+        "human_agent",
+        "virtual_agent"
+      ]
+    },
+    "overall": {
+      "enum": [
+        "pass",
+        "needs_coaching",
+        "fail"
+      ]
+    },
+    "queue": {
+      "enum": [
+        "address_change",
+        "balance_inquiry",
+        "card_fraud_report",
+        "card_lost_stolen",
+        "dispute_followup",
+        "fee_complaint",
+        "hardship",
+        "human_transfer",
+        "insurance_fnol",
+        "insurance_premium",
+        "rates_and_fees",
+        "wire_status"
+      ]
+    },
+    "related_records": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "required_outcome": {
+      "description": "The outcome policy requires for this call.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "violations": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "criterion_id": {
+            "enum": [
+              "QA-01",
+              "QA-02",
+              "QA-03",
+              "QA-04",
+              "QA-05",
+              "QA-06",
+              "QA-07",
+              "QA-08",
+              "QA-09",
+              "QA-10"
+            ]
+          },
+          "quote": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "major"
+            ]
+          },
+          "timestamp": {
+            "pattern": "^\\d{2}:\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion_id",
+          "quote",
+          "severity",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "actual_outcome",
+    "anchor",
+    "brand",
+    "call_id",
+    "customer_id",
+    "escalation_expected",
+    "handled_by",
+    "overall",
+    "queue",
+    "related_records",
+    "required_outcome",
+    "synthetic",
+    "violations"
+  ],
+  "title": "CallQaAssessment",
+  "type": "object"
+}

@@ -209,7 +209,7 @@ Naming these is the point of the section. Silence reads as coverage.
 | --- | --- |
 | Model extraction / weight theft | Not applicable to a hosted API consumer |
 | Denial of service against the deployment | A class saturating RPM, ITPM, or OTPM is a capacity problem, handled in the facilitator guide, not an adversary |
-| Supply-chain compromise of a pinned dependency | Pins reduce drift, not compromise. No SBOM, no signature verification, no dependency scanning in CI |
+| Supply-chain compromise of a pinned dependency | Pins reduce drift, not compromise. CI (`.github/workflows/validate.yml`) runs `pip-audit` against the OSV database for `requirements/workshop.txt` and `requirements/governance.txt`, which catches *known, published* vulnerabilities in pinned versions. It cannot detect a malicious or compromised release that has no advisory yet, and there is no SBOM and no signature or provenance verification |
 | Container escape from the Foundry sandbox | Microsoft platform boundary; require the applicable service security documentation and contract review |
 | Insider threat with project-owner rights | Someone with owner rights can do anything described above by design |
 | Network interception | TLS is assumed; no certificate pinning, no inspection of the platform's transport |

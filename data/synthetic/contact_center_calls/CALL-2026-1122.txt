@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1122
+brand: Meridian Bank N.A.
+queue: balance_inquiry
+handled_by: human_agent CCA-160 (Amira Solberg)
+customer_id: MFG-C-10017
+caller: Pippa Underhill
+started_at: 2026-11-25T15:00:00Z
+duration_seconds: 112
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Amira. How can I help?
+[00:07] CUSTOMER: Hi, what's my checking balance right now?
+[00:25] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:32] CUSTOMER: It's 1961-04-13, and the last four are 2249.
+[00:39] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[00:50] CUSTOMER: It's 448320.
+[01:01] AGENT: That matches, you are verified.
+[01:07] AGENT: Your available balance is $51,154.36.
+[01:25] AGENT: Is there anything else I can help with today?
+[01:33] CUSTOMER: No, that's everything. Thanks.
+[01:44] AGENT: Thank you for calling. Goodbye.

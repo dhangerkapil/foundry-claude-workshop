@@ -1,4 +1,8 @@
-"""Merge live-observed behaviour into config/compatibility.yaml.
+"""Import the fixed historical 2026-08-30 observations into compatibility YAML.
+
+This history-only importer makes no model requests. Its dated deployment names
+and observed behavior describe that earlier run, not the current workshop lineup.
+It never replaces existing live evidence and must not be used to claim a new run.
 
 The matrix is built from documentation. Documentation and reality disagree more
 often than anyone would like, so rows that we have actually exercised against

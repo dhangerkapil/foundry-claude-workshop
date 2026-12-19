@@ -16,15 +16,15 @@ def test_load_models_config_accepts_example_contract() -> None:
     cfg = load_models_config(Path("config") / "models.example.yaml")
 
     assert isinstance(cfg, ModelsConfig)
-    assert cfg.role("sonnet").deployment == "claude-sonnet-5"
+    assert cfg.role("sonnet").deployment == "claude-sonnet-5-5"
     assert cfg.role("sonnet").cache_write_cost_per_mtok == pytest.approx(2.50)
-    assert cfg.role("sonnet").cache_read_cost_per_mtok == pytest.approx(0.20)
+    assert cfg.role("sonnet").cache_read_cost_per_mtok == pytest.approx(0.10)
     assert cfg.capacity.max_pool_utilisation == pytest.approx(0.75)
 
 
 def test_model_spec_records_prompt_cache_rates() -> None:
     spec = ModelSpec(
-        deployment="claude-sonnet-5",
+        deployment="claude-sonnet-5-5",
         cache_write_cost_per_mtok=2.5,
         cache_read_cost_per_mtok=0.2,
     )
@@ -46,7 +46,7 @@ def test_get_config_returns_settings_and_models_tuple(tmp_path, monkeypatch) -> 
 
     assert isinstance(settings, Settings)
     assert isinstance(cfg, ModelsConfig)
-    assert cfg.role("small").is_downgraded is True
+    assert cfg.role("small").model_id == "claude-haiku-5-5"
     get_config.cache_clear()
 
 

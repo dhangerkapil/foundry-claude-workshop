@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "D02 row: an account (record_type account) or a posting (record_type transaction).",
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "account_class": {
+          "enum": [
+            "deposit",
+            "credit"
+          ]
+        },
+        "account_id": {
+          "pattern": "^MB-ACC-\\d{6}$",
+          "type": "string"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "brand": {
+          "const": "Meridian Bank N.A."
+        },
+        "card": {
+          "additionalProperties": false,
+          "properties": {
+            "card_id": {
+              "pattern": "^CARD-\\d{6}$",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "debit",
+                "credit"
+              ]
+            },
+            "network": {
+              "enum": [
+                "visa",
+                "mastercard"
+              ]
+            },
+            "pan_masked": {
+              "pattern": "^(411111|555555)\\*{6}\\d{4}$",
+              "type": "string"
+            },
+            "travel_notice": {
+              "additionalProperties": false,
+              "properties": {
+                "countries": {
+                  "items": {
+                    "pattern": "^[A-Z]{2}$",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "from": {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                "to": {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "countries",
+                "from",
+                "to"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "card_id",
+            "kind",
+            "network",
+            "pan_masked",
+            "travel_notice"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "credit_limit": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "currency": {
+          "const": "USD"
+        },
+        "current_balance": {
+          "type": "number"
+        },
+        "customer_id": {
+          "pattern": "^MFG-C-\\d{5}$",
+          "type": "string"
+        },
+        "history": {
+          "additionalProperties": false,
+          "properties": {
+            "as_of": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            "card_settlements_by_month": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "month": {
+                    "pattern": "^\\d{4}-\\d{2}$",
+                    "type": "string"
+                  },
+                  "total": {
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "count",
+                  "month",
+                  "total"
+                ],
+                "type": "object"
+              },
+              "maxItems": 12,
+              "minItems": 12,
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "dormant_since": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "last_customer_activity_on": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "as_of",
+            "card_settlements_by_month",
+            "dormant_since",
+            "last_customer_activity_on"
+          ],
+          "type": "object"
+        },
+        "opened_on": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "opening_balance": {
+          "type": "number"
+        },
+        "opening_balance_date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "product": {
+          "enum": [
+            "business_checking",
+            "business_savings",
+            "checking",
+            "commercial_card",
+            "credit_card",
+            "joint_checking",
+            "line_of_credit",
+            "savings"
+          ]
+        },
+        "record_type": {
+          "const": "account"
+        },
+        "status": {
+          "const": "open"
+        },
+        "synthetic": {
+          "const": true
+        }
+      },
+      "required": [
+        "account_class",
+        "account_id",
+        "as_of",
+        "brand",
+        "card",
+        "credit_limit",
+        "currency",
+        "current_balance",
+        "customer_id",
+        "history",
+        "opened_on",
+        "opening_balance",
+        "opening_balance_date",
+        "product",
+        "record_type",
+        "status",
+        "synthetic"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "account_id": {
+          "pattern": "^MB-ACC-\\d{6}$",
+          "type": "string"
+        },
+        "amount": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "booked_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "ach_in",
+            "ach_out",
+            "atm_withdrawal",
+            "card_payment",
+            "card_purchase",
+            "card_settlement",
+            "cash_deposit",
+            "check_deposit",
+            "interest",
+            "internal_transfer",
+            "loc_draw",
+            "loc_payment",
+            "p2p_in",
+            "p2p_out",
+            "wire_in",
+            "wire_out"
+          ]
+        },
+        "counterparty": {
+          "additionalProperties": false,
+          "properties": {
+            "account_ref": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "bank": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "country": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "account_ref",
+            "bank",
+            "country",
+            "name"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "ctr_reference": {
+          "pattern": "^CTR-2026-\\d{4}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "currency": {
+          "const": "USD"
+        },
+        "customer_id": {
+          "pattern": "^MFG-C-\\d{5}$",
+          "type": "string"
+        },
+        "decline_reason": {
+          "enum": [
+            "cvv_mismatch",
+            "insufficient_credit",
+            null
+          ]
+        },
+        "description": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "credit",
+            "debit"
+          ]
+        },
+        "location": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "country": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "region": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "city",
+            "country",
+            "name",
+            "region"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "merchant": {
+          "additionalProperties": false,
+          "properties": {
+            "card_present": {
+              "type": "boolean"
+            },
+            "city": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "country": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            },
+            "mcc": {
+              "pattern": "^\\d{4}$",
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "card_present",
+            "city",
+            "country",
+            "mcc",
+            "name"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "original_amount": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "original_currency": {
+          "enum": [
+            "EUR",
+            null
+          ]
+        },
+        "record_type": {
+          "const": "transaction"
+        },
+        "status": {
+          "enum": [
+            "posted",
+            "declined"
+          ]
+        },
+        "synthetic": {
+          "const": true
+        },
+        "transaction_id": {
+          "pattern": "^TXN-26-\\d{6}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "amount",
+        "booked_at",
+        "channel",
+        "counterparty",
+        "ctr_reference",
+        "currency",
+        "customer_id",
+        "decline_reason",
+        "description",
+        "direction",
+        "location",
+        "merchant",
+        "original_amount",
+        "original_currency",
+        "record_type",
+        "status",
+        "synthetic",
+        "transaction_id"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "AccountOrTransaction"
+}

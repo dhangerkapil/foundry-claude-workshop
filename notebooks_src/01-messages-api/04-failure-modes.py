@@ -9,8 +9,8 @@ Break the same request four ways and read where each failure appears: Python SDK
 
 ## What you will learn
 
-1. Why `temperature` and `top_k` fail client-side in `anthropic` 1.0.0.
-2. Why a non-Python client still sees platform 400 responses for the same parameters.
+1. Why `temperature` and `top_k` fail client-side in `anthropic` 2.x.
+2. Why a non-Python client still sees platform 400 responses for the same parameters, under both `anthropic-version` values (`2023-06-01` and `2026-10-21`), with different messages.
 3. Why `stop_reason="max_tokens"` is a failure even when HTTP status is 200.
 
 ## Example scenario
@@ -39,6 +39,7 @@ import httpx
 from fsi_workshop.auth import acquire_token
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.data import load_dataset
+from fsi_workshop.validation_budget import validation_raw_call
 
 client, model, cfg = workshop_client("small")
 row = load_dataset("complaints")[0]
@@ -65,7 +66,7 @@ base = dict(model=model.deployment, max_tokens=200, system=SYSTEM_PROMPT, messag
 #%% md
 ## 1. Layer 1 - the SDK refuses deprecated parameters
 
-In `anthropic` 1.0.0, `client.messages.create()` has no `temperature` or `top_k` parameter for this Foundry path. Passing either raises `TypeError` before a request is sent.
+In `anthropic` 2.x (the workshop locks 2.18.0), `client.messages.create()` has no `temperature`, `top_p` or `top_k` parameter. Passing one raises `TypeError` before a request is sent, so no tokens are billed.
 
 REJECTED: hiding this in a wrapper, because the learner needs to recognise the real exception in their own notebook.
 
@@ -85,7 +86,9 @@ for label, extra in [("temperature=0", {"temperature": 0}), ("top_k=5", {"top_k"
 #%% md
 ## 2. Layer 2 - the platform refuses them too
 
-The SDK is not the only enforcement point. A raw HTTPS call with an Entra token reaches Microsoft Foundry and gets a 400 from the platform.
+The SDK is not the only enforcement point. A raw HTTPS call with an Entra token reaches Microsoft Foundry and gets a 400 from the platform. `anthropic` 2.x sends `anthropic-version: 2026-10-21` by default; older clients send `2023-06-01`. The loop below sends each parameter under both versions so you can compare the error messages: "deprecated for this model" under `2023-06-01`, a schema error ("Extra inputs are not permitted") under `2026-10-21`. Setting the older version header does not bring sampling back.
+
+Four small requests, each capped at 64 output tokens; the platform rejects them before any generation.
 
 The token is acquired with `fsi_workshop.auth.acquire_token`. The token itself is never printed.
 
@@ -94,30 +97,38 @@ base_url = (cfg.foundry.base_url or f"https://{cfg.foundry.resource}.services.ai
 url = base_url + "/v1/messages"
 token = acquire_token()
 
-def raw_call(extra: dict) -> tuple[int, str]:
+def raw_call(extra: dict, version: str = "2026-10-21") -> tuple[int, str]:
     payload = {
         "model": model.deployment,
         "max_tokens": 64,
         "messages": [{"role": "user", "content": "Reply with OK."}],
         **extra,
     }
-    resp = httpx.post(
+    resp = validation_raw_call(payload, lambda: httpx.post(
         url,
         headers={
             "Authorization": f"Bearer {token}",
-            "anthropic-version": "2023-06-01",
+            "anthropic-version": version,
             "Content-Type": "application/json",
         },
         json=payload,
         timeout=60,
-    )
+    ))
     return resp.status_code, resp.text
 
-for label, extra in [("temperature=0", {"temperature": 0}), ("top_k=5", {"top_k": 5})]:
-    print(f"\n--- raw HTTPS with {label} ---")
-    status, body = raw_call(extra)
-    print(f"HTTP {status}")
-    print(body[:500])
+raw_results = {}
+for version in ("2023-06-01", "2026-10-21"):
+    for label, extra in [("temperature=0", {"temperature": 0}), ("top_k=5", {"top_k": 5})]:
+        print(f"\n--- raw HTTPS, anthropic-version {version}, {label} ---")
+        status, body = raw_call(extra, version)
+        raw_results[(version, label)] = status
+        print(f"HTTP {status}")
+        print(body[:300])
+
+if all(status == 400 for status in raw_results.values()):
+    print("\nPASS: the platform rejected every sampling parameter under both API versions")
+else:
+    print(f"\nCHECK: not every call returned 400: {raw_results}")
 
 #%% md
 ## 3. Routing errors - a bad deployment name
@@ -158,6 +169,8 @@ This notebook did not cover retry policy, 429 handling, or application-level fal
 ## Primary sources
 
 - Anthropic Messages API reference - request fields and `stop_reason`
+- Anthropic API versioning - what changed in `2026-10-21`
+- Workshop probe evidence: `docs/probes/claude-foundry-2026-12-14.md` (probe 1, sampling under both API versions)
 - Anthropic documentation for Claude in Microsoft Foundry
 - Microsoft Foundry documentation - Entra-authenticated data-plane calls
 - `src/fsi_workshop/auth.py` for the workshop token helper

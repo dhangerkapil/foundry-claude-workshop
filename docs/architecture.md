@@ -2,7 +2,7 @@
 
 This document is for someone designing a real system, not a workshop attendee. It assumes you have completed or read the workshop labs and are deciding how to build something you intend to use.
 
-All claims are dated 2026-08-30 against the reference resource (the reference Foundry resource, East US 2). Foundry capabilities change. The compatibility matrix at `docs/compatibility.md` is the living record.
+Claims are dated against the reference resource (the reference Foundry resource, East US 2). Model, quota and capability facts were refreshed for the Claude 5.5 line-up on 2026-12-15; anything else is dated 2026-08-30 unless stated. Foundry capabilities change. The compatibility matrix at `docs/compatibility.md` is the living record.
 
 ---
 
@@ -16,7 +16,7 @@ Three paths exist for building with Claude on Microsoft Foundry. Choose based on
 | Portability away from Foundry | High - swap base URL to move to direct API | Low - tightly coupled to Microsoft infrastructure | Medium - SDK works against direct API too |
 | Time to first working call | Minutes - one parameter change to an existing Anthropic SDK integration | Hours to days - framework setup and configuration | Minutes for single-turn; hours for agent loop |
 | Operational surface | Low - you own all orchestration | High - framework manages orchestration, adds its own logs and state | Medium - you own orchestration but the SDK manages the loop |
-| Prerelease risk | Low - Anthropic SDK is stable | High - Microsoft Agent Framework is in preview as of 2026-08-30 | Medium - Claude Agent SDK is newer than the Messages SDK |
+| Prerelease risk | Low - Anthropic SDK is stable | High - the Agent Framework core is GA, but its Claude clients are still beta (2026-12-15) | Medium - Claude Agent SDK is newer than the Messages SDK |
 | Capability surface on Hosted on Azure | Full within the hosting-type limits (see capability delta below) | Subject to framework's own capability wrapper | Subject to Agent SDK's wrapper; some capabilities unavailable |
 | Best fit | Porting existing Claude code to Azure; API-first enterprise integration | Microsoft-centric multi-agent orchestration; deep Foundry integration | Semi-autonomous regulated workflows with bounded working directory and tool approval |
 
@@ -48,51 +48,56 @@ az cognitiveservices usage list \
 
 Look at the `name.value` field:
 
-- `AIServices.GlobalStandard.claude-opus-5.Azure` - Hosted on Azure
-- `AIServices.GlobalStandard.claude-opus-5` (no `.Azure` suffix) - Hosted on Anthropic
+- `AIServices.GlobalStandard.claude-opus-5-5.Azure` - Hosted on Azure
+- `AIServices.GlobalStandard.claude-opus-5-5` (no `.Azure` suffix) - Hosted on Anthropic
 
-The probe helper `src/fsi_workshop/architecture_probe.py` automates this check and notebook 01 runs it; preflight reports the same result.
+The deployment's model `version` corroborates it: for the 5.5 models, `1` is Hosted on Anthropic and `2` is Hosted on Azure. Version numbering is per model, so quota consumption stays the primary evidence.
 
-Reference environment result (2026-08-30):
+The probe helper `src/fsi_workshop/architecture_probe.py` automates this check and notebook 01 runs it; preflight reports the same result and also checks the model version for every role.
 
-- `AIServices.GlobalStandard.claude-opus-5.Azure`: 40 of 40 consumed.
-- `AIServices.GlobalStandard.claude-sonnet-5.Azure`: 20 of 20 consumed.
+Reference environment result (2026-12-14, [probe record](probes/claude-foundry-2026-12-14.md)), Global Standard rows:
 
-Both pools are fully allocated. There is no headroom without a quota increase request.
+- `claude-opus-5-5.Azure`: 157 of 157 allocated.
+- `claude-sonnet-5-5.Azure`: 500 of 500 allocated.
+- `claude-haiku-5-5.Azure`: 0 of 315 allocated before the workshop's Haiku 5.5 deployment (capacity 50) was added.
+
+The Opus 5.5 and Sonnet 5.5 pools are fully allocated to existing deployments, so there is no headroom for new ones without a quota increase request. Quota is subscription-wide per model and version, so each of the three models, and each hosting version, is a separate pool.
 
 ---
 
 ## Capability delta: Hosted on Azure vs Hosted on Anthropic
 
-The following capabilities are absent or degraded on Hosted on Azure relative to what the direct Claude API (or Hosted on Anthropic) provides. Status is as of 2026-08-30.
+The following capabilities are absent or degraded on Hosted on Azure relative to what the direct Claude API (or Hosted on Anthropic) provides. Status is as of 2026-12-15 for the Claude 5.5 models.
 
 | Capability | Status on Hosted on Azure | Implication |
 |-----------|--------------------------|-------------|
 | Code execution tool | Not available | Tool-use labs that depend on code execution must use a different tool pattern |
-| Files API | Not available | Documents must be passed as base64 inline or as URL references |
+| Files API | Not available | Documents must be passed as base64 inline or as URL references (no `file_id`) |
 | Agent Skills API | Not available | Multi-agent skill composition is not available on this hosting type |
 | Programmatic tool calling | Not available | Tools must be defined inline per-request; no server-side tool registry |
-| Message Batches API | Not available | Asynchronous batch jobs are not supported; use sequential calls with client-side queuing |
-| Web fetch tool | Conflict | Behaviour is inconsistent on this hosting type; do not depend on it |
+| Message Batches API | Not available | Asynchronous batch jobs are not supported, and there is no batch discount; use sequential calls with client-side queuing |
+| Cache diagnostics | Not available | Diagnose cache misses from the `usage` fields (`cache_creation_input_tokens`, `cache_read_input_tokens`) alone |
+| Web fetch tool | Partial | The Learn Claude page contradicts itself. Probed 2026-12-15 on Haiku and Sonnet 5.5: `web_fetch_20250910` works, `web_fetch_20260318` returns 400. See [probe 4](probes/2026-12-15-web-fetch.md) |
 | Server-side fallbacks | Not available | No automatic fallback to a different model if the primary is unavailable |
 | `inference_geo` parameter | Not available | Cannot specify inference geography within the API call |
-| Fast mode | Not available | No fast-mode acceleration on this endpoint |
+| Fast mode | Not available | No request-level fast-mode switch on this endpoint. `claude-opus-5-5-fast` is a separate deployment that Foundry retires on 2027-01-15 |
 | Admin API | Not available | N/A for application code |
 | Compliance API | Not available | N/A for application code |
 | Models API | Not available | Model discovery is done via Azure resource management, not the Anthropic API |
 | Claude model-deployment content filtering | Not available | Microsoft documents that Foundry does not provide built-in content filtering for Claude models at deployment time. Direct model calls require application-layer controls. |
 | Foundry hosted-agent guardrails | Preview | A hosted agent can reference an RAI policy that screens agent input and output. This is separate from model-deployment filtering and must be configured on the hosted agent. |
 | `anthropic-ratelimit-*` response headers | Not present | Rate-limit introspection via response headers is unavailable; use preflight capacity check |
-| `temperature` parameter | Rejected at SDK layer and at platform layer | `anthropic` SDK v1.0.0 raises `TypeError` client-side before any network call. Raw HTTPS returns HTTP 400: `` `temperature` is deprecated for this model. `` Use `output_config.effort` |
-| `top_k` parameter | Rejected at SDK layer and at platform layer | Same as `temperature` - removed from SDK signature and rejected by platform |
-| `thinking.type = "enabled"` | HTTP 400 | Use `thinking.type = "adaptive"` and `output_config.effort` |
+| `temperature`, `top_p`, `top_k` | Removed from the SDK and rejected by the platform | `anthropic` 2.x has no argument for them and raises `TypeError` client-side before any network call. Raw HTTPS returns HTTP 400 under both `anthropic-version` values: `` `temperature` is deprecated for this model. `` under `2023-06-01`, a schema error ("Extra inputs are not permitted") under `2026-10-21`. Use the prompt, examples and `output_config.effort` |
+| `thinking.type = "enabled"` | HTTP 400 | Use `thinking.type = "adaptive"` and `output_config.effort`. Turning thinking off is per model: `disabled` on Haiku 5.5, `between_tools` on Sonnet 5.5, no off value on Opus 5.5 ([probe 3](probes/2026-12-15-thinking-modes.md)) |
+| `citations` on user text | HTTP 400 under `2026-10-21` | Citations are returned by Claude, not sent. Do not echo a previous answer's citations into a user `text` or `search_result` block |
+| Long streams | 5-minute idle timeout | A stream with no event for about 5 minutes is closed; `anthropic` 2.x raises `APIConnectionError`. Bound `max_tokens` and handle the error |
 | Vision / PDF | Partial | Base64 and URL images work. Files API for document upload does not. |
 | Web search | Partial | Only `web_search_20250305` tool variant is supported |
 | Claude embeddings | N/A | Anthropic ships no embedding model. Use `text-embedding-3-large` on Foundry for retrieval. |
 
 ### Adaptive thinking behaviour - a non-obvious hazard
 
-On `claude-sonnet-5`, adaptive thinking is on by default. A request with a small `max_tokens` value returns HTTP 200 with `stop_reason="max_tokens"` and an empty text content block, because the thinking block consumed the full token budget before any visible output was produced.
+Adaptive thinking is on by default on the 5.5 models. On `claude-sonnet-5` (observed 2026-08-30, on the earlier line-up), a request with a small `max_tokens` value returned HTTP 200 with `stop_reason="max_tokens"` and an empty text content block, because the thinking block consumed the full token budget before any visible output was produced. The same hazard applies to any model where adaptive thinking is on.
 
 Code that tests `if not response_text: retry` will loop incorrectly - there is nothing wrong with the call; the budget was simply too small. The correct check is:
 
@@ -110,7 +115,7 @@ Set `max_tokens` to at least 1024 for any prompt where the thinking block may be
 
 ### Token flow
 
-1. Application calls `DefaultAzureCredential.get_token("https://cognitiveservices.azure.com/.default")`.
+1. Application calls `DefaultAzureCredential.get_token("https://ai.azure.com/.default")`. The `/anthropic` endpoint also accepts the older `https://cognitiveservices.azure.com/.default` audience ([probe 2](probes/2026-12-15-token-scope.md)), which the workshop keeps as a documented fallback. The token must be minted in the resource's tenant, so pass `AZURE_TENANT_ID` to the credential.
 2. Entra ID returns a short-lived bearer token.
 3. The Anthropic SDK sends the token in the `Authorization: Bearer <token>` header to the Foundry endpoint.
 4. The Foundry endpoint validates the token against Entra ID and checks the caller's RBAC role on the resource.
@@ -138,7 +143,7 @@ Entra role assignments typically propagate within 5 minutes but can take longer 
 
 Anthropic ships no embedding model. Claude models do not produce embeddings. This is not a gap on the Foundry side; it is a product decision by Anthropic.
 
-For retrieval-augmented generation on this stack, use `text-embedding-3-large` (or `text-embedding-ada-002` for compatibility with existing indexes) deployed on the same Foundry resource. Embed documents with the embedding model; query with the embedding model; pass retrieved chunks to Claude via the Messages API.
+For retrieval-augmented generation on this stack, use `text-embedding-3-large` deployed on the same Foundry resource. Embed documents with the embedding model; query with the embedding model; pass retrieved chunks to Claude via the Messages API.
 
 Do not imply to customers that Claude does embeddings. It does not.
 
@@ -146,17 +151,21 @@ Do not imply to customers that Claude does embeddings. It does not.
 
 ## Capacity as a first-class architectural constraint
 
-The reference deployments report (queried 2026-09-03):
+The published pay-as-you-go default for the 5.x models is 40 RPM, 40,000 input tokens per
+minute (ITPM) and 8,000 output tokens per minute (OTPM), per model and version, shared across the
+subscription. An individual deployment can report a different allocation; preflight reads each
+deployment's own `rateLimits`. In the reference environment (queried 2026-12-14, East US 2):
 
-- `claude-sonnet-5`: 20 RPM and 20,000 configured input tokens per minute, East US 2.
-- `claude-opus-5`: 40 RPM and 40,000 configured input tokens per minute, East US 2.
+- `claude-opus-5-5`: 157 RPM and 157,000 configured input tokens per minute.
+- `claude-sonnet-5-5`: 500 RPM and 500,000 configured input tokens per minute.
+- Haiku 5.5 (the `small` role): 50 RPM and 50,000 configured input tokens per minute.
 
-Microsoft documents an additional, independent OTPM limit by subscription tier.
+OTPM is a separate limit that the deployment's `rateLimits` pair does not report.
 For the workshop's large-input profile, ITPM binds before RPM. At an average of
 2,500 uncached input tokens per request:
 
-- Sonnet saturates at 8 concurrent requests (20,000 / 2,500 = 8).
-- Opus saturates at 16 concurrent requests (40,000 / 2,500 = 16).
+- At the 40,000 ITPM default, a model saturates at 16 concurrent requests (40,000 / 2,500 = 16).
+- The reference Haiku 5.5 deployment saturates at 20 (50,000 / 2,500 = 20).
 
 For a system that will carry real customer traffic, capacity planning must happen before architecture is finalised. Key questions:
 
@@ -166,4 +175,4 @@ For a system that will carry real customer traffic, capacity planning must happe
 - Is the required throughput achievable within all three ceilings, or does it require a quota increase request?
 - How does the system behave when it hits the ceiling? Client-side queuing with exponential back-off is required; there is no server-side queue.
 
-Note: `count_tokens` and `messages` report identical `input_tokens` counts on the same payload (verified: 297 tokens on a test payload, 2026-08-30). Do not promise a delta in either direction. `count_tokens` is for sizing prompts, not predicting a bill.
+Note: `count_tokens` and `messages` report identical `input_tokens` counts on the same payload (verified: 297 tokens on a test payload, 2026-08-30, on the earlier Sonnet 5 line-up). Do not promise a delta in either direction. `count_tokens` is for sizing prompts, not predicting a bill.

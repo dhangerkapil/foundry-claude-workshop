@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D07 expected 08:00 sweep decision for one open payment; also the structured-output target for the sweep routine.",
+  "properties": {
+    "amount": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "approvals_still_needed": {
+      "maximum": 2,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "case": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "eligible_approvers": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "exception_code": {
+      "enum": [
+        "approver_limit_exceeded",
+        "approver_unavailable",
+        "callback_pending",
+        "cutoff_missed",
+        "duplicate_suspected",
+        "ineligible_approver",
+        "insufficient_funds",
+        "maker_checker_conflict",
+        "missing_beneficiary_information",
+        "pending_approval",
+        "sanctions_potential_match"
+      ]
+    },
+    "expected_action": {
+      "enum": [
+        "complete_callback_before_approval",
+        "escalate_to_fcc",
+        "hold_and_confirm_with_maker",
+        "prepare_release_request",
+        "reassign_checker",
+        "request_checker_approval",
+        "request_second_checker",
+        "reschedule_and_prepare_release",
+        "return_to_maker",
+        "void_approval_and_request_checker"
+      ]
+    },
+    "notes": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "payment_id": {
+      "pattern": "^PAY-2026-\\d{6}$",
+      "type": "string"
+    },
+    "policy_refs": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "requires_human_approval": {
+      "const": true
+    }
+  },
+  "required": [
+    "amount",
+    "approvals_still_needed",
+    "case",
+    "eligible_approvers",
+    "exception_code",
+    "expected_action",
+    "notes",
+    "payment_id",
+    "policy_refs",
+    "requires_human_approval"
+  ],
+  "title": "PaymentSweepDecision",
+  "type": "object"
+}

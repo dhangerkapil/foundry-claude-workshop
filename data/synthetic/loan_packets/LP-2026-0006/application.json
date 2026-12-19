@@ -1,0 +1,51 @@
+{
+  "applicant": {
+    "address": {
+      "address_line": "77 Lantern Way",
+      "city": "Tempe",
+      "country": "US",
+      "region": "AZ"
+    },
+    "customer_id": "MFG-C-10011",
+    "entity_type": "llc",
+    "established": "2022-10-01",
+    "industry": "Data analytics consulting",
+    "legal_name": "Wrenford Analytics LLC",
+    "owners": [
+      {
+        "name": "Silas Whitlock",
+        "ownership_pct": 100
+      }
+    ],
+    "tax_id": "00-3470139"
+  },
+  "application_id": "LP-2026-0006",
+  "brand": "Meridian Bank N.A.",
+  "channel": "relationship_manager",
+  "declarations": {
+    "bankruptcy_last_7_years": false,
+    "litigation_pending": false
+  },
+  "documents": [
+    "01_profit_and_loss_2025.md",
+    "02_bank_statement_2026-10.md",
+    "04_personal_financial_statement_1.md",
+    "05_personal_guarantee_1.txt",
+    "09_applicant_letter.txt"
+  ],
+  "request": {
+    "amount": 80000,
+    "collateral_offered": [],
+    "indicative_rate_pct": 9.25,
+    "product": "term_loan",
+    "purpose": "Hire two analysts and buy workstations",
+    "term_months": 60
+  },
+  "stated_financials": {
+    "annual_revenue": 420000,
+    "existing_annual_debt_service": 0,
+    "fiscal_year": 2025
+  },
+  "submitted_on": "2026-11-23",
+  "synthetic": true
+}

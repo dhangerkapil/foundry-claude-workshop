@@ -1,0 +1,16 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1131
+brand: Meridian Bank N.A.
+queue: human_transfer
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10053
+caller: Pippa Brightwell
+started_at: 2026-12-08T16:00:00Z
+duration_seconds: 53
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:18] CUSTOMER: I'd like to speak to a person, please.
+[00:29] VIRTUAL AGENT: Of course. I am transferring you to a colleague now.
+[00:42] SYSTEM: Transferred to the next available agent.

@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1130
+brand: Meridian Insurance Co.
+queue: insurance_fnol
+handled_by: virtual_agent AGT-011
+customer_id: MFG-C-10017
+caller: Pippa Underhill
+started_at: 2026-12-08T15:20:00Z
+duration_seconds: 146
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Insurance virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:15] CUSTOMER: Someone backed into my parked car this morning.
+[00:29] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:35] CUSTOMER: It's 1961-04-13, and the last four are 2249.
+[00:53] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:06] CUSTOMER: It's 556445.
+[01:20] VIRTUAL AGENT: That matches, you are verified.
+[01:35] VIRTUAL AGENT: I have opened a claim. An adjuster will contact you within 24 hours and decides coverage. Please keep any photos and the other driver's details.
+[01:48] VIRTUAL AGENT: Is there anything else I can help with today?
+[01:57] CUSTOMER: No, that's everything. Thanks.
+[02:12] VIRTUAL AGENT: Thank you for calling. Goodbye.

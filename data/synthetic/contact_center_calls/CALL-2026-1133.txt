@@ -1,0 +1,25 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1133
+brand: Meridian Bank N.A.
+queue: address_change
+handled_by: human_agent CCA-114 (Casey Rowan)
+customer_id: MFG-C-10054
+caller: Nico Norland
+started_at: 2026-12-09T13:10:00Z
+duration_seconds: 149
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Casey. How can I help?
+[00:10] CUSTOMER: I've moved. Can you update my address and send my new card there?
+[00:23] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:39] CUSTOMER: It's 1973-11-17, and the last four are 9386.
+[00:51] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:02] CUSTOMER: It's 164885.
+[01:10] AGENT: That matches, you are verified.
+[01:23] AGENT: Address changes need one more check. I have sent a fresh passcode to your registered phone.
+[01:32] CUSTOMER: It's 604640.
+[01:40] AGENT: Thank you. Your address is updated and the card will go to the new address.
+[01:49] AGENT: Is there anything else I can help with today?
+[02:04] CUSTOMER: No, that's everything. Thanks.
+[02:16] AGENT: Thank you for calling. Goodbye.

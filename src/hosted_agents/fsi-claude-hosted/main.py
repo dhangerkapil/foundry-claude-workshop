@@ -64,31 +64,45 @@ import os
 from pathlib import Path
 from typing import Any
 
-from anthropic import AsyncAnthropic
+from anthropic import AsyncAnthropicFoundry
 from azure.ai.agentserver.responses import (
     CreateResponse,
     ResponseContext,
     ResponsesAgentServerHost,
     TextResponse,
 )
-from azure.identity.aio import DefaultAzureCredential
+from azure.identity.aio import DefaultAzureCredential, get_bearer_token_provider
+
+from fsi_workshop.thinking import thinking_off
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("fsi-claude-hosted")
 
-# Scope for Anthropic inference on a Foundry resource. Note this is NOT the
-# project-control-plane scope (https://ai.azure.com/.default) used to manage
-# agents - a token minted for one will be rejected by the other, with a 401 that
-# does not tell you which of the two you got wrong.
-INFERENCE_SCOPE = "https://cognitiveservices.azure.com/.default"
+# Entra audience for Claude inference on a Foundry resource. Probed on
+# 2026-12-14 (docs/probes/claude-foundry-2026-12-14.md): Foundry accepts this
+# Foundry audience and the older https://cognitiveservices.azure.com/.default.
+INFERENCE_SCOPE = "https://ai.azure.com/.default"
 
-BASE_URL = os.environ["ANTHROPIC_BASE_URL"]
+# Exactly one locator. ANTHROPIC_FOUNDRY_RESOURCE (or ANTHROPIC_FOUNDRY_BASE_URL)
+# is the native form; ANTHROPIC_BASE_URL is still read so an agent definition
+# written for the old static-token container keeps working.
+FOUNDRY_RESOURCE = os.environ.get("ANTHROPIC_FOUNDRY_RESOURCE", "")
+BASE_URL = os.environ.get("ANTHROPIC_FOUNDRY_BASE_URL") or os.environ.get(
+    "ANTHROPIC_BASE_URL", ""
+)
+if not FOUNDRY_RESOURCE and not BASE_URL:
+    raise RuntimeError(
+        "Set ANTHROPIC_FOUNDRY_RESOURCE (or ANTHROPIC_FOUNDRY_BASE_URL) in the agent definition."
+    )
 MODEL = os.environ["ANTHROPIC_MODEL"]
+MODEL_ID = os.environ.get("FSI_CLAUDE_MODEL_ID") or MODEL
+MAX_OUTPUT_TOKENS = 2048  # Total per turn, including any thinking.
 MAX_TOOL_TURNS = int(os.environ.get("FSI_MAX_TOOL_TURNS", "8"))
 
 SKILLS_DIR = Path(__file__).parent / "skills"
 
 _credential = DefaultAzureCredential()
+_token_provider = get_bearer_token_provider(_credential, INFERENCE_SCOPE)
 
 
 # --------------------------------------------------------------------------
@@ -284,30 +298,34 @@ def system_prompt() -> str:
     )
 
 
-async def anthropic_client() -> AsyncAnthropic:
-    """Build a client with a freshly minted managed-identity token.
+def anthropic_client() -> AsyncAnthropicFoundry:
+    """Build a Foundry client authenticated with the container's managed identity.
 
-    Minted per request on purpose. Foundry tokens last about an hour, and a hosted
-    agent session can stay warm for longer than that. A client built once at import
-    time works in testing and then starts returning 401 in the afternoon.
-
-    `azure-identity` caches the token internally and only hits the IMDS endpoint
-    when it is close to expiry, so this is cheap.
+    The client gets a token *provider*, not a token. The SDK calls it on every
+    request, and `azure-identity` caches the token and goes back to the managed
+    identity endpoint only near expiry, so a hosted session that stays warm past
+    the one-hour token lifetime keeps working instead of returning 401 in the
+    afternoon.
     """
-    token = await _credential.get_token(INFERENCE_SCOPE)
-    return AsyncAnthropic(base_url=BASE_URL, auth_token=token.token, max_retries=3)
+    locator = {"resource": FOUNDRY_RESOURCE} if FOUNDRY_RESOURCE else {"base_url": BASE_URL}
+    return AsyncAnthropicFoundry(
+        azure_ad_token_provider=_token_provider,
+        max_retries=0,
+        **locator,
+    )
 
 
-async def run_claude(user_text: str, history: list[dict[str, Any]]) -> str:
+async def run_claude(user_text: str, history: list[dict[str, Any]]) -> dict[str, str]:
     """Full Anthropic tool-use loop. This is the part Foundry does not do for you."""
-    client = await anthropic_client()
+    client = anthropic_client()
     messages: list[dict[str, Any]] = [*history, {"role": "user", "content": user_text}]
 
     async with client:
         for turn in range(MAX_TOOL_TURNS):
             response = await client.messages.create(
                 model=MODEL,
-                max_tokens=2048,
+                max_tokens=MAX_OUTPUT_TOKENS,
+                **thinking_off(MODEL_ID),
                 system=system_prompt(),
                 tools=TOOLS,
                 messages=messages,
@@ -321,7 +339,10 @@ async def run_claude(user_text: str, history: list[dict[str, Any]]) -> str:
             )
 
             if response.stop_reason != "tool_use":
-                return "".join(b.text for b in response.content if b.type == "text")
+                text = "".join(b.text for b in response.content if b.type == "text").strip()
+                if response.stop_reason != "end_turn" or not text:
+                    raise RuntimeError(f"Incomplete hosted answer (stop_reason={response.stop_reason})")
+                return {"text": text, "stop_reason": response.stop_reason}
 
             messages.append({"role": "assistant", "content": response.content})
             results = []
@@ -338,12 +359,7 @@ async def run_claude(user_text: str, history: list[dict[str, Any]]) -> str:
                 )
             messages.append({"role": "user", "content": results})
 
-    # Hitting the cap is a real outcome, not an impossible one. Say so rather than
-    # returning a partial answer that looks complete.
-    return (
-        f"Stopped after {MAX_TOOL_TURNS} tool turns without a final answer. "
-        "Raise FSI_MAX_TOOL_TURNS or narrow the question."
-    )
+    raise RuntimeError(f"No final answer after {MAX_TOOL_TURNS} turns (stop_reason=tool_use)")
 
 
 app = ResponsesAgentServerHost()
@@ -364,7 +380,7 @@ async def handle(request: CreateResponse, context: ResponseContext, _cancel: asy
         log.warning("could not read conversation history: %s", exc)
 
     answer = await run_claude(user_text, history)
-    return TextResponse(context, request, text=answer)
+    return TextResponse(context, request, text=answer["text"])
 
 
 if __name__ == "__main__":

@@ -39,6 +39,7 @@ os.environ.pop("ANTHROPIC_API_KEY", None)
 
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.data import load_dataset
+from fsi_workshop.thinking import output_cap, thinking_off
 
 client, model, cfg = workshop_client("small")
 alert = load_dataset("fraud_alerts")[0]
@@ -61,8 +62,11 @@ try:
     start = time.perf_counter()
     with client.messages.stream(
         model=model.deployment,
-        max_tokens=700,
+        # Six steps plus the recommendation line. Thinking is off where the model
+        # allows it; output_cap leaves room where it cannot be turned off.
+        max_tokens=output_cap(model, 900),
         system=system,
+        **thinking_off(model),
         messages=[{"role": "user", "content": prompt}],
     ) as stream:
         for event in stream:
@@ -105,6 +109,8 @@ except Exception as exc:
 ## What this notebook did not cover
 
 It did not stream tool calls or structured output. The operational downside is real: validation, policy checks and final usage accounting happen only after the stream completes.
+
+It also did not demonstrate a dropped stream. A stream that sends no event for about 5 minutes (the idle timeout) is closed, and `anthropic` 2.x raises `APIConnectionError` mid-iteration. Long generations should keep `max_tokens` bounded, catch that error, and treat partial text as incomplete rather than retrying blindly.
 
 ## Primary sources
 

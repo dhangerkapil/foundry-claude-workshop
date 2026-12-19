@@ -1,0 +1,54 @@
+# Customer pitch deck
+
+[agentic-ai-immersion-workshop.pptx](agentic-ai-immersion-workshop.pptx) is the customer deck for the Agentic AI Immersion Workshop for Financial Services. It has 16 widescreen slides, and the speaker notes on each slide are the talk track.
+
+The deck covers the product and the demo scenario: Microsoft Foundry, Claude and Microsoft Agent Framework for financial services, the Meridian story, the nine pillars, the engagement model, and the hub, board and readiness assessment. Test results, caveats and build details aren't in the slides. Facilitators find them in the per-lab run sheets and the [facilitator materials](../facilitator/README.md). The readiness assessment is presented as the next addition to the tooling, with the setup preflight as today's readiness check.
+
+## Slides
+
+| # | Slide | Visual |
+|---|---|---|
+| 1 | Agentic AI Immersion Workshop for Financial Services | title |
+| 2 | Agents are moving from pilots into regulated work | six patterns from financial-services customers |
+| 3 | Learn, assess, plan, build | the four steps |
+| 4 | One platform for agents in financial services | Microsoft Foundry, Claude 5.5, Microsoft Agent Framework |
+| 5 | Reference architecture | native, simplified view of the reference architecture |
+| 6 | Meridian Financial Group: one bank, one story | brands and the five anchor customers |
+| 7 | From front door to examiner | native, simplified story spine: eight acts and the capstone |
+| 8 | Nine pillars, picked to fit your priorities | pillar grid with each pillar's session and board task prefix |
+| 9 | The engagement, from first call to teardown | native, simplified engagement model: six phases and their handovers |
+| 10 | The workshop hub | hub hero screenshot |
+| 11 | Readiness assessment: what it will check | the eight check groups |
+| 12 | The workshop board | two board swimlanes from the Foundations pillar |
+| 13 | From board to roadmap | the P0 Immediate table of the roadmap report |
+| 14 | Hands-on labs that build a real PoC | six scenarios and the capstone |
+| 15 | Who should be in the room, and what success looks like | stakeholders and success criteria |
+| 16 | Next steps | the engagement steps and pillar groups |
+
+The diagrams on slides 5, 7, 8 and 9 are drawn as native slide shapes, simplified so they stay legible at presentation size. The detailed reference diagrams, with their caveats, are in [docs/diagrams/](../diagrams/README.md) for facilitators and technical follow-ups.
+
+## Look and feel
+
+- White backgrounds, with steel-blue (`#2E5C8A`) and muted-violet (`#5E4B8B`) accents and light tints of each. There are no red or green colours.
+- Body text is `#1F2933` and secondary text is `#4A5562`. Every text colour meets the WCAG 2.2 AA contrast ratio of 4.5:1 on white and on the tints.
+- The font is Segoe UI.
+- Every slide has a native title, so screen readers and the outline can navigate by title, and every screenshot has alt text.
+
+## Build
+
+The deck is generated. Don't edit the `.pptx` by hand: change [deck.py](deck.py) and rebuild. It needs Python 3.11 or later with `python-pptx` (1.0 or later) and `pillow`, which aren't in the workshop's locked environments. From the repository root:
+
+```bash
+python -m pip install "python-pptx>=1.0" pillow
+python docs/deck/deck.py
+```
+
+The default build uses only committed files: the screenshot crops in [assets/](assets/). It works from a clean checkout.
+
+The screenshots are cropped to the part of the page that tells the story and captured at 2x, so their text stays legible at presentation size. To refresh them after the site changes:
+1. Build and serve the site: in `site/`, run `npm run build`, then `npx astro preview`.
+2. In `site/`, run `node ../docs/deck/capture.mjs http://localhost:4321/foundry-claude-workshop/`. It uses Playwright from the site's dependencies (the installed Edge by default; set `PW_CHANNEL` for another channel) and writes full-page, light-theme captures at 1280 px wide and 2x to `site/screenshots/deck/` (not committed): `hub.png`, `board.png` and `report.png`. The board and report use a throwaway workshop id, so they show no entries.
+3. Run `python docs/deck/deck.py --refresh-screenshots`. It re-crops the assets with the boxes in `CROPS` in `deck.py` (in CSS pixels, scaled by 2), then rebuilds the deck. If the page layout moved, adjust the boxes first.
+4. Check the new crops before you commit.
+
+Open the deck in PowerPoint after a rebuild and check every slide at full screen before you commit. On slides 10, 12 and 13, the screenshot's body text should read comfortably when the slide is exported at 1280x720.

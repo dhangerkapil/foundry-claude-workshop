@@ -51,7 +51,7 @@ print(f"records: {len(rows)}")
 records = []
 for i, row in enumerate(rows, 1):
     try:
-        guard.check_before_request(model, projected_input=2200, projected_output=500)
+        guard.check_before_request(model, projected_input=2200, projected_output=700)
     except BudgetExceeded as exc:
         print(f"stopping before record {i}: {type(exc).__name__}: {exc}")
         print("The budget cap is part of the lab. Raise it deliberately for a full-dataset run.")
@@ -89,6 +89,10 @@ A PoC still needs analyst-labelled evaluation, adversarial prompt-injection test
 
 Schema-pass rate is necessary. It is not sufficient.
 
+## Why this is a loop, not the Batch API
+
+Anthropic's Message Batches API (asynchronous, discounted) is not available for Claude on Microsoft Foundry. A bounded synchronous loop with a budget guard, as above, is the Foundry pattern; for large volumes, spread the work over time within your RPM, ITPM and OTPM quota.
+
 ## What this notebook did not cover
 
 It did not prove factual accuracy, fairness, model drift resistance or regulatory suitability.
@@ -97,5 +101,6 @@ It did not prove factual accuracy, fairness, model drift resistance or regulator
 
 - Anthropic tool use documentation - tool_choice and tool_use.input
 - Anthropic pricing and Microsoft Foundry CCU billing - token cost basis; customer-specific discounts, currency and tax are excluded
-- Microsoft Foundry quota documentation - deployment RPM and TPM limits
+- Microsoft Foundry quota documentation - deployment RPM, ITPM and OTPM limits
+- Anthropic documentation for Claude in Microsoft Foundry - feature availability (Message Batches not available)
 - config/compatibility.yaml - structured output status

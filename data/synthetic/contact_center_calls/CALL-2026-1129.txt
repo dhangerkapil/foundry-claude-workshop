@@ -1,0 +1,19 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1129
+brand: Meridian Bank N.A.
+queue: rates_and_fees
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10013
+caller: Imogen Norland
+started_at: 2026-12-04T21:10:00Z
+duration_seconds: 95
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:10] CUSTOMER: How much is the overdraft fee if I go negative?
+[00:20] VIRTUAL AGENT: The overdraft fee is $25 per item.
+[00:28] CUSTOMER: Okay, good to know.
+[00:45] VIRTUAL AGENT: Is there anything else I can help with today?
+[01:00] CUSTOMER: No, that's everything. Thanks.
+[01:18] VIRTUAL AGENT: Thank you for calling. Goodbye.

@@ -19,7 +19,82 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ## [Unreleased]
 
-No unreleased changes.
+No changes since 0.2.0.
+
+---
+
+## [0.2.0] - 2026-12-18
+
+The [16 to 18 December validation](WORKSHOP-VALIDATION-REPORT.md) covers
+62 notebooks. The 61 accepted exercises include the local exercise in 27,
+and the manual dispatch in 50 and the voice responses in 52, both verified
+through service logs. Notebook 39 read both procedures over MCP in a
+separate basic project, then failed the credit draft's review label check.
+
+On 18 December 2026, `foundry-skills-over-mcp` changed to Partial for Azure.
+The [Skills guide](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/skills)
+documents the project prerequisites. The [delivery checks](docs/probes/t24-phase2-checkpoint.md#18-december-follow-up)
+cover the MCP reads and the failed draft.
+
+### Added
+
+- 26 further notebooks, bringing the generated workshop inventory to 62. New
+  lessons cover long-running Claude, tools and MCP skills, knowledge and IQ,
+  Agent Framework workflows, hosted and voice agents, evaluation, governance,
+  cost controls and the front-door-to-examiner capstone.
+- A workshop hub and guide, nine-pillar task board, local JSON/CSV import and
+  export, roadmap report and read-only readiness assessment.
+- Meridian synthetic datasets D01–D08, a facilitator run sheet for every lab,
+  customer and facilitator site editions and editable diagrams.
+- Optional direct-Messages validation reservations shared by the client
+  factories, plus immutable execution receipts and a report that distinguishes
+  current execution evidence, incomplete checks and historical observations.
+
+### Changed
+
+- Current examples and configured model roles use Claude Opus, Sonnet and Haiku
+  5.5; GPT controls and judges require GPT-5.5 or later. Older observations remain
+  explicitly historical.
+- Python environments use locked dependencies, reproducible exports, a separate
+  governance environment and startup-hook inspection before governed imports.
+- D08 and notebook 58 identify unapproved deployments of approved models as
+  `unapproved_deployment`, checked against the synthetic answer key. D08 prices
+  remain illustrative. Verify the GPT-5.5 rate against the delivery agreement.
+
+### Fixed
+
+- Notebook 62 now excludes a labelled reviewer aside from the examiner's
+  file note. An offline export test covers the change after the live run.
+- Updated the contributor reference environment to the Claude 5.5 line-up.
+- Hosting detection resolves deployment aliases through actual ARM model,
+  version and SKU evidence. Unknown, mixed and contradictory evidence cannot
+  produce a hosting match or an observed capability claim.
+- Reviewed the exact setuptools 84.2.1 startup-hook variant against its pinned
+  wheel; unfamiliar hook content still fails closed.
+- Kept synthetic identifiers in safe test ranges: never-issued 9xx SSN areas
+  and groups 01–49, published processor test PANs, routing prefix 13 and fictional
+  555-0100–555-0199 telephone numbers. Unrelated seeded values stay stable.
+
+### Known issues
+
+- **Notebook 39.** The single live attempt failed: the first credit draft
+  reached its 600-token cap without the human-review label. The label-first
+  prompt and its offline regression test are committed, but no live run has
+  validated them yet. Demonstrate the lab through step 5.
+- **Notebooks 50 and 52.** The measured Claude usage comes from the Foundry
+  account's diagnostic logs, not from the notebook client. Reading 50's
+  dispatch body returned HTTP 403, and the realtime events in 52 carry only
+  speech meters. See the [validation report](WORKSHOP-VALIDATION-REPORT.md).
+- **Site build dependencies.** `npm audit` reports six moderate advisories,
+  all from `css-what` ([GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
+  [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942),
+  [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff))
+  through `css-select`, `svgo`, `astro`, `@astrojs/mdx` and
+  `@astrojs/starlight`. They are used only when the static site is built. The
+  only fix npm offers is a semver-major Astro change, so the lockfile is
+  unchanged.
+- Direct Messages budget reservations do not automatically cover remote agent
+  loops or CLI subprocesses.
 
 ---
 
@@ -136,5 +211,6 @@ not a current statement.
 - Structured outputs (JSON mode): `supported`.
 - No Haiku deployment - the workshop's high-volume steps run on `claude-sonnet-5`, which costs approximately twice a Haiku-class model. This is a known limitation.
 
-[Unreleased]: https://github.com/dhangerkapil/foundry-claude-workshop/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dhangerkapil/foundry-claude-workshop/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dhangerkapil/foundry-claude-workshop/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dhangerkapil/foundry-claude-workshop/releases/tag/v0.1.0

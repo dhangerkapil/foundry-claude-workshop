@@ -21,6 +21,7 @@ Nothing here deletes anything - see docs/delivery/cleanup.md.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +32,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 from fsi_workshop.foundry_agents import (  # noqa: E402
+    activate_agent,
     agent_name,
     deploy_hosted_agent,
     hosted_agent_identity,
@@ -117,7 +119,15 @@ def status() -> int:
     return rc
 
 
-def deploy_one(target: Target, *, wait: bool, smoke: bool, client) -> int:
+def deploy_one(
+    target: Target,
+    *,
+    wait: bool,
+    smoke: bool,
+    client,
+    rai_config=None,
+    egress_policy=None,
+) -> int:
     if not (target.source / "main.py").exists():
         print(f"no main.py in {target.source}", file=sys.stderr)
         return 1
@@ -141,32 +151,40 @@ def deploy_one(target: Target, *, wait: bool, smoke: bool, client) -> int:
     print(f"\n=== {target.key}: {agent_name(target.suffix)} ===")
     print(f"source: {target.source.relative_to(REPO)}")
     print(f"skills: {', '.join(skills) or 'none'}")
-    print("uploading code and starting remote build ...")
+    print("checking for an unchanged version; otherwise starting remote build ...")
 
-    version = deploy_hosted_agent(
-        target.suffix,
-        target.source,
-        model_role="sonnet",
-        cpu="1",
-        memory="2Gi",
-        runtime="python_3_13",
-        description=target.description,
-        client=client,
-    )
-    print(f"created version {version.version}")
+    try:
+        version = deploy_hosted_agent(
+            target.suffix,
+            target.source,
+            model_role="sonnet",
+            cpu="1",
+            memory="2Gi",
+            runtime="python_3_13",
+            description=target.description,
+            rai_config=rai_config,
+            egress_policy=egress_policy,
+            client=client,
+        )
+        print(f"created or reused version {version.version}")
 
-    if not wait:
-        print("--no-wait set. Check with --status")
-        return 0
+        if not wait:
+            print("--no-wait set. Check with --status, then rerun without --no-wait to pin traffic.")
+            return 0
 
-    print("waiting for the container build. Minutes, not seconds.")
-    final = wait_for_hosted_agent(target.suffix, version.version, client=client)
-    raw = getattr(final, "status", "")
-    print(f"build status: {getattr(raw, 'value', raw)}")
+        print("waiting for the container build. Minutes, not seconds.")
+        final = wait_for_hosted_agent(target.suffix, version.version, client=client)
+        raw = getattr(final, "status", "")
+        print(f"build status: {getattr(raw, 'value', raw)}")
+        activate_agent(target.suffix, str(version.version), client=client)
+        print(f"traffic pinned to version {version.version}")
+    except Exception as exc:  # noqa: BLE001 - leave failed build unpromoted
+        print(f"DEPLOY FAILED: {type(exc).__name__}: {str(exc)[:400]}", file=sys.stderr)
+        return 2
 
     ident = hosted_agent_identity(target.suffix, version.version, client=client)
     print(f"identity: {ident.get('principal_id', 'unknown')}")
-    print("  (needs Cognitive Services User on the AI resource, or every call 500s)")
+    print("  (needs Foundry User on the Foundry account behind the project endpoint)")
 
     if not smoke:
         return 0
@@ -202,17 +220,54 @@ def main() -> int:
     parser.add_argument("--agent", choices=[*TARGETS, "all"], default="all")
     parser.add_argument("--no-wait", action="store_true", help="do not wait for the build")
     parser.add_argument("--skip-smoke", action="store_true", help="deploy but do not invoke")
+    parser.add_argument(
+        "--rai-policy-name",
+        help="attach an existing RAI policy by name (preview; does not create a policy)",
+    )
+    parser.add_argument(
+        "--egress-policy",
+        type=Path,
+        help="JSON file with EgressPolicy credential_rules (preview; empty rules retain existing behavior)",
+    )
     args = parser.parse_args()
 
     if args.status:
         return status()
 
+    rai_config = None
+    egress_policy = None
+    if args.rai_policy_name is not None:
+        from azure.ai.projects.models import RaiConfig
+
+        policy_name = args.rai_policy_name.strip()
+        if not policy_name:
+            parser.error("--rai-policy-name must be nonempty")
+        rai_config = RaiConfig(rai_policy_name=policy_name)
+    if args.egress_policy is not None:
+        from azure.ai.projects.models import EgressPolicy
+
+        try:
+            payload = json.loads(args.egress_policy.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict) or set(payload) - {"credential_rules"}:
+                raise ValueError("expected an object containing only credential_rules")
+            rules = payload.get("credential_rules", [])
+            if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
+                raise ValueError("credential_rules must be a list of rule objects")
+            egress_policy = EgressPolicy(payload)
+        except (OSError, ValueError, TypeError) as exc:
+            parser.error(f"invalid --egress-policy: {exc}")
+
     chosen = list(TARGETS.values()) if args.agent == "all" else [TARGETS[args.agent]]
     rc = 0
-    with project_client() as client:
+    with project_client(allow_preview=rai_config is not None or egress_policy is not None) as client:
         for target in chosen:
             rc |= deploy_one(
-                target, wait=not args.no_wait, smoke=not args.skip_smoke, client=client
+                target,
+                wait=not args.no_wait,
+                smoke=not args.skip_smoke,
+                client=client,
+                rai_config=rai_config,
+                egress_policy=egress_policy,
             )
     return rc
 

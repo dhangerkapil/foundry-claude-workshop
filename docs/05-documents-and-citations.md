@@ -77,14 +77,18 @@ covered in [Structured outputs](04-structured-outputs.md); the answer is the **t
 cite-then-structure** pattern, and notebooks 14-17 build it. It is the central technique of this lab, not
 a footnote.
 
-**`search-result-blocks` has conflicting sources.** Anthropic's feature availability matrix lists
-search results as available on Foundry. The search-results page's own platform list names Claude
-API, Amazon Bedrock and Google Cloud, and omits Foundry. Both cannot be right.
+**`search_result` blocks are native now, but do not send citations back.** The earlier
+conflict between Anthropic's availability matrix and the search-results page is closed: search
+result blocks are available on both hosting types, and they are the natural way to feed
+retrieved passages to Claude in a citable form. Notebook 17 uses the shape the endpoint accepts:
+a string `source`, a required `title`, and `content` as an array of text blocks.
 
-This is unresolved, and it directly affects any citation-grounded RAG design, because search
-result blocks are the natural way to feed retrieved passages in a citable form. The workshop
-marks it `gated` and tells you to **probe before you build on it**. It does not tell you it
-works, and it does not tell you it does not.
+The trap is the API version. The `anthropic` 2.x SDK sends `anthropic-version: 2026-10-21`, and
+under that version the API **rejects a non-empty `citations` array on a user `text` block**,
+including inside a `search_result`, with HTTP 400. Code that echoes a previous answer's citations
+back into the next user turn worked under `2023-06-01` and now fails. Citations are something
+Claude returns, not something you send. Notebook 17 has a negative cell for it; the exact
+error text is still to be confirmed in the live run.
 
 ---
 
@@ -96,7 +100,7 @@ works, and it does not tell you it does not.
 
 **6 tracked capabilities in this area.**
 
-On Hosted on Azure: 1 native, 3 partial, 1 conflicting sources, 1 missing.
+On Hosted on Azure: 2 native, 3 partial, 1 missing.
 
 4 of these behave differently depending on hosting type: `document-content-blocks`, `files-api`, `image-input-sources`, `vision-and-pdf`. If your design depends on one of them, confirm your hosting type first - see [Models and hosting](01-models-and-hosting.md).
 
@@ -104,9 +108,9 @@ On Hosted on Azure: 1 native, 3 partial, 1 conflicting sources, 1 missing.
 | --- | --- | --- | --- | --- |
 | `citations` | Native | Native | core<br>(taught in the main path) | GA |
 | `document-content-blocks` | Partial | Native | core<br>(taught in the main path) | **Azure:** inline text/content/PDF and URL PDF; file_id remains unavailable without Files API **Anthropic:** inline, URL and Files API file_id sources |
-| `files-api` | Missing | Preview | extension<br>(self-paced extension) | **Azure:** 400 by design **Anthropic:** beta; /files endpoint |
+| `files-api` | Missing | Preview | extension<br>(self-paced extension) | Files API is Anthropic-hosted only on Foundry. It is separate from Foundry platform tools and filesystem skills. |
 | `image-input-sources` | Partial | Native | core<br>(taught in the main path) | **Azure:** base64 and URL images only **Anthropic:** base64, URL and Files API file_id images |
-| `search-result-blocks` | Conflicting sources | Conflicting sources | gated<br>(has a prerequisite or caveat) | sources disagree; probe before teaching |
+| `search-result-blocks` | Native | Native | core<br>(taught in the main path) | Native on both hosting versions. API 2026-10-21 rejects non-empty citations arrays on user text, including inside search_result. |
 | `vision-and-pdf` | Partial | Native | core<br>(taught in the main path) | **Azure:** base64 or URL images only **Anthropic:** adds Files API file_id references |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
@@ -157,7 +161,7 @@ mentions that they cannot be combined.
 | [`14-vision-and-images.ipynb`](../04-documents-and-citations/14-vision-and-images.ipynb) | Vision input with a base64 image |
 | [`15-pdf-documents.ipynb`](../04-documents-and-citations/15-pdf-documents.ipynb) | PDF document blocks on the Foundry endpoint |
 | [`16-citations.ipynb`](../04-documents-and-citations/16-citations.ipynb) | Native citations over a filing excerpt |
-| [`17-search-result-blocks.ipynb`](../04-documents-and-citations/17-search-result-blocks.ipynb) | Search result blocks compatibility probe |
+| [`17-search-result-blocks.ipynb`](../04-documents-and-citations/17-search-result-blocks.ipynb) | Search result blocks, and the citations-on-user-text 400 |
 
 **Total: 4 notebook(s), about 85 minutes.** Run them in order; each assumes the previous one's setup.
 
@@ -171,17 +175,17 @@ Carried over from the per-module lab guides. These are the details a facilitator
 
 | Item | Value |
 | --- | --- |
-| Model role | `small` (resolves to `claude-sonnet-5` in the reference environment) |
-| Deployment quota | 20 RPM and 20,000 ITPM for `claude-sonnet-5`; OTPM is separate |
-| Measured image call | 81 input tokens, 183 output tokens, 4,440 ms |
-| Measured PDF call | accepted, 4,187 ms |
-| Measured citations call | accepted, `stop_reason=max_tokens`, 7,825 ms |
-| Measured search-result call | accepted, 3,316 ms |
-| Measured total cost | Not printed by these executed notebooks |
+| Model role | `small` (resolves to `claude-haiku-5-5` in the reference environment) |
+| Default quota | 40 RPM, 40,000 ITPM and 8,000 OTPM per model and version (the 5.x pay-as-you-go default); preflight reads your deployment's own values |
+| Measured image call (earlier line-up) | 81 input tokens, 183 output tokens, 4,440 ms |
+| Measured PDF call (earlier line-up) | accepted, 4,187 ms |
+| Measured citations call (earlier line-up) | accepted, `stop_reason=max_tokens`, 7,825 ms |
+| Measured search-result call (earlier line-up) | accepted, 3,316 ms |
+| Historical total cost | Not printed by these executed notebooks |
 
-Measured on 2026-08-30 against the reference Foundry resource. The notebooks do not use `BudgetGuard` and do not print a total cost. Do not present a dollar total for this lab unless you re-run it with telemetry or a budget wrapper.
+The timings above come from the earlier run on 30 August 2026. Reviewers accepted notebooks 14 to 17 on Haiku 5.5 on 16 December 2026. Notebook 17 still has an unresolved reservation, so the [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) leaves its total cost unknown.
 
-Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing. The estimates use the rates checked on 2026-08-30: Sonnet 5 at $2 per million input tokens and $10 per million output tokens, and Opus 5 at $5 and $25. Private-offer discounts, currency conversion and tax are customer-specific.
+Microsoft documents that Foundry converts token usage using Anthropic's published per-model rates before CCU billing (USD 0.01 per CCU, MACC-eligible). Estimates use the list prices in `config/models.example.yaml`, checked 2026-12-14: Haiku 5.5 at $0.10 per million input tokens and $0.50 per million output tokens (up to 100K prompt tokens), Sonnet 5.5 at $2 and $10, and Opus 5.5 at $4 and $20. Private-offer discounts, currency conversion and tax are customer-specific.
 
 ### Data classification
 

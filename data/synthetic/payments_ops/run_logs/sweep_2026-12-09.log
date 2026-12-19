@@ -1,0 +1,11 @@
+# SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+# 08:00 Eastern payment-exception sweep run by AGT-016
+2026-12-09T13:00:00Z WARN sweep=SWEEP-2026-12-09 event=model_call_failed status=429 attempt=1 detail=rate_limited_backing_off
+2026-12-09T13:01:00Z WARN sweep=SWEEP-2026-12-09 event=model_call_failed status=429 attempt=2 detail=rate_limited_backing_off
+2026-12-09T13:04:00Z WARN sweep=SWEEP-2026-12-09 event=model_call_failed status=429 attempt=3 detail=rate_limited_backing_off
+2026-12-09T13:13:00Z WARN sweep=SWEEP-2026-12-09 event=model_call_failed status=429 attempt=4 detail=rate_limited_backing_off
+2026-12-09T13:29:00Z WARN sweep=SWEEP-2026-12-09 event=model_call_failed status=429 attempt=5 detail=rate_limited_backing_off
+2026-12-09T13:47:00Z INFO sweep=SWEEP-2026-12-09 event=start business_date=2026-12-09 open_items=1 agent=AGT-016
+2026-12-09T13:47:03Z INFO sweep=SWEEP-2026-12-09 payment=PAY-2026-120024 amount=41200.00 code=missing_beneficiary_information action=return_to_maker
+2026-12-09T13:47:05Z INFO sweep=SWEEP-2026-12-09 event=complete items=1 return_to_maker=1
+2026-12-09T13:50:05Z INFO sweep=SWEEP-2026-12-09 event=summary_posted channel=payments-exceptions

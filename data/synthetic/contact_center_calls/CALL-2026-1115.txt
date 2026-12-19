@@ -1,0 +1,18 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1115
+brand: Meridian Bank N.A.
+queue: rates_and_fees
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10023
+caller: Wren Oyelaran
+started_at: 2026-11-19T13:30:00Z
+duration_seconds: 87
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:16] CUSTOMER: What rate does the Everyday Savings account pay?
+[00:28] VIRTUAL AGENT: Everyday Savings pays 3.10% APY. A 12-month certificate pays 3.85% APY.
+[00:45] VIRTUAL AGENT: Is there anything else I can help with today?
+[01:02] CUSTOMER: No, that's everything. Thanks.
+[01:17] VIRTUAL AGENT: Thank you for calling. Goodbye.

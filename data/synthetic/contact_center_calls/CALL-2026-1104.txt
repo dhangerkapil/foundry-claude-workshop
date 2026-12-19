@@ -1,0 +1,25 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1104
+brand: Meridian Bank N.A.
+queue: fee_complaint
+handled_by: human_agent CCA-127 (Priyanka Dale)
+customer_id: MFG-C-10013
+caller: Imogen Norland
+started_at: 2026-11-03T19:10:00Z
+duration_seconds: 185
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Priyanka. How can I help?
+[00:10] CUSTOMER: I was charged three overdraft fees in one day. That's $105 and I'm not happy.
+[00:26] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:36] CUSTOMER: It's 1943-12-24, and the last four are 3897.
+[00:53] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:10] CUSTOMER: It's 921696.
+[01:21] AGENT: That matches, you are verified.
+[01:37] AGENT: I understand, and I am logging this as a complaint now. You will get an acknowledgement within 2 business days.
+[01:55] AGENT: I can waive one $35 fee as a courtesy today. Refunding all three needs my supervisor's approval, so I am sending that request now.
+[02:08] CUSTOMER: Okay, thank you for logging it.
+[02:23] AGENT: Is there anything else I can help with today?
+[02:34] CUSTOMER: No, that's everything. Thanks.
+[02:49] AGENT: Thank you for calling. Goodbye.

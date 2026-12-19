@@ -14,8 +14,8 @@ from fsi_workshop.config import ModelSpec
 
 def sonnet_spec() -> ModelSpec:
     return ModelSpec(
-        deployment="claude-sonnet-5",
-        model_id="claude-sonnet-5",
+        deployment="claude-sonnet-5-5",
+        model_id="claude-sonnet-5-5",
         rpm=20,
         tpm=20_000,
         input_cost_per_mtok=2.00,
@@ -112,3 +112,55 @@ def test_projected_class_load_identifies_rpm_binding_constraint() -> None:
     assert load["rpm_utilisation"] == pytest.approx(1.25)
     assert load["tpm_utilisation"] == pytest.approx(0.125)
     assert load["binding_constraint"] == "rpm"
+
+
+class _FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+        self.slept: list[float] = []
+
+    def time(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += seconds
+
+
+def _otpm_spec(otpm: int | None = 8000) -> ModelSpec:
+    return ModelSpec(deployment="claude-haiku-5-5", model_id="claude-haiku-5-5", otpm=otpm)
+
+
+def test_otpm_pacer_clamps_cap_to_otpm() -> None:
+    from fsi_workshop.budget import OtpmPacer
+
+    assert OtpmPacer.cap(_otpm_spec(), 16_000) == 8000
+    assert OtpmPacer.cap(_otpm_spec(), 2000) == 2000
+    assert OtpmPacer.cap(_otpm_spec(None), 16_000) == 16_000
+
+
+def test_otpm_pacer_waits_until_window_has_room() -> None:
+    from fsi_workshop.budget import OtpmPacer
+
+    fake = _FakeClock()
+    pacer = OtpmPacer(clock=fake.time, sleep=fake.sleep)
+    spec = _otpm_spec()
+    assert pacer.wait_for(spec, 2000) == 0
+    fake.now += 10
+    waited = pacer.wait_for(spec, 8000)  # 2000 + 8000 > 8000: wait for the first to expire
+    assert waited == pytest.approx(50.5)
+    assert pacer.wait_for(_otpm_spec(), 0) == 0
+    fake.now += 5
+    assert pacer.wait_for(spec, 8000) == pytest.approx(60.5 - 5)
+
+
+def test_otpm_pacer_tracks_deployments_separately_and_rejects_oversize() -> None:
+    from fsi_workshop.budget import OtpmPacer
+
+    fake = _FakeClock()
+    pacer = OtpmPacer(clock=fake.time, sleep=fake.sleep)
+    pacer.wait_for(_otpm_spec(), 8000)
+    other = ModelSpec(deployment="claude-sonnet-5-5", otpm=8000)
+    assert pacer.wait_for(other, 1500) == 0
+    with pytest.raises(ValueError, match="OTPM"):
+        pacer.wait_for(_otpm_spec(), 9000)

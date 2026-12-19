@@ -31,6 +31,7 @@ from fsi_workshop.approvals import ApprovalError, ApprovalLedger
 from fsi_workshop.budget import BudgetGuard
 from fsi_workshop.clients import workshop_client
 from fsi_workshop.data import load_dataset
+from fsi_workshop.thinking import output_cap, thinking_off
 alerts = load_dataset("fraud_alerts")
 alert_id = alerts[0]["alert_id"]
 ledger = ApprovalLedger()
@@ -58,10 +59,14 @@ if not LIVE:
     print("Skipped live approval loop because the Foundry client is unavailable.")
 else:
     guard = BudgetGuard(max_usd=0.08, max_requests=5, max_turns=5, label="nb24")
+    # Room for parallel request_* tool calls plus a short note; thinking off where the
+    # model allows it (an adaptive thinking block would otherwise eat this cap).
+    MAX_OUT = output_cap(model, 1000)
     messages = [{"role":"user","content":f"Triage {alert_id}. Use read_alert. If action is needed, call request tools only."}]
     for turn in range(5):
-        guard.check_turn(turn); guard.check_before_request(model, 900, 600)
-        msg = client.messages.create(model=model.deployment, max_tokens=600, messages=messages, tools=TOOLS)
+        guard.check_turn(turn); guard.check_before_request(model, 900, MAX_OUT)
+        msg = client.messages.create(model=model.deployment, max_tokens=MAX_OUT, messages=messages, tools=TOOLS,
+                                     **thinking_off(model))
         guard.record(model, msg.usage)
         print(f"\nturn {turn+1} stop_reason={msg.stop_reason}")
         for b in msg.content:
@@ -71,6 +76,9 @@ else:
                 print(f"tool_use {b.name} {b.input}")
             else:
                 print(f"block type={b.type}")
+        if msg.stop_reason == "max_tokens":
+            # A truncated turn is not a decision: never execute or approve from it.
+            raise RuntimeError(f"turn {turn+1} stopped at max_tokens={MAX_OUT}; the loop is incomplete")
         messages.append({"role":"assistant","content":msg.content})
         if msg.stop_reason != "tool_use": break
         results = []
@@ -116,7 +124,7 @@ print(demo_ledger.audit_trail())
 #%% md
 ## What this notebook did not cover
 
-Durable approval storage, analyst identity proofing, or a real card processor.
+Durable approval storage, analyst identity proofing, or a real card processor. The memory tool (`memory_20250818`, available on Foundry) is the same pattern as this notebook: Claude asks for file operations under `/memories` and your application executes them. Treat memory writes as state changes: validate paths (no traversal outside the memory root), keep personal data out, and log every write for audit.
 
 ## Primary sources
 

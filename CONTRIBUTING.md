@@ -7,15 +7,16 @@ Thank you for your interest in improving this workshop. This document explains h
 ## Table of contents
 
 1. [Who should contribute](#who-should-contribute)
-2. [Proposing a new lab](#proposing-a-new-lab)
-3. [The 20-point lab contract](#the-20-point-lab-contract)
-4. [Development environment setup](#development-environment-setup)
-5. [Running checks](#running-checks)
-6. [Compatibility matrix changes](#compatibility-matrix-changes)
-7. [Generated files](#generated-files)
-8. [Secret hygiene](#secret-hygiene)
-9. [Commit and PR expectations](#commit-and-pr-expectations)
-10. [Reporting a stale lab](#reporting-a-stale-lab)
+2. [Proposing a new notebook](#proposing-a-new-notebook)
+3. [Adding a folder, module, area or notebook](#adding-a-folder-module-area-or-notebook)
+4. [The 20-point lab contract](#the-20-point-lab-contract)
+5. [Development environment setup](#development-environment-setup)
+6. [Running checks](#running-checks)
+7. [Compatibility matrix changes](#compatibility-matrix-changes)
+8. [Generated files](#generated-files)
+9. [Secret hygiene](#secret-hygiene)
+10. [Commit and PR expectations](#commit-and-pr-expectations)
+11. [Reporting a stale lab](#reporting-a-stale-lab)
 
 ---
 
@@ -29,29 +30,143 @@ Anyone may open an issue or discussion. To submit a pull request you need a GitH
 
 Read this before proposing anything, because the numbering trips people up.
 
-- **Notebooks are numbered globally, 01-36.** They live in nine capability folders
-  (`01-messages-api/` through `09-foundry-agent-service/`), but the number is unique across
+- **Notebooks are numbered globally and numbering is append-only.** They live in capability
+  folders, but the number is unique across
   the whole repository - `01-messages-api/` holds notebooks 01-05, `02-prompting-and-context/`
   holds 06-09, and so on. There is no per-folder restart.
 - **A notebook is authored as a Python spec**, not as `.ipynb`. Source lives in
   `notebooks_src/<folder>/NN-name.py`; `scripts/build_notebooks.py` renders the `.ipynb`.
   **Never hand-edit a checked-in notebook** - the next build overwrites it.
-- **Concept material lives in eleven deep dives**, `docs/01-models-and-hosting.md` through
-  `docs/11-agent-framework.md`, not in per-notebook READMEs. Each folder README and each deep
+- **Concept material lives in the deep dives listed by the compatibility areas**, starting
+  with `docs/01-models-and-hosting.md`, not in per-notebook READMEs. Each folder README and each deep
   dive contains generated blocks between `BEGIN GENERATED` / `END GENERATED` markers.
-- **`config/lab-catalog.yaml` module IDs (00-24) are a separate, legacy numbering scheme**
+- **`config/lab-catalog.yaml` module IDs are a separate numbering scheme**
   kept for catalog continuity. Do not conflate a module ID with a notebook number.
 
 ## Proposing a new notebook
 
 1. Open a GitHub Issue using the "Lab proposal" template.
-2. State: which capability folder it belongs in and the next unused notebook number in the
-   01-36 sequence, the catalog module it maps to in `config/lab-catalog.yaml`, the example
+2. State: which capability folder it belongs in and the next unused global notebook number
+   (including numbers reserved by designed modules), the catalog module it maps to in
+   `config/lab-catalog.yaml`, the example
    scenario, the Claude capability being taught, the estimated cost per learner run, and
    which section of `config/compatibility.yaml` it depends on.
 3. Wait for a maintainer to acknowledge before writing code. This avoids duplicate effort.
 4. If your proposal is accepted, fork the repo, create a branch named `lab/NN-short-name`,
    and submit a pull request when all 20 contract items below are satisfied.
+
+## Adding a folder, module, area or notebook
+
+Navigation comes from `config/lab-catalog.yaml` and the `meta.areas` list in
+`config/compatibility.yaml`. Add data and the content files below; no folder or module
+maps need to be added to the renderers. The shared `scripts/workshop_catalog.py` helpers
+give the builder and tests the same published notebook order.
+
+### Add a capability folder
+
+Create the next numbered folder and its README. Include an SDK row (`| SDK |`), explain
+where the code runs, and add an empty `track-index` block:
+
+```html
+<!-- BEGIN GENERATED: track-index -->
+<!-- END GENERATED: track-index -->
+```
+
+Add the folder path, including its trailing slash, to the catalog's `folders` mapping.
+Supply `blurb` for the repository tree, `sdk` for the SDK name and `runs_where` for the
+execution location. Its `overview` mapping selects one of the existing table layouts:
+
+- `group: core` requires `title` and `scenario`.
+- `group: agents` requires `description` describing what the learner builds.
+
+Notebook counts and minutes come from the folder's built modules; do not type them into
+these descriptions. Keep folder entries in teaching order. A folder containing only
+designed modules stays out of the published tables until it has built notebooks.
+
+### Add a catalog module
+
+Add a lab entry with a unique two-digit string `id`, an existing `track`, and the folder
+`path`. Fill in the normal lab fields: `title`, `tier`, `duration_min`, `live_priority`,
+`state`, `fsi_scenario` and `deliverable`. Add a track to `tracks` first if needed.
+Module IDs identify catalog records; notebook numbers identify notebooks. Never reuse
+or renumber either one to make the two schemes match.
+
+List notebook basenames under `notebooks`, in global number order. Place the module in
+the catalog's `labs` list at its teaching position. Add its ID to one `phases[].modules`
+list at the same position; a new phase needs `title`, `intro` and `modules`. Phase entries
+control the learning-path grouping, while catalog lab order controls the notebook chain.
+
+For a published module, set `concept_doc` to its concept document's repository-relative
+path, matching that module's compatibility area. `requires_extras` is optional: when
+present it is a list of optional-dependency names from `pyproject.toml`, such as `foundry`
+or `agent-sdk`. An empty list means no additional lab-specific extras; it does not remove
+the notebook tooling required by the workshop environment.
+
+Use the existing `state` field as the single publication authority:
+
+- `built` publishes the module's notebooks and includes them in the generated continuation
+  chain. Commit this state only after the required live validation and the lab contract
+  are complete. Its `duration_min` must equal the sum of its notebook duration headers.
+- `designed` can reserve notebook filenames and own work-in-progress specs. Those specs
+  are ignored by the notebook build and do not enter the published chain.
+- `drafted` and `gated` retain their catalog meanings; they are not substitutes for the
+  designed-module reservation mechanism.
+
+Numbering must be gap-free across built notebooks plus designed reservations. The
+published chain may skip a reserved number until its module is built. Every spec must
+be claimed by a catalog module, and every published notebook must have its matching spec.
+
+### Add a compatibility area
+
+Add an entry under `meta.areas` in `config/compatibility.yaml` with a unique `id`, a
+`title`, a repository-relative `doc`, a `summary` and the module IDs in `labs`. Set each
+associated published module's `concept_doc` consistently. Add capability rows referencing
+the area with the evidence and review dates required below.
+
+Create the concept document named by `doc`. Its opening header links to the matching
+notebook folder README; when an area spans several published folders, link to each one.
+Use an existing deep dive as a structural reference for the practical sections and add
+both generated blocks:
+
+```html
+<!-- BEGIN GENERATED: capability-table -->
+<!-- END GENERATED: capability-table -->
+
+<!-- BEGIN GENERATED: notebooks -->
+<!-- END GENERATED: notebooks -->
+```
+
+The concept renderer discovers the new area from this data. The practical guidance,
+source evidence, diagrams and accessibility descriptions still need to be authored.
+
+### Add and publish a notebook
+
+Reserve the next unused global number in the module's `notebooks` list, including
+reservations made by other designed modules. Add the plain-text Python spec under
+`notebooks_src/` in the matching capability folder, using the same basename with a `.py`
+suffix. Use `#%% md` and `#%% code` cells. The first H1 supplies the generated table title;
+the duration header supplies the checked timing. Follow all 20 contract items below.
+
+Do not add resource deletion calls. Record every created resource and its cleanup owner
+in `docs/delivery/cleanup.md`. The pattern-based guard checks Python code in source,
+scripts, notebook code cells and tests for destructive SDK calls and REST DELETE.
+Its local-file cleanup exceptions are exact `(relative file, function, resolved API)`
+entries in `LOCAL_FILE_CLEANUP` in `scripts/check_no_delete.py`, each with a rationale;
+they do not permit cloud cleanup. Add no broad file or directory exemption.
+
+When the module is ready to publish, set `state: built`, generate the notebook and tables,
+and review the diffs:
+
+```text
+python scripts/build_notebooks.py
+python scripts/render_matrix.py
+python scripts/render_concepts.py
+python scripts/render_readme.py
+```
+
+These commands update notebook navigation, folder indexes, learning paths, completeness
+counts and overview timings. Do not hand-edit those generated blocks. Run every gate in
+[Running checks](#running-checks) before committing the new content.
 
 ---
 
@@ -82,27 +197,32 @@ for that folder (`docs/NN-*.md`). A pull request that skips any item will not be
 | 17 | Direct primary sources | A "References" section linking only to primary sources listed in `docs/references.md`. No links to third-party tutorials, blog posts, or unofficial documentation. |
 | 18 | Accessibility notes | A note on any accessibility considerations specific to this lab, such as non-text output, colour use in visualisations, or keyboard-navigation issues. Where a known gap exists, name it plainly. |
 | 19 | Minimum-live-path status and a safe skip/stop point | A sentence stating what the minimum viable path through the lab is (e.g. steps 1-5 only), and a clearly marked point where a learner can stop and still have a coherent result. |
-| 20 | Model-specific negative tests where a parameter or feature returns 400 | At least one test or exercise demonstrating what happens when the learner uses a parameter or requests a feature that is not supported in the reference environment (Hosted on Azure with `claude-sonnet-5` or `claude-opus-5`). The expected HTTP 400 or equivalent error must be shown. |
+| 20 | Model-specific negative tests where a parameter or feature returns 400 | At least one test or exercise demonstrating what happens when the learner uses a parameter or requests a feature that is not supported in the reference environment (Hosted on Azure with `claude-sonnet-5-5`, `claude-opus-5-5` or `claude-haiku-5-5`). The expected HTTP 400 or equivalent error must be shown. |
 
 ---
 
 ## Development environment setup
 
-The repo targets Python 3.11 or later. Use a virtual environment.
+Use Python 3.13 for the full workshop. The supported range is 3.11–3.14;
+red teaming is available only below 3.14. Install
+[uv 0.13.13](https://docs.astral.sh/uv/getting-started/installation/) first, then sync the
+checked-in lock:
 
 ```
-py -3 -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 .venv\Scripts\activate      # Windows
 # source .venv/bin/activate  # macOS / Linux
-
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 ```
 
-`[dev]` gives you linting, testing and the preflight CLI. Add `notebooks` and
-`agent-sdk` too: `scripts/run_notebooks.py` shells out to Jupyter, and the
-Agent SDK notebook specs import `claude_agent_sdk`, so a `[dev]`-only
-environment can run the offline gates but cannot execute the notebooks it is
-gating. After installation, run:
+The `dev` dependency group is included by default and supplies linting, testing
+and audit tools. `--all-extras` includes the notebook kernel and every lab SDK
+supported by the selected Python version. Select `.venv` as the VS Code
+interpreter and notebook kernel. The `notebooks` extra supplies `nbclient` for
+`scripts/run_notebooks.py`; it does not install the Jupyter meta-package.
+Use the [hashed pip fallback](requirements/README.md) behind a package mirror,
+and keep the [governance environment](governance/README.md) separate from this one.
+After installation, run:
 
 ```
 fsi-workshop preflight
@@ -118,11 +238,19 @@ Run these before opening a pull request:
 
 ```
 ruff check .
-pytest tests/unit tests/contract
+python -m pytest tests/unit tests/contract -q
 fsi-workshop validate-config
+python scripts/render_matrix.py --check
+python scripts/render_concepts.py --check
+python scripts/render_readme.py --check
+python scripts/build_notebooks.py --check
+python scripts/build_notebooks.py --lint
+python scripts/check_links.py
 ```
 
-All three must pass with no errors. Warnings from `ruff` that have been suppressed with an inline comment must include a justification in the comment.
+All checks must pass with no errors. The no-delete guard runs in the contract suite;
+`python scripts/check_no_delete.py` also runs it on its own. Warnings from `ruff` that
+have been suppressed with an inline comment must include a justification in the comment.
 
 Contract tests (`tests/contract`) are mostly offline. The ones that make live calls to the Foundry endpoint skip automatically when no Foundry locator is configured - that is `ANTHROPIC_FOUNDRY_BASE_URL` or, as an alternative, `ANTHROPIC_FOUNDRY_RESOURCE`; the two are mutually exclusive and setting both raises `ValueError`. They must pass in CI.
 
@@ -145,6 +273,21 @@ Statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **No
 
 Supply this evidence in the pull request description. A status change without evidence will not be merged.
 
+**Freshness rule.** A row is overdue when today's date is later than `next_review`.
+The contract test fails for overdue rows whose treatment has `release_blocking: true`
+in `meta.freshness_policy` (currently `core` and `gated`). Other overdue rows produce
+a warning during ordinary development. Set `FSI_WORKSHOP_RELEASE=1` before running
+the tests for a release or delivery to make **every** overdue row fail. The weekly
+`link-and-source-watch.yml` workflow sets this variable and reports overdue rows
+and broken source URLs in its issue.
+
+Use the treatment's `max_age_days` cadence when scheduling the next review. A
+review-scheduling change does not verify a capability: retain `last_verified`,
+`evidence` and `source_pin` unless the listed sources were actually checked, and
+advance `meta.last_full_review` only after a full verification. The generated
+matrix displays the recorded dates without computing a current stale-row list,
+so `render_matrix.py --check` is independent of the calendar.
+
 ---
 
 ## Generated files
@@ -155,7 +298,7 @@ Supply this evidence in the pull request description. A status change without ev
 python scripts/render_matrix.py
 ```
 
-The deep dives (`docs/01-*.md` through `docs/11-*.md`) and the capability-folder READMEs also
+The deep dives, capability-folder READMEs, root README and overview folder/time tables also
 contain generated blocks, delimited by `<!-- BEGIN GENERATED: ... -->` and
 `<!-- END GENERATED: ... -->`. Those are rendered from `config/compatibility.yaml`,
 `config/lab-catalog.yaml` and each notebook's own H1:
@@ -195,7 +338,7 @@ A lab goes stale when a capability it depends on changes in Foundry or in the An
 To report a stale lab:
 
 1. Run `fsi-workshop preflight` and include the output in the issue (it already redacts tokens).
-2. Open a GitHub Issue with the label `stale-lab`. Include the notebook number (01-36) and filename, the exact error, and the date.
+2. Open a GitHub Issue with the label `stale-lab`. Include the notebook number and filename, the exact error, and the date.
 3. Check `docs/compatibility.md` and `config/known-issues.yaml` first. If the capability the notebook depends on is already **Missing**, **Conflicting sources** or **Not documented**, or there is an open entry in `known-issues.yaml`, note that in the issue - the fix may already be known.
 
 Do not open a security advisory for a stale lab. Use a regular issue.

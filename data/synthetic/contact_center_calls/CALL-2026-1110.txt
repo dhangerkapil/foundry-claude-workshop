@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1110
+brand: Meridian Bank N.A.
+queue: hardship
+handled_by: human_agent CCA-141 (Joanna Pike)
+customer_id: MFG-C-10052
+caller: Florian Norland
+started_at: 2026-11-12T21:40:00Z
+duration_seconds: 146
+language: en-US
+
+[00:00] AGENT: Thank you for calling Meridian Bank. This call is recorded for quality and training. My name is Joanna. How can I help?
+[00:12] CUSTOMER: I lost my job last month and I'm behind on my card payment.
+[00:23] AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:37] CUSTOMER: It's 1977-10-19, and the last four are 9673.
+[00:51] AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:03] CUSTOMER: It's 220991.
+[01:21] AGENT: That matches, you are verified.
+[01:28] AGENT: I'm sorry to hear that. I am referring you to our hardship team. A specialist will call you within 1 business day to talk through payment options.
+[01:45] AGENT: Is there anything else I can help with today?
+[01:58] CUSTOMER: No, that's everything. Thanks.
+[02:08] AGENT: Thank you for calling. Goodbye.

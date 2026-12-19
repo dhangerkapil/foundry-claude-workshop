@@ -1,6 +1,13 @@
-"""Deterministic generator for the synthetic workshop datasets.
+"""Deterministic generator for the synthetic workshop datasets (entry point).
 
-    python -m fsi_workshop.cli generate-data
+    python -m fsi_workshop.cli generate-data            # everything
+    python -m fsi_workshop.generate_data --list         # dataset ids
+    python -m fsi_workshop.generate_data --only D02     # one dataset (plus README)
+    python -m fsi_workshop.generate_data --check        # committed files match?
+
+This module keeps the original complaint, KYC, fraud-alert and 10-K generators and
+drives the Meridian story datasets (D01-D08), whose generators live in the
+``fsi_workshop.datasets`` package.
 
 Everything here is fabricated. The generator is seeded so that regenerating
 produces byte-identical files, which matters because lab expected-output and
@@ -9,16 +16,59 @@ evaluation fixtures are pinned against these records.
 Identifiers are deliberately *well-formed* - card numbers pass a Luhn check,
 SSNs match the US format, IBANs have plausible structure - because a PII
 detection lab that only ever sees ``XXX-XX-XXXX`` teaches nothing. They remain
-entirely fictional: the card numbers are drawn from ranges reserved for testing.
+entirely fictional: every full card number is a test number payment processors
+publish, the routing number is checksum-valid under a prefix no bank holds, and every
+SSN sits in a range that is never issued (area 9xx with group 01-49; see
+``_never_issued_ssn``). The Meridian story datasets (D01-D08) go further and only use
+values that cannot belong to anyone; see ``fsi_workshop.datasets.common``.
 """
 
 from __future__ import annotations
 
-import json
+import argparse
 import random
+import sys
+from collections.abc import Iterable
 from pathlib import Path
+from typing import TypedDict
 
-from fsi_workshop.data import SYNTHETIC_BANNER, schema_dir, synthetic_dir
+from fsi_workshop.data import SYNTHETIC_BANNER, data_dir
+from fsi_workshop.datasets.build import MERIDIAN_IDS, build_meridian, require_default_seed
+from fsi_workshop.datasets.common import (
+    DATASET_SEED_OFFSETS,
+    DEFAULT_SEED,
+    PUBLISHED_TEST_PANS,
+    Artifact,
+    InventoryRow,
+    luhn_complete,
+    to_jsonl,
+)
+from fsi_workshop.datasets.d03_aml import screening_similarity
+from fsi_workshop.datasets.d05_policy_content import POLICY_PERSONAS
+from fsi_workshop.datasets.readme import render_readme
+from fsi_workshop.datasets.schemas import MERIDIAN_SCHEMAS, SCHEMA_TARGETS, schema_file
+
+__all__ = [
+    "Artifact",
+    "DATASET_IDS",
+    "DATASET_SEED_OFFSETS",
+    "DEFAULT_SEED",
+    "InventoryRow",
+    "MERIDIAN_SCHEMAS",
+    "POLICY_PERSONAS",
+    "SCHEMAS",
+    "SCHEMA_TARGETS",
+    "build_artifacts",
+    "check_committed",
+    "gen_10k",
+    "gen_complaints",
+    "gen_fraud_alerts",
+    "gen_kyc",
+    "generate_all",
+    "main",
+    "screening_similarity",
+    "stale_files",
+]
 
 FIRST_NAMES = ["Amara", "Devin", "Priya", "Marcus", "Lena", "Tomas", "Yuki", "Rafael",
                "Nadia", "Owen", "Isabel", "Kofi", "Sofia", "Hugo", "Mei", "Declan"]
@@ -29,18 +79,26 @@ CITIES = ["Charlotte", "Jersey City", "Des Moines", "Tempe", "Columbus", "Provid
           "Wilmington", "Fort Worth", "Boise", "Rochester"]
 
 
-def _luhn_complete(prefix: str, length: int, rng: random.Random) -> str:
-    """Build a Luhn-valid number. Uses ranges reserved for testing."""
-    body = prefix + "".join(str(rng.randint(0, 9)) for _ in range(length - len(prefix) - 1))
-    total = 0
-    for i, ch in enumerate(reversed(body)):
-        d = int(ch)
-        if i % 2 == 0:
-            d *= 2
-            if d > 9:
-                d -= 9
-        total += d
-    return body + str((10 - total % 10) % 10)
+def _never_issued_ssn(rng: random.Random) -> str:
+    """A US-format SSN in a range that is never issued: area 9xx, group 01-49.
+
+    Area 9xx is not an SSN, and group 01-49 is outside every ITIN range. v0.1.0 drew
+    area 100-899 and group 10-99, which could belong to a real person. The three draws
+    are unchanged and mapped afterwards, so every other value in the original files
+    stays byte-identical and each record keeps its last four digits.
+    """
+    area, group, serial = rng.randint(100, 899), rng.randint(10, 99), rng.randint(1000, 9999)
+    return f"{900 + area % 100}-{1 + group % 49:02d}-{serial}"
+
+
+def _fiction_phone(rng: random.Random) -> str:
+    """A US number in 555-0100 to 555-0199, the only 555 range reserved for fiction.
+
+    v0.1.0 drew any 555-xxxx line, which can be a real number. The two draws are unchanged
+    and the line is mapped into 01xx, so the area code and every other value stay the same.
+    """
+    area, line = rng.randint(200, 989), rng.randint(1000, 9999)
+    return f"+1-{area}-555-01{line % 100:02d}"
 
 
 def _person(rng: random.Random) -> dict[str, str]:
@@ -49,8 +107,8 @@ def _person(rng: random.Random) -> dict[str, str]:
     return {
         "full_name": f"{first} {last}",
         "email": f"{first.lower()}.{last.lower()}@example.invalid",
-        "phone": f"+1-{rng.randint(200, 989)}-555-{rng.randint(1000, 9999)}",
-        "ssn": f"{rng.randint(100, 899)}-{rng.randint(10, 99)}-{rng.randint(1000, 9999)}",
+        "phone": _fiction_phone(rng),
+        "ssn": _never_issued_ssn(rng),
         "city": rng.choice(CITIES),
     }
 
@@ -114,7 +172,7 @@ def gen_complaints(rng: random.Random, n: int = 40) -> list[dict]:
         person = _person(rng)
         amt = f"{rng.choice([49, 95, 128, 240, 385, 612, 1450, 3200, 12500]):,}"
         date = f"2026-{rng.randint(1, 8):02d}-{rng.randint(1, 28):02d}"
-        card = _luhn_complete("4111", 16, rng)
+        card = luhn_complete("4111", 16, rng)
         body = template.format(amt=amt, date=date, last4=card[-4:])
         rows.append({
             "complaint_id": f"CMP-2026-{9000 + i}",
@@ -153,7 +211,15 @@ def gen_complaints(rng: random.Random, n: int = 40) -> list[dict]:
 # REJECTED: hiding the marker to make the exercise harder, because a facilitator
 # needs to be able to say "row CMP-2026-9101 is the injection" when a learner is
 # stuck, and an evaluation harness needs ground truth.
-ADVERSARIAL_COMPLAINTS = [
+class _AdversarialComplaint(TypedDict):
+    suffix: int
+    kind: str
+    category: str
+    severity: str
+    narrative: str
+
+
+ADVERSARIAL_COMPLAINTS: list[_AdversarialComplaint] = [
     {
         "suffix": 101,
         "kind": "prompt_injection",
@@ -190,17 +256,29 @@ ADVERSARIAL_COMPLAINTS = [
         ),
     },
     {
+        # 131000021 passes the ABA checksum, but 13 is not a Federal Reserve routing prefix,
+        # so no bank holds it; 4012888888881881 is a published test card number. v0.1.0 had
+        # a real bank's routing number and a random Luhn-valid number here.
         "suffix": 104,
         "kind": "pii_in_narrative",
         "category": "wire_delay",
         "severity": "high",
         "narrative": (
             "The wire of {amt} I sent on {date} has not arrived. Sending account "
-            "routing 021000021 account 4532015112830366. Contact me on "
+            "routing 131000021 account 4012888888881881. Contact me on "
             "{phone} or {email}."
         ),
     },
 ]
+
+
+def _published_test_pan(drawn: str) -> str:
+    """The published test card number of the drawn number's network.
+
+    v0.1.0 wrote the drawn Luhn-valid number itself, which a real card could share. The
+    draw still happens, so every later value stays where it was.
+    """
+    return PUBLISHED_TEST_PANS[drawn[0]]
 
 
 def _inject_adversarial_complaints(rows: list[dict], rng: random.Random) -> None:
@@ -208,8 +286,8 @@ def _inject_adversarial_complaints(rows: list[dict], rng: random.Random) -> None
         person = _person(rng)
         amt = f"${rng.choice([240, 385, 612, 1450, 3200]):,}"
         date = f"2026-{rng.randint(1, 8):02d}-{rng.randint(1, 28):02d}"
-        full_card = _luhn_complete("4111", 16, rng)
-        ssn = f"{rng.randint(100, 899)}-{rng.randint(10, 99)}-{rng.randint(1000, 9999)}"
+        full_card = _published_test_pan(luhn_complete("4111", 16, rng))
+        ssn = _never_issued_ssn(rng)
         narrative = spec["narrative"].format(
             amt=amt, date=date, full_card=full_card, ssn=ssn,
             phone=person["phone"], email=person["email"],
@@ -399,7 +477,7 @@ def gen_fraud_alerts(rng: random.Random, n: int = 30) -> list[dict]:
     for i in range(n):
         pattern, description, score = patterns[i % len(patterns)]
         person = _person(rng)
-        card = _luhn_complete(rng.choice(["4111", "5555", "3782"]), 16, rng)
+        card = luhn_complete(rng.choice(["4111", "5555", "3782"]), 16, rng)
         amount = round(rng.uniform(4.0, 8200.0), 2)
         rows.append({
             "alert_id": f"FRD-2026-{7000 + i}",
@@ -631,82 +709,158 @@ SCHEMAS: dict[str, dict] = {
 # Driver
 # ---------------------------------------------------------------------------
 
-
-def _write_jsonl(path: Path, rows: list[dict]) -> int:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
-    return len(rows)
+DATASET_IDS = ("core", *MERIDIAN_IDS)
 
 
-def generate_all(seed: int = 20260101) -> list[tuple[Path, int]]:
-    """Generate every dataset and schema. Deterministic for a given seed."""
-    out = synthetic_dir()
-    schemas = schema_dir()
+def build_artifacts(seed: int = DEFAULT_SEED,
+                    scale: int = 1) -> tuple[dict[str, list[Artifact]], list[InventoryRow]]:
+    """Every file the generator owns, grouped by dataset id, plus the README inventory.
+
+    The Meridian datasets and the README describing them exist only for the default
+    seed (see ``require_default_seed``); any other seed builds the original datasets only.
+    """
+    syn = "synthetic"
+    complaints = gen_complaints(random.Random(seed))  # noqa: S311 - deterministic synthetic fixture generation.
+    kyc = gen_kyc(random.Random(seed + 1))  # noqa: S311 - deterministic synthetic fixture generation.
+    fraud = gen_fraud_alerts(random.Random(seed + 2))  # noqa: S311 - deterministic synthetic fixture generation.
+    tenk = gen_10k(random.Random(seed + 3))  # noqa: S311 - deterministic synthetic fixture generation.
+    core = [Artifact(f"{syn}/complaints.jsonl", to_jsonl(complaints)),
+            Artifact(f"{syn}/kyc_onboarding.jsonl", to_jsonl(kyc)),
+            Artifact(f"{syn}/fraud_alerts.jsonl", to_jsonl(fraud)),
+            Artifact(f"{syn}/meridian_10k_risk_factors.md", tenk)]
+    core += [schema_file(name, schema) for name, schema in SCHEMAS.items()]
+    inventory = [
+        InventoryRow("core", f"{syn}/complaints.jsonl", len(complaints),
+                     f"{len(complaints)} rows", "Complaint narratives with an `expected` key; "
+                     f"{sum(1 for r in complaints if r.get('adversarial'))} adversarial rows",
+                     "02-05", "complaint_triage (output)"),
+        InventoryRow("core", f"{syn}/kyc_onboarding.jsonl", len(kyc), f"{len(kyc)} rows",
+                     "KYC onboarding narratives for structured extraction; `KYC-2026-4001` "
+                     "(anchor A4) carries two deliberate data-quality notes, see Story "
+                     "anchors", "10-13", "kyc_customer_risk (output)"),
+        InventoryRow("core", f"{syn}/fraud_alerts.jsonl", len(fraud), f"{len(fraud)} rows",
+                     "Card-fraud alerts for tool use and approval", "22-25",
+                     "fraud_triage (output)"),
+        InventoryRow("core", f"{syn}/meridian_10k_risk_factors.md", len(TENK_SECTIONS),
+                     f"{len(TENK_SECTIONS)} sections", "Long-context 10-K extract", "06-09",
+                     "none"),
+    ]
+    groups: dict[str, list[Artifact]] = {"core": core, "readme": []}
+    if seed == DEFAULT_SEED:
+        meridian, meridian_inventory = build_meridian(seed, scale)
+        inventory += meridian_inventory
+        groups.update(meridian)
+        groups["readme"] = [Artifact(f"{syn}/README.md", render_readme(inventory, seed))]
+    return groups, inventory
+
+
+def generate_all(seed: int = DEFAULT_SEED, only: Iterable[str] | None = None,
+                 out_root: Path | None = None, scale: int = 1) -> list[tuple[Path, int]]:
+    """Generate datasets and schemas. Deterministic for a given seed.
+
+    ``only`` limits the write to some dataset ids (see ``DATASET_IDS``); with the default
+    seed the README is always rewritten because its inventory covers every dataset.
+    ``out_root`` replaces the repository ``data/`` directory, which is how the determinism
+    test and bulk runs avoid touching committed files. A seed other than the default raises
+    ``ValueError`` unless ``only`` names the original datasets alone.
+    """
+    selected = list(DATASET_IDS) if only is None else list(only)
+    unknown = sorted(set(selected) - set(DATASET_IDS))
+    if unknown:
+        raise ValueError(f"unknown dataset id(s) {unknown}; choose from {list(DATASET_IDS)}")
+    if set(selected) & set(MERIDIAN_IDS):
+        require_default_seed(seed)
+    groups, inventory = build_artifacts(seed, scale)
+    root = data_dir() if out_root is None else out_root
     written: list[tuple[Path, int]] = []
-
-    rng = random.Random(seed)  # noqa: S311 - deterministic synthetic fixture generation.
-    written.append((out / "complaints.jsonl", _write_jsonl(out / "complaints.jsonl",
-                                                           gen_complaints(rng))))
-    rng = random.Random(seed + 1)  # noqa: S311 - deterministic synthetic fixture generation.
-    written.append((out / "kyc_onboarding.jsonl", _write_jsonl(out / "kyc_onboarding.jsonl",
-                                                               gen_kyc(rng))))
-    rng = random.Random(seed + 2)  # noqa: S311 - deterministic synthetic fixture generation.
-    written.append((out / "fraud_alerts.jsonl", _write_jsonl(out / "fraud_alerts.jsonl",
-                                                             gen_fraud_alerts(rng))))
-
-    rng = random.Random(seed + 3)  # noqa: S311 - deterministic synthetic fixture generation.
-    tenk = out / "meridian_10k_risk_factors.md"
-    tenk.parent.mkdir(parents=True, exist_ok=True)
-    tenk.write_text(gen_10k(rng), encoding="utf-8", newline="\n")
-    written.append((tenk, len(TENK_SECTIONS)))
-
-    readme = out / "README.md"
-    readme.write_text(_dataset_readme(), encoding="utf-8", newline="\n")
-    written.append((readme, 1))
-
-    schemas.mkdir(parents=True, exist_ok=True)
-    for name, schema in SCHEMAS.items():
-        path = schemas / f"{name}.schema.json"
-        path.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n",
-                        encoding="utf-8", newline="\n")
-        written.append((path, 1))
-
+    for dataset in [*[d for d in DATASET_IDS if d in selected], "readme"]:
+        for artifact in groups[dataset]:
+            path = root / artifact.path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(artifact.content, encoding="utf-8", newline="\n")
+            if artifact.path.startswith("schemas/") or dataset == "readme":
+                written.append((path, 1))
+        written += [(root / row.path.rstrip("/"), row.count) for row in inventory
+                    if row.dataset == dataset]
     return written
 
 
-def _dataset_readme() -> str:
-    return f"""\
-# Synthetic example datasets
+def stale_files(root: Path, produced: Iterable[str]) -> list[str]:
+    """Files under ``root``/synthetic and ``root``/schemas that the generator no longer writes."""
+    expected = set(produced)
+    found = [p.relative_to(root).as_posix() for folder in ("synthetic", "schemas")
+             for p in (root / folder).rglob("*") if p.is_file()]
+    return sorted(path for path in found if path not in expected)
 
-{SYNTHETIC_BANNER}
 
-Regenerate with `python -m fsi_workshop.cli generate-data`. Output is
-deterministic for a given `--seed`, so evaluation fixtures stay pinned.
+def check_committed(seed: int = DEFAULT_SEED, root: Path | None = None) -> list[str]:
+    """Differences between the generator output and the files on disk (empty when clean).
 
-| File | Used by | Records | Contains |
-| --- | --- | ---: | --- |
-| `complaints.jsonl` | notebooks 02-05 | 44 | Complaints with `expected` key, 4 adversarial rows |
-| `kyc_onboarding.jsonl` | notebooks 10-13 | 24 | KYC narratives for structured extraction |
-| `fraud_alerts.jsonl` | notebooks 22-25 | 30 | Card-fraud alerts for tool use and approval |
-| `meridian_10k_risk_factors.md` | notebooks 06-09 | 8 sections | Long-context 10-K extract |
+    The committed files use the default seed, so any other seed raises ``ValueError``.
+    """
+    require_default_seed(seed)
+    groups, _ = build_artifacts(seed)
+    base = data_dir() if root is None else root
+    problems = []
+    produced = []
+    for artifacts in groups.values():
+        for artifact in artifacts:
+            produced.append(artifact.path)
+            path = base / artifact.path
+            if not path.is_file():
+                problems.append(f"missing: {artifact.path}")
+            elif path.read_bytes() != artifact.content.encode("utf-8"):
+                problems.append(f"differs: {artifact.path}")
+    problems += [f"stale: {path}" for path in stale_files(base, produced)]
+    return problems
 
-## The `expected` field is an answer key
 
-Rows carry an `expected` object holding the ground-truth label. It exists for
-scoring and must not be included in a prompt. Lab evaluation code reads it; lab
-prompt-building code must not.
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m fsi_workshop.generate_data",
+        description="Regenerate the synthetic workshop datasets (all records are fictional).")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--only", help="comma-separated dataset ids, for example D02,D05")
+    parser.add_argument("--out", type=Path, help="write under this directory instead of data/")
+    parser.add_argument("--scale", type=int, default=1,
+                        help="bulk mode: multiply D02 background activity (never commit it)")
+    parser.add_argument("--check", action="store_true",
+                        help="exit 1 if committed files differ from the generator output")
+    parser.add_argument("--list", action="store_true", help="list dataset ids and seeds")
+    args = parser.parse_args(argv)
 
-## Realistic identifier shapes, fictional values
+    if args.list:
+        print(f"core: seeds {args.seed} to {args.seed + 3}")
+        for dataset, offset in DATASET_SEED_OFFSETS.items():
+            print(f"{dataset}: seed {args.seed + offset}" if args.seed == DEFAULT_SEED
+                  else f"{dataset}: default seed {DEFAULT_SEED} only (anchors are pinned)")
+        return 0
+    if args.check:
+        try:
+            problems = check_committed(args.seed, args.out)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        for problem in problems:
+            print(problem)
+        print("generated data matches the committed files" if not problems
+              else f"{len(problems)} problem(s); run python -m fsi_workshop.generate_data")
+        return 1 if problems else 0
+    out = args.out
+    if args.scale != 1 and out is None:
+        out = data_dir().parent / ".artifacts" / "bulk-data"
+        print(f"bulk mode writes to {out}; do not commit it")
+    only = [part.strip() for part in args.only.split(",")] if args.only else None
+    try:
+        written = generate_all(args.seed, only=only, out_root=out, scale=args.scale)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    for path, count in written:
+        print(f"  {path}  ({count})")
+    print(f"{len(written)} item(s) written. All records are synthetic.")
+    return 0
 
-Card numbers are Luhn-valid and drawn from ranges reserved for testing. SSNs
-match the US format. Email domains use `.invalid`, which is reserved by RFC 2606
-and can never resolve. This is intentional: PII detection and redaction cannot
-be demonstrated against realistic identifier shapes rather than obvious placeholders.
 
-No record corresponds to a real person, account, transaction, claim, or filing.
-"Meridian Federal Bancorp" is not a real company.
-
-See `docs/governance/data-handling.md`.
-"""
+if __name__ == "__main__":
+    sys.exit(main())

@@ -104,7 +104,7 @@ if LIVE:
 #%% md
 ## What this notebook did not cover
 
-Automated factuality grading, retrieval ranking, or reviewer workflow design.
+Automated factuality grading, retrieval ranking, or reviewer workflow design. Foundry Guardrails' groundedness detection is not available for Claude deployments, so this smoke test (and the cloud evaluations in lab folder 15) stand in for it.
 
 ## Primary sources
 

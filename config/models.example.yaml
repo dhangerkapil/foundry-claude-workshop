@@ -23,71 +23,92 @@ foundry:
   #   azure     -> "Hosted on Azure". Anthropic-hosted-only features return 400.
   #   anthropic -> "Hosted on Anthropic". Files API / Skills API / code execution
   #                / programmatic tool calling become reachable.
-  # Verify, do not assume: `az cognitiveservices usage list` shows the consumed
-  # quota row. A consumed `...claude-sonnet-5.Azure` row means Hosted on Azure.
+  # Verify, do not assume: the deployment's `properties.model.version` is the
+  # hosting type (1 = Hosted on Anthropic, 2 = Hosted on Azure).
+  # `python -m fsi_workshop.cli preflight` reads it for every role.
   hosting_version: azure
+  # Optional `anthropic-version` header pin. Leave empty to use the SDK default
+  # (2026-10-21 on anthropic 2.x), which Foundry accepts for Claude 5.5
+  # (docs/probes/claude-foundry-2026-12-14.md). Set "2023-06-01" only as a
+  # fallback for a resource that rejects the newer version.
+  anthropic_version: ""
 
 models:
   opus:
-    deployment: claude-opus-5
-    model_id: claude-opus-5
+    deployment: claude-opus-5-5
+    model_id: claude-opus-5-5
     model_version: "2"
     # Requests and uncached input tokens per minute as reported by
     # `az cognitiveservices account deployment show --query properties.rateLimits`.
     # The API names the second key `token`; for Claude it represents ITPM.
     # OTPM is a separate published limit and is not returned in this pair.
+    # Default pay-as-you-go quota for the 5.x models: 40 RPM / 40K ITPM / 8K OTPM.
     rpm: 40
     tpm: 40000
-    # USD per million tokens. Update from the Foundry pricing blade at release
-    # tagging time; docs/delivery/cost-model.md records the snapshot date.
-    input_cost_per_mtok: 5.00
-    output_cost_per_mtok: 25.00
-    cache_write_cost_per_mtok: 6.25   # 5-minute TTL; a write costs MORE than base input
-    cache_read_cost_per_mtok: 0.50
+    otpm: 8000
+    # USD per million tokens (Anthropic list price for Claude 5.5). Update from
+    # the Foundry pricing blade at release tagging time;
+    # docs/delivery/cost-model.md records the snapshot date.
+    input_cost_per_mtok: 4.00
+    output_cost_per_mtok: 20.00
+    cache_write_cost_per_mtok: 5.00   # 5-minute TTL, 1.25x input; a write costs MORE than base input
+    cache_read_cost_per_mtok: 0.20    # 0.05x input on Opus/Sonnet 5.5 (0.1x on most models)
     # Minimum cacheable prompt length. Below this, prompt caching silently does
     # nothing and returns NO error - a cache_read of 0 is the only signal.
     cache_min_tokens: 512
     # Thinking modes this model accepts. Sending the wrong one is a 400.
     thinking_modes: [adaptive]
-    # Sampling controls this model REJECTS with 400.
-    rejects_sampling: [temperature, top_k]
+    # Sampling controls this model REJECTS with 400 (under both API versions).
+    rejects_sampling: [temperature, top_p, top_k]
+    # Data Zone Standard deployment? Data stays in the zone, at +10% price.
+    # Point `deployment` at a DataZoneStandard deployment (for example
+    # claude-opus-5-5-dz) and set this to true.
+    data_zone: false
 
   sonnet:
-    deployment: claude-sonnet-5
-    model_id: claude-sonnet-5
+    deployment: claude-sonnet-5-5
+    model_id: claude-sonnet-5-5
     model_version: "2"
-    rpm: 20
-    tpm: 20000
+    rpm: 40
+    tpm: 40000
+    otpm: 8000
     input_cost_per_mtok: 2.00
     output_cost_per_mtok: 10.00
     cache_write_cost_per_mtok: 2.50
-    cache_read_cost_per_mtok: 0.20
-    cache_min_tokens: 1024
+    cache_read_cost_per_mtok: 0.10    # 0.05x input
+    cache_min_tokens: 512
     thinking_modes: [adaptive]
-    rejects_sampling: [temperature, top_k]
+    rejects_sampling: [temperature, top_p, top_k]
+    data_zone: false
 
-  # The "small" role is what high-volume, low-stakes lab steps use.
-  # If no Haiku deployment exists, point this at Sonnet and set
-  # `is_downgraded: true` so the cost model reports the substitution instead of
-  # quietly under-reporting spend.
+  # The "small" role is what high-volume, low-stakes lab steps use: Haiku 5.5.
+  # In the reference resource it is the additive `fsiws-claude-haiku-5-5`
+  # deployment; use whatever name your Haiku 5.5 deployment has.
   small:
-    deployment: claude-sonnet-5
-    model_id: claude-sonnet-5
+    deployment: claude-haiku-5-5
+    model_id: claude-haiku-5-5
     model_version: "2"
-    rpm: 20
-    tpm: 20000
-    input_cost_per_mtok: 2.00
-    output_cost_per_mtok: 10.00
-    cache_write_cost_per_mtok: 2.50
-    cache_read_cost_per_mtok: 0.20
-    cache_min_tokens: 1024
+    rpm: 40
+    tpm: 40000
+    otpm: 8000
+    input_cost_per_mtok: 0.10
+    output_cost_per_mtok: 0.50
+    cache_write_cost_per_mtok: 0.125
+    cache_read_cost_per_mtok: 0.01
+    # Haiku 5.5 list prices apply up to 100K prompt tokens (input + cache reads
+    # + cache writes). Above that the long-context rates apply to the WHOLE
+    # request, cached tokens included. Config loading refuses a threshold
+    # without its input and output rates, so an estimate never falls back to
+    # the cheaper tier.
+    long_context_threshold_tokens: 100000
+    long_context_input_cost_per_mtok: 0.50
+    long_context_output_cost_per_mtok: 2.50
+    long_context_cache_write_cost_per_mtok: 0.625
+    long_context_cache_read_cost_per_mtok: 0.05
+    cache_min_tokens: 512
     thinking_modes: [adaptive]
-    rejects_sampling: [temperature, top_k]
-    is_downgraded: true
-    downgrade_note: >-
-      No Haiku deployment in this resource. The small-model role runs on Sonnet,
-      which costs materially more per token. Recalculate class cost before
-      scheduling a large cohort.
+    rejects_sampling: [temperature, top_p, top_k]
+    data_zone: false
 
   # Claude has no embeddings model. RAG labs need a non-Claude deployment.
   embedding:

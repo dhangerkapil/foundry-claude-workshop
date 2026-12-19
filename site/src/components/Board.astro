@@ -1,0 +1,481 @@
+---
+// The interactive workshop board (research 8.8). The markup is rendered at
+// build time from the catalog (src/data/board-catalog.json, written by
+// scripts/generate.mjs); the client script only reads and writes
+// localStorage. No network calls, no third-party scripts.
+import data from '../data/board-catalog.json';
+import { STATUSES, PHASES, NOTES_MAX, FIELD_MAX, EVIDENCE_MAX } from '../lib/board-state.mjs';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const label = Object.fromEntries(STATUSES);
+const lanes = data.pillars.map((p) => ({
+  ...p,
+  rows: p.areas.flatMap((a: { name: string; swimlanes: string[] }) =>
+    a.swimlanes.map((s) => ({
+      area: a.name,
+      swimlane: s,
+      cells: PHASES.map((ph) => data.tasks.filter((t) => t.pillar === p.pillar && t.area === a.name && t.swimlane === s && t.phase === ph)),
+    })),
+  ).filter((r: { cells: unknown[][] }) => r.cells.some((c) => c.length)),
+}));
+---
+
+<div class="ws-board" data-base={base}>
+  <div class="ws-board-banner" id="ws-storage-banner" role="alert" hidden>
+    <strong>This browser can't save board entries</strong> (storage is blocked or full). Entries saved earlier still show, but new changes last only until you leave this page. Export JSON before you close it.
+  </div>
+  <p class="ws-board-privacy">
+    Your entries stay in this browser only (key <code id="ws-key-prefix">aai:v1:default:*</code>). Nothing is sent anywhere. Workshop:{' '}
+    <strong id="ws-workshop-id">default</strong> (add <code>?workshop=&lt;name&gt;</code> to the address to keep workshops apart).
+  </p>
+
+  <div class="ws-board-toolbar" role="toolbar" aria-label="Board actions">
+    <button type="button" class="ws-btn" id="ws-export-json">Export JSON</button>
+    <button type="button" class="ws-btn" id="ws-export-csv">Export CSV</button>
+    <span class="ws-import">
+      <label for="ws-import-file" class="ws-btn">Import file</label>
+      <input type="file" id="ws-import-file" accept=".json,application/json" class="sr-only" />
+      <label for="ws-import-mode">Import mode</label>
+      <select id="ws-import-mode">
+        <option value="merge">Merge with my entries</option>
+        <option value="replace">Replace my entries</option>
+      </select>
+    </span>
+    <a class="ws-btn" id="ws-report-link" href={`${base}report/`}>Open the report</a>
+    <button type="button" class="ws-btn ws-btn-danger" id="ws-clear">Clear all data</button>
+  </div>
+  <div id="ws-live" class="ws-live" role="status" aria-live="polite"></div>
+  <div id="ws-errors" class="ws-errors" role="alert" hidden></div>
+
+  <div class="ws-tabs" role="tablist" aria-label="Pillars">
+    {
+      lanes.map((p, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${p.pillar}`}
+          aria-controls={`panel-${p.pillar}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? '0' : '-1'}
+          data-pillar={p.pillar}
+        >
+          {p.order}. {p.title}
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    lanes.map((p, i) => (
+      <section class="ws-panel" role="tabpanel" id={`panel-${p.pillar}`} aria-labelledby={`tab-${p.pillar}`} hidden={i !== 0} data-pillar={p.pillar}>
+        <p class="ws-progress" data-progress={p.pillar} />
+        <div class="ws-grid-wrap" role="region" tabindex="0" aria-label={`${p.title} board, scrollable`}>
+          <table class="ws-grid">
+            <caption class="sr-only">{p.title}: tasks by area and swimlane (rows) and phase (columns)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Area / swimlane</th>
+                {PHASES.map((ph) => <th scope="col">{ph}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {p.rows.map((r) => (
+                <tr>
+                  <th scope="row">
+                    <span class="ws-area">{r.area}</span>
+                    <span class="ws-lane">{r.swimlane}</span>
+                  </th>
+                  {r.cells.map((cell, ci) => (
+                    <td data-phase={PHASES[ci]}>
+                      <ul class="ws-cards" aria-label={`${r.swimlane}, ${PHASES[ci]}`}>
+                        {cell.map((t) => (
+                          <li>
+                            <button type="button" class="ws-card" data-task={t.id} aria-haspopup="dialog">
+                              <span class="ws-card-id">{t.id}</span>
+                              <span class="ws-card-title">{t.title}</span>
+                              <span class="ws-chips">
+                                <span class={`ws-chip ws-pri-${t.priority}`}>{t.priority}</span>
+                                <span class="ws-chip">Effort {t.effort}</span>
+                                <span class="ws-chip">Impact {t.user_impact}</span>
+                                <span class="ws-chip ws-status" data-status-for={t.id}>
+                                  {label[t.status]}
+                                </span>
+                                <span class="ws-chip ws-suggest" data-suggest-for={t.id} hidden />
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))
+  }
+
+  <dialog class="ws-editor" id="ws-editor" aria-labelledby="ws-editor-title">
+    <form method="dialog" id="ws-editor-form">
+      <header class="ws-editor-head">
+        <h2 id="ws-editor-title">Task</h2>
+        <button type="button" class="ws-btn" id="ws-editor-close" aria-label="Close without saving">Close</button>
+      </header>
+      <p id="ws-editor-meta" class="ws-editor-meta"></p>
+      <p><a id="ws-editor-doc" href="#">Read the task guidance</a></p>
+      <div id="ws-suggest-box" class="ws-suggest-box" hidden>
+        <p>The readiness export suggests <strong id="ws-suggest-label"></strong>. Confirm it with the room.</p>
+        <button type="button" class="ws-btn" id="ws-suggest-accept">Accept suggestion</button>
+        <button type="button" class="ws-btn" id="ws-suggest-dismiss">Dismiss suggestion</button>
+      </div>
+      <label for="ws-f-status">Status</label>
+      <select id="ws-f-status">
+        {STATUSES.map(([k, l]) => <option value={k}>{l}</option>)}
+      </select>
+      <label for="ws-f-owner">Owner</label>
+      <input id="ws-f-owner" type="text" maxlength={FIELD_MAX} autocomplete="off" />
+      <label for="ws-f-date">Target date</label>
+      <input id="ws-f-date" type="date" />
+      <label for="ws-f-evidence">Evidence</label>
+      <textarea id="ws-f-evidence" rows="2" maxlength={EVIDENCE_MAX} aria-describedby="ws-evidence-help"></textarea>
+      <p id="ws-evidence-help" class="ws-help">A link or a short reference: a ticket, a readiness check ID, a document.</p>
+      <label for="ws-f-notes">Notes</label>
+      <textarea id="ws-f-notes" rows="6" maxlength={NOTES_MAX} aria-describedby="ws-notes-count"></textarea>
+      <p id="ws-notes-count" class="ws-help" aria-live="polite">0 of {NOTES_MAX} characters</p>
+      <div class="ws-editor-actions">
+        <button type="submit" class="ws-btn ws-btn-primary" id="ws-editor-save" value="save">Save</button>
+        <button type="button" class="ws-btn" id="ws-editor-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script>
+  import data from '../data/board-catalog.json';
+  import {
+    STATUS_LABEL,
+    NOTES_MAX,
+    storageKey,
+    isStorageKey,
+    workshopIdFrom,
+    parseStored,
+    serializeStored,
+    validateOverride,
+    isEmptyOverride,
+    parseImport,
+    applyImport,
+    exportJson,
+    exportCsv,
+  } from '../lib/board-state.mjs';
+
+  const root = document.querySelector<HTMLElement>('.ws-board')!;
+  const base = root.dataset.base!;
+  const workshopId = workshopIdFrom(new URLSearchParams(location.search).get('workshop'));
+  const byId = new Map(data.tasks.map((t) => [t.id, t]));
+  const catalog = new Map(data.tasks.map((t) => [t.id, t.pillar]));
+  const state: Record<string, Record<string, any>> = {};
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const live = $('ws-live');
+  const errorsBox = $('ws-errors');
+
+  // Reading and writing are separate: a full quota makes writes throw while
+  // saved entries can still be read (for display and export) and removed.
+  let storage: Storage | null = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = null;
+  }
+  const blocked = () => ($('ws-storage-banner').hidden = false);
+  if (!storage) blocked();
+  else {
+    try {
+      const probe = 'aai:v1:__probe__';
+      storage.setItem(probe, '1');
+      storage.removeItem(probe);
+    } catch {
+      blocked();
+    }
+  }
+
+  $('ws-workshop-id').textContent = workshopId;
+  $('ws-key-prefix').textContent = `aai:v1:${workshopId}:*`;
+  // Every link to the report on this page (the toolbar button and the prose
+  // link) carries the current workshop, so the report shows the same entries.
+  if (workshopId !== 'default') {
+    const reportPath = new URL(`${base}report/`, location.origin).pathname;
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+      const u = new URL(a.href, location.href);
+      if (u.origin === location.origin && u.pathname === reportPath) {
+        u.searchParams.set('workshop', workshopId);
+        a.href = u.href;
+      }
+    }
+  }
+
+  const say = (msg: string) => {
+    live.textContent = '';
+    window.setTimeout(() => (live.textContent = msg), 30);
+  };
+  const showErrors = (errs: string[]) => {
+    errorsBox.hidden = !errs.length;
+    errorsBox.textContent = '';
+    if (!errs.length) return;
+    const p = document.createElement('p');
+    p.textContent = `The import was rejected (${errs.length} problem${errs.length > 1 ? 's' : ''}). Nothing was changed.`;
+    const ul = document.createElement('ul');
+    for (const e of errs.slice(0, 20)) {
+      const li = document.createElement('li');
+      li.textContent = e;
+      ul.append(li);
+    }
+    errorsBox.append(p, ul);
+  };
+
+  const known = new Set(byId.keys());
+  for (const p of data.pillars) {
+    state[p.pillar] = {};
+    if (!storage) continue;
+    let text: string | null = null;
+    try {
+      text = storage.getItem(storageKey(workshopId, p.pillar));
+    } catch {
+      blocked();
+      continue;
+    }
+    const r = parseStored(text, known);
+    state[p.pillar] = r.tasks;
+    if (r.errors.length) say(`Some saved entries for ${p.title} were unreadable and were skipped.`);
+  }
+
+  const save = (pillar: string) => {
+    if (!storage) return;
+    try {
+      storage.setItem(storageKey(workshopId, pillar), serializeStored(state[pillar]));
+    } catch {
+      blocked();
+    }
+  };
+
+  const statusOf = (id: string) => state[byId.get(id)!.pillar][id]?.status ?? byId.get(id)!.status;
+  const render = (id: string) => {
+    const o = state[byId.get(id)!.pillar][id] ?? {};
+    const chip = root.querySelector<HTMLElement>(`[data-status-for="${id}"]`)!;
+    const st = statusOf(id);
+    chip.textContent = STATUS_LABEL[st];
+    chip.dataset.status = st;
+    const sug = root.querySelector<HTMLElement>(`[data-suggest-for="${id}"]`)!;
+    sug.hidden = !o.suggestedStatus;
+    sug.textContent = o.suggestedStatus ? `Suggested: ${STATUS_LABEL[o.suggestedStatus]}` : '';
+  };
+  const renderProgress = (pillar: string) => {
+    const mine = data.tasks.filter((t) => t.pillar === pillar);
+    const reviewed = mine.filter((t) => statusOf(t.id) !== 'not-reviewed').length;
+    const el = root.querySelector<HTMLElement>(`[data-progress="${pillar}"]`)!;
+    el.textContent = `${reviewed} of ${mine.length} tasks reviewed.`;
+  };
+  const renderAll = () => {
+    for (const id of byId.keys()) render(id);
+    for (const p of data.pillars) renderProgress(p.pillar);
+  };
+  renderAll();
+
+  // Tabs: roving tabindex, arrows, Home and End (WAI-ARIA tabs pattern).
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const select = (tab: HTMLButtonElement, focus = true) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(`panel-${t.dataset.pillar}`).hidden = !on;
+    }
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (e) => {
+      const k = e.key;
+      let j = -1;
+      if (k === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (k === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (k === 'Home') j = 0;
+      else if (k === 'End') j = tabs.length - 1;
+      if (j >= 0) {
+        e.preventDefault();
+        select(tabs[j]);
+      }
+    });
+  });
+
+  // Editor.
+  const dlg = $<HTMLDialogElement>('ws-editor');
+  const f = {
+    status: $<HTMLSelectElement>('ws-f-status'),
+    owner: $<HTMLInputElement>('ws-f-owner'),
+    date: $<HTMLInputElement>('ws-f-date'),
+    evidence: $<HTMLTextAreaElement>('ws-f-evidence'),
+    notes: $<HTMLTextAreaElement>('ws-f-notes'),
+  };
+  let current: string | null = null;
+  let opener: HTMLElement | null = null;
+  let pendingSuggestion: string | undefined;
+  const count = () => ($('ws-notes-count').textContent = `${f.notes.value.length} of ${NOTES_MAX} characters`);
+  f.notes.addEventListener('input', count);
+
+  const open = (id: string, from: HTMLElement) => {
+    const t = byId.get(id)!;
+    const o = state[t.pillar][id] ?? {};
+    current = id;
+    opener = from;
+    pendingSuggestion = o.suggestedStatus;
+    $('ws-editor-title').textContent = `${t.id}: ${t.title}`;
+    $('ws-editor-meta').textContent = `${t.area} / ${t.swimlane} · ${t.phase} · ${t.priority} · effort ${t.effort} · user impact ${t.user_impact} · risk ${t.risk_tier}`;
+    $<HTMLAnchorElement>('ws-editor-doc').href = `${base}${t.url}`;
+    f.status.value = o.status ?? t.status;
+    f.owner.value = o.owner ?? '';
+    f.date.value = o.targetDate ?? '';
+    f.evidence.value = o.evidence ?? '';
+    f.notes.value = o.notes ?? '';
+    $('ws-suggest-box').hidden = !pendingSuggestion;
+    $('ws-suggest-label').textContent = pendingSuggestion ? STATUS_LABEL[pendingSuggestion] : '';
+    count();
+    dlg.showModal();
+    f.status.focus();
+  };
+  root.addEventListener('click', (e) => {
+    const card = (e.target as HTMLElement).closest<HTMLButtonElement>('.ws-card');
+    if (card) open(card.dataset.task!, card);
+  });
+  const close = () => {
+    dlg.close();
+    opener?.focus();
+  };
+  $('ws-editor-close').addEventListener('click', close);
+  $('ws-editor-cancel').addEventListener('click', close);
+  dlg.addEventListener('close', () => opener?.focus());
+  $('ws-suggest-accept').addEventListener('click', () => {
+    if (pendingSuggestion) f.status.value = pendingSuggestion;
+    pendingSuggestion = undefined;
+    $('ws-suggest-box').hidden = true;
+    f.status.focus();
+  });
+  $('ws-suggest-dismiss').addEventListener('click', () => {
+    pendingSuggestion = undefined;
+    $('ws-suggest-box').hidden = true;
+    f.status.focus();
+  });
+  $('ws-editor-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!current) return;
+    const t = byId.get(current)!;
+    const r = validateOverride({
+      status: f.status.value,
+      owner: f.owner.value,
+      targetDate: f.date.value,
+      evidence: f.evidence.value,
+      notes: f.notes.value,
+      suggestedStatus: pendingSuggestion,
+    });
+    if (r.errors.length) {
+      say(r.errors.join('. '));
+      return;
+    }
+    if (isEmptyOverride(r.value)) delete state[t.pillar][current];
+    else state[t.pillar][current] = r.value;
+    save(t.pillar);
+    render(current);
+    renderProgress(t.pillar);
+    close();
+    say(`${t.id} saved: ${STATUS_LABEL[statusOf(t.id)]}.`);
+  });
+
+  // Export.
+  const download = (name: string, type: string, body: string) => {
+    const url = URL.createObjectURL(new Blob([body], { type }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  $('ws-export-json').addEventListener('click', () => {
+    download(`aai-board-${workshopId}-${stamp()}.json`, 'application/json', JSON.stringify(exportJson(workshopId, state), null, 2));
+    say('JSON exported.');
+  });
+  $('ws-export-csv').addEventListener('click', () => {
+    const rows = data.tasks.map((t) => ({ ...t, url: new URL(`${base}${t.url}`, location.origin).href }));
+    download(`aai-board-${workshopId}-${stamp()}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + exportCsv(rows, state));
+    say('CSV exported.');
+  });
+
+  // Import.
+  const fileInput = $<HTMLInputElement>('ws-import-file');
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    if (file.size > 5_000_000) {
+      showErrors(['the file is larger than 5 MB']);
+      return;
+    }
+    const r = parseImport(await file.text(), catalog);
+    if (r.errors.length) {
+      showErrors(r.errors);
+      say('Import rejected.');
+      return;
+    }
+    showErrors([]);
+    const mode = $<HTMLSelectElement>('ws-import-mode').value;
+    let n = 0;
+    for (const p of data.pillars) {
+      const incoming = r.pillars[p.pillar];
+      if (!incoming && mode === 'merge') continue;
+      if (!incoming && r.source === 'readiness') continue;
+      state[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
+      n += Object.keys(incoming ?? {}).length;
+      save(p.pillar);
+    }
+    renderAll();
+    const what = r.source === 'readiness' ? 'readiness export: statuses kept as suggestions for review' : 'board export';
+    say(`Imported ${n} task entries from a ${what} (${mode}).`);
+  });
+
+  // Clear all data for every workshop (the shared-origin caveat in research 8.8).
+  $('ws-clear').addEventListener('click', () => {
+    if (!window.confirm('Delete every board entry this site stored in this browser, for all workshops? Export first if you need them.')) return;
+    // Announce success only when every stored key is actually gone.
+    let left = 0;
+    if (storage) {
+      try {
+        const keys: string[] = [];
+        for (let i = 0; i < storage.length; i++) {
+          const k = storage.key(i);
+          if (k && isStorageKey(k)) keys.push(k);
+        }
+        for (const k of keys) {
+          try {
+            storage.removeItem(k);
+          } catch {
+            /* counted below */
+          }
+        }
+        for (let i = 0; i < storage.length; i++) if (isStorageKey(storage.key(i))) left++;
+      } catch {
+        left = -1;
+      }
+    }
+    for (const p of data.pillars) state[p.pillar] = {};
+    renderAll();
+    if (!storage) say('Board entries cleared from this page. This browser blocks storage, so nothing was saved here.');
+    else if (left === 0) say('All board data cleared from this browser.');
+    else {
+      blocked();
+      say('Some board data could not be deleted from this browser. Clear this site’s data in the browser settings.');
+    }
+  });
+</script>

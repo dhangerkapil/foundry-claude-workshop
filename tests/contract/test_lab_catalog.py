@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from scripts.workshop_catalog import REPO_ROOT, notebook_specs, published_notebooks
 
 CATALOG_PATH = Path("config") / "lab-catalog.yaml"
 
@@ -185,6 +186,67 @@ def test_built_labs_declare_notebooks_that_exist() -> None:
             if not (Path(lab["path"]) / name).is_file():
                 missing.append(f"{lab['id']}: {lab['path']}{name}")
     assert not missing, f"catalogue declares notebooks that do not exist: {missing}"
+
+
+def test_specs_and_published_notebooks_have_catalogue_owners() -> None:
+    """Built specs/outputs are bijective; designed specs are reserved WIP only."""
+    data = catalog()
+    specs = notebook_specs(data)
+    published = published_notebooks(data)
+    assert [REPO_ROOT / path.relative_to(REPO_ROOT / "notebooks_src").with_suffix(".ipynb")
+            for path in specs] == published
+    on_disk = {
+        notebook for folder in REPO_ROOT.iterdir()
+        if folder.is_dir() and re.match(r"^\d{2,}-", folder.name)
+        for notebook in folder.rglob("*.ipynb")
+    }
+    assert set(published) == on_disk, (
+        f"catalogue-only notebooks: {set(published) - on_disk}; "
+        f"uncatalogued outputs: {on_disk - set(published)}"
+    )
+
+
+def test_catalogue_display_metadata_covers_every_published_module() -> None:
+    data = catalog()
+    matrix = yaml.safe_load(Path("config/compatibility.yaml").read_text(encoding="utf-8"))
+    areas = matrix["meta"]["areas"]
+    phase_ids = [lid for phase in data["phases"] for lid in phase["modules"]]
+    assert len(phase_ids) == len(set(phase_ids)), "a module appears in multiple learning phases"
+    assert set(phase_ids) <= {lab["id"] for lab in data["labs"]}
+    published_ids = []
+    for lab in built_labs():
+        if not lab.get("notebooks"):
+            continue
+        published_ids.append(lab["id"])
+        assert lab["path"] in data["folders"], f"module {lab['id']} has no folder metadata"
+        metadata = data["folders"][lab["path"]]
+        for field in ("blurb", "sdk", "runs_where", "overview"):
+            assert metadata.get(field), f"{lab['path']} missing {field}"
+        overview = metadata["overview"]
+        assert overview["group"] in {"core", "agents"}
+        required = ("title", "scenario") if overview["group"] == "core" else ("description",)
+        assert all(overview.get(field) for field in required)
+        docs = {area["doc"] for area in areas if int(lab["id"]) in area.get("labs", [])}
+        assert lab.get("concept_doc") in docs, f"module {lab['id']} concept doc disagrees with its area"
+        assert Path(lab["concept_doc"]).is_file()
+    assert [lid for lid in phase_ids if lid in published_ids] == published_ids, (
+        "learning phases must include every built notebook module in catalogue order"
+    )
+
+
+def test_optional_requires_extras_names_real_dependency_groups() -> None:
+    # The current Python floor is 3.10 (before stdlib tomllib). Extra names in
+    # this repository are unquoted packaging identifiers on assignment lines.
+    project = Path("pyproject.toml").read_text(encoding="utf-8")
+    section = project.split("[project.optional-dependencies]", 1)[1].split("\n[", 1)[0]
+    available = set(re.findall(r"(?m)^([a-z0-9-]+)\s*=", section))
+    assert available, "no optional dependency groups found in pyproject.toml"
+    for lab in labs():
+        extras = lab.get("requires_extras", [])
+        assert isinstance(extras, list), f"module {lab['id']} requires_extras must be a list"
+        assert all(isinstance(extra, str) for extra in extras)
+        assert len(extras) == len(set(extras)), f"module {lab['id']} repeats an extra"
+        assert set(extras) <= available, f"module {lab['id']} unknown extras: {set(extras) - available}"
 
 
 def test_deep_dives_carry_the_practical_sections() -> None:

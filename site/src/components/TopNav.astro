@@ -1,0 +1,30 @@
+---
+// ZT-style top navigation: Plan, Learn, Board, Assess, FAQs. Rendered in the
+// header slot Starlight uses for social icons (visible from 50rem up), so
+// search and the theme picker keep their defaults. Narrow screens get the same
+// links from the sidebar menu, or from the Header menu on splash pages.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import { NAV, href } from './nav';
+---
+
+<nav class="ws-topnav" aria-label="Workshop">
+  {
+    NAV.map((item) =>
+      'items' in item ? (
+        <details>
+          <summary>{item.label}</summary>
+          <ul>
+            {item.items.map((l) => (
+              <li>
+                <a href={href(l.path)}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <a href={href(item.path)}>{item.label}</a>
+      ),
+    )
+  }
+</nav>
+<Default />

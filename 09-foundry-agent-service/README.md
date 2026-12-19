@@ -14,15 +14,18 @@ Claude models registered as agents **inside Microsoft Foundry**, rather than cal
 
 **Read [docs/delivery/cleanup.md](../docs/delivery/cleanup.md) before you run notebook 36, not after.** Nothing here deletes an agent - that is deliberate, so a room can inspect what it built and a facilitator can show the same agent twice. It also means nothing is torn down for you.
 
+> **Validation on 16 and 17 December 2026.** Reviewers accepted notebooks 34 to 36. Hosted container evidence includes service logs. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) lists each run, model and cost. Published copies omit outputs.
+
 ## Before you start
 
 Complete [00-setup](../00-setup/README.md) and get a green `python -m fsi_workshop.cli preflight`.
 
 Notebook 36 imports both SDKs. If you did not use the complete setup command,
-install this folder's dependencies before continuing:
+sync the workshop environment, including `foundry` and `agent-sdk`, before continuing:
 
 ```powershell
-pip install -e ".[notebooks,agent-sdk,agents]"
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 ```
 
 These notebooks assume the earlier folders. Numbering is global across the repository, so run in number order.

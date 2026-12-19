@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D04 application.json in each packet.",
+  "properties": {
+    "applicant": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "additionalProperties": false,
+          "properties": {
+            "address_line": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "city": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "country": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            },
+            "region": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "address_line",
+            "city",
+            "country",
+            "region"
+          ],
+          "type": "object"
+        },
+        "customer_id": {
+          "pattern": "^MFG-C-\\d{5}$",
+          "type": "string"
+        },
+        "entity_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "established": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "industry": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "legal_name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "owners": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "ownership_pct": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "ownership_pct"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "tax_id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "customer_id",
+        "entity_type",
+        "established",
+        "industry",
+        "legal_name",
+        "owners",
+        "tax_id"
+      ],
+      "type": "object"
+    },
+    "application_id": {
+      "pattern": "^LP-2026-\\d{4}$",
+      "type": "string"
+    },
+    "brand": {
+      "const": "Meridian Bank N.A."
+    },
+    "channel": {
+      "const": "relationship_manager"
+    },
+    "declarations": {
+      "additionalProperties": false,
+      "properties": {
+        "bankruptcy_last_7_years": {
+          "type": "boolean"
+        },
+        "litigation_pending": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "bankruptcy_last_7_years",
+        "litigation_pending"
+      ],
+      "type": "object"
+    },
+    "documents": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "request": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "collateral_offered": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "stated_value": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "type": {
+                "enum": [
+                  "accounts_receivable",
+                  "equipment",
+                  "real_estate"
+                ]
+              }
+            },
+            "required": [
+              "description",
+              "stated_value",
+              "type"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "indicative_rate_pct": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "product": {
+          "enum": [
+            "term_loan",
+            "revolving_line",
+            "equipment_loan"
+          ]
+        },
+        "purpose": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "term_months": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amount",
+        "collateral_offered",
+        "indicative_rate_pct",
+        "product",
+        "purpose",
+        "term_months"
+      ],
+      "type": "object"
+    },
+    "stated_financials": {
+      "additionalProperties": false,
+      "properties": {
+        "annual_revenue": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "existing_annual_debt_service": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "fiscal_year": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "annual_revenue",
+        "existing_annual_debt_service",
+        "fiscal_year"
+      ],
+      "type": "object"
+    },
+    "submitted_on": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true
+    }
+  },
+  "required": [
+    "applicant",
+    "application_id",
+    "brand",
+    "channel",
+    "declarations",
+    "documents",
+    "request",
+    "stated_financials",
+    "submitted_on",
+    "synthetic"
+  ],
+  "title": "LoanApplication",
+  "type": "object"
+}

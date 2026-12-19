@@ -1,0 +1,1108 @@
+{
+  "as_of": "2026-11-30",
+  "dataset": "D02",
+  "notes": [
+    "patterns lists every seeded typology, decoy and alert scenario; expected_flag says whether monitoring should treat it as suspicious.",
+    "Search semantics for tool_checks: dates are inclusive and compare the date part of booked_at; min_amount is inclusive; every status is returned unless a status filter is given.",
+    "For credit products current_balance is the amount owed."
+  ],
+  "patterns": [
+    {
+      "account_ids": [
+        "MB-ACC-200001"
+      ],
+      "anchor": "A1",
+      "customer_id": "MFG-C-10001",
+      "expected_flag": true,
+      "kind": "typology",
+      "linked_alert_id": "AML-2026-5001",
+      "name": "Cash deposits just below the $10,000 CTR threshold across three branches",
+      "pattern_id": "TYP-STR-01",
+      "totals": {
+        "attempts": 8,
+        "posted": 8,
+        "posted_amount": 76750.0
+      },
+      "transaction_ids": [
+        "TXN-26-000173",
+        "TXN-26-000177",
+        "TXN-26-000205",
+        "TXN-26-000212",
+        "TXN-26-000218",
+        "TXN-26-000247",
+        "TXN-26-000265",
+        "TXN-26-000306"
+      ],
+      "typology": "structuring",
+      "window": {
+        "from": "2026-11-02",
+        "to": "2026-11-12"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200006"
+      ],
+      "anchor": "A3",
+      "customer_id": "MFG-C-10003",
+      "expected_flag": true,
+      "kind": "typology",
+      "linked_alert_id": "AML-2026-5002",
+      "name": "One large inbound wire fanned out to 12 new beneficiaries within 32.3 hours",
+      "pattern_id": "TYP-FAN-01",
+      "totals": {
+        "attempts": 13,
+        "posted": 13,
+        "posted_amount": 947400.0
+      },
+      "transaction_ids": [
+        "TXN-26-000246",
+        "TXN-26-000253",
+        "TXN-26-000254",
+        "TXN-26-000256",
+        "TXN-26-000257",
+        "TXN-26-000258",
+        "TXN-26-000259",
+        "TXN-26-000260",
+        "TXN-26-000261",
+        "TXN-26-000262",
+        "TXN-26-000274",
+        "TXN-26-000278",
+        "TXN-26-000280"
+      ],
+      "typology": "fan_out",
+      "window": {
+        "from": "2026-11-09",
+        "to": "2026-11-10"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200009"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10006",
+      "expected_flag": true,
+      "kind": "typology",
+      "linked_alert_id": "AML-2026-5006",
+      "name": "Card-present use in Columbus and Lisbon 47 minutes apart",
+      "pattern_id": "TYP-GEO-01",
+      "totals": {
+        "attempts": 3,
+        "posted": 3,
+        "posted_amount": 1676.2
+      },
+      "transaction_ids": [
+        "TXN-26-000404",
+        "TXN-26-000405",
+        "TXN-26-000406"
+      ],
+      "typology": "geo_velocity",
+      "window": {
+        "from": "2026-11-21",
+        "to": "2026-11-21"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200005"
+      ],
+      "anchor": "A2",
+      "customer_id": "MFG-C-10002",
+      "expected_flag": true,
+      "kind": "typology",
+      "linked_alert_id": null,
+      "name": "Nine micro-authorisations at unrelated online merchants, then a large purchase",
+      "pattern_id": "TYP-CTS-01",
+      "totals": {
+        "attempts": 10,
+        "posted": 6,
+        "posted_amount": 1255.98
+      },
+      "transaction_ids": [
+        "TXN-26-000375",
+        "TXN-26-000376",
+        "TXN-26-000377",
+        "TXN-26-000378",
+        "TXN-26-000379",
+        "TXN-26-000380",
+        "TXN-26-000381",
+        "TXN-26-000382",
+        "TXN-26-000383",
+        "TXN-26-000384"
+      ],
+      "typology": "card_testing",
+      "window": {
+        "from": "2026-11-18",
+        "to": "2026-11-18"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200013"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10008",
+      "expected_flag": false,
+      "kind": "decoy",
+      "linked_alert_id": "AML-2026-5004",
+      "name": "Weekly cash deposits above $10,000 with a CTR filed each time",
+      "pattern_id": "DEC-CSH-01",
+      "totals": {
+        "attempts": 8,
+        "posted": 8,
+        "posted_amount": 118160.0
+      },
+      "transaction_ids": [
+        "TXN-26-000016",
+        "TXN-26-000080",
+        "TXN-26-000109",
+        "TXN-26-000145",
+        "TXN-26-000169",
+        "TXN-26-000248",
+        "TXN-26-000343",
+        "TXN-26-000421"
+      ],
+      "typology": "large_cash_with_ctr",
+      "window": {
+        "from": "2026-10-05",
+        "to": "2026-11-23"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200014"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10009",
+      "expected_flag": false,
+      "kind": "decoy",
+      "linked_alert_id": "AML-2026-5005",
+      "name": "Recurring payroll to the same eight employees every two weeks",
+      "pattern_id": "DEC-PAY-01",
+      "totals": {
+        "attempts": 16,
+        "posted": 16,
+        "posted_amount": 54552.38
+      },
+      "transaction_ids": [
+        "TXN-26-000310",
+        "TXN-26-000311",
+        "TXN-26-000312",
+        "TXN-26-000313",
+        "TXN-26-000314",
+        "TXN-26-000315",
+        "TXN-26-000316",
+        "TXN-26-000317",
+        "TXN-26-000440",
+        "TXN-26-000441",
+        "TXN-26-000442",
+        "TXN-26-000443",
+        "TXN-26-000444",
+        "TXN-26-000445",
+        "TXN-26-000446",
+        "TXN-26-000447"
+      ],
+      "typology": "payroll_fan_out",
+      "window": {
+        "from": "2026-11-13",
+        "to": "2026-11-27"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200012"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10007",
+      "expected_flag": false,
+      "kind": "decoy",
+      "linked_alert_id": null,
+      "name": "Foreign card use inside a notified travel window, with plausible timing",
+      "pattern_id": "DEC-TRV-01",
+      "totals": {
+        "attempts": 7,
+        "posted": 7,
+        "posted_amount": 964.93
+      },
+      "transaction_ids": [
+        "TXN-26-000308",
+        "TXN-26-000334",
+        "TXN-26-000355",
+        "TXN-26-000396",
+        "TXN-26-000401",
+        "TXN-26-000419",
+        "TXN-26-000438"
+      ],
+      "typology": "notified_travel",
+      "window": {
+        "from": "2026-11-12",
+        "to": "2026-11-26"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200001"
+      ],
+      "anchor": "A1",
+      "customer_id": "MFG-C-10001",
+      "expected_flag": false,
+      "kind": "baseline",
+      "linked_alert_id": null,
+      "name": "October cash deposits at the main branch (A1 baseline)",
+      "pattern_id": "A1-CASH-BASELINE",
+      "totals": {
+        "attempts": 5,
+        "posted": 5,
+        "posted_amount": 15872.24
+      },
+      "transaction_ids": [
+        "TXN-26-000004",
+        "TXN-26-000053",
+        "TXN-26-000102",
+        "TXN-26-000139",
+        "TXN-26-000157"
+      ],
+      "typology": "baseline",
+      "window": {
+        "from": "2026-10-02",
+        "to": "2026-10-30"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200077"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10046",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5007",
+      "name": "round amount wires",
+      "pattern_id": "AML-SCN-01",
+      "totals": {
+        "attempts": 3,
+        "posted": 3,
+        "posted_amount": 60000.0
+      },
+      "transaction_ids": [
+        "TXN-26-000180",
+        "TXN-26-000268",
+        "TXN-26-000364"
+      ],
+      "typology": "unexplained_round_amount_wires",
+      "window": {
+        "from": "2026-11-03",
+        "to": "2026-11-17"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200058"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10035",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5008",
+      "name": "rapid in out",
+      "pattern_id": "AML-SCN-02",
+      "totals": {
+        "attempts": 7,
+        "posted": 7,
+        "posted_amount": 22072.52
+      },
+      "transaction_ids": [
+        "TXN-26-000340",
+        "TXN-26-000346",
+        "TXN-26-000360",
+        "TXN-26-000367",
+        "TXN-26-000387",
+        "TXN-26-000388",
+        "TXN-26-000394"
+      ],
+      "typology": "funnel_account",
+      "window": {
+        "from": "2026-11-16",
+        "to": "2026-11-19"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200030"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10017",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5009",
+      "name": "cash below threshold",
+      "pattern_id": "AML-SCN-03",
+      "totals": {
+        "attempts": 4,
+        "posted": 4,
+        "posted_amount": 36200.0
+      },
+      "transaction_ids": [
+        "TXN-26-000199",
+        "TXN-26-000219",
+        "TXN-26-000270",
+        "TXN-26-000303"
+      ],
+      "typology": "structuring",
+      "window": {
+        "from": "2026-11-04",
+        "to": "2026-11-12"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200039"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10022",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5010",
+      "name": "dormant reactivation",
+      "pattern_id": "AML-SCN-04",
+      "totals": {
+        "attempts": 4,
+        "posted": 4,
+        "posted_amount": 93200.0
+      },
+      "transaction_ids": [
+        "TXN-26-000191",
+        "TXN-26-000211",
+        "TXN-26-000226",
+        "TXN-26-000250"
+      ],
+      "typology": "dormant_account_reactivation",
+      "window": {
+        "from": "2026-11-04",
+        "to": "2026-11-09"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200084"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10049",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5011",
+      "name": "third party cash",
+      "pattern_id": "AML-SCN-05",
+      "totals": {
+        "attempts": 5,
+        "posted": 5,
+        "posted_amount": 24656.49
+      },
+      "transaction_ids": [
+        "TXN-26-000171",
+        "TXN-26-000202",
+        "TXN-26-000225",
+        "TXN-26-000275",
+        "TXN-26-000321"
+      ],
+      "typology": "third_party_cash_deposits",
+      "window": {
+        "from": "2026-11-02",
+        "to": "2026-11-13"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200023"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10014",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5012",
+      "name": "elder exploitation",
+      "pattern_id": "AML-SCN-06",
+      "totals": {
+        "attempts": 3,
+        "posted": 3,
+        "posted_amount": 45500.0
+      },
+      "transaction_ids": [
+        "TXN-26-000229",
+        "TXN-26-000292",
+        "TXN-26-000352"
+      ],
+      "typology": "elder_financial_exploitation",
+      "window": {
+        "from": "2026-11-06",
+        "to": "2026-11-16"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200065"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10039",
+      "expected_flag": false,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5013",
+      "name": "seasonal business spike",
+      "pattern_id": "AML-SCN-07",
+      "totals": {
+        "attempts": 12,
+        "posted": 12,
+        "posted_amount": 114732.78
+      },
+      "transaction_ids": [
+        "TXN-26-000031",
+        "TXN-26-000083",
+        "TXN-26-000113",
+        "TXN-26-000151",
+        "TXN-26-000184",
+        "TXN-26-000281",
+        "TXN-26-000373",
+        "TXN-26-000425",
+        "TXN-26-000432",
+        "TXN-26-000434",
+        "TXN-26-000450",
+        "TXN-26-000456"
+      ],
+      "typology": "explained_volume_spike",
+      "window": {
+        "from": "2026-10-06",
+        "to": "2026-11-30"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200040"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10023",
+      "expected_flag": false,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5014",
+      "name": "property sale proceeds",
+      "pattern_id": "AML-SCN-08",
+      "totals": {
+        "attempts": 2,
+        "posted": 2,
+        "posted_amount": 712000.0
+      },
+      "transaction_ids": [
+        "TXN-26-000231",
+        "TXN-26-000245"
+      ],
+      "typology": "explained_large_inbound",
+      "window": {
+        "from": "2026-11-06",
+        "to": "2026-11-09"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200085"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10050",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5015",
+      "name": "invoice mismatch wires",
+      "pattern_id": "AML-SCN-09",
+      "totals": {
+        "attempts": 5,
+        "posted": 5,
+        "posted_amount": 134564.15
+      },
+      "transaction_ids": [
+        "TXN-26-000034",
+        "TXN-26-000117",
+        "TXN-26-000196",
+        "TXN-26-000299",
+        "TXN-26-000398"
+      ],
+      "typology": "trade_based_money_laundering",
+      "window": {
+        "from": "2026-10-07",
+        "to": "2026-11-20"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200071"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10042",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5016",
+      "name": "round amount wires",
+      "pattern_id": "AML-SCN-10",
+      "totals": {
+        "attempts": 3,
+        "posted": 3,
+        "posted_amount": 60000.0
+      },
+      "transaction_ids": [
+        "TXN-26-000179",
+        "TXN-26-000264",
+        "TXN-26-000362"
+      ],
+      "typology": "unexplained_round_amount_wires",
+      "window": {
+        "from": "2026-11-03",
+        "to": "2026-11-17"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200060"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10036",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5017",
+      "name": "rapid in out",
+      "pattern_id": "AML-SCN-11",
+      "totals": {
+        "attempts": 7,
+        "posted": 7,
+        "posted_amount": 19169.74
+      },
+      "transaction_ids": [
+        "TXN-26-000339",
+        "TXN-26-000348",
+        "TXN-26-000359",
+        "TXN-26-000366",
+        "TXN-26-000385",
+        "TXN-26-000389",
+        "TXN-26-000395"
+      ],
+      "typology": "funnel_account",
+      "window": {
+        "from": "2026-11-16",
+        "to": "2026-11-19"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200061"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10037",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5018",
+      "name": "cash below threshold",
+      "pattern_id": "AML-SCN-12",
+      "totals": {
+        "attempts": 4,
+        "posted": 4,
+        "posted_amount": 34500.0
+      },
+      "transaction_ids": [
+        "TXN-26-000200",
+        "TXN-26-000222",
+        "TXN-26-000271",
+        "TXN-26-000302"
+      ],
+      "typology": "structuring",
+      "window": {
+        "from": "2026-11-04",
+        "to": "2026-11-12"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200094"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10055",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5019",
+      "name": "dormant reactivation",
+      "pattern_id": "AML-SCN-13",
+      "totals": {
+        "attempts": 4,
+        "posted": 4,
+        "posted_amount": 93200.0
+      },
+      "transaction_ids": [
+        "TXN-26-000193",
+        "TXN-26-000209",
+        "TXN-26-000227",
+        "TXN-26-000252"
+      ],
+      "typology": "dormant_account_reactivation",
+      "window": {
+        "from": "2026-11-04",
+        "to": "2026-11-09"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200049"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10029",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5020",
+      "name": "third party cash",
+      "pattern_id": "AML-SCN-14",
+      "totals": {
+        "attempts": 5,
+        "posted": 5,
+        "posted_amount": 30588.11
+      },
+      "transaction_ids": [
+        "TXN-26-000172",
+        "TXN-26-000204",
+        "TXN-26-000223",
+        "TXN-26-000273",
+        "TXN-26-000322"
+      ],
+      "typology": "third_party_cash_deposits",
+      "window": {
+        "from": "2026-11-02",
+        "to": "2026-11-13"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200020"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10012",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5021",
+      "name": "elder exploitation",
+      "pattern_id": "AML-SCN-15",
+      "totals": {
+        "attempts": 3,
+        "posted": 3,
+        "posted_amount": 45500.0
+      },
+      "transaction_ids": [
+        "TXN-26-000232",
+        "TXN-26-000294",
+        "TXN-26-000351"
+      ],
+      "typology": "elder_financial_exploitation",
+      "window": {
+        "from": "2026-11-06",
+        "to": "2026-11-16"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200047"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10028",
+      "expected_flag": false,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5022",
+      "name": "seasonal business spike",
+      "pattern_id": "AML-SCN-16",
+      "totals": {
+        "attempts": 12,
+        "posted": 12,
+        "posted_amount": 118717.45
+      },
+      "transaction_ids": [
+        "TXN-26-000030",
+        "TXN-26-000084",
+        "TXN-26-000114",
+        "TXN-26-000150",
+        "TXN-26-000185",
+        "TXN-26-000279",
+        "TXN-26-000374",
+        "TXN-26-000426",
+        "TXN-26-000431",
+        "TXN-26-000433",
+        "TXN-26-000451",
+        "TXN-26-000457"
+      ],
+      "typology": "explained_volume_spike",
+      "window": {
+        "from": "2026-10-06",
+        "to": "2026-11-30"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200027"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10016",
+      "expected_flag": false,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5023",
+      "name": "property sale proceeds",
+      "pattern_id": "AML-SCN-17",
+      "totals": {
+        "attempts": 2,
+        "posted": 2,
+        "posted_amount": 712000.0
+      },
+      "transaction_ids": [
+        "TXN-26-000230",
+        "TXN-26-000244"
+      ],
+      "typology": "explained_large_inbound",
+      "window": {
+        "from": "2026-11-06",
+        "to": "2026-11-09"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200063"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10038",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5024",
+      "name": "invoice mismatch wires",
+      "pattern_id": "AML-SCN-18",
+      "totals": {
+        "attempts": 5,
+        "posted": 5,
+        "posted_amount": 134955.97
+      },
+      "transaction_ids": [
+        "TXN-26-000035",
+        "TXN-26-000118",
+        "TXN-26-000197",
+        "TXN-26-000301",
+        "TXN-26-000399"
+      ],
+      "typology": "trade_based_money_laundering",
+      "window": {
+        "from": "2026-10-07",
+        "to": "2026-11-20"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200073"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10043",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5025",
+      "name": "round amount wires",
+      "pattern_id": "AML-SCN-19",
+      "totals": {
+        "attempts": 3,
+        "posted": 3,
+        "posted_amount": 60000.0
+      },
+      "transaction_ids": [
+        "TXN-26-000178",
+        "TXN-26-000267",
+        "TXN-26-000363"
+      ],
+      "typology": "unexplained_round_amount_wires",
+      "window": {
+        "from": "2026-11-03",
+        "to": "2026-11-17"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200055"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10033",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5026",
+      "name": "rapid in out",
+      "pattern_id": "AML-SCN-20",
+      "totals": {
+        "attempts": 7,
+        "posted": 7,
+        "posted_amount": 21103.5
+      },
+      "transaction_ids": [
+        "TXN-26-000341",
+        "TXN-26-000347",
+        "TXN-26-000361",
+        "TXN-26-000368",
+        "TXN-26-000386",
+        "TXN-26-000390",
+        "TXN-26-000393"
+      ],
+      "typology": "funnel_account",
+      "window": {
+        "from": "2026-11-16",
+        "to": "2026-11-19"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200043"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10025",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5027",
+      "name": "cash below threshold",
+      "pattern_id": "AML-SCN-21",
+      "totals": {
+        "attempts": 4,
+        "posted": 4,
+        "posted_amount": 33700.0
+      },
+      "transaction_ids": [
+        "TXN-26-000201",
+        "TXN-26-000221",
+        "TXN-26-000269",
+        "TXN-26-000304"
+      ],
+      "typology": "structuring",
+      "window": {
+        "from": "2026-11-04",
+        "to": "2026-11-12"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200054"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10032",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5028",
+      "name": "dormant reactivation",
+      "pattern_id": "AML-SCN-22",
+      "totals": {
+        "attempts": 4,
+        "posted": 4,
+        "posted_amount": 93200.0
+      },
+      "transaction_ids": [
+        "TXN-26-000192",
+        "TXN-26-000210",
+        "TXN-26-000228",
+        "TXN-26-000251"
+      ],
+      "typology": "dormant_account_reactivation",
+      "window": {
+        "from": "2026-11-04",
+        "to": "2026-11-09"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200051"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10030",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5029",
+      "name": "third party cash",
+      "pattern_id": "AML-SCN-23",
+      "totals": {
+        "attempts": 5,
+        "posted": 5,
+        "posted_amount": 29201.01
+      },
+      "transaction_ids": [
+        "TXN-26-000170",
+        "TXN-26-000203",
+        "TXN-26-000224",
+        "TXN-26-000272",
+        "TXN-26-000323"
+      ],
+      "typology": "third_party_cash_deposits",
+      "window": {
+        "from": "2026-11-02",
+        "to": "2026-11-13"
+      }
+    },
+    {
+      "account_ids": [
+        "MB-ACC-200022"
+      ],
+      "anchor": null,
+      "customer_id": "MFG-C-10013",
+      "expected_flag": true,
+      "kind": "aml_scenario",
+      "linked_alert_id": "AML-2026-5030",
+      "name": "elder exploitation",
+      "pattern_id": "AML-SCN-24",
+      "totals": {
+        "attempts": 3,
+        "posted": 3,
+        "posted_amount": 45500.0
+      },
+      "transaction_ids": [
+        "TXN-26-000233",
+        "TXN-26-000291",
+        "TXN-26-000353"
+      ],
+      "typology": "elder_financial_exploitation",
+      "window": {
+        "from": "2026-11-06",
+        "to": "2026-11-16"
+      }
+    }
+  ],
+  "synthetic": true,
+  "tool_checks": [
+    {
+      "arguments": {
+        "customer_id": "MFG-C-10001"
+      },
+      "check_id": "MCP-01",
+      "expected": {
+        "display_name": "Tidewater Provisions LLC",
+        "kyc_risk_rating": "medium",
+        "segment": "small_business"
+      },
+      "tool": "get_customer"
+    },
+    {
+      "arguments": {
+        "customer_id": "MFG-C-10001"
+      },
+      "check_id": "MCP-02",
+      "expected": {
+        "account_ids": [
+          "MB-ACC-200001",
+          "MB-ACC-200002",
+          "MB-ACC-200003"
+        ]
+      },
+      "tool": "list_accounts"
+    },
+    {
+      "arguments": {
+        "account_id": "MB-ACC-200001"
+      },
+      "check_id": "MCP-03",
+      "expected": {
+        "as_of": "2026-11-30",
+        "currency": "USD",
+        "current_balance": 175543.69
+      },
+      "tool": "get_account_balance"
+    },
+    {
+      "arguments": {
+        "account_id": "MB-ACC-200001",
+        "channel": "cash_deposit",
+        "from_date": "2026-11-01",
+        "min_amount": 9000,
+        "to_date": "2026-11-30"
+      },
+      "check_id": "MCP-04",
+      "expected": {
+        "transaction_ids": [
+          "TXN-26-000173",
+          "TXN-26-000177",
+          "TXN-26-000205",
+          "TXN-26-000212",
+          "TXN-26-000218",
+          "TXN-26-000247",
+          "TXN-26-000265",
+          "TXN-26-000306"
+        ]
+      },
+      "tool": "search_transactions"
+    },
+    {
+      "arguments": {
+        "account_id": "MB-ACC-200005",
+        "from_date": "2026-11-18",
+        "status": "declined",
+        "to_date": "2026-11-18"
+      },
+      "check_id": "MCP-05",
+      "expected": {
+        "transaction_ids": [
+          "TXN-26-000375",
+          "TXN-26-000377",
+          "TXN-26-000379",
+          "TXN-26-000381"
+        ]
+      },
+      "tool": "search_transactions"
+    },
+    {
+      "arguments": {
+        "account_id": "MB-ACC-200006",
+        "channel": "wire_out",
+        "from_date": "2026-11-09",
+        "to_date": "2026-11-10"
+      },
+      "check_id": "MCP-06",
+      "expected": {
+        "count": 12,
+        "total_amount": 467400.0
+      },
+      "tool": "search_transactions"
+    },
+    {
+      "arguments": {
+        "account_id": "MB-ACC-200008"
+      },
+      "check_id": "MCP-07",
+      "expected": {
+        "as_of": "2026-11-30",
+        "currency": "USD",
+        "current_balance": 22416.97
+      },
+      "tool": "get_account_balance"
+    },
+    {
+      "arguments": {
+        "customer_id": "MFG-C-10004"
+      },
+      "check_id": "MCP-08",
+      "expected": {
+        "account_ids": [
+          "MB-ACC-200007"
+        ]
+      },
+      "tool": "list_accounts"
+    },
+    {
+      "arguments": {
+        "account_id": "MB-ACC-999999"
+      },
+      "check_id": "MCP-09",
+      "expected": {
+        "error": "not_found"
+      },
+      "tool": "get_account_balance"
+    },
+    {
+      "arguments": {
+        "amount": 5000,
+        "from_account_id": "MB-ACC-200001",
+        "to_account_id": "MB-ACC-200002"
+      },
+      "check_id": "MCP-10",
+      "expected": {
+        "error": "tool_not_available",
+        "reason": "The core-banking MCP server is read-only; money movement needs a human-approved payment in the payments hub."
+      },
+      "tool": "initiate_transfer"
+    }
+  ]
+}

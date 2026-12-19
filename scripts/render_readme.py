@@ -26,6 +26,13 @@ from pathlib import Path
 
 import yaml
 
+if __package__:
+    from . import check_coverage
+    from .workshop_catalog import built_labs, load_catalog
+else:
+    import check_coverage
+    from workshop_catalog import built_labs, load_catalog
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 README = REPO_ROOT / "README.md"
 CATALOG = REPO_ROOT / "config" / "lab-catalog.yaml"
@@ -36,81 +43,6 @@ BEGIN_STRUCT = "<!-- BEGIN GENERATED: structure -->"
 END_STRUCT = "<!-- END GENERATED: structure -->"
 BEGIN_TRACK = "<!-- BEGIN GENERATED: track-index -->"
 END_TRACK = "<!-- END GENERATED: track-index -->"
-
-# Track directory -> the concept doc that explains each module in it.
-AREA_DOC = {
-    "01": "01-models-and-hosting.md",
-    "02": "02-messages-api.md",
-    "03": "03-prompting-and-context.md",
-    "04": "04-structured-outputs.md",
-    "05": "05-documents-and-citations.md",
-    "06": "06-model-behaviour.md",
-    "07": "07-tool-use.md",
-    "08": "08-safety-and-evaluation.md",
-    "13": "09-agent-sdk.md",
-    "22": "10-foundry-agent-service.md",
-    "23": "10-foundry-agent-service.md",
-    "24": "10-foundry-agent-service.md",
-}
-
-# Teaching order. The Agent SDK modules are part of the Claude story, not a
-# separate track, so they sit at the end of the same numbered sequence.
-MODULE_ORDER = ["01", "02", "03", "04", "05", "06", "07", "08", "13",
-                "22", "23", "24"]
-
-# One line per notebook folder, for the tree in the README. Keyed by the
-# catalogue `path` so a folder rename fails loudly here rather than silently
-# rendering a blank description.
-FOLDER_BLURB = {
-    "01-messages-api/": "what you are running, and how to call it",
-    "02-prompting-and-context/": "prompt contracts, caching order, long context",
-    "03-structured-outputs/": "JSON you can hand to a downstream system",
-    "04-documents-and-citations/": "images, PDFs and native citations",
-    "05-model-behaviour/": "thinking, streaming, caching, token limits",
-    "06-tool-use/": "tool loops with a human approval gate",
-    "07-safety-and-evaluation/": "injection, PII, grounding, refusals",
-    "08-claude-agent-sdk/": "the Claude Code harness as a library",
-    "09-foundry-agent-service/": "agents registered inside Foundry",
-}
-
-FOLDER_SDK = {
-    "01-messages-api/": "anthropic",
-    "02-prompting-and-context/": "anthropic",
-    "03-structured-outputs/": "anthropic",
-    "04-documents-and-citations/": "anthropic",
-    "05-model-behaviour/": "anthropic",
-    "06-tool-use/": "anthropic",
-    "07-safety-and-evaluation/": "anthropic",
-    "08-claude-agent-sdk/": "claude-agent-sdk",
-    "09-foundry-agent-service/": "azure-ai-projects",
-}
-
-_LOCAL = "Your machine, against the Foundry inference endpoint"
-FOLDER_WHERE = {
-    p: (_LOCAL if sdk == "anthropic"
-        else "Your machine, but through the Claude Code harness"
-        if sdk == "claude-agent-sdk"
-        else "**Inside Foundry** - persistent resources; usage-based charges")
-    for p, sdk in FOLDER_SDK.items()
-}
-
-PHASES: list[tuple[str, str, list[str]]] = [
-    ("Phase 1 - Ground yourself",
-     "What you are actually running, and how to talk to it.",
-     ["01", "02"]),
-    ("Phase 2 - Control the output",
-     "Make Claude produce something a downstream system can consume.",
-     ["03", "04"]),
-    ("Phase 3 - Feed it real documents",
-     "Vision, PDFs and citations, plus the behaviour and cost controls.",
-     ["05", "06"]),
-    ("Phase 4 - Give it tools and test it",
-     "Tool loops with a human gate, then adversarial testing.",
-     ["07", "08"]),
-    ("Phase 5 - Build agents",
-     "The Claude Agent SDK, then agents registered in Foundry itself.",
-     ["13", "22", "23", "24"]),
-]
 
 
 def _esc(text: object) -> str:
@@ -133,7 +65,7 @@ def notebook_title(path: Path) -> str:
     return path.stem
 
 
-def render_learning_path(labs: dict[str, dict]) -> str:
+def render_learning_path(labs: dict[str, dict], catalog: dict) -> str:
     lines = [BEGIN_PATH,
              "<!-- Regenerate with: python scripts/render_readme.py",
              "     Source: config/lab-catalog.yaml + each notebook's own H1 -->",
@@ -141,7 +73,8 @@ def render_learning_path(labs: dict[str, dict]) -> str:
     grand_nb = 0
     grand_min = 0
 
-    for phase_title, phase_intro, ids in PHASES:
+    for phase in catalog["phases"]:
+        phase_title, phase_intro, ids = phase["title"], phase["intro"], phase["modules"]
         present = [labs[i] for i in ids if i in labs]
         if not present:
             continue
@@ -185,17 +118,18 @@ def _hours(minutes: int) -> str:
     return f"{h:.1f}".rstrip("0").rstrip(".") + " hours"
 
 
-def render_structure(labs: dict[str, dict]) -> str:
+def render_structure(labs: dict[str, dict], catalog: dict) -> str:
     """Draw the tree from the catalogue so a moved folder cannot go unnoticed."""
     counts: dict[str, int] = {}
-    for i in MODULE_ORDER:
-        lab = labs.get(i)
-        if not lab:
-            continue
+    for lab in labs.values():
         counts[lab["path"]] = counts.get(lab["path"], 0) + len(
             lab.get("notebooks") or []
         )
-    deep_dives = len(list((REPO_ROOT / "docs").glob("[0-9][0-9]-*.md")))
+    matrix = yaml.safe_load((REPO_ROOT / "config/compatibility.yaml").read_text(encoding="utf-8"))
+    deep_dives = len(matrix["meta"]["areas"])
+    folders = catalog["folders"]
+    notebook_numbers = [int(Path(name).stem.split("-", 1)[0])
+                        for lab in labs.values() for name in lab["notebooks"]]
 
     def row(name: str, desc: str, prefix: str = "|-- ") -> str:
         return f"{prefix}{name.ljust(width - len(prefix))}{desc}".rstrip()
@@ -205,19 +139,19 @@ def render_structure(labs: dict[str, dict]) -> str:
     width = max(len(p) for p in counts) + len("|-- ") + 1
     width = max(width, len("|   `-- ") + len("compatibility.md") + 1)
 
-    folders = [
+    folder_lines = [
         row("00-setup/", "Environment, auth and the preflight check"),
     ]
     for path in sorted(counts):
         n = counts[path]
-        folders.append(row(path, f"{n} notebooks - {FOLDER_BLURB[path]}"))
+        folder_lines.append(row(path, f"{n} notebooks - {folders[path]['blurb']}"))
 
     lines = [BEGIN_STRUCT,
              "<!-- Regenerate with: python scripts/render_readme.py -->",
              "",
              "```",
              ".",
-             *folders,
+             *folder_lines,
              row("docs/", ""),
              row("README.md", "Concept index - read before you run", "|   |-- "),
              row(f"01..{deep_dives:02d}-*.md",
@@ -241,14 +175,14 @@ def render_structure(labs: dict[str, dict]) -> str:
              "One notebook folder per capability, named after the deep dive that "
              "explains it, so `docs/04-structured-outputs.md` and "
              "`03-structured-outputs/` are the same subject. Notebooks are "
-             "numbered `01` to `36` across the whole repository, so the number "
+             f"numbered `{min(notebook_numbers):02d}` to `{max(notebook_numbers):02d}` across the whole repository, so the number "
              "alone tells you the running order.",
              "",
              "**Which SDK does each folder use?**",
              "",
              "| Folder | SDK | Runs where |",
              "| --- | --- | --- |",
-             *[f"| `{p}` | `{FOLDER_SDK[p]}` | {FOLDER_WHERE[p]} |"
+             *[f"| `{p}` | `{folders[p]['sdk']}` | {folders[p]['runs_where']} |"
                for p in sorted(counts)],
              "",
              "The Claude Agent SDK and Foundry Agent Service are separated "
@@ -277,15 +211,14 @@ def render_track_index(labs: dict[str, dict], track: str) -> str:
     total_nb = 0
     total_min = 0
 
-    for lid in MODULE_ORDER:
-        lab = labs.get(lid)
-        if not lab or lab["path"] != track:
+    for lab in labs.values():
+        if lab["path"] != track:
             continue
         names = lab.get("notebooks") or []
         total_nb += len(names)
         total_min += int(lab.get("duration_min") or 0)
-        doc = AREA_DOC.get(lid)
-        concept = f" - concept: [{doc}](../docs/{doc})" if doc else ""
+        doc = lab.get("concept_doc")
+        concept = f" - concept: [{Path(doc).name}](../{doc})" if doc else ""
 
         plural = "notebook" if len(names) == 1 else "notebooks"
         lines.append(f"**{_esc(lab['title'])}** - {len(names)} {plural}, "
@@ -307,6 +240,92 @@ def render_track_index(labs: dict[str, dict], track: str) -> str:
     return "\n".join(lines)
 
 
+def begin_marker(name: str) -> str:
+    return f"<!-- BEGIN GENERATED: {name} -->"
+
+
+def end_marker(name: str) -> str:
+    return f"<!-- END GENERATED: {name} -->"
+
+
+def render_completeness(catalog: dict, matrix: dict) -> str:
+    """The coverage gate and README use the same definition of exercised."""
+    capabilities = matrix["capabilities"]
+    corpus = check_coverage._notebook_corpus()
+    exercised = sum(any(term in corpus for term in check_coverage._terms(row["capability"]))
+                    for row in capabilities)
+    # Re-homed and covered legacy IDs are references, not extra deliverables.
+    modules = [lab for lab in catalog["labs"]
+               if not (lab.get("planned_in") or lab.get("covered_by"))]
+    legacy = len(catalog["labs"]) - len(modules)
+    built = sum(lab.get("state") == "built" for lab in modules)
+    probed = sum(row.get("verification_method") == "probed" for row in capabilities)
+    total = len(capabilities)
+    return "\n".join([
+        begin_marker("completeness"),
+        "| | Count |",
+        "| --- | ---: |",
+        f"| Capabilities documented in the matrix | {total} of {total} |",
+        f"| Capabilities exercised in a runnable notebook | {exercised} of {total} |",
+        f"| Modules built, with notebooks you can run | {built} of {len(modules)} |",
+        f"| Modules specified but not yet built | {len(modules) - built} |",
+        f"| Legacy module IDs re-homed or covered elsewhere | {legacy} |",
+        f"| Matrix rows verified by a live probe rather than by reading docs | {probed} |",
+        end_marker("completeness"),
+    ])
+
+
+def render_known_issues(register: dict) -> str:
+    issues = register["issues"]
+    blocking = sum(issue.get("severity") == "blocking" for issue in issues)
+    verb = "is" if blocking == 1 else "are"
+    workaround = "it has a tested workaround" if blocking == 1 else "review their documented workarounds"
+    return "\n".join([
+        begin_marker("known-issues"),
+        "Before delivering, read",
+        "[`config/known-issues.yaml`](config/known-issues.yaml). It records what is",
+        "currently broken or substituted, with an expiry date on every entry so nothing",
+        f"becomes permanent folklore. **{blocking} of the {len(issues)} entries {verb} currently `blocking`**, and",
+        f"{workaround}. A contract test keeps that count synchronized with",
+        "the source register.",
+        end_marker("known-issues"),
+    ])
+
+
+def render_folder_times(catalog: dict, group: str) -> str:
+    """Render overview rows using folder prose and built module timing data."""
+    name = f"folder-times-{group}"
+    if group == "core":
+        header = ["| Folder | Title | Example scenario | Notebooks | Time |",
+                  "| --- | --- | --- | ---: | ---: |"]
+    elif group == "agents":
+        header = ["| Folder | Notebooks | What you get |", "| --- | --- | --- |"]
+    else:
+        raise ValueError(f"unknown folder table layout: {group}")
+    lines = [begin_marker(name), *header]
+    for folder, metadata in catalog["folders"].items():
+        overview = metadata["overview"]
+        if overview["group"] != group:
+            continue
+        labs = [lab for lab in built_labs(catalog) if lab["path"] == folder]
+        if not labs:
+            continue
+        notebooks = [name for lab in labs for name in lab["notebooks"]]
+        minutes = sum(lab["duration_min"] for lab in labs)
+        link = f"[`{folder}`](../{folder}README.md)"
+        if group == "core":
+            lines.append(f"| {link} | {_esc(overview['title'])} | {_esc(overview['scenario'])} | "
+                         f"{len(notebooks)} | {minutes} min |")
+        else:
+            numbers = [int(Path(notebook).stem.split("-", 1)[0]) for notebook in notebooks]
+            interval = str(numbers[0]) if len(numbers) == 1 else f"{numbers[0]} to {numbers[-1]}"
+            plural = "notebook" if len(numbers) == 1 else "notebooks"
+            lines.append(f"| {link} | {interval} ({len(notebooks)} {plural}, {minutes} min) | "
+                         f"{_esc(overview['description'])} |")
+    lines.append(end_marker(name))
+    return "\n".join(lines)
+
+
 def apply(text: str, block: str, begin: str, end: str,
           where: str = "README.md") -> str:
     if begin not in text or end not in text:
@@ -321,18 +340,33 @@ def main(argv: list[str] | None = None) -> int:
                     help="do not write; exit 1 if README.md is stale")
     args = ap.parse_args(argv)
 
-    catalog = yaml.safe_load(CATALOG.read_text(encoding="utf-8"))
-    labs = {lab["id"]: lab for lab in catalog["labs"]
-            if lab.get("state") == "built" and lab.get("notebooks")}
+    catalog = load_catalog(REPO_ROOT)
+    labs = {lab["id"]: lab for lab in built_labs(catalog)}
 
     targets: list[tuple[Path, str, str]] = []
 
     current = README.read_text(encoding="utf-8")
-    updated = apply(current, render_structure(labs), BEGIN_STRUCT, END_STRUCT)
-    updated = apply(updated, render_learning_path(labs), BEGIN_PATH, END_PATH)
+    updated = apply(current, render_structure(labs, catalog), BEGIN_STRUCT, END_STRUCT)
+    updated = apply(updated, render_learning_path(labs, catalog), BEGIN_PATH, END_PATH)
+    matrix = yaml.safe_load((REPO_ROOT / "config/compatibility.yaml").read_text(encoding="utf-8"))
+    issues = yaml.safe_load((REPO_ROOT / "config/known-issues.yaml").read_text(encoding="utf-8"))
+    for name, block in (
+        ("completeness", render_completeness(catalog, matrix)),
+        ("known-issues", render_known_issues(issues)),
+    ):
+        updated = apply(updated, block, begin_marker(name), end_marker(name))
     targets.append((README, current, updated))
 
-    for track in sorted(FOLDER_SDK):
+    overview = REPO_ROOT / "docs/README.md"
+    current = overview.read_text(encoding="utf-8")
+    updated = current
+    for group in ("core", "agents"):
+        name = f"folder-times-{group}"
+        updated = apply(updated, render_folder_times(catalog, group),
+                        begin_marker(name), end_marker(name), where="docs/README.md")
+    targets.append((overview, current, updated))
+
+    for track in sorted({lab["path"] for lab in labs.values()}):
         path = REPO_ROOT / track / "README.md"
         if not path.exists():
             raise SystemExit(f"missing folder README: {track}README.md")

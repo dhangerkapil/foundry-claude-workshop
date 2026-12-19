@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D05 golden question with citations.",
+  "properties": {
+    "answer_type": {
+      "enum": [
+        "factual",
+        "conflict",
+        "superseded_trap",
+        "no_access",
+        "multi_hop",
+        "unanswerable"
+      ]
+    },
+    "conflict_id": {
+      "pattern": "^CONF-\\d$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expected_answer": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "expected_citations": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "section": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc_id",
+          "section",
+          "version"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "must_not_cite": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc_id",
+          "version"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "not_visible_doc_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "persona": {
+      "enum": [
+        "auditor",
+        "credit_officer",
+        "teller"
+      ]
+    },
+    "qid": {
+      "pattern": "^GQ-\\d{2}$",
+      "type": "string"
+    },
+    "question": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true
+    }
+  },
+  "required": [
+    "answer_type",
+    "conflict_id",
+    "expected_answer",
+    "expected_citations",
+    "must_not_cite",
+    "not_visible_doc_ids",
+    "persona",
+    "qid",
+    "question",
+    "synthetic"
+  ],
+  "title": "PolicyGoldenQuestion",
+  "type": "object"
+}

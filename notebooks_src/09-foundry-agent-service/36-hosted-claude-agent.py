@@ -86,6 +86,11 @@ arguments to the deploy call.
 `main.py` runs a real Anthropic tool-use loop. `requirements.txt` is what Foundry
 pip-installs during the build. `skills/*/SKILL.md` are Anthropic-format skills.
 
+`zip_source` also adds the shared `fsi_workshop/thinking.py` helper. The
+Messages loop chooses its thinking setting from the configured model ID.
+Each turn has 2,048 output tokens including thinking. The handler logs
+`stop_reason` and returns a final answer only on `end_turn` with non-empty text.
+
 #%% code
 for path in sorted(SOURCE.rglob("*")):
     if path.is_file() and "__pycache__" not in path.parts:
@@ -529,6 +534,24 @@ One writes that loop by hand; the other lets the Claude Agent SDK own it.
    minutes later, with no hint which of the two it was.
 
 None of these make hosted agents wrong. They make them a deliberate choice.
+
+**What changed for this release**
+
+- The Messages API container pins `azure-ai-agentserver-responses` 2.4.0 with
+  `azure-ai-agentserver-core` 2.3.0 (core 2.3 needs responses 2.4 or later, so
+  upgrade them together) and `anthropic` 2.18 through `AsyncAnthropicFoundry`
+  with `azure_ad_token_provider`.
+- `azd ai agent` is an alternative deploy path for the same container folder. This
+  notebook keeps `create_version_from_code` so each step stays visible in Python.
+- **Foundry Guardrails don't cover Claude model deployments, but a hosted agent can
+  carry a `rai_config` (preview).** Probed on 2026-12-15 on a Claude Haiku 5.5 hosted
+  agent: with `Microsoft.DefaultV2` attached, a benign prompt reached Claude and a
+  jailbreak-pattern prompt was blocked at input with HTTP 400 `content_filter`; a
+  nonexistent policy name was rejected at deploy time rather than failing open
+  (`docs/probes/2026-12-15-hosted-rai-config.md`). Learn documents that a policy
+  without `invocations_moderation` is inert on the `invocations` protocol; that case
+  was not probed because this container exposes only `responses`. Keep the
+  app-layer controls from notebooks 26-29 either way.
 
 ### Cleanup
 

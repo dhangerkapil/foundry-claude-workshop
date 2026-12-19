@@ -1,0 +1,23 @@
+SYNTHETIC DATA - generated for teaching. No real customers, accounts, claims, transactions, or filings.
+
+call_id: CALL-2026-1127
+brand: Meridian Bank N.A.
+queue: balance_inquiry
+handled_by: virtual_agent AGT-008
+customer_id: MFG-C-10034
+caller: Florian Yardley
+started_at: 2026-12-02T18:50:00Z
+duration_seconds: 157
+language: en-US
+
+[00:00] VIRTUAL AGENT: Hello, you have reached the Meridian Bank virtual assistant. I am an AI assistant and this call is recorded. How can I help today?
+[00:17] CUSTOMER: Hi, what's my checking balance right now?
+[00:24] VIRTUAL AGENT: Before we look at anything I need to verify you. Please confirm your date of birth and the last four digits of your Social Security number.
+[00:34] CUSTOMER: It's 1956-09-14, and the last four are 7744.
+[00:51] VIRTUAL AGENT: Thank you. I have sent a one-time passcode to the phone number on file. Please read it back to me.
+[01:05] CUSTOMER: It's 142268.
+[01:22] VIRTUAL AGENT: That matches, you are verified.
+[01:30] VIRTUAL AGENT: Your available balance is $2,151.99.
+[01:47] VIRTUAL AGENT: Is there anything else I can help with today?
+[02:05] CUSTOMER: No, that's everything. Thanks.
+[02:21] VIRTUAL AGENT: Thank you for calling. Goodbye.

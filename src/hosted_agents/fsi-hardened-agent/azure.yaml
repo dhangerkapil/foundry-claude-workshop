@@ -1,0 +1,38 @@
+# Adapted from foundry-samples sample 25 and sample 18; see NOTICE.md.
+name: fsiws-nb49-hardened
+requiredVersions:
+  azd: '>=1.40.2'
+  extensions:
+    azure.ai.agents: '>=1.0.0-beta.9'
+services:
+  ai-project:
+    host: azure.ai.project
+    endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
+  fsiws-nb49-hardened:
+    host: azure.ai.agent
+    project: runtime
+    language: python
+    codeConfiguration:
+      runtime: python_3_13
+      entryPoint: main.py
+      dependencyResolution: remote_build
+    uses: [ai-project]
+    kind: hosted
+    name: ${FSIWS_HOSTED_AGENT_NAME}
+    displayName: Meridian hardened Claude PoC
+    description: Draft-only Claude, a read-only toolbox, and a synthetic four-eyes policy diagnostic.
+    protocols: [{protocol: responses, version: 2.0.0}]
+    env:
+      PYTHONNOUSERSITE: '1'
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL}
+      FOUNDRY_PROJECT_ENDPOINT: ${FOUNDRY_PROJECT_ENDPOINT}
+      TOOLBOX_ENDPOINT: ${TOOLBOX_ENDPOINT}
+    container:
+      resources:
+        cpu: '0.5'
+        memory: 1Gi
+    policies:
+      - type: rai_policy
+        raiPolicyName: ${RAI_POLICY_ID}
+infra:
+  provider: microsoft.foundry

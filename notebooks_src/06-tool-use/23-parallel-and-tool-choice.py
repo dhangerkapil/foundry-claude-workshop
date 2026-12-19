@@ -68,7 +68,7 @@ else:
 #%% md
 ## What this notebook did not cover
 
-Client-side execution of the returned tools; notebook 22 runs the full loop. In the executed reference run, the specific-tool request still returned extra tool calls, so do not treat it as an exclusivity guarantee without testing your endpoint.
+Server tools. Anthropic's web search tool runs on the API side; on Azure-hosted Claude deployments only `web_search_20250305` is accepted (no dynamic filtering), so check the version string before reusing Anthropic-hosted samples. A bank would normally keep web search off for fraud triage. Client-side execution of the returned tools; notebook 22 runs the full loop. In the executed reference run, the specific-tool request still returned extra tool calls, so do not treat it as an exclusivity guarantee without testing your endpoint.
 
 ## Primary sources
 

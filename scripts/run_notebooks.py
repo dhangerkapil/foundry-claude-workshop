@@ -74,7 +74,9 @@ def discover(match: str | None) -> list[Path]:
     return found
 
 
-def run_one(path: Path, timeout: int) -> tuple[bool, str, float]:
+def run_one(path: Path, timeout: int, startup_timeout: int = 60) -> tuple[bool, str, float]:
+    if isinstance(startup_timeout, bool) or not isinstance(startup_timeout, int) or not 1 <= startup_timeout <= 600:
+        raise ValueError("startup_timeout must be an integer from 1 to 600 seconds")
     import nbformat
     from nbclient import NotebookClient
     from nbclient.exceptions import CellExecutionError
@@ -83,6 +85,7 @@ def run_one(path: Path, timeout: int) -> tuple[bool, str, float]:
     client = NotebookClient(
         nb,
         timeout=timeout,
+        startup_timeout=startup_timeout,
         kernel_name="python3",
         # Run with the repo root as cwd so the notebooks' repo-root discovery
         # loop and every relative data path behave the same as for a learner.
@@ -125,7 +128,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--match", help="substring filter on the notebook path")
     ap.add_argument("--timeout", type=int, default=600,
                     help="per-cell timeout in seconds")
+    ap.add_argument("--startup-timeout", type=int, default=60,
+                    help="kernel startup timeout in seconds (1-600; default 60)")
     args = ap.parse_args(argv)
+    if not 1 <= args.startup_timeout <= 600:
+        ap.error("--startup-timeout must be an integer from 1 to 600 seconds")
 
     notebooks = discover(args.match)
     if not notebooks:
@@ -149,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
         counter = f"{index}/{len(notebooks)}"
         if interactive:
             print(f"[ .. ] {counter} {rel}", end="", flush=True)
-        ok, err, secs = run_one(path, args.timeout)
+        ok, err, secs = run_one(path, args.timeout, args.startup_timeout)
         if interactive:
             print("\r\033[K", end="")
         if ok:

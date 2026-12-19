@@ -26,9 +26,9 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 from rich.console import Console
 from rich.markup import escape
@@ -46,12 +46,17 @@ from fsi_workshop.config import (
     repo_root,
 )
 
+if TYPE_CHECKING:
+    from anthropic.types import TextBlock
+
 console = Console()
 
 # Roles that must resolve for the core path to run.
 REQUIRED_ROLES = ("opus", "sonnet", "small")
 
-# Inference roles that grant data-plane access to a Foundry account.
+# Inference roles that grant data-plane access to a Foundry account. Owner and
+# Contributor are deliberately absent: they carry no data actions, so holding
+# one of them is not evidence that inference works (research 8.7).
 INFERENCE_ROLES = {
     "Azure AI User",
     "Cognitive Services User",
@@ -61,14 +66,18 @@ INFERENCE_ROLES = {
     "Azure AI Project Manager",
     "Foundry User",
     "Foundry Project Manager",
-    "Owner",
-    "Contributor",
 }
+
+# `properties.model.version` on a Claude deployment is its hosting type.
+HOSTING_BY_MODEL_VERSION = {"1": "anthropic", "2": "azure"}
+
+# Preflight profiles. "regulated" turns posture warnings into failures.
+PROFILES = ("standard", "regulated")
 
 MAX_DEPLOYMENTS_PER_RESOURCE = 32
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     PASS = "PASS"  # noqa: S105 - status label, not a credential.
     FAIL = "FAIL"
     WARN = "WARN"
@@ -239,28 +248,36 @@ def check_local_tooling(report: Report) -> None:
     except ImportError:
         report.add("azure-identity", Status.FAIL, "not installed", 'pip install -e ".[dev]"')
 
-    # Every lab in this workshop is a notebook, so "can this machine open a
-    # notebook" is a first-class preflight question. It is deliberately two
-    # checks: `ipykernel` is what *executes* cells, a notebook server is what
-    # *opens* the file. The repo's own notebook runner drives nbclient directly
-    # and so proves only the first, which is how a missing server once survived
-    # a fully green validation run.
-    if importlib.util.find_spec("ipykernel") is not None:
+    # Cells require ipykernel. VS Code's Jupyter extension supplies the notebook
+    # interface without a local browser server, as documented in setup. Keep
+    # these checks separate: a server never substitutes for a missing kernel.
+    has_kernel = importlib.util.find_spec("ipykernel") is not None
+    if has_kernel:
         report.add("Jupyter kernel (ipykernel)", Status.PASS, "importable")
     else:
         report.add(
             "Jupyter kernel (ipykernel)", Status.FAIL, "not installed",
-            'pip install -e ".[dev,notebooks]" - without it no lab cell can run.',
+            "Run uv sync --locked --python 3.13 --extra notebooks, then select .venv "
+            "as the notebook kernel. Without ipykernel no lab cell can run.",
         )
 
     servers = [n for n in ("jupyterlab", "notebook") if importlib.util.find_spec(n) is not None]
     if servers:
         report.add("Notebook server", Status.PASS, ", ".join(servers))
+    elif has_kernel:
+        report.add(
+            "Notebook server", Status.WARN,
+            "No browser notebook server; use VS Code Jupyter (ms-toolsai.jupyter) "
+            "with the .venv kernel.",
+            "Install or enable VS Code Jupyter (ms-toolsai.jupyter), then select .venv "
+            "as the notebook kernel. For an optional browser UI: uv pip install jupyterlab.",
+        )
     else:
         report.add(
-            "Notebook server", Status.FAIL, "neither jupyterlab nor notebook installed",
-            'pip install -e ".[dev,notebooks]". A kernel alone cannot open a .ipynb; '
-            "attendees would be stuck at the first lab.",
+            "Notebook server", Status.FAIL, "no notebook kernel or browser server installed",
+            "Run uv sync --locked --python 3.13 --extra notebooks, then install or enable "
+            "VS Code Jupyter (ms-toolsai.jupyter) and select the .venv kernel. "
+            "For an optional browser UI: uv pip install jupyterlab.",
         )
 
     claude_cli = shutil.which("claude")
@@ -396,7 +413,7 @@ def check_azure_account(report: Report, settings: Settings) -> dict[str, Any] | 
 
 
 def check_foundry_resource(report: Report, settings: Settings,
-                           cfg: ModelsConfig) -> list[dict[str, Any]]:
+                           cfg: ModelsConfig, profile: str = "standard") -> list[dict[str, Any]]:
     resource = cfg.foundry.resource or _resource_from_base_url(cfg.foundry.base_url)
     rg = settings.resource_group
     if not resource or not rg:
@@ -421,13 +438,22 @@ def check_foundry_resource(report: Report, settings: Settings,
     local_auth_disabled = props.get("disableLocalAuth")
     report.add("Foundry resource", Status.PASS,
                f"{resource} ({account.get('location', '?')}) kind={account.get('kind', '?')}")
-    report.add(
-        "API key authentication", Status.PASS if local_auth_disabled else Status.WARN,
-        "disabled at the resource (Entra enforced)" if local_auth_disabled
-        else "enabled - keys would work, but this workshop does not use them",
-        "" if local_auth_disabled else
-        "Consider disableLocalAuth=true. The workshop is Entra-only regardless.",
-    )
+    if local_auth_disabled:
+        report.add("API key authentication", Status.PASS,
+                   "disabled at the resource (Entra enforced)")
+    elif profile == "regulated":
+        report.add(
+            "API key authentication", Status.FAIL,
+            "enabled (disableLocalAuth=false) - keys would work",
+            "The regulated profile requires Entra-only access. Set "
+            "properties.disableLocalAuth=true on the account.",
+        )
+    else:
+        report.add(
+            "API key authentication", Status.WARN,
+            "enabled - keys would work, but this workshop does not use them",
+            "Consider disableLocalAuth=true. The workshop is Entra-only regardless.",
+        )
 
     ok_dep, deployments = _az("cognitiveservices", "account", "deployment", "list",
                               "--name", resource, "--resource-group", rg)
@@ -537,13 +563,10 @@ def check_model_deployments(report: Report, cfg: ModelsConfig,
         report.add(f"Role '{role}' -> {spec.deployment}", status, detail,
                    "" if status is Status.PASS else "Deployment is not in a Succeeded state.")
 
-        if spec.is_downgraded:
-            report.add(
-                f"Role '{role}' downgraded", Status.WARN,
-                spec.downgrade_note.strip() or "role is mapped to a larger model",
-                "Recalculate cost before scheduling a large cohort - see "
-                "docs/delivery/cost-model.md.",
-            )
+        if model.get("format") == "Anthropic":
+            _report_hosting(report, cfg, role, model)
+
+    _report_small_role(report, cfg, by_name)
 
     # ANTHROPIC_MODEL is consumed by the official hosted-agent sample, whose
     # upstream default is an Anthropic-hosted-only model. Inheriting it on a
@@ -572,6 +595,47 @@ def check_model_deployments(report: Report, cfg: ModelsConfig,
                        "Point it at a deployment that exists in this resource.")
         else:
             report.add(var, Status.PASS, value)
+
+
+def _report_hosting(report: Report, cfg: ModelsConfig, role: str,
+                    model: dict[str, Any]) -> None:
+    """Read the hosting type from the deployment's ``model.version`` (1/2)."""
+    version = str(model.get("version", ""))
+    hosting = HOSTING_BY_MODEL_VERSION.get(version)
+    if hosting is None:
+        report.add(f"Role '{role}' hosting", Status.MANUAL,
+                   f"model.version={version!r} is not 1 or 2",
+                   "Check the hosting type in the Foundry portal.")
+    elif hosting == cfg.foundry.hosting_version:
+        report.add(f"Role '{role}' hosting", Status.PASS, f"{hosting} (model.version {version})")
+    else:
+        report.add(
+            f"Role '{role}' hosting", Status.FAIL,
+            f"deployment is hosted on {hosting} (model.version {version}); "
+            f"config says {cfg.foundry.hosting_version!r}",
+            f"Set foundry.hosting_version: {hosting} in config/models.yaml, or point "
+            "the role at a deployment with the hosting type you intend.",
+        )
+
+
+def _report_small_role(report: Report, cfg: ModelsConfig,
+                       by_name: dict[str | None, dict[str, Any]]) -> None:
+    """The small role should run Haiku: the cost model assumes Haiku prices."""
+    try:
+        small = cfg.role("small")
+    except KeyError:
+        return
+    dep = by_name.get(small.deployment) or {}
+    name = dep.get("properties", {}).get("model", {}).get("name") or small.model_id
+    if "haiku" in (name or "").lower():
+        report.add("Haiku for the small role", Status.PASS, f"{small.deployment} ({name})")
+    else:
+        report.add(
+            "Haiku for the small role", Status.WARN,
+            f"{small.deployment} runs {name or 'an unknown model'}",
+            "Deploy claude-haiku-5-5 and point the small role at it; until then "
+            "high-volume steps are billed at Sonnet or Opus prices.",
+        )
 
 
 def check_hosting_version(report: Report, settings: Settings, cfg: ModelsConfig) -> None:
@@ -741,25 +805,54 @@ def check_smoke_call(report: Report, cfg: ModelsConfig, role: str = "sonnet") ->
     try:
         spec = cfg.role(role)
         client = build_client(cfg.foundry)
-        message = client.messages.create(
+        raw = client.messages.with_raw_response.create(
             model=spec.deployment,
             max_tokens=16,
             messages=[{"role": "user", "content": "Reply with exactly: READY"}],
         )
-        text = "".join(b.text for b in message.content if getattr(b, "type", "") == "text").strip()
+        message = raw.parse()
+        text = "".join(cast("TextBlock", b).text for b in message.content if getattr(b, "type", "") == "text").strip()
         usage = message.usage
         report.add(
             "Inference smoke call", Status.PASS,
             f"{spec.deployment} -> {text!r} "
             f"(in {usage.input_tokens} / out {usage.output_tokens})",
         )
+        report.add("anthropic-version accepted", Status.PASS,
+                   raw.http_request.headers.get("anthropic-version", "<sdk default>"))
     except Exception as exc:  # noqa: BLE001
         report.add(
             "Inference smoke call", Status.FAIL, f"{type(exc).__name__}: {str(exc)[:220]}",
             "401/403 -> missing inference role or RBAC not yet propagated (wait 5 min).\n"
+            "      400    -> see the anthropic-version check below.\n"
             "      404    -> deployment name is wrong; check config/models.yaml.\n"
             "      429    -> quota exhausted; check capacity above.",
         )
+        if getattr(exc, "status_code", None) == 400 and not cfg.foundry.anthropic_version:
+            check_anthropic_version_fallback(report, cfg, role)
+
+
+def check_anthropic_version_fallback(report: Report, cfg: ModelsConfig, role: str) -> None:
+    """After a 400 on the SDK default version, try the 2023-06-01 fallback once."""
+    from fsi_workshop.clients import build_client
+
+    fallback = cfg.foundry.model_copy(update={"anthropic_version": "2023-06-01"})
+    try:
+        build_client(fallback).messages.create(
+            model=cfg.role(role).deployment,
+            max_tokens=16,
+            messages=[{"role": "user", "content": "Reply with exactly: READY"}],
+        )
+    except Exception as exc:  # noqa: BLE001
+        report.add("anthropic-version fallback", Status.FAIL,
+                   f"2023-06-01 also failed: {type(exc).__name__}: {str(exc)[:160]}",
+                   "The 400 is not about the API version; read the error above.")
+        return
+    report.add(
+        "anthropic-version fallback", Status.WARN,
+        "the SDK default version was rejected; 2023-06-01 works",
+        'Set foundry.anthropic_version: "2023-06-01" in config/models.yaml.',
+    )
 
 
 def _resource_from_base_url(base_url: str) -> str:
@@ -772,6 +865,36 @@ def _resource_from_base_url(base_url: str) -> str:
 # ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
+
+
+def cmd_assess(args: argparse.Namespace) -> int:
+    """Read configuration metadata and save a locally reviewed board import."""
+    from fsi_workshop.assess import Target, run_assessment, write_report
+
+    load_env()
+    endpoint = os.getenv("FOUNDRY_PROJECT_ENDPOINT", "").rstrip("/")
+    values = {
+        "subscription": args.subscription or os.getenv("AZURE_SUBSCRIPTION_ID", ""),
+        "tenant": args.tenant or os.getenv("AZURE_TENANT_ID", ""),
+        "resource_group": args.resource_group or os.getenv("AZURE_RESOURCE_GROUP", ""),
+        "account": args.account or os.getenv("ANTHROPIC_FOUNDRY_RESOURCE", ""),
+        "project": args.project or (endpoint.rsplit("/", 1)[-1] if "/projects/" in endpoint else ""),
+    }
+    try:
+        target = Target(**values, principal_id=args.principal_id, search=args.search,
+                        search_index=args.search_index, vault=args.vault,
+                        workspace=args.workspace, workspace_id=args.workspace_id)
+        report = run_assessment(target, profile=args.profile, dry_run=args.dry_run,
+                                smoke=args.smoke, root=repo_root(), auth_timeout=args.auth_timeout)
+        write_report(report, Path(args.json_out))
+    except ValueError as exc:
+        console.print(f"Assessment configuration error: {escape(str(exc))}")
+        return 2
+    counts = report["summary"]
+    console.print("Readiness observations: " + ", ".join(f"{n} {s}" for s, n in counts.items()))
+    console.print(f"Local redacted export: {escape(str(args.json_out))}")
+    console.print("Review MANUAL, WARN and suggestions before accepting any board task.")
+    return 1 if counts["FAIL"] or counts["ERROR"] or report.get("smoke", {}).get("status") == "ERROR" else 0
 
 
 def cmd_validate_config(args: argparse.Namespace) -> int:
@@ -814,7 +937,8 @@ def cmd_preflight(args: argparse.Namespace) -> int:
 
     console.print(Panel.fit(
         f"[bold]Claude on Microsoft Foundry Workshop preflight[/bold]\n"
-        f"workshop v{__version__} | env {settings.env_name} | class size {args.class_size}",
+        f"workshop v{__version__} | env {settings.env_name} | class size {args.class_size}"
+        f" | profile {getattr(args, 'profile', 'standard')}",
         border_style="blue",
     ))
 
@@ -837,11 +961,14 @@ def cmd_preflight(args: argparse.Namespace) -> int:
 
     account = check_azure_account(report, settings)
     if account is not None:
-        deployments = check_foundry_resource(report, settings, cfg)
+        deployments = check_foundry_resource(report, settings, cfg,
+                                             getattr(args, "profile", "standard"))
         check_role_assignments(report, settings, cfg)
         if deployments:
             check_model_deployments(report, cfg, deployments)
-        check_hosting_version(report, settings, cfg)
+        else:
+            # Without the deployment list, fall back to quota-pool evidence.
+            check_hosting_version(report, settings, cfg)
         check_budget_alert(report, settings)
 
     check_capacity(report, cfg, args.class_size)
@@ -946,10 +1073,24 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"fsi-workshop {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    p = sub.add_parser("assess", help="Read-only readiness assessment; no default inference.")
+    for flag in ("subscription", "tenant", "resource-group", "account", "project",
+                 "principal-id", "search", "search-index", "vault", "workspace", "workspace-id"):
+        p.add_argument("--" + flag, default="")
+    p.add_argument("--profile", choices=("workshop", "regulated"), default="workshop")
+    p.add_argument("--dry-run", action="store_true", help="No credentials or network; emit SKIP checks.")
+    p.add_argument("--smoke", action="store_true", help="Opt into one billable Haiku call, at most 16 output tokens.")
+    p.add_argument("--json-out", default="agentic-readiness.json")
+    p.add_argument("--auth-timeout", type=int, default=60,
+                   help="Azure CLI credential timeout in seconds (1-900).")
+    p.set_defaults(func=cmd_assess)
+
     p = sub.add_parser("preflight", help="Full environment gate (makes one model call).")
     p.add_argument("--class-size", type=int, default=1,
                    help="Learners sharing this resource; drives the capacity check.")
     p.add_argument("--offline", action="store_true", help="Skip the inference smoke call.")
+    p.add_argument("--profile", choices=PROFILES, default="standard",
+                   help="'regulated' fails posture gaps such as disableLocalAuth=false.")
     p.add_argument("--json-out", help="Write a redacted JSON report to this path.")
     p.set_defaults(func=cmd_preflight)
 

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D03 fictional look-alike list entry.",
+  "properties": {
+    "aliases": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "country": {
+      "pattern": "^X[A-F]$",
+      "type": "string"
+    },
+    "date_of_birth": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entity_type": {
+      "enum": [
+        "individual",
+        "organization",
+        "vessel"
+      ]
+    },
+    "entry_id": {
+      "pattern": "^WL-\\d{4}$",
+      "type": "string"
+    },
+    "list_name": {
+      "const": "Meridian Look-Alike Test List (fictional)"
+    },
+    "listed_on": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "program": {
+      "pattern": "^FICTIONAL-PROGRAM-[A-Z]+$",
+      "type": "string"
+    },
+    "registration_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remarks": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true
+    }
+  },
+  "required": [
+    "aliases",
+    "country",
+    "date_of_birth",
+    "entity_type",
+    "entry_id",
+    "list_name",
+    "listed_on",
+    "name",
+    "program",
+    "registration_number",
+    "remarks",
+    "synthetic"
+  ],
+  "title": "AmlWatchlistEntry",
+  "type": "object"
+}

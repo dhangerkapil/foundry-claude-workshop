@@ -40,7 +40,7 @@ The hosting selection is therefore a data-processing and feature decision, not o
 
 ### Data Zone Standard
 
-US only for eligible Azure-hosted Opus 5, Opus 4.8, and Sonnet 5 deployments. Anthropic documents this as the deployment-level equivalent of `inference_geo: "us"` and applies a 1.1x token-price multiplier.
+US only for eligible Azure-hosted deployments (check the Learn region table per model; the 5.5 models' Data Zone availability differs by hosting version). Anthropic documents this as the deployment-level equivalent of `inference_geo: "us"` and applies a 1.1x token-price multiplier.
 
 ### Regional implications
 

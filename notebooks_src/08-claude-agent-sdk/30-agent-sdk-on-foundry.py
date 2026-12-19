@@ -5,9 +5,10 @@
 
 ## What you will learn
 
-1. Agent SDK and Claude Code use `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN`, not the Messages API `ANTHROPIC_FOUNDRY_*` variables.
-2. `ANTHROPIC_SMALL_FAST_MODEL` must be pinned to a deployment that exists, because this tenant has no Haiku deployment and the harness defaults to a Haiku name. `agent_sdk_env()` pins it to `claude-opus-5`, the same deployment as `ANTHROPIC_MODEL`.
-3. A cold Agent SDK session carries a large Claude Code harness cost.
+1. The Agent SDK (through its bundled Claude Code runtime) has a native Foundry mode: `CLAUDE_CODE_USE_FOUNDRY=1` plus `ANTHROPIC_FOUNDRY_RESOURCE` (or `ANTHROPIC_FOUNDRY_BASE_URL`, never both). It signs in through the Azure credential chain and refreshes tokens itself, so there is no static `ANTHROPIC_AUTH_TOKEN` to expire.
+2. `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL` and `ANTHROPIC_DEFAULT_HAIKU_MODEL` pin the harness's model aliases to deployment names that exist; `agent_sdk_env()` resolves them from the `opus`, `sonnet` and `small` roles (Claude Opus, Sonnet and Haiku 5.5).
+3. Authentication precedence: an `ANTHROPIC_API_KEY` or `ANTHROPIC_FOUNDRY_API_KEY` in the environment wins over Entra ID, so the workshop removes both before it starts.
+4. A cold Agent SDK session carries a large Claude Code harness cost.
 
 ## Example scenario
 
@@ -43,16 +44,21 @@ if cli is None:
     )
 
 #%% code
-from fsi_workshop.auth import agent_sdk_env, redact_token
+from fsi_workshop.auth import agent_sdk_env
 from fsi_workshop.clients import workshop_client
 client, direct_model, cfg = workshop_client("small")
 sdk_env = agent_sdk_env(set_process=False)
 print("Messages API deployment:", direct_model.deployment)
-print("Agent SDK ANTHROPIC_BASE_URL:", sdk_env["ANTHROPIC_BASE_URL"])
-print("Agent SDK ANTHROPIC_AUTH_TOKEN:", redact_token(sdk_env["ANTHROPIC_AUTH_TOKEN"]))
-print("Agent SDK ANTHROPIC_MODEL:", sdk_env["ANTHROPIC_MODEL"])
-print("Agent SDK ANTHROPIC_SMALL_FAST_MODEL:", sdk_env["ANTHROPIC_SMALL_FAST_MODEL"])
-print("Token lifetime: static string, about one hour. Re-run agent_sdk_env() to re-mint.")
+for name in sorted(sdk_env):
+    value = sdk_env[name]
+    shown = "<set>" if name in {"ANTHROPIC_FOUNDRY_RESOURCE", "ANTHROPIC_FOUNDRY_BASE_URL", "AZURE_CONFIG_DIR"} else value
+    print(f"Agent SDK {name}: {shown}")
+for legacy in ["ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_SMALL_FAST_MODEL"]:
+    assert legacy not in sdk_env, legacy
+print("Legacy gateway variables absent: PASS")
+key_vars = [n for n in ("ANTHROPIC_API_KEY", "ANTHROPIC_FOUNDRY_API_KEY") if os.environ.get(n)]
+print("API-key variables that would take precedence over Entra ID:", key_vars or "none (PASS)")
+print("Token lifetime: refreshed by the runtime's Azure credential; nothing to re-mint.")
 
 #%% md
 ## Read the SDK code before you run it
@@ -67,7 +73,7 @@ print(inspect.getsource(cost_demo))
 #%% md
 ## Prominent cost finding - the harness is expensive
 
-The equivalent direct Messages API baseline from notebooks 02-05 is about 300 input tokens. The verified reference cold Agent SDK run reported 32,329 input-related tokens and $0.0799765. The Sonnet deployment has 20,000 TPM, so one cold Agent SDK session can exceed the entire per-minute budget.
+The equivalent direct Messages API baseline from notebooks 02-05 is about 300 input tokens. The verified reference cold Agent SDK run reported 32,329 input-related tokens and $0.0799765. The default pay-as-you-go quota for the 5.x models is 40,000 input tokens per minute (subscription-wide per model and version), so one cold Agent SDK session can use most of a minute's budget. The reference figures above were recorded on the Opus deployment before the 5.5 refresh (history); the live run in this release prints its own numbers below.
 
 Do not soften this: the agent harness is the right trade only when you need sessions, tools, permissions or subagents.
 

@@ -26,7 +26,6 @@ Usage::
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -114,16 +113,6 @@ def _sources(row: dict) -> str:
 def render(data: dict) -> str:
     caps = data["capabilities"]
     meta = data.get("meta", {}) or {}
-    today = dt.date.today()
-
-    def as_date(value: object) -> dt.date | None:
-        if isinstance(value, dt.date):
-            return value
-        try:
-            return dt.date.fromisoformat(str(value))
-        except (TypeError, ValueError):
-            return None
-
     lines: list[str] = []
     add = lines.append
 
@@ -179,7 +168,8 @@ def render(data: dict) -> str:
     add("- **Qualifier** is the limitation in plain words. Read it before you "
         "treat a Partial as a Native.")
     add("- **Verified** is the date a human last checked the row against the "
-        "listed sources. A row past its review date is flagged below and "
+        "listed sources. **Next review** is the scheduled review deadline; "
+        "rescheduling it does not mean the evidence was reverified. An overdue row "
         "requires revalidation before use.")
     add("- **Treatment** is how the workshop handles it: `core` is taught in "
         "the main path, `extension` is self-paced, `demo` is shown but not "
@@ -207,24 +197,15 @@ def render(data: dict) -> str:
             add(f"- `{cap}` - {detail}")
         add("")
 
-    # --- stale rows -------------------------------------------------------
-    stale = []
-    for c in caps:
-        nxt = as_date(c.get("next_review"))
-        if nxt and nxt < today:
-            stale.append((c["capability"], nxt))
+    # --- review policy (calendar-independent build output) ----------------
     add("## Review status")
     add("")
-    if stale:
-        add(f"**{len(stale)} row(s) are past their review date.** Revalidate "
-            "these rows before using them in an architecture decision.")
-        add("")
-        add("| Capability | Review was due |")
-        add("| --- | --- |")
-        for cap, when in sorted(stale, key=lambda x: x[1]):
-            add(f"| `{cap}` | {when.isoformat()} |")
-    else:
-        add("No rows are past their review date as of generation.")
+    add("Review deadlines are recorded in the tables below. This generated "
+        "document does not evaluate today's date; the weekly "
+        "[Link and source watch](../.github/workflows/link-and-source-watch.yml) "
+        "reports overdue rows and source-link failures. See the "
+        "[freshness rule](../CONTRIBUTING.md#compatibility-matrix-changes) "
+        "for local and release checks.")
     add("")
 
     # --- the tables -------------------------------------------------------
@@ -241,8 +222,8 @@ def render(data: dict) -> str:
         add(f"{len(rows)} capabilities.")
         add("")
         add("| Capability | Hosted on Azure | Hosted on Anthropic | Qualifier "
-            "| Treatment | Verified | Sources |")
-        add("| --- | --- | --- | --- | --- | --- | --- |")
+            "| Treatment | Verified | Next review | Sources |")
+        add("| --- | --- | --- | --- | --- | --- | --- | --- |")
         for c in sorted(rows, key=lambda r: r["capability"]):
             a = STATUS_LABEL.get(c["status"]["hosted_on_azure"],
                                  c["status"]["hosted_on_azure"])
@@ -252,7 +233,8 @@ def render(data: dict) -> str:
                 f"| `{c['capability']}` | {a} | {b} "
                 f"| {_qualifier(c)} "
                 f"| {_esc(c.get('workshop_treatment')) or '-'} "
-                f"| {_esc(c.get('last_verified'))} | {_sources(c)} |"
+                f"| {_esc(c.get('last_verified'))} "
+                f"| {_esc(c.get('next_review'))} | {_sources(c)} |"
             )
         add("")
 
@@ -265,19 +247,20 @@ def render(data: dict) -> str:
             "record what it did. Where the two disagree, the observation wins "
             "and the disagreement is stated rather than smoothed over.")
         add("")
-        dep = next((c.get("live_deployments") for c in live if c.get("live_deployments")), None)
-        if dep:
-            add(f"Probed against {_esc(dep)}. Behaviour is model-specific and "
-                "version-specific; re-run the probes in "
-                "the capability notebooks against your own deployment before "
-                "relying on any of it.")
-            add("")
+        add("Each observation belongs to its recorded model and SDK versions. "
+            "Historical probe environments below are evidence of those runs, "
+            "not current deployment recommendations. Re-run the capability "
+            "notebooks against your configured models before relying on them.")
+        add("")
         for c in sorted(live, key=lambda r: r["capability"]):
             add(f"### `{c['capability']}`")
             add("")
             when = _esc(c.get("live_verified")) or _esc(c.get("last_verified"))
             add(f"*Observed {when}.* {_esc(c['live_evidence'])}")
             add("")
+            if c.get("live_deployments"):
+                add(f"Historical probe environment ({when}): {_esc(c['live_deployments'])}.")
+                add("")
 
     # --- evidence ---------------------------------------------------------
     add("## Evidence and verification method")

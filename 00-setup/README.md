@@ -40,7 +40,7 @@ flowchart LR
     A["Learner workstation<br/>fsi-workshop CLI"] -->|"1 - az login<br/>device code or browser"| B["Microsoft Entra ID"]
     B -->|"2 - bearer token<br/>scope cognitiveservices"| A
     A -->|"3 - POST /anthropic/v1/messages<br/>Authorization: Bearer"| C["Microsoft Foundry<br/><your-resource>.services.ai.azure.com"]
-    C -->|"4 - RBAC check<br/>Cognitive Services User"| D["Deployment<br/>claude-sonnet-5"]
+    C -->|"4 - RBAC check<br/>Cognitive Services User"| D["Deployment<br/>claude-sonnet-5-5"]
     D -->|"5 - response + usage"| A
     C -.->|"local auth disabled<br/>API keys rejected"| E["(no key path)"]
 ```
@@ -67,16 +67,19 @@ platform, not merely discouraged by this repository.
 
 | Requirement | How to check |
 | --- | --- |
-| Python 3.10 or later | `py -3 --version` on Windows, `python3 --version` elsewhere |
+| Python 3.13 recommended; 3.11–3.14 supported | `uv python find 3.13` |
+| uv 0.13.13 | `uv --version`; [installation guide](https://docs.astral.sh/uv/getting-started/installation/) |
 | Azure CLI 2.60 or later | `az version` |
+| Azure Developer CLI and Foundry extension, for hosted labs | `azd version`; `azd ext list` |
 | An Azure subscription that is not a Free Trial | preflight checks this for you |
 | A role granting inference on the Foundry account | preflight checks this for you |
 | Two Claude deployments | preflight checks this for you |
 
-**Cost ceiling for this lab: under $0.001 per learner.** Preflight makes exactly
-one inference call, capped at 16 output tokens on `claude-sonnet-5`. At $2 per
-million input tokens and $10 per million output tokens that is roughly two
-hundredths of a cent. Every other check is a control-plane call, which is free.
+**Planning allowance for the smoke call: under $0.001 per learner.** Preflight
+makes one short inference call, capped at 16 output tokens on the configured
+Sonnet 5.5 role. Use the current rates in `config/models.yaml` to estimate it;
+the actual deployment, input count and response usage appear in the receipt.
+Every other preflight check is a control-plane read.
 
 If you run preflight repeatedly while debugging, you are still spending
 fractions of a cent. Do not let cost anxiety stop you re-running it.
@@ -181,44 +184,56 @@ call happens. Preflight catches this for you.
 ### Step 1 - Create the environment
 
 ```powershell
-py -3 -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 ```
 
 On macOS or Linux:
 
 ```bash
-python3 -m venv .venv
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,notebooks,agent-sdk,agents]"
 ```
 
-**Install all four extras, not just `dev`.** They are not interchangeable and
-each one is load-bearing:
+The sync command creates `.venv` and installs the exact versions in `uv.lock`.
+Select that environment as both the VS Code interpreter and notebook kernel.
+The `dev` dependency group is included by default; `--all-extras` adds every
+workshop SDK supported by your Python version:
 
-| Extra | Gives you | Without it |
+| Group or extra | Gives you | Used for |
 | --- | --- | --- |
-| `dev` | pytest, ruff, mypy | gates and tests do not run |
-| `notebooks` | jupyter, ipykernel | **you cannot open a single lab** - every lab in this workshop is a notebook |
-| `agent-sdk` | `claude-agent-sdk` | notebooks 30 to 33 and the SDK-based hosted-agent comparison in notebook 36 fail with `ModuleNotFoundError` |
-| `agents` | `azure-ai-projects` and its HTTP runtime dependency | notebooks 34 to 36 and the facilitator provisioning scripts fail with `ModuleNotFoundError` |
+| `dev` group | pytest, ruff, mypy and audit tooling | Offline quality gates |
+| `notebooks` | ipykernel, nbclient and nbformat | VS Code notebook kernel and automated execution |
+| `agent-sdk` | `claude-agent-sdk` | Agent SDK notebooks and the hosted-agent comparison |
+| `foundry` | `azure-ai-projects` and requests | Foundry Agent Service and provisioning scripts |
+| `search`, `content` | Search and Content Understanding SDKs | Knowledge and document labs |
+| `telemetry`, `eval` | Tracing and evaluation SDKs | Observability and evaluation labs |
+| `agent-framework`, `hosting` | Exactly pinned framework sub-packages and hosting SDKs | Framework and hosted-agent labs |
+| `redteam` | Evaluation red teaming dependencies | Red teaming on Python 3.11–3.13; omitted on 3.14 |
 
-`agent-framework` is deliberately **not** in that list. It is a prerelease group
-pinned on a separate compatibility branch, and the standalone Agent Framework
-modules are roadmap material rather than shipped notebooks. Install it only if
-you are developing those modules.
+The Agent Framework meta-package is excluded; the lock selects the individual
+packages the labs need. Governance tooling has a
+[separate environment](../governance/README.md) because its OpenAI dependency
+conflicts with the Foundry SDK. Do not install it into the workshop `.venv`.
 
 Expect `agent-sdk` to be slow: it downloads about **240 MB**, almost all of it a
 bundled Claude Code binary (`claude_agent_sdk/_bundled/claude.exe` on Windows,
 239 MB). That is also why you do not need Node installed for that track. Run
 this install before the workshop starts, not during it.
 
-REJECTED: folding `notebooks` into the base dependencies so the command is
-shorter. Jupyter pulls a large tree, and the `src/fsi_workshop` package is
-importable and testable without it - CI installs `dev` alone and stays fast.
-The cost of keeping them separate is that the setup instruction has to be
-explicit, which is what the table above is for.
+For a corporate package mirror or a machine without uv, use the
+[hashed pip fallback](../requirements/README.md). It installs the same exported
+lock rather than resolving fresh dependency versions. The notebook tooling is
+kept separate from the core CLI; VS Code provides the notebook interface, so
+the heavy Jupyter meta-package is unnecessary.
+
+For hosted labs, install the Foundry extension once:
+
+```text
+azd ext install microsoft.foundry
+```
 
 ### Step 2 - Sign in
 
@@ -359,26 +374,27 @@ detail never contains a secret.
 
 ## 13. Expected output
 
-An abbreviated, secret-free example. Your resource names, roles and capacity
-numbers will differ.
+An abbreviated, schematic example, not a live-run receipt. Placeholders stand
+for the installed versions, operator-verified deployments and measured usage;
+your names, roles and capacity values will differ.
 
 ```text
 +--------+----------------------------------+------------------------------------------+
 |        | Check                            | Detail                                   |
 +--------+----------------------------------+------------------------------------------+
-| [ ok ] | Python version                   | 3.14.5                                   |
-| [ ok ] | anthropic SDK                    | 1.0.0 (AnthropicFoundry available)       |
+| [ ok ] | Python version                   | <installed supported version>             |
+| [ ok ] | anthropic SDK                    | <locked 2.x version>                     |
 | [ ok ] | Entra-only credentials           | no Foundry key/token variables set       |
 | [ ok ] | Foundry locator                  | base_url set                             |
 | [ ok ] | Secret hygiene: .gitignore       | .env is ignored                          |
 | [ ok ] | Azure CLI sign-in                | you@example.com | your-subscription     |
 | [ ok ] | Foundry resource                 | <your-resource> (eastus2) kind=AIServices     |
 | [ ok ] | API key authentication           | disabled at the resource (Entra enforced)|
-| [ ok ] | Role 'sonnet' -> claude-sonnet-5 | claude-sonnet-5 v2 | 20 RPM / 20,000 ITPM |
-| [warn] | Role 'small' downgraded          | no Haiku deployment; runs on Sonnet      |
+| [ ok ] | Role 'sonnet'                    | claude-sonnet-5-5 v2; <observed limits>   |
+| [ ok ] | Role 'small'                     | claude-haiku-5-5 v2; <observed limits>    |
 | [ ok ] | Hosting version                  | azure (confirmed)                        |
 | [ ok ] | Entra token                      | <redacted: 2840 chars, starts eyJ0...>   |
-| [ ok ] | Inference smoke call             | claude-sonnet-5 -> 'READY' (in 16/out 4) |
+| [ ok ] | Inference smoke call             | <deployment> -> 'READY'; <usage>          |
 +--------+----------------------------------+------------------------------------------+
 ```
 

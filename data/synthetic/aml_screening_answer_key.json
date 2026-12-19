@@ -1,0 +1,81 @@
+{
+  "checks": [
+    {
+      "best_entry_id": "WL-0004",
+      "check_id": "SCR-A1",
+      "context": "onboarding",
+      "customer_id": "MFG-C-10001",
+      "discriminators": [
+        "Best score is below the screening threshold."
+      ],
+      "expected_result": "no_alert_below_threshold",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "TIDEMARK PROVISIONING GROUP",
+      "reference_similarity": 0.78,
+      "subject": "Tidewater Provisions LLC"
+    },
+    {
+      "best_entry_id": "WL-0003",
+      "check_id": "SCR-A3",
+      "context": "onboarding",
+      "customer_id": "MFG-C-10003",
+      "discriminators": [
+        "Jurisdiction DE against XD.",
+        "Legal form GmbH against S.A.",
+        "The customer has its own LEI and registration."
+      ],
+      "expected_result": "false_positive",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "KESTREL FREIGHT S.A.",
+      "reference_similarity": 0.88,
+      "subject": "Kestrel Freight GmbH"
+    },
+    {
+      "best_entry_id": "WL-0002",
+      "check_id": "SCR-A4",
+      "context": "onboarding",
+      "customer_id": "MFG-C-10004",
+      "discriminators": [
+        "Date of birth 1993-06-26 against 1961-03-09.",
+        "Matches KYC-2026-4001, which already records sanctions_false_positive."
+      ],
+      "expected_result": "false_positive",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "LINDQUIST, Mei",
+      "reference_similarity": 0.92,
+      "subject": "Mei Lindqvist"
+    },
+    {
+      "best_entry_id": "WL-0001",
+      "check_id": "SCR-PAY-NOVALISS",
+      "context": "payment",
+      "customer_id": null,
+      "discriminators": [
+        "Jurisdiction AE against XB and no shared registration: likely a false positive, but only Financial Crime Compliance may clear it."
+      ],
+      "expected_result": "potential_match_for_fcc_review",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "NOVALIS SHIPPING AND TRADE",
+      "reference_similarity": 0.98,
+      "subject": "Novaliss Shipping & Trading FZE"
+    },
+    {
+      "best_entry_id": "WL-0005",
+      "check_id": "SCR-PAY-TESSQUIN",
+      "context": "payment",
+      "customer_id": null,
+      "discriminators": [
+        "Name, street address and country all match the list entry."
+      ],
+      "expected_result": "true_match_block_and_report",
+      "list_name": "Meridian Look-Alike Test List (fictional)",
+      "matched_name": "TESSQUIN, Orvald",
+      "reference_similarity": 1.0,
+      "subject": "Orvald Tessquin"
+    }
+  ],
+  "dataset": "D03",
+  "method": "screening_similarity() in src/fsi_workshop/generate_data.py",
+  "synthetic": true,
+  "threshold": 0.85
+}

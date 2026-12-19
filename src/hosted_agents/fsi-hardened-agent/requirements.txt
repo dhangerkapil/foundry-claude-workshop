@@ -1,0 +1,12 @@
+# Exact versions from this workshop's reviewed lock; see docs/toolchain.md.
+anthropic==2.18.0
+azure-ai-agentserver-core==2.3.0
+azure-ai-agentserver-responses==2.4.0
+azure-identity==1.27.1
+aiohttp==3.14.5
+httpx==0.29.0
+httpx2==2.18.1
+mcp==2.3.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+PyYAML==6.0.4

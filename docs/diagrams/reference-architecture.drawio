@@ -1,0 +1,472 @@
+<mxfile host="drawio" type="device">
+  <diagram id="reference-architecture" name="Reference architecture: Claude 5.5 on Microsoft Foundry">
+    <mxGraphModel dx="1600" dy="1765" grid="1" gridSize="8" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1765" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c1" value="Reference architecture: Claude 5.5 on Microsoft Foundry" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=30;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="28" width="1520" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="The services the workshop labs use, from the Meridian notebooks through the harness to the Foundry project, with governance and observability around them." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=0;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="76" width="1520" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="127" width="1520" height="153" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="Learners, Meridian apps and synthetic data" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#2F5D8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c3">
+          <mxGeometry x="16" y="14" width="1488" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c3">
+          <mxGeometry x="16" y="52" width="360" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="Lab notebooks" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c5">
+          <mxGeometry x="12" y="10" width="336" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="Jupyter labs 01 to 62 in VS Code, signed in&#xa;with Entra ID" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c5">
+          <mxGeometry x="12" y="34.4" width="336" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c3">
+          <mxGeometry x="392" y="52" width="360" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="fsi-workshop CLI" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c8">
+          <mxGeometry x="12" y="10" width="336" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="Preflight and the read-only readiness&#xa;assessment" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c8">
+          <mxGeometry x="12" y="34.4" width="336" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c3">
+          <mxGeometry x="768" y="52" width="360" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="Meridian FSI agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c11">
+          <mxGeometry x="12" y="10" width="336" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="Scenarios S01 to S20, from front door to&#xa;examiner" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c11">
+          <mxGeometry x="12" y="34.4" width="336" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c3">
+          <mxGeometry x="1144" y="52" width="360" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="Synthetic data" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c14">
+          <mxGeometry x="12" y="10" width="336" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="Meridian datasets D01 to D08, all tagged&#xa;SYNTHETIC" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c14">
+          <mxGeometry x="12" y="34.4" width="336" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="328" width="1066" height="153" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="Harness: your code, signed in with Entra ID (no API keys)" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#2F5D8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c17">
+          <mxGeometry x="16" y="14" width="1034" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c17">
+          <mxGeometry x="16" y="52" width="334" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="Messages API" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c19">
+          <mxGeometry x="12" y="10" width="310" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="Anthropic SDK with the&#xa;AnthropicFoundry client, for full control" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c19">
+          <mxGeometry x="12" y="34.4" width="310" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c17">
+          <mxGeometry x="366" y="52" width="334" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" value="Claude Agent SDK" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c22">
+          <mxGeometry x="12" y="10" width="310" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="Claude Code on Foundry: a Claude-only&#xa;harness" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c22">
+          <mxGeometry x="12" y="34.4" width="310" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c17">
+          <mxGeometry x="716" y="52" width="334" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" value="Microsoft Agent Framework" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c25">
+          <mxGeometry x="12" y="10" width="310" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" value="AnthropicFoundryClient, workflows,&#xa;human approval and A2A" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c25">
+          <mxGeometry x="12" y="34.4" width="310" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="e28" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F5D8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;exitX=0.3507;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="c3" target="c17">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c29" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=2;dashed=1;dashPattern=6 4;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="362" width="430" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/integration/AI_Gateway.svg;" vertex="1" parent="c29">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" value="AI gateway in API Management" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c29">
+          <mxGeometry x="64" y="10" width="354" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" value="Extension: token limits, token metrics and MCP&#xa;governance in front of Claude" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c29">
+          <mxGeometry x="64" y="34.4" width="354" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="e33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F5D8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;dashed=1;dashPattern=6 4;exitX=1.0000;exitY=0.5000;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.5000;entryDx=0;entryDy=0;" edge="1" parent="1" source="c17" target="c29">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c34" value="" style="rounded=1;absoluteArcSize=1;arcSize=28;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=2;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="537" width="1520" height="646" as="geometry" />
+        </mxCell>
+        <mxCell id="c35" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/ai_machine_learning/AI_Foundry.svg;" vertex="1" parent="c34">
+          <mxGeometry x="16" y="12" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c36" value="Microsoft Foundry" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=21;fontStyle=1;fontColor=#2F5D8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c34">
+          <mxGeometry x="62" y="17" width="197.8" height="27.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c37" value="Foundry resource and Foundry project" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=0;fontColor=#374151;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c34">
+          <mxGeometry x="271.8" y="21" width="313.4" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c38" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c34">
+          <mxGeometry x="16" y="64" width="1488" height="164" as="geometry" />
+        </mxCell>
+        <mxCell id="c39" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Models.svg;" vertex="1" parent="c38">
+          <mxGeometry x="16" y="10" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="c40" value="Models" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=18;fontStyle=1;fontColor=#2F5D8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c38">
+          <mxGeometry x="54" y="14" width="1418" height="23.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c41" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c38">
+          <mxGeometry x="12" y="48" width="570" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="c42" value="Claude 5.5 deployments" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c41">
+          <mxGeometry x="12" y="10" width="546" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c43" value="Opus 5.5" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c41">
+          <mxGeometry x="12" y="38.4" width="91.5" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="c44" value="Sonnet 5.5" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c41">
+          <mxGeometry x="111.6" y="38.4" width="107.6" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="c45" value="Haiku 5.5" style="rounded=1;arcSize=50;html=0;fillColor=#FFFFFF;strokeColor=#2F5D8A;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#2F5D8A;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c41">
+          <mxGeometry x="227.2" y="38.4" width="98" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="c46" value="Hosted on Azure or on Anthropic. Claude does the reasoning in every lab." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c41">
+          <mxGeometry x="12" y="70.4" width="546" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c47" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c38">
+          <mxGeometry x="594" y="48" width="440" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="c48" value="Model router" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c47">
+          <mxGeometry x="12" y="10" width="416" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c49" value="Messages API (preview), for cost per case.&#xa;Routes only to Anthropic-hosted (v1) Global Standard&#xa;Claude deployments in the same resource." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c47">
+          <mxGeometry x="12" y="34.4" width="416" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c50" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=2;dashed=1;dashPattern=6 4;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c38">
+          <mxGeometry x="1046" y="48" width="430" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="c51" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Azure_OpenAI.svg;" vertex="1" parent="c50">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c52" value="GPT control and judge" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c50">
+          <mxGeometry x="64" y="10" width="354" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c53" value="One small GPT model plus&#xa;text-embedding-3-large, used only where&#xa;Foundry requires GPT" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c50">
+          <mxGeometry x="64" y="34.4" width="354" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c54" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c34">
+          <mxGeometry x="16" y="244" width="485.3" height="386" as="geometry" />
+        </mxCell>
+        <mxCell id="c55" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Foundry_Agent_Service.svg;" vertex="1" parent="c54">
+          <mxGeometry x="16" y="10" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="c56" value="Foundry Agent Service" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=18;fontStyle=1;fontColor=#2F5D8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c54">
+          <mxGeometry x="54" y="14" width="415.3" height="23.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c57" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c54">
+          <mxGeometry x="12" y="50" width="461.3" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c58" value="Hosted agents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c57">
+          <mxGeometry x="12" y="10" width="437.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c59" value="Your container on its own agent identity, with an egress&#xa;allow-list" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c57">
+          <mxGeometry x="12" y="34.4" width="437.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c60" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c54">
+          <mxGeometry x="12" y="145" width="461.3" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="c61" value="Routines" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c60">
+          <mxGeometry x="12" y="10" width="437.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c62" value="Scheduled runs with human approval" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c60">
+          <mxGeometry x="12" y="34.4" width="437.3" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c63" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=#4682B4;strokeWidth=2;dashed=1;dashPattern=6 4;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c54">
+          <mxGeometry x="12" y="221" width="461.3" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="c64" value="Memory" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c63">
+          <mxGeometry x="12" y="10" width="437.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c65" value="Extension: agent memory stores" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c63">
+          <mxGeometry x="12" y="34.4" width="437.3" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c66" value="GPT models" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c63">
+          <mxGeometry x="12" y="61.6" width="118.3" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c67" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c34">
+          <mxGeometry x="517.3" y="244" width="485.3" height="386" as="geometry" />
+        </mxCell>
+        <mxCell id="c68" value="Toolbox, MCP and skills" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=18;fontStyle=1;fontColor=#2F5D8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c67">
+          <mxGeometry x="16" y="14" width="453.3" height="23.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c69" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c67">
+          <mxGeometry x="12" y="50" width="461.3" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c70" value="Foundry Toolbox" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c69">
+          <mxGeometry x="12" y="10" width="437.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c71" value="One versioned MCP endpoint, with promotion and tool&#xa;search" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c69">
+          <mxGeometry x="12" y="34.4" width="437.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c72" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c67">
+          <mxGeometry x="12" y="145" width="461.3" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c73" value="Foundry Skills" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c72">
+          <mxGeometry x="12" y="10" width="437.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c74" value="Versioned procedures served over MCP, such as a credit&#xa;memo" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c72">
+          <mxGeometry x="12" y="34.4" width="437.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c75" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c67">
+          <mxGeometry x="12" y="240" width="461.3" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="c76" value="MCP servers" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c75">
+          <mxGeometry x="12" y="10" width="437.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c77" value="A read-only core-banking MCP server with an approval&#xa;policy" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c75">
+          <mxGeometry x="12" y="34.4" width="437.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c78" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#4682B4;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c34">
+          <mxGeometry x="1018.7" y="244" width="485.3" height="386" as="geometry" />
+        </mxCell>
+        <mxCell id="c79" value="Knowledge and documents" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=18;fontStyle=1;fontColor=#2F5D8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c78">
+          <mxGeometry x="16" y="14" width="453.3" height="23.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c80" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c78">
+          <mxGeometry x="12" y="50" width="461.3" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="c81" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/ai_machine_learning/AI_Foundry_IQ.svg;" vertex="1" parent="c80">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c82" value="Foundry IQ knowledge bases" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c80">
+          <mxGeometry x="64" y="10" width="385.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c83" value="Agentic retrieval with citations; the planner runs&#xa;above minimal effort" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c80">
+          <mxGeometry x="64" y="34.4" width="385.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c84" value="GPT planner" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c80">
+          <mxGeometry x="64" y="80.8" width="121.5" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c85" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c78">
+          <mxGeometry x="12" y="179" width="461.3" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="c86" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/app_services/Search_Services.svg;" vertex="1" parent="c85">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c87" value="Azure AI Search" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c85">
+          <mxGeometry x="64" y="10" width="385.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c88" value="Indexes with document-level ACLs" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c85">
+          <mxGeometry x="64" y="34.4" width="385.3" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c89" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#DCE8F3;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c78">
+          <mxGeometry x="12" y="255" width="461.3" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="c90" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/ai_machine_learning/Form_Recognizers.svg;" vertex="1" parent="c89">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c91" value="Content Understanding" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c89">
+          <mxGeometry x="64" y="10" width="385.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c92" value="Loan and KYC packets to JSON, with confidence&#xa;gates" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c89">
+          <mxGeometry x="64" y="34.4" width="385.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c93" value="GPT models" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c89">
+          <mxGeometry x="64" y="80.8" width="118.3" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="e94" value="Messages API, Entra ID token" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F5D8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.3507;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="c17" target="c34">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="121" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e95" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F5D8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.8586;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="c29" target="c34">
+          <mxGeometry x="0" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c96" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1247" width="748" height="343" as="geometry" />
+        </mxCell>
+        <mxCell id="c97" value="Secure and govern" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#5B4B8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c96">
+          <mxGeometry x="16" y="14" width="716" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c98" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c96">
+          <mxGeometry x="12" y="52" width="233.3" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="c99" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/other/Entra_Identity.svg;" vertex="1" parent="c98">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c100" value="Microsoft Entra ID" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c98">
+          <mxGeometry x="64" y="10" width="157.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c101" value="Entra ID only, no API&#xa;keys; learners get the&#xa;Foundry User role" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c98">
+          <mxGeometry x="64" y="34.4" width="157.3" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c102" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c96">
+          <mxGeometry x="257.3" y="52" width="233.3" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="c103" value="Entra Agent ID" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c102">
+          <mxGeometry x="12" y="10" width="209.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c104" value="One identity per agent;&#xa;maker and checker kept&#xa;separate" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c102">
+          <mxGeometry x="12" y="34.4" width="209.3" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c105" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c96">
+          <mxGeometry x="502.7" y="52" width="233.3" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="c106" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/management_governance/Policy.svg;" vertex="1" parent="c105">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c107" value="Azure Policy" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c105">
+          <mxGeometry x="64" y="10" width="157.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c108" value="Approved models,&#xa;including Anthropic;&#xa;tool and agent-kind&#xa;rules in preview" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c105">
+          <mxGeometry x="64" y="34.4" width="157.3" height="78.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c109" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c96">
+          <mxGeometry x="12" y="189" width="356" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="c110" value="Runtime policy as code" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c109">
+          <mxGeometry x="12" y="10" width="332" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c111" value="Agent Control Specification and hooks:&#xa;transfers over $10K need approval" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c109">
+          <mxGeometry x="12" y="34.4" width="332" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c112" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c96">
+          <mxGeometry x="380" y="189" width="356" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="c113" value="Egress and guardrails" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c112">
+          <mxGeometry x="12" y="10" width="332" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c114" value="Hosted-agent allow-list, plus app-layer&#xa;guardrails: Foundry has no deployment-time&#xa;filter for Claude" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c112">
+          <mxGeometry x="12" y="34.4" width="332" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c115" value="" style="rounded=1;absoluteArcSize=1;arcSize=24;html=0;fillColor=#FFFFFF;strokeColor=#7E6BA8;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="812" y="1247" width="748" height="343" as="geometry" />
+        </mxCell>
+        <mxCell id="c116" value="Evaluate, observe and operate" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=19;fontStyle=1;fontColor=#5B4B8A;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c115">
+          <mxGeometry x="16" y="14" width="716" height="24.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c117" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c115">
+          <mxGeometry x="12" y="52" width="233.3" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="c118" value="OpenTelemetry" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c117">
+          <mxGeometry x="12" y="10" width="209.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c119" value="gen_ai spans from every&#xa;harness and hosted agent" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c117">
+          <mxGeometry x="12" y="34.4" width="209.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c120" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c115">
+          <mxGeometry x="257.3" y="52" width="233.3" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="c121" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/management_governance/Application_Insights.svg;" vertex="1" parent="c120">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c122" value="Application&#xa;Insights" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c120">
+          <mxGeometry x="64" y="10" width="157.3" height="42.8" as="geometry" />
+        </mxCell>
+        <mxCell id="c123" value="Agents view; external&#xa;agents found by&#xa;gen_ai.agent.id" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c120">
+          <mxGeometry x="64" y="54.8" width="157.3" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c124" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c115">
+          <mxGeometry x="502.7" y="52" width="233.3" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="c125" value="Agent Insights" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c124">
+          <mxGeometry x="12" y="10" width="209.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c126" value="Ongoing monitoring of&#xa;agent runs" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c124">
+          <mxGeometry x="12" y="34.4" width="209.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c127" value="GPT-5.5+ judge" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c124">
+          <mxGeometry x="12" y="80.8" width="133.3" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c128" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c115">
+          <mxGeometry x="12" y="189" width="233.3" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="c129" value="Cloud evaluations" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c128">
+          <mxGeometry x="12" y="10" width="209.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c130" value="Built-in evaluators, an FSI&#xa;rubric and multi-turn&#xa;conversations" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c128">
+          <mxGeometry x="12" y="34.4" width="209.3" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c131" value="GPT judge" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="c128">
+          <mxGeometry x="12" y="100" width="105.5" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c132" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c115">
+          <mxGeometry x="257.3" y="189" width="233.3" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="c133" value="AI red teaming" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c132">
+          <mxGeometry x="12" y="10" width="209.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c134" value="Cloud agent target and local&#xa;callback, before go-live" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c132">
+          <mxGeometry x="12" y="34.4" width="209.3" height="40.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c135" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;html=0;fillColor=#EEE9F6;strokeColor=none;strokeWidth=1;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="c115">
+          <mxGeometry x="502.7" y="189" width="233.3" height="138" as="geometry" />
+        </mxCell>
+        <mxCell id="c136" value="" style="image;html=0;aspect=fixed;image=img/lib/azure2/management_governance/Cost_Management_and_Billing.svg;" vertex="1" parent="c135">
+          <mxGeometry x="12" y="12" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c137" value="Cost Management" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c135">
+          <mxGeometry x="64" y="10" width="157.3" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c138" value="Claude bills in CCU;&#xa;Foundry cost&#xa;controls exclude&#xa;Claude" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="c135">
+          <mxGeometry x="64" y="34.4" width="157.3" height="78.8" as="geometry" />
+        </mxCell>
+        <mxCell id="e139" value="Identity, policy and controls" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#5B4B8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;exitX=0.5000;exitY=0.0000;exitDx=0;exitDy=0;entryX=0.2461;entryY=1.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="c96" target="c34">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="115.6" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e140" value="OpenTelemetry traces and evaluation runs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#7E6BA8;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.7539;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="c34" target="c115">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="170.7" y="0" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c141" value="Legend" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=17;fontStyle=1;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1623" width="90" height="22.4" as="geometry" />
+        </mxCell>
+        <mxCell id="c142" value="GPT judge" style="rounded=1;arcSize=50;html=0;fillColor=#5B4B8A;strokeColor=none;strokeWidth=1.5;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="130" y="1620" width="105.5" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c143" value="Marks a feature that uses the small GPT control and judge deployment. The Foundry IQ planner, Content Understanding and memory need GPT models.&#xa;Cloud evaluations need a GPT judge (preview alternatives exist), and Agent Insights uses a GPT-5.5+ judge in this workshop.&#xa;The agent optimizer (extension notebook 56, not drawn) uses GPT-5.5+ within generation 5 in this workshop." style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="247.5" y="1623" width="1312.5" height="59.6" as="geometry" />
+        </mxCell>
+        <mxCell id="c144" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;html=0;fillColor=#EEE9F6;strokeColor=#7E6BA8;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="130" y="1699" width="44" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="c145" value="Optional extension" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="186" y="1702" width="141.1" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="c146" value="Icons mark Azure services; plain cards are features or code" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="361.1" y="1702" width="433.2" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="e147" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F5D8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="828.3" y="1712" as="sourcePoint" /><mxPoint x="872.3" y="1712" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c148" value="Request path" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="882.3" y="1702" width="99.4" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="e149" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F5D8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;dashed=1;dashPattern=6 4;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1009.7" y="1712" as="sourcePoint" /><mxPoint x="1053.7" y="1712" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c150" value="Optional path" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1063.7" y="1702" width="103.7" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="e151" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#5B4B8A;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1195.3" y="1712" as="sourcePoint" /><mxPoint x="1239.3" y="1712" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c152" value="Controls" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1249.3" y="1702" width="65.1" height="21.2" as="geometry" />
+        </mxCell>
+        <mxCell id="e153" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#7E6BA8;strokeWidth=2;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=7;startArrow=none;dashed=1;dashPattern=6 4;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1342.5" y="1712" as="sourcePoint" /><mxPoint x="1386.5" y="1712" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c154" value="Telemetry" style="text;html=0;fontFamily=Segoe UI,Helvetica Neue,Arial,sans-serif;fontSize=16;fontStyle=0;fontColor=#1F2937;align=left;verticalAlign=top;spacing=0;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1396.5" y="1702" width="75.8" height="21.2" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "D07 card or electronic transfer dispute.",
+  "properties": {
+    "account_id": {
+      "pattern": "^MB-ACC-\\d{6}$",
+      "type": "string"
+    },
+    "acknowledged_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "amount": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "channel": {
+      "enum": [
+        "phone",
+        "app",
+        "branch"
+      ]
+    },
+    "customer_id": {
+      "pattern": "^MFG-C-\\d{5}$",
+      "type": "string"
+    },
+    "dispute_id": {
+      "pattern": "^DSP-2026-\\d{4}$",
+      "type": "string"
+    },
+    "notice_date": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "type": "string"
+    },
+    "opened_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+      "type": "string"
+    },
+    "provisional_credit": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "issued_on": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "issued_on"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "unauthorized",
+        "unauthorized_ach",
+        "atm_cash_not_dispensed",
+        "billing_error_amount",
+        "goods_not_received",
+        "annual_fee_after_cancellation"
+      ]
+    },
+    "regulation": {
+      "enum": [
+        "Regulation E",
+        "Regulation Z",
+        "card_network_rules",
+        "not_applicable"
+      ]
+    },
+    "related_records": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "resolution": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "resolved_customer_favor",
+            "resolved_merchant_favor"
+          ]
+        },
+        "resolved_on": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome",
+        "resolved_on"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "under_investigation",
+        "provisional_credit_issued",
+        "resolved"
+      ]
+    },
+    "synthetic": {
+      "const": true
+    },
+    "transaction_ids": {
+      "items": {
+        "pattern": "^TXN-26-\\d{6}$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "account_id",
+    "acknowledged_at",
+    "amount",
+    "channel",
+    "customer_id",
+    "dispute_id",
+    "notice_date",
+    "opened_at",
+    "provisional_credit",
+    "reason",
+    "regulation",
+    "related_records",
+    "resolution",
+    "status",
+    "synthetic",
+    "transaction_ids"
+  ],
+  "title": "PaymentDispute",
+  "type": "object"
+}

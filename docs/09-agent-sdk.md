@@ -24,22 +24,55 @@ feature set automatically. Python and TypeScript only.
 chain. `/login` and `/logout` are disabled on Foundry, which is correct behaviour rather than a
 limitation.
 
-**The variable names differ from every other lab, and that is not a typo.** The Messages API
-notebooks read `ANTHROPIC_FOUNDRY_BASE_URL` and pass a *refreshing* Azure token provider. The
-Claude Code CLI that the Agent SDK bundles reads `ANTHROPIC_BASE_URL` and a static
-`ANTHROPIC_AUTH_TOKEN` **string**. Both are set in `.env.example`; do not conflate them. The
-CLI path has a token-lifetime constraint: a static token does not refresh, so a long Agent SDK
-session outlives its credential after roughly an hour - re-mint and restart.
+**Native Foundry mode: no token plumbing.** The bundled Claude Code CLI reads the same
+`ANTHROPIC_FOUNDRY_RESOURCE` (or `ANTHROPIC_FOUNDRY_BASE_URL`) as the Messages API notebooks
+and gets its own Entra tokens from the Azure credential chain, refreshing them as it goes. There
+is no static token to mint and nothing expires an hour into a lab. The environment block,
+which `fsi_workshop.auth.agent_sdk_env()` builds from `config/models.yaml`:
+
+```bash
+CLAUDE_CODE_USE_FOUNDRY=1
+ANTHROPIC_FOUNDRY_RESOURCE=<your-foundry-resource>   # or ANTHROPIC_FOUNDRY_BASE_URL, never both
+ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5         # the opus role's deployment
+ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5     # the sonnet role's deployment
+ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5       # the small role's deployment
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+# deliberately unset: ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_API_KEY,
+# ANTHROPIC_FOUNDRY_API_KEY, ANTHROPIC_FOUNDRY_AUTH_TOKEN, ANTHROPIC_SMALL_FAST_MODEL
+```
+
+`ANTHROPIC_BASE_URL`, a static `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_FOUNDRY_AUTH_TOKEN` and
+`ANTHROPIC_SMALL_FAST_MODEL` belong to the older setup and override native mode when present
+(the runtime reads `ANTHROPIC_FOUNDRY_AUTH_TOKEN` before it builds its refreshing credential);
+`agent_sdk_env(set_process=True)` removes them, and the unused locator, from the Agent SDK
+process.
+
+**The native runtime cannot pin a tenant.** Its Azure CLI credential asks `az` for a token in
+the CLI profile's *default* tenant and ignores `AZURE_TENANT_ID` (the Python clients pin it; the
+native runtime has no option for it). If your CLI default is another tenant, the first agent
+turn fails with `400 Token tenant ... does not match resource tenant`, so `agent_sdk_env()`
+checks the profile first and stops with the remedy. Two fixes:
+
+- `az login --tenant <AZURE_TENANT_ID>`, which makes that tenant your CLI default; or
+- keep your everyday default and give the Agent SDK its own CLI profile:
+  `AZURE_CONFIG_DIR=<folder> az login --tenant <AZURE_TENANT_ID>`, then set
+  `WORKSHOP_AGENT_SDK_AZURE_CONFIG_DIR=<folder>`. `agent_sdk_env()` passes it to the Agent SDK
+  process as `AZURE_CONFIG_DIR`.
+
+A service principal or workload identity (`AZURE_CLIENT_SECRET`, a certificate or a federated
+token) does honour `AZURE_TENANT_ID`, and managed identity in a hosted agent has a single
+tenant, so neither needs this. Also keep `setting_sources` explicit: an `env` block in your own
+`~/.claude/settings.json` is applied on top of this environment when user settings load, and
+the lab helpers pass `setting_sources=[]` or `["project"]` for that reason.
 
 **Model pinning is mandatory.** Set `ANTHROPIC_DEFAULT_OPUS_MODEL`,
 `ANTHROPIC_DEFAULT_SONNET_MODEL` and `ANTHROPIC_DEFAULT_HAIKU_MODEL` to your actual deployment
-names. Unpinned aliases resolve to versions that may not exist on your resource.
+names. Unpinned aliases resolve to model ids that may not be deployment names on your resource.
 
-There is a cost-control requirement here. **The background-task model defaults to your primary model, not
-to Haiku**, unless the Haiku variable is set. Against a 40 RPM Opus ceiling that is both more
-expensive and more likely to exhaust quota than you expect. If you have no Haiku deployment -
-and this workshop's reference environment does not - be explicit about what background tasks
-run on.
+There is a cost-control reason too. **The harness sends background tasks to the Haiku tier.**
+With `ANTHROPIC_DEFAULT_HAIKU_MODEL` pointing at a Haiku 5.5 deployment, that traffic is billed
+at Haiku prices instead of competing with Opus for its 40 RPM ceiling. The reference
+environment deploys Haiku 5.5 for this reason.
 
 ### One correction worth carrying
 
@@ -49,7 +82,7 @@ the SDK's internals is only a fallback. Container logs from notebook 36 confirm 
 what actually runs.
 
 That matters twice: it removes a Node prerequisite from locked-down attendee laptops, and it
-means `pip install` pulls roughly a quarter of a gigabyte. On venue wifi with twenty attendees,
+means the SDK install pulls roughly a quarter of a gigabyte. On venue wifi with twenty attendees,
 that is worth pre-staging.
 
 ---
@@ -185,7 +218,7 @@ On Hosted on Azure: 20 native.
 | `agent-sdk-subagents` | Native | Native | core<br>(taught in the main path) | programmatic AgentDefinition, filesystem agents and built-in general-purpose |
 | `agent-sdk-system-prompt-output-style` | Native | Native | core<br>(taught in the main path) | system_prompt string, preset or file; output_format for structured responses |
 | `agent-sdk-todo-tracking` | Native | Native | demo<br>(shown, not run by learners) | task-tracking tools opt in through allowed_tools; task budget available |
-| `claude-agent-sdk-on-foundry` | Native | Native | core<br>(taught in the main path) | CLAUDE_CODE_USE_FOUNDRY=1; Python and TypeScript only |
+| `claude-agent-sdk-on-foundry` | Native | Native | core<br>(taught in the main path) | Native Entra route: CLAUDE_CODE_USE_FOUNDRY=1, ANTHROPIC_FOUNDRY_RESOURCE and explicit ANTHROPIC_DEFAULT_*_MODEL pins; no static-token recipe. |
 
 Full evidence, source URLs and verification dates for every row: [the compatibility matrix](compatibility.md).
 
@@ -250,7 +283,7 @@ Carried over from the per-module lab guides. These are the details a facilitator
 **Prerequisites**
 
 - 00-setup and 01 complete: `.venv` created, Entra login working, config resolving.
-- **The `agent-sdk` extra installed**: the complete workshop command is `pip install -e ".[dev,notebooks,agent-sdk,agents]"`.
+- **The `agent-sdk` extra installed**: the complete workshop command is `uv sync --locked --python 3.13 --all-extras`.
   This is the one prerequisite no other track has, and it is a large download -
   the wheel carries a bundled `claude` binary of about 239 MB. The reference run
   used `claude_agent_sdk` **0.2.144**. A separate `npm install -g
@@ -261,12 +294,14 @@ Carried over from the per-module lab guides. These are the details a facilitator
   Preflight reports the Claude Code CLI
   as SKIP when it is absent, which is expected and not a blocker for this track.
 
-**Cost ceiling.** Read §4.1 before you set a budget. Naive arithmetic
-overestimates this track by roughly an order of magnitude.
+**Cost planning.** Use the cold and warm session measurements in §4.1 to
+estimate the cost of a workshop segment.
 
 ### 4.1 The cost profile is cold-versus-warm, not per-call
 
-Measured on `claude-opus-5` and read out of `.artifacts/executed/`:
+Reviewers accepted notebooks 30 to 33 on 17 December 2026. On Opus 5.5, notebook 30 cost about USD 0.076068 cold and USD 0.004407 warm. The repeat read 14,996 cached tokens. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#results-by-notebook) for session totals.
+
+The table below shows historical prices and token counts for the earlier `claude-opus-5` deployment (2026-08-30).
 
 | Run | Uncached input | Cache write | Cache read | Output | Cost |
 |-----|---------------:|------------:|-----------:|-------:|-----:|
@@ -277,30 +312,31 @@ Measured on `claude-opus-5` and read out of `.artifacts/executed/`:
 | Notebook 32, permissions and hooks | 4 | 1,591 | 1,142 | 238 | $0.0165 |
 | Notebook 33, sessions and subagents | 2 | 1,027 | 15,184 | 45 | $0.0151 |
 
-**The cold start is a cache write, and it is paid once.** The harness ships a
+**A cold start writes to the cache.** The harness ships a
 large system prompt and tool schema on the first session in a working directory.
-The next session reads the same harness back at cache-read rates - about **11x
-cheaper** on the same deployment.
+When the prefix matches and the cache is still warm, the next session
+reads the same harness at cache-read rates.
 
-Three operational caveats:
+### Capacity and cache lifetime
 
-- **Harness size is not a constant.** An earlier probe on `claude-sonnet-5`
+- **Historical harness measurement (2026-08-30).** The probe on `claude-sonnet-5`
   measured 2,452 + 29,877 rather than 2 + 17,742. It varies with SDK
   configuration. Treat any cold figure as an order of magnitude.
-- **The Opus cold start costs more while sending fewer tokens**, because Opus is
-  $5/$25 per million against Sonnet's $2/$10. This track runs on Opus for its
-  40,000 ITPM headroom, not to save money. Every invocation still consumes RPM,
+- **Historical price comparison (2026-08-30).** The Opus cold start cost more
+  while sending fewer tokens because Opus 5 was $5/$25 per million against
+  Sonnet's $2/$10.
+- On the 5.5 line-up, Opus 5.5 is $4/$20 and every model has the same default
+  40,000 ITPM, so pick the model
+  for quality and price, not for quota headroom. Every invocation still consumes RPM,
   and generated tokens count toward OTPM.
 - **The cache is short.** Every measured run reported
   `ephemeral_5m_input_tokens`; none reported `ephemeral_1h`. **A coffee break
   makes the room cold again.** Budget a cold start per learner per *segment*,
   not per day.
 
-Budget the track as *one cold start plus N warm calls per learner*, not N times
-any single figure. Twelve learners at one cold start and five warm calls each is
-**$1.95**. Costing all six calls as cold starts gives $8.09 - four times too
-high, which is how an Agent SDK segment gets cut from an agenda it could
-comfortably afford.
+For twelve learners with one cold start and five warm sessions each, the
+17 December example costs about **USD 1.18**. If all six sessions per learner
+start cold, the estimate rises to **USD 5.48**. Budget other exercises separately.
 
 **NOT VERIFIED:** whether one learner's cache write warms another learner's
 session. All measurements were a single identity in a single working directory.
@@ -312,7 +348,7 @@ Do not plan capacity assuming the room shares a cache.
 |------|---------------|----------|
 | `data/synthetic/fraud_alerts.jsonl` (30 alerts) | Synthetic, non-sensitive | Safe to display and screen-share |
 | KYC risk signals in notebook 32 | Synthetic | Safe to display |
-| Entra access token | **Secret** | Never printed. Notebook 30 shows only length and prefix |
+| Entra access token | **Secret** | Never printed. In native Foundry mode the CLI acquires it itself; no notebook handles it |
 | `.artifacts/agent-sdk-sandbox/` | Scratch | Deleted by `fsi-workshop cleanup` |
 
 The agent is given `add_dirs` access to `data/synthetic/` **and nothing else**.
@@ -334,8 +370,8 @@ content in notebook 32 is what a bank audience asks about.
 
 ### Knowledge check
 
-1. Why does the Agent SDK use `ANTHROPIC_BASE_URL` when every other lab uses
-   `ANTHROPIC_FOUNDRY_BASE_URL`?
+1. Why does the Agent SDK need no token in its environment, while a static
+   `ANTHROPIC_AUTH_TOKEN` would break a long session?
 2. A learner's second Agent SDK cell costs a fraction of their first. What
    changed, and what would make it expensive again?
 3. What does `can_use_tool` guarantee, and what does it not guarantee?

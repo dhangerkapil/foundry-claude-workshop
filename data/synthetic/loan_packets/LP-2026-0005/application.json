@@ -1,0 +1,66 @@
+{
+  "applicant": {
+    "address": {
+      "address_line": "2200 Quarry Road",
+      "city": "Fort Worth",
+      "country": "US",
+      "region": "TX"
+    },
+    "customer_id": "MFG-C-10010",
+    "entity_type": "corporation",
+    "established": "2009-08-15",
+    "industry": "Commercial construction",
+    "legal_name": "Ironbark Builders Inc.",
+    "owners": [
+      {
+        "name": "Perrin Galloway",
+        "ownership_pct": 70
+      },
+      {
+        "name": "Tamsin Galloway",
+        "ownership_pct": 30
+      }
+    ],
+    "tax_id": "00-5603963"
+  },
+  "application_id": "LP-2026-0005",
+  "brand": "Meridian Bank N.A.",
+  "channel": "relationship_manager",
+  "declarations": {
+    "bankruptcy_last_7_years": false,
+    "litigation_pending": false
+  },
+  "documents": [
+    "01_business_tax_return_2025.md",
+    "02_bank_statement_2026-10.md",
+    "04_personal_financial_statement_1.md",
+    "04_personal_financial_statement_2.md",
+    "05_personal_guarantee_1.txt",
+    "05_personal_guarantee_2.txt",
+    "06_insurance_certificate.txt",
+    "08_accounts_receivable_aging.md",
+    "09_applicant_letter.txt",
+    "10_relationship_manager_note.txt"
+  ],
+  "request": {
+    "amount": 250000,
+    "collateral_offered": [
+      {
+        "description": "Trade receivables (see aging report)",
+        "stated_value": 420000,
+        "type": "accounts_receivable"
+      }
+    ],
+    "indicative_rate_pct": 8.75,
+    "product": "revolving_line",
+    "purpose": "Working capital line secured by receivables for municipal contracts",
+    "term_months": 24
+  },
+  "stated_financials": {
+    "annual_revenue": 4420000,
+    "existing_annual_debt_service": 150000,
+    "fiscal_year": 2025
+  },
+  "submitted_on": "2026-11-19",
+  "synthetic": true
+}

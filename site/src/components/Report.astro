@@ -1,0 +1,131 @@
+---
+// The roadmap report (research 8.8, ZT rules). Rendered in the browser from
+// the board's localStorage entries; the rules live in src/lib/board-state.mjs.
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<div class="ws-report" data-base={base}>
+  <p class="ws-report-meta">
+    Workshop <strong id="wr-workshop">default</strong>, generated <span id="wr-date"></span> from the entries in this browser.
+    <span class="ws-noprint"><a id="wr-board" href={`${base}board/`}>Back to the board</a> ·
+    <button type="button" class="ws-btn" id="wr-print">Print or save as PDF</button></span>
+  </p>
+  <p id="wr-empty" class="ws-report-empty" hidden>No task has been reviewed yet. Set statuses on the board, or import an export, then come back.</p>
+
+  <h2 id="wr-roadmap">Roadmap</h2>
+  <p>P0 is Immediate; P1, P2 and P3 map to 30, 60 and 90+ days. Completed, Not Applicable, Will Not Pursue, Third Party and First Party Other tasks are left out.</p>
+  <div id="wr-roadmap-body"></div>
+
+  <h2>Top risks</h2>
+  <p>Open P0 and P1 tasks with a High risk tier, and every blocked task.</p>
+  <div id="wr-risks"></div>
+
+  <h2>Next steps</h2>
+  <p>The first 15 open tasks by priority, phase, user impact and effort.</p>
+  <div id="wr-next"></div>
+
+  <h2>Low-hanging fruit</h2>
+  <p>Not Started, Low effort, Low user impact and phase First.</p>
+  <div id="wr-fruit"></div>
+
+  <h2>Follow-ups</h2>
+  <p>Follow Up and Blocked tasks, and every readiness suggestion not yet accepted or dismissed, whatever the task's current status.</p>
+  <div id="wr-follow"></div>
+
+  <h2>Completion by pillar</h2>
+  <div id="wr-completion"></div>
+</div>
+
+<script>
+  import data from '../data/board-catalog.json';
+  import { STATUS_LABEL, storageKey, workshopIdFrom, parseStored, buildReport } from '../lib/board-state.mjs';
+
+  const root = document.querySelector<HTMLElement>('.ws-report')!;
+  const base = root.dataset.base!;
+  const workshopId = workshopIdFrom(new URLSearchParams(location.search).get('workshop'));
+  const $ = (id: string) => document.getElementById(id)!;
+  $('wr-workshop').textContent = workshopId;
+  $('wr-date').textContent = new Date().toLocaleDateString();
+  if (workshopId !== 'default') ($('wr-board') as HTMLAnchorElement).href = `${base}board/?workshop=${workshopId}`;
+  $('wr-print').addEventListener('click', () => window.print());
+
+  const known = new Set(data.tasks.map((t) => t.id));
+  const state: Record<string, Record<string, any>> = {};
+  for (const p of data.pillars) {
+    try {
+      state[p.pillar] = parseStored(window.localStorage.getItem(storageKey(workshopId, p.pillar)), known).tasks;
+    } catch {
+      state[p.pillar] = {};
+    }
+  }
+  const report = buildReport(data.tasks, state, data.pillars);
+  const reviewed = report.completion.reduce((n, c) => n + c.reviewed, 0);
+  $('wr-empty').hidden = reviewed > 0;
+
+  const el = (tag: string, text?: string, cls?: string) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const table = (rows: any[], caption: string, empty: string) => {
+    if (!rows.length) return el('p', empty, 'ws-report-none');
+    const wrap = el('div', undefined, 'ws-table');
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('tabindex', '0');
+    wrap.setAttribute('aria-label', `${caption}, scrollable`);
+    const t = el('table');
+    t.append(el('caption', caption, 'sr-only'));
+    const head = el('tr');
+    for (const h of ['Task', 'Pillar', 'Priority', 'Phase', 'Status', 'Owner', 'Target date']) {
+      const th = el('th', h);
+      th.setAttribute('scope', 'col');
+      head.append(th);
+    }
+    const thead = el('thead');
+    thead.append(head);
+    const tbody = el('tbody');
+    for (const r of rows) {
+      const tr = el('tr');
+      const td = el('td');
+      const a = el('a', `${r.id}: ${r.title}`) as HTMLAnchorElement;
+      a.href = `${base}${r.url}`;
+      td.append(a);
+      tr.append(
+        td,
+        el('td', r.pillarTitle),
+        el('td', r.priority),
+        el('td', r.phase),
+        el('td', STATUS_LABEL[r.status] + (r.suggestedStatus ? ` (suggested: ${STATUS_LABEL[r.suggestedStatus]})` : '')),
+        el('td', r.owner ?? ''),
+        el('td', r.targetDate ?? ''),
+      );
+      tbody.append(tr);
+    }
+    t.append(thead, tbody);
+    wrap.append(t);
+    return wrap;
+  };
+
+  for (const w of report.roadmap) {
+    const h = el('h3', `${w.priority}: ${w.window} (${w.tasks.length})`);
+    $('wr-roadmap-body').append(h, table(w.tasks, `${w.priority} ${w.window}`, 'No open tasks.'));
+  }
+  $('wr-risks').append(table(report.topRisks, 'Top risks', 'No top risks.'));
+  $('wr-next').append(table(report.nextSteps, 'Next steps', 'No open tasks.'));
+  $('wr-fruit').append(table(report.lowHangingFruit, 'Low-hanging fruit', 'None: set tasks to Not Started on the board to find them.'));
+  $('wr-follow').append(table(report.followUps, 'Follow-ups', 'No follow-ups.'));
+
+  const list = el('ul', undefined, 'ws-completion');
+  for (const c of report.completion) {
+    const li = el('li');
+    const label = el('span', `${c.title}: ${c.completed} of ${c.applicable} applicable tasks completed (${c.percent}%), ${c.reviewed} of ${c.total} reviewed`);
+    const bar = el('progress') as HTMLProgressElement;
+    bar.max = 100;
+    bar.value = c.percent;
+    bar.setAttribute('aria-label', `${c.title} completion`);
+    li.append(label, bar);
+    list.append(li);
+  }
+  $('wr-completion').append(list);
+</script>

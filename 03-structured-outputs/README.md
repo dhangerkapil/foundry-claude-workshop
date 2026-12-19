@@ -10,6 +10,8 @@ Getting JSON a downstream system can consume: prompt contracts, tool-schema enfo
 
 **Read the deep dive first.** A notebook that runs is not the same as a notebook you understand.
 
+> **Validation on 16 and 17 December 2026.** Reviewers accepted notebooks 10 to 13. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) lists each run, model and cost. Published copies omit outputs.
+
 ## Before you start
 
 Complete [00-setup](../00-setup/README.md) and get a green `python -m fsi_workshop.cli preflight`.

@@ -3,6 +3,15 @@
 Jupyter on Windows can run under an event loop that does not support async
 subprocess creation reliably. The notebooks call this module in a child Python
 process so the Agent SDK can own its event loop and Claude Code subprocess.
+
+Authentication is native Foundry mode (``CLAUDE_CODE_USE_FOUNDRY=1``): the
+Claude Code runtime gets its own Entra tokens from the Azure credential chain,
+so no static token is minted here. Because the SDK merges ``options.env`` over
+the parent environment, :func:`agent_sdk_env` is called with
+``set_process=True`` in this child process, which also removes any inherited
+``ANTHROPIC_BASE_URL``, ``ANTHROPIC_AUTH_TOKEN``, ``ANTHROPIC_API_KEY``,
+``ANTHROPIC_FOUNDRY_API_KEY`` or ``ANTHROPIC_SMALL_FAST_MODEL`` that would
+otherwise override it.
 """
 
 from __future__ import annotations
@@ -61,10 +70,27 @@ def find_claude_cli() -> str | None:
     return None
 
 
+# Output cap per model response for every demo session (T101 / Kapil's decision
+# C3: a live row needs both a turn cap and an output cap in code). The Claude
+# Code CLI reads it from the session env; max_turns and max_budget_usd=0.12 stay.
+AGENT_SDK_MAX_OUTPUT_TOKENS = 4096
+
+
+def _capped_env(env: dict[str, str]) -> dict[str, str]:
+    """Session env with the demo output cap (never raised by an ambient value)."""
+    capped = dict(env)
+    current = capped.get("CLAUDE_CODE_MAX_OUTPUT_TOKENS", "")
+    limit = AGENT_SDK_MAX_OUTPUT_TOKENS
+    if current.isdigit() and 0 < int(current) < limit:
+        limit = int(current)
+    capped["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(limit)
+    return capped
+
+
 def _options(**kwargs: Any):
     from claude_agent_sdk import ClaudeAgentOptions
 
-    env = agent_sdk_env()
+    env = _capped_env(agent_sdk_env(set_process=True))
     cli = find_claude_cli()
     if not cli:
         raise RuntimeError("Claude Code CLI not found.")
@@ -312,7 +338,7 @@ async def sessions_demo() -> None:
         "or approval point an auditor would expect.\n",
         encoding="utf-8",
     )
-    env = agent_sdk_env()
+    env = _capped_env(agent_sdk_env(set_process=True))
     fraud_reviewer = AgentDefinition(
         description="Review synthetic fraud alerts for evidence gaps.",
         prompt="You are a read-only fraud review subagent. Use only supplied synthetic data.",

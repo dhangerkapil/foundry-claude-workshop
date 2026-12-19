@@ -1,4 +1,4 @@
-"""Nothing in this repository may delete a Foundry agent, toolbox or skill.
+"""No workshop code may delete shared Foundry, Search or related cloud resources.
 
 The Foundry project used for this workshop is shared. Delegates create agents
 during a lab, then walk away and come back after lunch, or return to the recording
@@ -22,139 +22,46 @@ the single most likely way this policy gets broken by a future contributor.
 from __future__ import annotations
 
 import ast
-import re
+import sys
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "scripts"))
 
-# The SDK operations that destroy something in the shared project.
-FORBIDDEN_CALLS = (
-    "delete_agent",
-    "delete_version",
-    "delete_toolbox",
-    "delete_skill",
+from check_no_delete import (  # noqa: E402
+    LOCAL_FILE_CLEANUP,
+    destructive_name,
+    executable_source,
+    python_sources,
+    scan_source,
 )
-
-SEARCH_ROOTS = ("src", "scripts", "notebooks_src", "tests")
-
-# Comments and strings are allowed to discuss deletion; that is how the policy is
-# documented. Only executable code is a violation, so we parse rather than grep.
-ALLOWED_FILES = {
-    # This test names the forbidden calls in order to look for them.
-    Path("tests/contract/test_no_delete_policy.py"),
-}
-
-
-def python_sources() -> list[Path]:
-    found: list[Path] = []
-    for root in SEARCH_ROOTS:
-        for path in sorted((REPO / root).rglob("*.py")):
-            if "__pycache__" in path.parts or ".ipynb_checkpoints" in path.parts:
-                continue
-            if path.relative_to(REPO) in ALLOWED_FILES:
-                continue
-            found.append(path)
-    return found
-
-
-def executable_source(path: Path) -> str:
-    """The Python that will actually run in this file.
-
-    Notebook specs under ``notebooks_src/`` are not plain modules: a line of
-    exactly ``#%% md`` starts a markdown cell whose body is prose, so feeding the
-    whole file to ``ast.parse`` raises SyntaxError on the first sentence. Keeping
-    only the code cells is what makes the AST check meaningful here - and prose is
-    where the policy gets discussed, so it must not count as a violation either.
-    """
-    text = path.read_text(encoding="utf-8")
-    if "notebooks_src" not in path.parts:
-        return text
-
-    keep: list[str] = []
-    in_code = False
-    for line in text.splitlines():
-        stripped = line.strip()
-        if stripped == "#%% code":
-            in_code = True
-            keep.append("")
-            continue
-        if stripped == "#%% md":
-            in_code = False
-            keep.append("")
-            continue
-        # Blank the prose rather than dropping it, so reported line numbers still
-        # point at the right line in the source file.
-        keep.append(line if in_code else "")
-    return "\n".join(keep)
-
-
-def called_names(tree: ast.AST) -> list[tuple[str, int]]:
-    """Every function name that is actually *called*, with its line number.
-
-    ``ast`` is the point of this test. A grep for "delete_agent" matches the word
-    inside the docstring that explains why we do not call it, so a grep-based
-    guard either fails on its own documentation or gets weakened with enough
-    exclusions to stop catching anything.
-    """
-    names: list[tuple[str, int]] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        if isinstance(func, ast.Attribute):
-            names.append((func.attr, node.lineno))
-        elif isinstance(func, ast.Name):
-            names.append((func.id, node.lineno))
-    return names
 
 
 @pytest.mark.parametrize("path", python_sources(), ids=lambda p: str(p.relative_to(REPO)))
-def test_no_destructive_sdk_calls(path: Path) -> None:
-    """No module may *call* a Foundry delete operation."""
+def test_no_destructive_cloud_calls(path: Path) -> None:
+    """SDK, REST and new resources share one executable-code policy."""
     try:
-        tree = ast.parse(executable_source(path))
+        hits = scan_source(executable_source(path), path.relative_to(REPO).as_posix())
     except SyntaxError as exc:  # pragma: no cover - a broken file fails elsewhere too
         pytest.fail(f"{path.relative_to(REPO)} does not parse: {exc}")
 
-    hits = [(name, line) for name, line in called_names(tree) if name in FORBIDDEN_CALLS]
     assert not hits, (
-        f"{path.relative_to(REPO)} calls a Foundry delete operation: "
-        + ", ".join(f"{name}() at line {line}" for name, line in hits)
+        f"{path.relative_to(REPO)} violates the no-delete policy: "
+        + ", ".join(f"{hit.call}() at line {hit.line}: {hit.reason}" for hit in hits)
         + ". This workshop shares a Foundry project with other people and delegates "
         "inspect their agents in the portal after the lab. Deletion is a documented "
         "human step - see docs/delivery/cleanup.md."
     )
 
 
-# A raw REST DELETE bypasses the SDK entirely, so the AST check above would not
-# see it. These are the shapes that reach the control plane.
-REST_DELETE = re.compile(
-    r"""(
-        \.delete\s*\(\s*[fr]?["'][^"']*(agents|toolboxes|skills|assistants)
-      | requests\.delete
-      | httpx\.delete
-      | method\s*=\s*["']DELETE["']
-      | ["']DELETE["']\s*,\s*[fr]?["']?[^"']*(agents|toolboxes|skills|assistants)
-    )""",
-    re.VERBOSE | re.IGNORECASE,
-)
-
-
-@pytest.mark.parametrize("path", python_sources(), ids=lambda p: str(p.relative_to(REPO)))
-def test_no_rest_delete_against_control_plane(path: Path) -> None:
-    """No module may issue a raw HTTP DELETE at the agents control plane."""
-    source = executable_source(path)
-    offenders = [
-        (i, line.strip())
-        for i, line in enumerate(source.splitlines(), start=1)
-        if REST_DELETE.search(line) and not line.lstrip().startswith("#")
-    ]
-    assert not offenders, (
-        f"{path.relative_to(REPO)} issues an HTTP DELETE against the Foundry control "
-        "plane: " + "; ".join(f"line {i}: {text}" for i, text in offenders)
-    )
+def test_local_cleanup_allow_list_is_narrow_and_documented() -> None:
+    for (path, scope, call), reason in LOCAL_FILE_CLEANUP.items():
+        assert (REPO / path).is_file()
+        assert scope and call and reason
+        assert call in {"shutil.rmtree", "os.remove", "os.unlink", "pathlib.Path.unlink"}
+        assert not destructive_name(call.rsplit(".", 1)[-1])
 
 
 def test_cleanup_runbook_exists() -> None:
@@ -190,7 +97,7 @@ def test_foundry_agents_delete_helpers_stay_commented() -> None:
         for node in ast.walk(tree)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
-    live = sorted(name for name in defined if name.startswith("delete_"))
+    live = sorted(name for name in defined if destructive_name(name))
     assert not live, (
         f"foundry_agents.py defines live delete helper(s): {live}. The deletion block "
         "is meant to stay commented out so it is readable but not callable."

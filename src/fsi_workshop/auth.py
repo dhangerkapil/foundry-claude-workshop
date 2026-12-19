@@ -37,14 +37,17 @@ from azure.identity import (
     get_bearer_token_provider,
 )
 
-# Scope used for data-plane inference against the Foundry Anthropic endpoint.
-# Verified working against `.../anthropic/v1/messages`.
-COGNITIVE_SERVICES_SCOPE = "https://cognitiveservices.azure.com/.default"
+# Scope used for data-plane inference against the Foundry Anthropic endpoint
+# and for Foundry project surfaces such as Toolbox-over-MCP. Probed on
+# 2026-12-14 against `.../anthropic/v1/messages` on Claude 5.5 Hosted on Azure:
+# see docs/probes/claude-foundry-2026-12-14.md.
+FOUNDRY_SCOPE = "https://ai.azure.com/.default"
+FOUNDRY_PROJECT_SCOPE = FOUNDRY_SCOPE
 
-# Scope used by Foundry project surfaces such as Toolbox-over-MCP.
-# This is a DIFFERENT audience from the inference scope. A token minted for one
-# is not valid for the other, and the resulting 401 does not say so clearly.
-FOUNDRY_PROJECT_SCOPE = "https://ai.azure.com/.default"
+# The older Cognitive Services audience. The same probe shows Foundry still
+# accepts it for inference, so it stays as a documented fallback for resources
+# that have not moved to the Foundry audience. New code uses FOUNDRY_SCOPE.
+COGNITIVE_SERVICES_SCOPE = "https://cognitiveservices.azure.com/.default"
 
 # Azure Resource Manager, used only for control-plane preflight checks
 # (listing deployments, reading quota). Never for inference.
@@ -66,14 +69,29 @@ def get_credential() -> ChainedTokenCredential:
     use the identity they can inspect with ``az account show``. Falling through
     to ``DefaultAzureCredential`` keeps managed identity and environment
     credentials working for CI and hosted agents.
+
+    ``AZURE_TENANT_ID`` (from ``.env``) pins the tenant. Without it the CLI
+    credential mints a token in the CLI's *default* tenant, and a learner whose
+    default is another tenant gets ``400 Token tenant ... does not match
+    resource tenant`` on the first call.
     """
+    tenant_id = os.getenv("AZURE_TENANT_ID", "").strip() or None
+    timeout_value = os.getenv("WORKSHOP_AZURE_CLI_TIMEOUT", "180")
+    timeout_error = "WORKSHOP_AZURE_CLI_TIMEOUT must be an integer from 10 to 600 seconds."
+    try:
+        cli_timeout = int(timeout_value)
+    except ValueError as exc:
+        raise ValueError(timeout_error) from exc
+    if not 10 <= cli_timeout <= 600:
+        raise ValueError(timeout_error)
     return ChainedTokenCredential(
-        AzureCliCredential(),
+        # Azure Identity accepts a falsy tenant for CLI defaults; its stub excludes None.
+        AzureCliCredential(tenant_id=tenant_id, process_timeout=cli_timeout),  # type: ignore[arg-type]
         DefaultAzureCredential(exclude_interactive_browser_credential=True),
     )
 
 
-def token_provider(scope: str = COGNITIVE_SERVICES_SCOPE) -> Callable[[], str]:
+def token_provider(scope: str = FOUNDRY_SCOPE) -> Callable[[], str]:
     """Return a refreshing bearer-token provider for ``scope``.
 
     Pass the returned callable to ``AnthropicFoundry(azure_ad_token_provider=...)``
@@ -82,7 +100,7 @@ def token_provider(scope: str = COGNITIVE_SERVICES_SCOPE) -> Callable[[], str]:
     return get_bearer_token_provider(get_credential(), scope)
 
 
-def acquire_token(scope: str = COGNITIVE_SERVICES_SCOPE) -> str:
+def acquire_token(scope: str = FOUNDRY_SCOPE) -> str:
     """Acquire a single token. For preflight assertions only.
 
     Deliberately not used to configure clients - see the module docstring on
@@ -91,40 +109,131 @@ def acquire_token(scope: str = COGNITIVE_SERVICES_SCOPE) -> str:
     return get_credential().get_token(scope).token
 
 
-def agent_sdk_env(*, set_process: bool = False) -> dict[str, str]:
-    """Return the environment required by Claude Code / Agent SDK on Foundry.
+# Variables the Claude Code runtime (and so the Agent SDK) would read as a static
+# credential or a generic endpoint. In native Foundry mode none of them may be
+# set: a value here overrides the Entra path or sends traffic elsewhere. The
+# runtime checks ``ANTHROPIC_FOUNDRY_AUTH_TOKEN`` *before* it builds its
+# refreshing Azure credential, so an inherited one silently brings back the
+# token that expires an hour into a lab.
+AGENT_SDK_FORBIDDEN_VARS = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_FOUNDRY_API_KEY",
+    "ANTHROPIC_FOUNDRY_AUTH_TOKEN",
+    "ANTHROPIC_SMALL_FAST_MODEL",
+)
 
-    The Messages API labs use ``ANTHROPIC_FOUNDRY_BASE_URL`` plus a refreshing
-    Azure token provider. Claude Code and the Agent SDK use the Claude Code
-    runtime instead, which currently expects a static ``ANTHROPIC_AUTH_TOKEN``
-    and the generic ``ANTHROPIC_BASE_URL``. That token expires in roughly one
-    hour, so call this helper shortly before starting an SDK session.
+# Optional Azure CLI profile folder for the Agent SDK child process only. Point it
+# at a profile signed in with ``az login --tenant <AZURE_TENANT_ID>``; it becomes
+# the child's ``AZURE_CONFIG_DIR``. See ``agent_sdk_env``.
+AGENT_SDK_AZURE_CONFIG_DIR_VAR = "WORKSHOP_AGENT_SDK_AZURE_CONFIG_DIR"
+
+# A service principal or workload identity in the environment is picked before the
+# CLI by the runtime's DefaultAzureCredential, and those credentials do honour
+# AZURE_TENANT_ID. The CLI tenant check is then irrelevant.
+_ENV_CREDENTIAL_VARS = ("AZURE_CLIENT_SECRET", "AZURE_CLIENT_CERTIFICATE_PATH", "AZURE_FEDERATED_TOKEN_FILE")
+
+
+def cli_default_tenant(config_dir: str | None = None) -> str | None:
+    """Tenant of the default subscription in an Azure CLI profile, or None.
+
+    Reads ``azureProfile.json`` directly (no ``az`` process, so it is instant).
+    None means "unknown": no profile (managed identity, a container) or a file
+    this function cannot read. Never raises.
+    """
+    import json
+    from pathlib import Path
+
+    folder = Path(config_dir or os.getenv("AZURE_CONFIG_DIR") or Path.home() / ".azure")
+    try:
+        profile = json.loads((folder / "azureProfile.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    for sub in profile.get("subscriptions", []):
+        if sub.get("isDefault"):
+            return (sub.get("tenantId") or "").strip() or None
+    return None
+
+
+def agent_sdk_env(*, set_process: bool = False, check_tenant: bool = True) -> dict[str, str]:
+    """Return the environment for Claude Code / the Agent SDK in native Foundry mode.
+
+    ``CLAUDE_CODE_USE_FOUNDRY=1`` makes the bundled Claude Code runtime call
+    Foundry itself and authenticate through the Azure credential chain
+    (``az login``, managed identity), refreshing tokens as it goes. So there is
+    no static ``ANTHROPIC_AUTH_TOKEN`` to mint and expire, and no generic
+    ``ANTHROPIC_BASE_URL``.
+
+    The three ``ANTHROPIC_DEFAULT_*_MODEL`` variables pin the harness's opus,
+    sonnet and haiku aliases to deployment names that exist in this resource,
+    resolved from the ``opus``, ``sonnet`` and ``small`` roles in
+    ``config/models.yaml``. Without them the harness asks for its own default
+    model names, which are not deployment names.
+
+    ``ANTHROPIC_FOUNDRY_RESOURCE`` is used when the config names a resource;
+    otherwise ``ANTHROPIC_FOUNDRY_BASE_URL``. Never both: the runtime treats
+    them as mutually exclusive, like the Python SDK. With ``set_process=True``
+    the other locator is removed from ``os.environ`` too.
+
+    Tenant. The runtime's Azure CLI credential takes no tenant: it asks ``az``
+    for a token in the CLI profile's *default* tenant and ignores
+    ``AZURE_TENANT_ID`` (the Python ``get_credential`` pins it; the native
+    runtime cannot). When ``WORKSHOP_AGENT_SDK_AZURE_CONFIG_DIR`` is set it
+    becomes the child's ``AZURE_CONFIG_DIR``, so a dedicated profile signed in
+    with ``az login --tenant <AZURE_TENANT_ID>`` serves the Agent SDK without
+    changing your everyday CLI default. With ``check_tenant`` (the default), a
+    readable profile whose default tenant differs from ``AZURE_TENANT_ID``
+    raises here, instead of a ``400 Token tenant ... does not match resource
+    tenant`` from inside the agent loop.
     """
     from fsi_workshop.config import get_config
 
     _, cfg = get_config()
-    opus = cfg.role("opus").deployment
     env = {
-        "ANTHROPIC_BASE_URL": cfg.foundry.anthropic_base_url,
-        "ANTHROPIC_AUTH_TOKEN": acquire_token(COGNITIVE_SERVICES_SCOPE),
-        "ANTHROPIC_MODEL": opus,
-        # Foundry tenant has no Haiku deployment in the reference setup. If the
-        # Claude Code harness defaults to Haiku it fails during startup, so this
-        # must name a deployment that exists.
-        #
-        # REJECTED: pointing this at claude-sonnet-5, which would be cheaper for
-        # the harness's cheap background calls ($2/$10 against Opus $5/$25).
-        # Sonnet is the tighter deployment at 20,000 TPM against Opus's 40,000,
-        # and the Messages API labs already run there. Sending Agent SDK harness
-        # traffic to Sonnet makes the two tracks contend for the same ceiling in
-        # a room running both. Cost is traded for headroom deliberately. A
-        # facilitator on a larger Sonnet quota should reconsider this line.
-        "ANTHROPIC_SMALL_FAST_MODEL": opus,
+        "CLAUDE_CODE_USE_FOUNDRY": "1",
+        "ANTHROPIC_DEFAULT_OPUS_MODEL": cfg.role("opus").deployment,
+        "ANTHROPIC_DEFAULT_SONNET_MODEL": cfg.role("sonnet").deployment,
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": cfg.role("small").deployment,
+        "ANTHROPIC_MODEL": cfg.role("opus").deployment,
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     }
+    if cfg.foundry.resource:
+        env["ANTHROPIC_FOUNDRY_RESOURCE"] = cfg.foundry.resource
+        stale_locator = "ANTHROPIC_FOUNDRY_BASE_URL"
+    else:
+        env["ANTHROPIC_FOUNDRY_BASE_URL"] = cfg.foundry.anthropic_base_url
+        stale_locator = "ANTHROPIC_FOUNDRY_RESOURCE"
+
+    sdk_config_dir = os.getenv(AGENT_SDK_AZURE_CONFIG_DIR_VAR, "").strip()
+    if sdk_config_dir:
+        env["AZURE_CONFIG_DIR"] = sdk_config_dir
+    if check_tenant:
+        _check_native_tenant(sdk_config_dir or None)
+
     if set_process:
+        for name in AGENT_SDK_FORBIDDEN_VARS:
+            os.environ.pop(name, None)
+        os.environ.pop(stale_locator, None)
         os.environ.update(env)
     return env
+
+
+def _check_native_tenant(config_dir: str | None) -> None:
+    wanted = os.getenv("AZURE_TENANT_ID", "").strip().lower()
+    if not wanted or any(os.getenv(n, "").strip() for n in _ENV_CREDENTIAL_VARS):
+        return
+    actual = (cli_default_tenant(config_dir) or "").lower()
+    if actual and actual != wanted:
+        raise RuntimeError(
+            "The Agent SDK's native Foundry mode signs in with the Azure CLI's "
+            "default tenant, which is not AZURE_TENANT_ID, so Foundry would answer "
+            "'400 Token tenant ... does not match resource tenant'. Either run "
+            "`az login --tenant <AZURE_TENANT_ID>`, or keep your CLI default and set "
+            f"{AGENT_SDK_AZURE_CONFIG_DIR_VAR} to a separate folder signed in with "
+            "`AZURE_CONFIG_DIR=<folder> az login --tenant <AZURE_TENANT_ID>`. "
+            "See docs/09-agent-sdk.md."
+        )
 
 
 def redact_token(token: str) -> str:
