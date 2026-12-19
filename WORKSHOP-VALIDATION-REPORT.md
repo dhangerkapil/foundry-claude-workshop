@@ -30,16 +30,19 @@ outputs and required network markers. It predates the later runs of 39 and 52.
   1.27.0, pytest 9.2.0, Ruff 0.17.6 and mypy 2.4.1.
 - **Site.** Node 22.24.0 and npm 10.9.9 passed all 32 site unit tests.
   The customer and facilitator editions built 199 and 262 pages respectively.
-- **Browser coverage is incomplete.** The earlier customer build passed
-  15 of 82 Playwright checks on desktop Edge, including board export and
-  selected automated accessibility checks. A lab page timed out. Subsequent
-  connections to the automation browser timed out, including the isolated
-  retry. No mobile pass or site-wide accessibility certification is claimed.
+- **Browser coverage.** On 18 December, GitHub Actions ran all 82 Playwright
+  checks in Chromium on the release branch, on desktop and a mobile profile:
+  80 passed, and the 2 mobile-only checks were skipped on desktop. The checks
+  include board export and the automated accessibility checks. A clean WSL
+  run on the same branch matched: 39 desktop and 41 mobile checks passed.
+  No site-wide accessibility certification is claimed.
 - **Dependencies.** On 16 December, pip-audit 2.10.1 reported no known
   vulnerabilities in the checked-in and regenerated workshop and governance
-  requirements. Those inputs are unchanged. The npm audit found six moderate
-  advisories and none rated high or critical. The lockfile is unchanged.
-  Review compatible fixes before publishing the site.
+  requirements. Those inputs are unchanged. On 18 December, npm audit reported
+  six moderate advisories, all from `css-what`, and none rated high or
+  critical. They affect only the static site's build. npm's only fix is a
+  semver-major Astro change, so the lockfile is unchanged. See the
+  [changelog's known issues](CHANGELOG.md#known-issues).
 
 ## Current notebook execution receipts
 
