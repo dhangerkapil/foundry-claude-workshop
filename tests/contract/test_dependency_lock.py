@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -11,6 +12,7 @@ from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 
+NPM_REGISTRY = "https://registry.npmjs.org/"
 BAD_VERSIONS = {
     "agent-framework": ("1.26.1", "1.26.2"),
     "durabletask": ("1.4.1", "1.4.2", "1.4.3"),
@@ -126,3 +128,17 @@ def test_pip_exports_are_index_agnostic_and_match_lock_hashes(export: str) -> No
     assert {"anthropic", "azure-identity", "pydantic"} <= names
     if export.endswith("workshop.txt"):
         assert {"ipykernel", "nbclient", "nbformat", "azure-ai-projects", "pytest"} <= names
+
+
+def test_site_lockfile_resolves_from_the_public_npm_registry() -> None:
+    # npm maps registry.npmjs.org URLs to each user's configured registry at install
+    # time, so the lock stays usable behind a mirror without publishing its address.
+    packages = json.loads(Path("site/package-lock.json").read_text(encoding="utf-8"))["packages"]
+    resolved = {path: entry["resolved"] for path, entry in packages.items()
+                if entry.get("resolved") and not entry.get("link")}
+    assert resolved
+    elsewhere = sorted(path for path, url in resolved.items() if not url.startswith(NPM_REGISTRY))
+    assert not elsewhere, (
+        f"{len(elsewhere)} site packages resolve outside {NPM_REGISTRY}, e.g. {elsewhere[:3]}. "
+        f"Regenerate the lock with --registry={NPM_REGISTRY}"
+    )

@@ -19,7 +19,11 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ## [Unreleased]
 
-No changes since 0.2.0.
+### Fixed
+
+- The site's npm lockfile resolved every package from a private package feed.
+  It now uses the public npm registry, which npm maps to a configured mirror at
+  install time, and a contract test keeps mirror addresses out of the lockfile.
 
 ---
 
