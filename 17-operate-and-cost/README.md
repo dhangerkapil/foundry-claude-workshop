@@ -1,7 +1,13 @@
 # Operate and cost
 
-The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted direct-call runs for 60 and 61 on 17 December 2026. Positive Messages routing has not succeeded in the reference
-environment; its dated T9 HTTP 400 result is reused as availability evidence.
+In the [24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md) on
+`c2a4ae6`, 60 measured a direct call, not Auto routing. In 61 the primary 429
+was simulated; the fallback answered live. Distinguish this from the actual
+rate limit in [48](../13-agent-framework-and-workflows/README.md).
+
+The [historical validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+records the separate 17 December 2026 runs. The T9 HTTP 400 result is historical
+evidence, not a fresh check of router availability.
 Notebook 60 rejects Auto locally before transmission and makes no new Auto call.
 The separate 2026-12-15 21:41 UTC validation attempt found no free router quota
 in four checked regions and stopped before provisioning or inference; see the
@@ -39,8 +45,9 @@ python -S scripts/check_pth.py --venv .venv
 Each notebook uses a shared USD 0.10 in-process attempt budget, disables SDK
 retries, and limits a request to 4,000 prompt bytes and 128 output tokens. Failed
 transmissions retain their reservation. Actual usage is recorded separately;
-the two successful requests measured USD 0.0001539 in total at configured prices.
-Each lab also sent one expected HTTP 400 probe without returned usage; this is
+the two successful requests in the [earlier probe](../docs/probes/operate-and-cost.md)
+measured USD 0.0001539 in total at configured prices. Each lab also sent one
+expected HTTP 400 probe without returned usage; this is
 not a complete invoice. A fresh kernel resets this teaching guard.
 
 Messages `model="auto"` needs no named router deployment, but its eligible

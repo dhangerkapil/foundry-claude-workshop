@@ -1,14 +1,7 @@
-"""Generate the navigation tables in README.md from the lab catalogue.
+"""Refresh the marked sections of the root, docs and notebook folder READMEs.
 
-The README is the only page most attendees will read, so its module list has to
-match what is actually on disk. Hand-maintaining a 36-row table next to a
-36-file directory guarantees drift: someone renames a notebook, the README
-keeps pointing at the old name, and the first thing a learner experiences is a
-404. Two marker blocks are rendered here instead.
-
-REJECTED: generating the whole README, because the prose around these tables
-carries judgement - what the workshop refuses to do, what is still missing in
-Foundry - and that is not derivable from a catalogue.
+The catalogue supplies the built modules, teaching order and durations. Notebook
+headings supply the titles. Setup has its own README and no numbered notebook.
 
 Usage::
 
@@ -65,6 +58,15 @@ def notebook_title(path: Path) -> str:
     return path.stem
 
 
+def _notebook_count(count: int) -> str:
+    return f"{count} notebook" if count == 1 else f"{count} notebooks"
+
+
+def _topic(text: str) -> str:
+    """Use the catalogue's opening topic sentence, not trailing release notes."""
+    return re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0]
+
+
 def render_learning_path(labs: dict[str, dict], catalog: dict) -> str:
     lines = [BEGIN_PATH,
              "<!-- Regenerate with: python scripts/render_readme.py",
@@ -85,8 +87,7 @@ def render_learning_path(labs: dict[str, dict], catalog: dict) -> str:
 
         lines.append(f"### {phase_title}")
         lines.append("")
-        lines.append(f"{phase_intro} {nb_count} notebooks, about "
-                     f"{_hours(minutes)}.")
+        lines.append(f"{_topic(phase_intro)} {_notebook_count(nb_count)}, about {_hours(minutes)}.")
         lines.append("")
         lines.append("| Notebook | What you build | Example scenario |")
         lines.append("| --- | --- | --- |")
@@ -103,9 +104,10 @@ def render_learning_path(labs: dict[str, dict], catalog: dict) -> str:
                     f"{_esc(notebook_title(nb))} | {scenario} |")
         lines.append("")
 
-    lines.append(f"**Total: {grand_nb} notebooks, about {_hours(grand_min)} of "
-                 "facilitated hands-on time**, plus 30 minutes of setup. That is "
-                 "a two-day workshop, or a self-paced month of lunchtimes.")
+    setup_min = next((lab["duration_min"] for lab in catalog["labs"] if lab["id"] == "00"), 0)
+    setup = f", plus {_hours(setup_min)} of setup" if setup_min else ""
+    lines.append(f"**Total: {_notebook_count(grand_nb)}, about {_hours(grand_min)} of "
+                 f"facilitated hands-on time**{setup}. Choose a subset for a shorter session.")
     lines.append("")
     lines.append(END_PATH)
     return "\n".join(lines)
@@ -149,11 +151,11 @@ def render_structure(labs: dict[str, dict], catalog: dict) -> str:
     lines = [BEGIN_STRUCT,
              "<!-- Regenerate with: python scripts/render_readme.py -->",
              "",
-             "```",
+             "```text",
              ".",
              *folder_lines,
              row("docs/", ""),
-             row("README.md", "Concept index - read before you run", "|   |-- "),
+             row("README.md", "Concept index and lab selection", "|   |-- "),
              row(f"01..{deep_dives:02d}-*.md",
                  f"{deep_dives} capability deep dives", "|   |-- "),
              row("compatibility.md",
@@ -164,7 +166,8 @@ def render_structure(labs: dict[str, dict], catalog: dict) -> str:
              row("facilitator/", "Running this as a workshop", "|   |-- "),
              row("delivery/", "Cost model, cleanup, lab tenant setup",
                  "|   `-- "),
-             row("src/fsi_workshop/", "Shared helpers every notebook imports"),
+             row("site/", "Browser challenge, workshop guide, board and report"),
+             row("src/fsi_workshop/", "Local challenge and shared notebook helpers"),
              row("data/", "Synthetic example datasets and JSON schemas"),
              row("config/", "Capability matrix, lab catalogue, known issues"),
              row("notebooks_src/", "Notebook sources - edit these, not the .ipynb"),
@@ -172,11 +175,9 @@ def render_structure(labs: dict[str, dict], catalog: dict) -> str:
              row("tests/", "Contract tests that keep docs and source aligned", "`-- "),
              "```",
              "",
-             "One notebook folder per capability, named after the deep dive that "
-             "explains it, so `docs/04-structured-outputs.md` and "
-             "`03-structured-outputs/` are the same subject. Notebooks are "
-             f"numbered `{min(notebook_numbers):02d}` to `{max(notebook_numbers):02d}` across the whole repository, so the number "
-             "alone tells you the running order.",
+             f"[Setup 00](00-setup/README.md) is separate. The {len(counts)} lab folders share one "
+             f"notebook sequence, `{min(notebook_numbers):02d}` to `{max(notebook_numbers):02d}`. "
+             "Use the [concept index](docs/README.md) to find related labs across folders.",
              "",
              "**Which SDK does each folder use?**",
              "",
@@ -185,18 +186,15 @@ def render_structure(labs: dict[str, dict], catalog: dict) -> str:
              *[f"| `{p}` | `{folders[p]['sdk']}` | {folders[p]['runs_where']} |"
                for p in sorted(counts)],
              "",
-             "The Claude Agent SDK and Foundry Agent Service are separated "
-             "because they are genuinely different surfaces, not different "
-             "topics. `08-claude-agent-sdk/` still points "
-             "`ANTHROPIC_BASE_URL` at the same inference endpoint the first "
-             "seven folders use - it is a harness on your laptop. "
-             "`09-foundry-agent-service/` calls the Foundry *project* endpoint "
-             "instead, and leaves persistent agent resources behind. Hosted "
-             "compute is charged only during active sessions, including its "
-             "warm timeout, and then deprovisions; Code Interpreter has "
-             "separate session billing. It is the only folder with a cleanup "
-             "ownership obligation: see "
-             "[docs/delivery/cleanup.md](docs/delivery/cleanup.md).",
+             "The [Claude Agent SDK](08-claude-agent-sdk/README.md) runs the Claude Code harness "
+             "locally in native Foundry mode (`CLAUDE_CODE_USE_FOUNDRY=1`). It uses Entra ID "
+             "and exactly one inference locator: `ANTHROPIC_FOUNDRY_RESOURCE` or "
+             "`ANTHROPIC_FOUNDRY_BASE_URL`.",
+             "",
+             "[Foundry Agent Service](09-foundry-agent-service/README.md) uses the project endpoint. "
+             "Before provisioning, assign a [cleanup owner](docs/delivery/cleanup.md) across labs. "
+             "Registered agents, toolboxes, Search resources and role assignments can persist "
+             "after a notebook ends. Retain evidence and check dependencies before manual removal.",
              "",
              END_STRUCT]
     return "\n".join(lines)
@@ -220,8 +218,7 @@ def render_track_index(labs: dict[str, dict], track: str) -> str:
         doc = lab.get("concept_doc")
         concept = f" - concept: [{Path(doc).name}](../{doc})" if doc else ""
 
-        plural = "notebook" if len(names) == 1 else "notebooks"
-        lines.append(f"**{_esc(lab['title'])}** - {len(names)} {plural}, "
+        lines.append(f"**{_esc(lab['title'])}** - {_notebook_count(len(names))}, "
                      f"{lab.get('duration_min', '?')} min. "
                      f"Example scenario: {_esc(lab.get('fsi_scenario', '-'))}"
                      f"{concept}")
@@ -234,7 +231,7 @@ def render_track_index(labs: dict[str, dict], track: str) -> str:
                          f"{_esc(notebook_title(nb))} |")
         lines.append("")
 
-    lines.append(f"**{total_nb} notebooks, about {_hours(total_min)}.**")
+    lines.append(f"**{_notebook_count(total_nb)}, about {_hours(total_min)}.**")
     lines.append("")
     lines.append(END_TRACK)
     return "\n".join(lines)
@@ -259,6 +256,8 @@ def render_completeness(catalog: dict, matrix: dict) -> str:
                if not (lab.get("planned_in") or lab.get("covered_by"))]
     legacy = len(catalog["labs"]) - len(modules)
     built = sum(lab.get("state") == "built" for lab in modules)
+    module_label = ("Modules built, including setup" if any(lab.get("id") == "00" for lab in modules)
+                    else "Modules built, with notebooks you can run")
     probed = sum(row.get("verification_method") == "probed" for row in capabilities)
     total = len(capabilities)
     return "\n".join([
@@ -267,7 +266,7 @@ def render_completeness(catalog: dict, matrix: dict) -> str:
         "| --- | ---: |",
         f"| Capabilities documented in the matrix | {total} of {total} |",
         f"| Capabilities exercised in a runnable notebook | {exercised} of {total} |",
-        f"| Modules built, with notebooks you can run | {built} of {len(modules)} |",
+        f"| {module_label} | {built} of {len(modules)} |",
         f"| Modules specified but not yet built | {len(modules) - built} |",
         f"| Legacy module IDs re-homed or covered elsewhere | {legacy} |",
         f"| Matrix rows verified by a live probe rather than by reading docs | {probed} |",
@@ -279,15 +278,11 @@ def render_known_issues(register: dict) -> str:
     issues = register["issues"]
     blocking = sum(issue.get("severity") == "blocking" for issue in issues)
     verb = "is" if blocking == 1 else "are"
-    workaround = "it has a tested workaround" if blocking == 1 else "review their documented workarounds"
     return "\n".join([
         begin_marker("known-issues"),
-        "Before delivering, read",
-        "[`config/known-issues.yaml`](config/known-issues.yaml). It records what is",
-        "currently broken or substituted, with an expiry date on every entry so nothing",
-        f"becomes permanent folklore. **{blocking} of the {len(issues)} entries {verb} currently `blocking`**, and",
-        f"{workaround}. A contract test keeps that count synchronized with",
-        "the source register.",
+        "Before delivery, check the [known issues](config/known-issues.yaml) for your labs.",
+        f"**{blocking} of the {len(issues)} entries {verb} currently `blocking`** in that register.",
+        "Review the workarounds and expiry dates alongside the [dated rehearsal results](docs/delivery/customer-rehearsal.md).",
         end_marker("known-issues"),
     ])
 
@@ -319,9 +314,8 @@ def render_folder_times(catalog: dict, group: str) -> str:
         else:
             numbers = [int(Path(notebook).stem.split("-", 1)[0]) for notebook in notebooks]
             interval = str(numbers[0]) if len(numbers) == 1 else f"{numbers[0]} to {numbers[-1]}"
-            plural = "notebook" if len(numbers) == 1 else "notebooks"
-            lines.append(f"| {link} | {interval} ({len(notebooks)} {plural}, {minutes} min) | "
-                         f"{_esc(overview['description'])} |")
+            lines.append(f"| {link} | {interval} ({_notebook_count(len(notebooks))}, {minutes} min) | "
+                         f"{_esc(_topic(overview['description']))} |")
     lines.append(end_marker(name))
     return "\n".join(lines)
 
@@ -388,7 +382,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for path, cur, upd in targets:
         if cur != upd:
-            path.write_text(upd, encoding="utf-8")
+            path.write_text(upd, encoding="utf-8", newline="\n")
             print(f"{path.relative_to(REPO_ROOT)} updated.")
     if not stale:
         print("All README files already up to date.")

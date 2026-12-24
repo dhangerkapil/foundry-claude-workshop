@@ -19,7 +19,16 @@ This exists because the matrix is a living document. Learners who return to a la
 
 ## [Unreleased]
 
+### Added
+
+- [Tidewater payment challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/): predict a release decision, change one input and take the evidence to the board. The browser, Python exercise and customer slides share four cases checked against Lab 57. No Azure account or payment is needed.
+- [Customer role-play evidence](docs/delivery/customer-rehearsal.md) for all 62 labs, including incomplete and skipped exercises, with alternatives for facilitators. The [delivery guide](docs/facilitator/README.md) and [take-home](docs/take-home.md) connect sessions A–E to a decision, an owner and a date.
+
 ### Fixed
+
+- Board imports retain source-labelled evidence and protect the room's status, owner, target date and follow-up. Importing a suggestion never approves a task.
+- Setup checks the configured Azure subscription, tenant and signed-in principal instead of relying on the shared CLI default. A failed prerequisite prevents the preflight model call.
+- The hub now lists all 62 labs and the available assessment command. The payment guidance includes exactly $10,000 in the independent-checker rule.
 
 - The site's npm lockfile resolved every package from a private package feed.
   It now uses the public npm registry, which npm maps to a configured mirror at

@@ -2,7 +2,7 @@
 
 Use retrieved evidence to prepare a policy answer or an underwriter's review. The access decision happens before Claude sees the evidence; an accountable person owns the business decision afterwards.
 
-The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 41 to 44 on 17 December 2026. Notebook 42 uses synthetic identities and 44 uses a local fixture. Live Web IQ retrieval remains unverified.
+The [historical validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records runs for 41 to 44 on 17 December 2026. In the [24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md) on `c2a4ae6`, 43 did not run. Use the sample loan fields to discuss manual verification. Notebook 42 uses synthetic identities and 44 uses a local fixture. Live Web IQ retrieval remains unverified.
 
 | | |
 | --- | --- |
@@ -88,7 +88,7 @@ The historical Content Understanding text probe supplied confidence scores but n
 
 ## Exercises and run sheets
 
-The catalog controls which artifacts are built. Durations are facilitated teaching estimates, not measured service latency. Notebook 41's recorded execution took 545.62 seconds; the December sweep covered all four notebooks.
+The catalog controls which artifacts are built. Durations are facilitated teaching estimates, not measured service latency. Notebook 41's historical execution took 545.62 seconds.
 
 | Notebook | Observable outcome | Delivery and guide |
 | --- | --- | --- |

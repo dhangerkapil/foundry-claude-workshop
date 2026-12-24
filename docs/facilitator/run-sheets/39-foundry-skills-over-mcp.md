@@ -6,31 +6,32 @@ needs: [Sonnet role, Entra ID, reachable project package storage, locked hosting
 capacity: {drafts_per_learner: 2, max_turns_per_draft: 4, max_output_tokens_per_turn: 600, cold_start: false}
 tasks: [TLS-008, TLS-009]
 zt: [AI_171]
-last_verified: pending
-last_live_attempt: 2026-12-18
-live_status: failed
+last_verified: 2026-12-24
+last_live_attempt: 2026-12-24
+live_status: executed
 by: codex
 ---
 
 # Run sheet: 39 - Foundry Skills served to Claude over MCP
 
-**Demonstrate through step 5. The full run failed on 18 December 2026.**
-A separate basic project passed the [storage checks](../../delivery/skills-prerequisites.md).
-Both credit-memo and SAR skills were readable at versions 1 and 2. Each toolbox
-version pinned the corresponding pair. Separate MCP checks read both procedure
-bodies at each revision and matched the reviewed text.
+**[24 December 2026 rehearsal](../../delivery/customer-rehearsal.md) · one authorized attempt on `c2a4ae6`.**
+Both loaded procedures matched reviewed revision 2. The credit memo and
+suspicious activity report (SAR) drafts each carried `DRAFT FOR HUMAN REVIEW`.
+This is not a guarantee. In step 6, stop if either draft lacks the label.
 
-The credit draft loaded revision 2 but reached 600 output tokens without
-the required human-review label. The guard stopped execution before the SAR
-draft. The revised prompt asks for the label first and a draft under
-100 words. It has not been validated live. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+**Historical failure, [18 December 2026](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).**
+A separate basic project passed the [storage checks](../../delivery/skills-prerequisites.md).
+The toolbox pinned both procedure versions correctly, and MCP returned the
+reviewed text. The credit draft still reached 600 output tokens without the
+label. The guard stopped before the SAR draft. That failure remains valid
+evidence of why procedure loading and draft validation are separate checks.
 
 **Scenario:** S04 credit memo and S06 SAR narrative, using Public synthetic
 Meridian D04 and D03 facts. **Audience role:** model-risk reviewer working with
 an underwriter and BSA officer. **Time box:** 45 minutes, pending delivery dry run.
 
 Source: [notebook specification](../../../notebooks_src/11-tools-mcp-and-skills/39-foundry-skills-over-mcp.py).
-Keep the two successful procedure reads separate from the unaccepted drafts.
+Show the procedure reads and the draft checks as separate evidence.
 [Pillar context](../../../11-tools-mcp-and-skills/README.md).
 
 ## Before the session
@@ -68,19 +69,21 @@ approves credit, files a SAR, or bypasses a model's unsupported API features.
 | Run the negative test | Cell 8 under step 3 | One bounded Claude request with unsupported `temperature` | HTTP 400, with parameter assertion | Procedure transport does not change model capabilities | Redacted expected HTTP 400 | Use the recorded compatibility evidence, labelled previous probe; do not imply execution |
 | Run upload | Cell 10 under step 4 | GA creates/reuses two skills; reads versions; pins a toolbox and promotes it | Actual service versions | Registration alone is not success | Two readable versions and a default toolbox version | On 403/409, stop the live path. Inspect networking/identity prerequisites; no repeated creates |
 | Run version promotion | Cell 12 under step 5 | Uploads revision 2; staging leaves default unchanged; explicit update promotes it | Default before and after update | Review first, promote explicitly | New pinned versions and explicit promotion | Compare local digests; label the service path untested |
-| Run the draft loop | Cell 14 under step 6 | MCP Resources feed a SkillsProvider; Claude loads the named procedure | Matching successful `load_skill`, labels and usage | A plausible answer alone does not prove the procedure was loaded | Two labelled drafts, source references and measured token counts | Read the procedure and synthetic facts manually; no canned output passed off as live |
+| Run the draft loop | Cell 14 under step 6 | MCP Resources feed a SkillsProvider; Claude loads the named procedure | Matching successful `load_skill`, labels and usage | A plausible answer alone does not prove the procedure was loaded | Two labelled drafts, source references and measured token counts | Stop on a missing label, wrong load or incomplete response. Record the failure and review the synthetic facts manually. |
 
-**Delivery boundary.** Step 2 is the offline stop. The expected HTTP 400
-in step 3 checks the Claude client. Step 5 is the live demonstration stop.
-Use step 6 to explain the failed guard. The example two-draft output in
-the table is illustrative.
+**Delivery boundary.** Offline, stop after step 2. In an authorized live demo,
+check the expected HTTP 400 in step 3 and confirm the promoted pins in step 5
+before moving to step 6. Compare each loaded procedure with reviewed revision 2.
+Check the credit and SAR outputs separately. If the guard stops the loop,
+record any unattempted draft as not run. Do not add a label by hand or replay
+the call to obtain a passing example.
 
 ## What must be challenged
 
 The helper refuses success without a matching successful skill-load result and
-the `DRAFT FOR HUMAN REVIEW` label. The revised helper also checks for
-`end_turn` on the final response. Independently check the source references.
-a load proves instruction delivery, not factual accuracy or policy compliance.
+the `DRAFT FOR HUMAN REVIEW` label. Check for `end_turn` on each final
+response. Independently check the source references. A load proves instruction
+delivery, not factual accuracy or policy compliance.
 The application exposes no credit decision, account write, or SAR filing tool.
 Only `load_skill` for the selected skill, with exactly its declared argument, is
 approved automatically. Another skill, scripts, sibling resources or additional
@@ -105,7 +108,7 @@ public evidence. Run
 `python scripts/run_notebooks.py --match 39-foundry-skills-over-mcp --timeout 300`
 only for a planned validation. Preserve any nonzero exit. The 18 December
 credit attempt used 4,697 input and 674 output tokens in two Claude calls,
-USD 0.016134 at configured rates. No complete two-draft price was measured.
+USD 0.016134 at configured rates. That attempt did not measure a two-draft price.
 
 Close the shell and kernel to clear the project override. The facilitator
 retains both skill versions and the toolbox in the [basic project](../../delivery/cleanup.md#notebook-39-basic-project).

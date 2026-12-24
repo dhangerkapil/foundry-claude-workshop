@@ -1,6 +1,10 @@
 # Claude advanced
 
-Notebook 37 passed on 17 December 2026 using the classroom path paced for 50,000 input tokens per minute. See the [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) and the [separate compaction probe](../docs/probes/2026-12-15-long-running-claude.md).
+The [17 December 2026 classroom run](../WORKSHOP-VALIDATION-REPORT.md#what-to-expect-in-the-room)
+used 50,000 input tokens per minute of capacity. It did **not** trigger server
+compaction. The 200,000-token-per-minute path remains unverified. Use the
+[separate compaction probe](../docs/probes/2026-12-15-long-running-claude.md)
+to discuss a recorded compaction event.
 
 | | |
 | --- | --- |
@@ -29,11 +33,9 @@ Review the [compatibility matrix](../docs/compatibility.md) for model, hosting a
 
 ## Exercises
 
-Catalog durations are estimates until the notebook has been run live.
-
 | Notebook | Outcome | Delivery |
 | --- | --- | --- |
-| `37-long-running-claude.ipynb` | A 60,000-token S04 credit review measured with and without compaction, a task-budgeted covenant memo, per-message effort, a message thread, and four negative tests. Run sheet: [37](../docs/facilitator/run-sheets/37-long-running-claude.md). | Core |
+| `37-long-running-claude.ipynb` | Compare credit reviews with compaction enabled and disabled, inspect the actual pass count and try task budgets, effort and message threads. Run sheet: [37](../docs/facilitator/run-sheets/37-long-running-claude.md). | Core |
 
 ## Notebooks
 
@@ -47,7 +49,7 @@ Catalog durations are estimates until the notebook has been run live.
 | --- | --- |
 | [`37-long-running-claude.ipynb`](37-long-running-claude.ipynb) | Long-running Claude: compaction, task budgets, threads and effort |
 
-**1 notebooks, about 45 minutes.**
+**1 notebook, about 45 minutes.**
 
 <!-- END GENERATED: track-index -->
 

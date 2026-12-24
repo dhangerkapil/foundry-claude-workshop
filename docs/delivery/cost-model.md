@@ -8,6 +8,8 @@ Ask FinOps to open [synthetic D08](../../data/synthetic/agent_estate_cost.jsonl)
 
 [Lab 60](../../17-operate-and-cost/60-claude-router-cost-per-case.ipynb) separates this fictional usage from a direct model call. A direct response proves neither router availability nor case resolution. In [62](../../18-capstone/62-front-door-to-examiner.ipynb) compare the estate figure with the draft requests for this run. Record missing usage separately and give the sponsor an owner and a review date on OPS-002. Keep actual usage, identifiers and receipts private.
 
+For a separate worked example, compare the [24 December rehearsal's measured tokens and unresolved holds](customer-rehearsal.md#usage-and-reserved-holds) with the historical session examples below. Do not combine the two runs or assume that an unreported charge is zero.
+
 ## Planning by session
 
 These are **historical examples** from the [16–17 December 2026 receipt table](../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts). Each subtotal sums one selected attempt per listed lab at the recorded source revisions. They exclude setup and additional service meters. They do not establish a current live result, spending limit or invoice.

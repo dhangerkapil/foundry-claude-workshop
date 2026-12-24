@@ -5,6 +5,12 @@
 **Needs:** the `small` role on a Claude Haiku 5.5 deployment; Reader on the Foundry resource; for step 4, Resource Policy Contributor on a dedicated `fsiws-gov-rg`. Creates at most one resource group and one Audit policy assignment, neither with a running cost.
 **ZT AI cross-references by ID only** (from the research mapping, section 8.6): identity for agents AI_003, AI_017; registry and inventory AI_001, AI_118; model and platform governance AI_069, AI_105. **Earlier checks:** 2026-12-15, partial: built-in policy `aafe3651-cb78-4f68-9f81-e7e41509110f` version 1.0.2 read and the Audit assignment created; steps 1 and 2 run offline.
 
+**[24 December 2026 rehearsal](../../delivery/customer-rehearsal.md) · one authorized attempt on `c2a4ae6`.**
+The committee draft omitted a confirmed fact. It left approval rights uncertain
+when the step 1 identity check showed that `AGT-016` had **no approval rights**.
+Publisher policy was Audit only. It neither granted approval rights nor blocked
+a deployment.
+
 ## Before (T-1 day)
 
 - Create the room's assignment once, so learners without policy rights can read it back in step 4:
@@ -26,8 +32,15 @@ Avoid: "Azure Policy approves Claude." The built-in policy allows publishers or 
 | 2 | Step 2 | Reads D08 | Every gap is an agent id a human must own | AGT-007 and AGT-022 without Entra Agent ID; AGT-021 and AGT-023 without owner or sponsor; AGT-015 and AGT-023 not in inventory; AGT-021 and AGT-023 on unapproved models | As step 1 |
 | 3 | Step 3 | `az cognitiveservices account deployment list` (read only); mirrors the policy rule and the inventory | Publisher allowed is not the same as model approved: older Claude versions pass the policy and fail the inventory | Model, publisher, verdict and count; Claude 5.5 `Compliant` and `approved` | 403: the learner lacks Reader; pair them with someone who has it. Slow `az`: raise the timeout, do not retry in a loop |
 | 4 | Step 4 | Reads the assignment back (or creates it with `APPLY_POLICY = True`) | Audit gives evidence without blocking anyone; the helper refuses Deny and shared scopes | `effect=Audit, publishers=['Anthropic', 'OpenAI'], enforcement=Default` | Not found: show the printed command and the facilitator's assignment |
-| 5 | Step 5 | One Messages API request under a USD 0.02 `BudgetGuard` with a 1,024-token Haiku output cap | Claude drafts; the committee decides; check every id in the note against the tables | Nonempty `end_turn` note of at most 150 words. `agent ids in the note that are not in the findings: none` | If the note is incomplete or the deployment throttles, stop and use the findings tables |
+| 5 | Step 5 | One Messages API request under a USD 0.02 `BudgetGuard` with a 1,024-token Haiku output cap | Compare the note with step 1 for missing facts as well as invented IDs. | Nonempty `end_turn` note of at most 150 words. `agent ids in the note that are not in the findings: none` | Correct omitted authority facts from the control row before review. If the call fails, use the tables. |
 | 6 | Failure injection | Grants the agent checker rights in a copy; asks for Deny and a shared group | Misconfiguration is caught by a check, not by hope | `violation AGT-016 agent_can_approve`; two `refused` lines | If the Deny request is accepted, stop: the guard is broken |
+
+**Debrief before the failure injection.** Ask: “What can the ID check miss?”
+A note can name only valid IDs and still omit a decision-critical fact. Show
+`can_check=False` and the zero limit in the original D07 row. Keep the draft
+separate from the human correction: “AGT-016 has no payment approval rights.”
+Have the committee verify the correction against that row, not the deliberately
+altered copy used for the negative test.
 
 ## Room risks and fallback ladder
 
@@ -43,5 +56,5 @@ Avoid: "Azure Policy approves Claude." The built-in policy allows publishers or 
 ## Evidence
 
 - Validation 2026-12-15: the built-in definition was read (mode `Microsoft.CognitiveServices.Data`, parameters `effect`, `allowedPublishers`, `allowedAssetIds`; Audit, Deny and Disabled allowed). The Audit assignment was created at a dedicated `fsiws-gov-rg` (enforcement Default). The rule mirror over the validation resource's deployments found the non-Anthropic, non-OpenAI publishers non-compliant, and older Claude versions compliant with the policy but outside the inventory. 22 unit tests cover the fail-closed checks and the Audit-only guard.
-- **Accepted on 2026-12-17.** See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+- The [historical validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records acceptance on 17 December 2026, not approval of the later committee note.
 - The management-plane deployment list does not include the `publisher` or `assetId` aliases the policy reads; the mirror uses `model.format` and labels it.
