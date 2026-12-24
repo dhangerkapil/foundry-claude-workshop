@@ -509,7 +509,11 @@ const lanes = data.pillars.map((p) => ({
         next[p.pillar] = m.state;
         if (m.conflicts.length) conflictsFound.push({ pillar: p.pillar, conflicts: m.conflicts });
         for (const o of m.overflow)
-          overflow.push(`${o.taskId} ${o.field === 'notes' ? 'Notes' : 'Evidence'}: the room's text plus the imported entry come to ${o.length} characters (limit ${o.max}). Export JSON to keep a copy, shorten the room's ${o.field} for ${o.taskId}, then import again.`);
+          overflow.push(
+            o.room
+              ? `${o.taskId} ${o.field === 'notes' ? 'Notes' : 'Evidence'}: the room's text plus the imported entry come to ${o.length} characters (limit ${o.max}). Export JSON to keep a copy, shorten the room's ${o.field} for ${o.taskId}, then import again.`
+              : `${o.taskId} ${o.field === 'notes' ? 'Notes' : 'Evidence'}: the imported entry with its source label comes to ${o.length} characters (limit ${o.max}). Shorten it in the file being imported, then import again.`,
+          );
       } else next[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
       n += Object.keys(incoming ?? {}).length;
     }

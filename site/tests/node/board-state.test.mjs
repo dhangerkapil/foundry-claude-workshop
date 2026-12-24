@@ -186,7 +186,7 @@ test('F330: an entry that will not fit is reported as overflow, never dropped or
     const lab62 = 'PAY-2026-120003 checker_required hold';
     const m = mergeImport({ 'TLS-002': { status: 'blocked', [field]: roomText } }, { 'TLS-002': { [field]: lab62 } }, { source: 'readiness', label: 'fsi-workshop capstone 62' });
     assert.equal(m.overflow.length, 1, field);
-    assert.deepEqual({ ...m.overflow[0], length: undefined }, { taskId: 'TLS-002', field, length: undefined, max });
+    assert.deepEqual({ ...m.overflow[0], length: undefined }, { taskId: 'TLS-002', field, length: undefined, max, room: 960 });
     assert.ok(m.overflow[0].length > max);
     // Exactly at the limit it fits, in full and labelled.
     const entry = `[fsi-workshop capstone 62] ${lab62}`;
@@ -205,6 +205,32 @@ test('F330: an entry that will not fit is reported as overflow, never dropped or
   // Re-importing the board's own export (unlabelled, identical text) adds nothing.
   const own = '[A] x\n\n[B] y';
   assert.equal(mergeImport({ 'TLS-002': { notes: own } }, { 'TLS-002': { notes: own } }).state['TLS-002'].notes, own);
+});
+
+test('F330 hold: a labelled import is never deduped against unlabelled room text, and never loses its label into an empty field', () => {
+  const label = 'fsi-workshop capstone 62';
+  for (const [field, max] of [['notes', NOTES_MAX], ['evidence', EVIDENCE_MAX]]) {
+    // The room typed the same text, unlabelled: the Lab 62 entry is still added, labelled.
+    const lab62 = 'PAY-2026-120001 allow; PAY-2026-120002 checker_required hold; PAY-2026-120003 hold';
+    const room = { 'TLS-002': { status: 'blocked', owner: 'Case reviewer', due: '2027-02-05', [field]: lab62 } };
+    const same = mergeImport(room, { 'TLS-002': { [field]: lab62 } }, { source: 'readiness', label });
+    assert.deepEqual(same.overflow, [], field);
+    assert.equal(same.state['TLS-002'][field], `${lab62}\n\n[${label}] ${lab62}`, field);
+    // A labelled import from a board export is not a round trip either.
+    const boardLabelled = mergeImport(room, { 'TLS-002': { [field]: lab62 } }, { source: 'board', label });
+    assert.equal(boardLabelled.state['TLS-002'][field], `${lab62}\n\n[${label}] ${lab62}`, field);
+    // Into an empty field, a full-length entry whose label would pass the limit overflows; nothing is stored unlabelled.
+    const full = 'x'.repeat(max);
+    const empty = mergeImport({}, { 'TLS-002': { [field]: full } }, { source: 'readiness', label });
+    assert.equal(empty.overflow.length, 1, field);
+    assert.deepEqual(empty.overflow[0], { taskId: 'TLS-002', field, length: max + label.length + 3, max, room: 0 });
+    assert.equal(empty.state['TLS-002'], undefined, field);
+    // Unlabelled (no source label, readiness): stored as is at exactly the limit.
+    assert.equal(mergeImport({}, { 'TLS-002': { [field]: full } }, { source: 'readiness' }).state['TLS-002'][field], full);
+  }
+  // Both fields at once, as in the reviewer's repro: two overflow entries, both reported.
+  const both = mergeImport({}, { 'TLS-002': { notes: 'n'.repeat(NOTES_MAX), evidence: 'e'.repeat(EVIDENCE_MAX) } }, { source: 'readiness', label });
+  assert.deepEqual(both.overflow.map((o) => o.field).sort(), ['evidence', 'notes']);
 });
 
 test('F329: the report lists every task with evidence or notes, whatever its status', () => {

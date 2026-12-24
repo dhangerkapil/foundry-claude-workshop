@@ -255,20 +255,20 @@ const roomValue = (o, field) => {
 
 /**
  * Append imported text to the room's text, labelled by its source. Returns
- * { text, overflow }. An entry is skipped only when the identical labelled
- * entry (or the identical whole text, for a round trip of the board's own
- * export) is already there. Imported text is never shortened or dropped: when
- * the room's text plus the labelled entry would pass the limit, `overflow` is
- * true and the caller must reject the import (F330). Into an empty field, an
- * entry that fits only without its label is stored unlabelled.
+ * { text, overflow }. A labelled entry is skipped only when the identical
+ * labelled entry is already there; raw equality of the whole text counts as a
+ * duplicate only for an unlabelled round trip of the board's own export
+ * (`roundTrip`). Imported text is never shortened, dropped or stripped of its
+ * label: when the labelled entry (plus the room's text) would pass the limit,
+ * even into an empty field, `overflow` is true and the caller must reject the
+ * import (F330).
  */
-function appendText(prev, text, label, max) {
+function appendText(prev, text, label, max, roundTrip) {
   if (!text) return { text: prev, overflow: false };
   const entry = label ? `[${label}] ${text}` : text;
   // Entries are separated by a blank line; split on that to compare whole entries.
-  if (prev && (prev === text || prev.split('\n\n').includes(entry))) return { text: prev, overflow: false };
-  if (!prev) return { text: entry.length <= max ? entry : text, overflow: text.length > max };
-  const joined = `${prev}\n\n${entry}`;
+  if (prev && ((roundTrip && prev === text) || prev.split('\n\n').includes(entry))) return { text: prev, overflow: false };
+  const joined = prev ? `${prev}\n\n${entry}` : entry;
   return joined.length <= max ? { text: joined, overflow: false } : { text: prev, overflow: true, need: joined.length };
 }
 
@@ -283,7 +283,8 @@ function appendText(prev, text, label, max) {
  *   or challenge handoff carries no status at all, so it never raises one);
  * - evidence and notes from the import are appended, labelled with `label`
  *   (the source), never shortened or dropped. `overflow` lists every
- *   { taskId, field, length, max } where the labelled entry does not fit: the
+ *   { taskId, field, length, max, room } where the labelled entry does not fit
+ *   (room: the length of the room's text, 0 when empty): the
  *   caller must then reject the whole import and change nothing.
  */
 export function mergeImport(current, incoming, { source = 'board', label = '' } = {}) {
@@ -306,8 +307,8 @@ export function mergeImport(current, incoming, { source = 'board', label = '' } 
       // room's text is tagged "import" so the two stay distinguishable.
       const had = prev[field];
       const tag = label || (had && source !== 'readiness' ? 'import' : '');
-      const m = appendText(had, o[field], tag, max);
-      if (m.overflow) overflow.push({ taskId: id, field, length: m.need ?? o[field].length, max });
+      const m = appendText(had, o[field], tag, max, !label && source !== 'readiness');
+      if (m.overflow) overflow.push({ taskId: id, field, length: m.need, max, room: had?.length ?? 0 });
       next[field] = m.text;
     }
     if (!isEmptyOverride(next)) state[id] = next;

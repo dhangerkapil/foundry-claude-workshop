@@ -230,6 +230,37 @@ test('F330 + F331 + F332: full notes reject Lab 62 whole; merge never completes;
   await axe(page);
 });
 
+test('F330 hold: room text equal to Lab 62 notes still gets the labelled entry; an oversized labelled entry into an empty task is rejected', async ({ page }) => {
+  const lab62Notes = 'PAY-2026-120001 deny/hold; PAY-2026-120002 deny/human; PAY-2026-120003 deny/checker_required';
+  const imp = (o) => ({ name: 'board-import.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ workshopImport: { metadata: { formatVersion: '1.0', source: 'fsi-workshop capstone 62' }, configuration: { pillars: { 'tools-mcp-skills': { taskOverrides: { 'TLS-002': { status: 'not-reviewed', ...o } } } } } } })) });
+  await page.goto('board/?workshop=e2e-f330-hold');
+  await page.getByRole('tab', { name: /Tools, MCP and skills/ }).click();
+  // Oversized: 1,000 characters each of notes and evidence into an empty task; with the label they don't fit.
+  await page.locator('#ws-import-file').setInputFiles(imp({ notes: 'n'.repeat(1000), evidence: 'e'.repeat(1000) }));
+  await expect(page.locator('#ws-errors')).toContainText('Nothing was changed');
+  await expect(page.locator('#ws-errors')).toContainText('TLS-002 Notes: the imported entry with its source label');
+  await expect(page.locator('#ws-errors')).toContainText('TLS-002 Evidence: the imported entry with its source label');
+  await expect(card(page, 'TLS-002').locator('.ws-status')).toHaveText('Not Reviewed');
+  // The room typed Lab 62's text itself, unlabelled, on a Blocked task.
+  await card(page, 'TLS-002').click();
+  await page.getByLabel('Status', { exact: true }).selectOption('blocked');
+  await page.getByLabel('Owner', { exact: true }).fill('Case reviewer');
+  await page.getByLabel('Target date', { exact: true }).fill('2027-02-05');
+  await expect(page.getByLabel('Evidence', { exact: true })).toHaveValue('');
+  await page.getByLabel('Notes', { exact: true }).fill(lab62Notes);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.locator('#ws-import-file').setInputFiles(imp({ notes: lab62Notes }));
+  await expect(page.locator('#ws-errors')).toBeHidden();
+  await card(page, 'TLS-002').click();
+  await expect(page.getByLabel('Notes', { exact: true })).toHaveValue(`${lab62Notes}\n\n[fsi-workshop capstone 62] ${lab62Notes}`);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  const [j] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
+  const t = JSON.parse(readFileSync(await j.path(), 'utf8')).configuration.pillars['tools-mcp-skills'].taskOverrides['TLS-002'];
+  expect(t.notes).toContain(`[fsi-workshop capstone 62] ${lab62Notes}`);
+  expect(t.status).toBe('blocked');
+  await axe(page);
+});
+
 test('board: Replace my entries needs an explicit confirm', async ({ page }) => {
   await page.goto('board/?workshop=e2e-replace');
   await card(page, 'FND-001').click();
