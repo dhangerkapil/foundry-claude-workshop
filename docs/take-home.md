@@ -4,12 +4,14 @@ A human asks to release a $10,000 wire with no checker approval. Would you allow
 
 ## Try the payment desk without Azure
 
-1. Open the [payment release challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/). Meridian is a fictional bank. Tidewater Provisions LLC's name screen fell below the alert threshold, but an open financial-crime case still holds its $650,000 loan packet under [CP-8](../data/synthetic/loan_packets/credit_policy.md). Financial Crime Compliance must clear that hold before a credit officer can decide.
-2. For the separate wire, predict **Allowed** or **Denied** for a human requesting $10,000 with zero eligible checker approvals. Choose **Check my prediction**. Lower only the amount to $9,999. Assume sanctions and name screening, funds and duplicate checks already passed. Predict again.
+1. Open the [payment release challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/). At Meridian, a fictional bank, a human requests release of Tidewater's $10,000 wire. Assume screening, funds and duplicate checks passed. With zero eligible checker approvals, predict **Allowed** or **Denied** and choose **Check my prediction**.
+2. Read the reason. Lower only the amount to $9,999. Predict again and explain what changed.
 3. Return to $10,000 with zero checkers. Check that prediction again to unlock the next change. Add one eligible independent human checker approval. Then keep the approval and switch the requester to an AI agent. Explain each decision before opening the [four outcomes](../data/synthetic/payment_challenge.json).
 4. Pick a human role and choose **Download the board handoff (JSON)** after exploring all four cases. This simulation makes no payment. The handoff includes your browser predictions. Keep it private.
 
 **Prefer Python or working offline?** In a prepared workshop environment, run `python -m fsi_workshop.challenge` from the repository root. Choose a change, predict each outcome and select an owner. The [Python exercise](../src/fsi_workshop/challenge.py) checks the fixture against lab 57's reference function and writes `.artifacts/payment-challenge/board-import.json`. A later run replaces that file. With only a printed copy, record amount, actor, checker count, prediction and reason on paper, then compare with [POL-PAY-001 v2.0, sections 2–5](../data/synthetic/policy_corpus/POL-PAY-001_v2.0.md).
+
+**After the vote, switch desks.** Does the payment outcome clear Tidewater Provisions LLC's separate $650,000 loan packet? Its name screen fell below the alert threshold, but an open financial-crime case still holds the packet under [CP-8](../data/synthetic/loan_packets/credit_policy.md). Financial Crime Compliance must clear that hold before a credit officer can decide.
 
 ## Turn the decision into a task
 
