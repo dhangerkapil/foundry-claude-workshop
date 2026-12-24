@@ -9,6 +9,8 @@ import {
   serializeStored,
   parseImport,
   applyImport,
+  mergeImport,
+  resolveConflicts,
   exportJson,
   exportCsv,
   parseCsv,
@@ -96,19 +98,73 @@ test("parseImport takes the readiness export's workshopImport block as suggestio
   assert.equal(r.warnings.length, 1);
 });
 
-test('applyImport replaces or merges', () => {
+test('applyImport replaces, or merges keeping the room decisions', () => {
   const current = { 'SEC-001': { status: 'planned', owner: 'Ana', notes: 'old' }, 'SEC-002': { status: 'blocked' } };
   const incoming = { 'SEC-001': { status: 'completed' } };
   assert.deepEqual(applyImport(current, incoming, 'replace'), { 'SEC-001': { status: 'completed' } });
+  // F321: the room set "planned"; a merge never overwrites it.
   assert.deepEqual(applyImport(current, incoming, 'merge'), {
-    'SEC-001': { status: 'completed', owner: 'Ana', notes: 'old' },
+    'SEC-001': { status: 'planned', owner: 'Ana', notes: 'old' },
     'SEC-002': { status: 'blocked' },
   });
+  // A status restores only into a task the room has not reviewed.
+  assert.equal(applyImport({}, incoming, 'merge')['SEC-001'].status, 'completed');
   const merged = applyImport(current, { 'SEC-001': { notes: 'new', suggestedStatus: 'completed' } }, 'merge', 'readiness');
   assert.equal(merged['SEC-001'].notes, 'old\n\nnew');
   assert.equal(merged['SEC-001'].status, 'planned');
   assert.equal(current['SEC-001'].notes, 'old', 'input not mutated');
   assert.throws(() => applyImport(current, incoming, 'append'));
+});
+
+test('F321: challenge then Lab 62 import keeps the room owner, date, status and follow-up; evidence from both kept', () => {
+  const sgCatalog = new Map([['TLS-002', 'tools-mcp-skills']]);
+  const challenge = JSON.stringify({
+    workshopImport: {
+      metadata: { formatVersion: '1.0', source: 'Challenge A1' },
+      configuration: { pillars: { 'tools-mcp-skills': { taskOverrides: { 'TLS-002': {
+        status: 'not-reviewed', suggestedStatus: 'follow-up', evidence: 'A1: USD 10,000 by a human with no eligible checker is denied (checker_required).',
+      } } } } },
+    },
+  });
+  const lab62 = JSON.stringify({
+    workshopImport: {
+      metadata: { formatVersion: '1.0', source: 'fsi-workshop capstone 62' },
+      configuration: { pillars: { 'tools-mcp-skills': { taskOverrides: { 'TLS-002': {
+        status: 'not-reviewed', suggestedStatus: 'in-progress', owner: 'Payments operations lead', targetDate: '2027-01-15',
+        evidence: 'PAY-1 hold/human', notes: 'PAY-1 hold/human',
+      } } } } },
+    },
+  });
+  const a = parseImport(challenge, sgCatalog);
+  assert.equal(a.label, 'Challenge A1');
+  let s = mergeImport({}, a.pillars['tools-mcp-skills'], a).state;
+  assert.equal(s['TLS-002'].status, undefined, 'a handoff never sets a status');
+  assert.equal(s['TLS-002'].suggestedStatus, 'follow-up');
+  // The room assigns the owner and the date.
+  s = { 'TLS-002': { ...s['TLS-002'], owner: 'Case reviewer', targetDate: '2027-02-05' } };
+  const b = parseImport(lab62, sgCatalog);
+  const r = mergeImport(s, b.pillars['tools-mcp-skills'], b);
+  const t = r.state['TLS-002'];
+  assert.equal(t.owner, 'Case reviewer');
+  assert.equal(t.targetDate, '2027-02-05');
+  assert.equal(t.suggestedStatus, 'follow-up');
+  assert.equal(t.status, undefined);
+  assert.match(t.evidence, /\[Challenge A1\] A1: USD 10,000/);
+  assert.match(t.evidence, /\[fsi-workshop capstone 62\] PAY-1 hold\/human/);
+  assert.deepEqual(r.conflicts.map((c) => c.field).sort(), ['owner', 'suggestedStatus', 'targetDate']);
+  assert.deepEqual(r.conflicts.find((c) => c.field === 'owner'), { taskId: 'TLS-002', field: 'owner', room: 'Case reviewer', imported: 'Payments operations lead' });
+  // Re-importing the same file adds no duplicate evidence.
+  assert.equal(mergeImport(r.state, b.pillars['tools-mcp-skills'], b).state['TLS-002'].evidence, t.evidence);
+  // The explicit confirm path replaces only the chosen fields.
+  const chosen = resolveConflicts(r.state, r.conflicts, ['TLS-002:owner', 'TLS-002:targetDate']);
+  assert.equal(chosen['TLS-002'].owner, 'Payments operations lead');
+  assert.equal(chosen['TLS-002'].targetDate, '2027-01-15');
+  assert.equal(chosen['TLS-002'].suggestedStatus, 'follow-up');
+  assert.equal(chosen['TLS-002'].evidence, t.evidence);
+  // A room status is never raised by an import, even from a board export.
+  const blocked = mergeImport({ 'TLS-002': { status: 'blocked' } }, { 'TLS-002': { status: 'completed' } });
+  assert.equal(blocked.state['TLS-002'].status, 'blocked');
+  assert.deepEqual(blocked.conflicts, [{ taskId: 'TLS-002', field: 'status', room: 'blocked', imported: 'completed' }]);
 });
 
 test('CSV export keeps the ZT base schema, adds six columns, guards formulas and round-trips', () => {

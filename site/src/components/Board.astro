@@ -46,6 +46,18 @@ const lanes = data.pillars.map((p) => ({
   </div>
   <div id="ws-live" class="ws-live" role="status" aria-live="polite"></div>
   <div id="ws-errors" class="ws-errors" role="alert" hidden></div>
+  <section id="ws-conflicts" class="ws-conflicts" aria-labelledby="ws-conflicts-title" hidden>
+    <h2 id="ws-conflicts-title">The import differs from what the room decided</h2>
+    <p>
+      The room's values were kept. Evidence and notes from both sources were added, labelled by source. To use an imported
+      value instead, tick it and choose <strong>Replace ticked fields</strong>.
+    </p>
+    <ul id="ws-conflict-list"></ul>
+    <div class="ws-conflict-actions">
+      <button type="button" class="ws-btn" id="ws-conflict-replace">Replace ticked fields</button>
+      <button type="button" class="ws-btn" id="ws-conflict-keep">Keep the room's values</button>
+    </div>
+  </section>
 
   <div class="ws-tabs" role="tablist" aria-label="Pillars">
     {
@@ -166,6 +178,9 @@ const lanes = data.pillars.map((p) => ({
     isEmptyOverride,
     parseImport,
     applyImport,
+    mergeImport,
+    resolveConflicts,
+    FIELD_LABEL,
     exportJson,
     exportCsv,
   } from '../lib/board-state.mjs';
@@ -413,7 +428,51 @@ const lanes = data.pillars.map((p) => ({
     say('CSV exported.');
   });
 
-  // Import.
+  // Import. A merge keeps every value the room set (owner, target date,
+  // suggested follow-up, status) and lists each difference; replacing a value,
+  // or the whole board, needs an explicit choice (F321).
+  type Conflict = { taskId: string; field: string; room: string; imported: string };
+  let pending: { pillar: string; conflicts: Conflict[] }[] = [];
+  const conflictsBox = $('ws-conflicts');
+  const conflictList = $('ws-conflict-list');
+  const showValue = (field: string, v: string) => (field === 'status' || field === 'suggestedStatus' ? STATUS_LABEL[v] ?? v : v);
+  const showConflicts = () => {
+    conflictList.textContent = '';
+    const all = pending.flatMap((p) => p.conflicts);
+    conflictsBox.hidden = !all.length;
+    all.forEach((c, i) => {
+      const li = document.createElement('li');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = `ws-conflict-${i}`;
+      box.value = `${c.taskId}:${c.field}`;
+      const label = document.createElement('label');
+      label.htmlFor = box.id;
+      label.textContent = `${c.taskId} ${FIELD_LABEL[c.field]}: room "${showValue(c.field, c.room)}", import "${showValue(c.field, c.imported)}"`;
+      li.append(box, ' ', label);
+      conflictList.append(li);
+    });
+  };
+  $('ws-conflict-keep').addEventListener('click', () => {
+    pending = [];
+    showConflicts();
+    say("Kept the room's values.");
+  });
+  $('ws-conflict-replace').addEventListener('click', () => {
+    const chosen = [...conflictList.querySelectorAll<HTMLInputElement>('input:checked')].map((b) => b.value);
+    if (!chosen.length) {
+      say('Tick the fields to replace first.');
+      return;
+    }
+    for (const p of pending) {
+      state[p.pillar] = resolveConflicts(state[p.pillar], p.conflicts, chosen);
+      save(p.pillar);
+    }
+    pending = [];
+    showConflicts();
+    renderAll();
+    say(`Replaced ${chosen.length} field${chosen.length > 1 ? 's' : ''} with the imported value${chosen.length > 1 ? 's' : ''}.`);
+  });
   const fileInput = $<HTMLInputElement>('ws-import-file');
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
@@ -431,18 +490,29 @@ const lanes = data.pillars.map((p) => ({
     }
     showErrors([]);
     const mode = $<HTMLSelectElement>('ws-import-mode').value;
+    if (mode === 'replace' && !window.confirm('Replace every board entry for this workshop with the file? Owners, dates, statuses and evidence the room set will be lost. Choose Cancel to keep them (use Merge instead).')) {
+      say('Import cancelled. Nothing was changed.');
+      return;
+    }
     let n = 0;
+    pending = [];
     for (const p of data.pillars) {
       const incoming = r.pillars[p.pillar];
       if (!incoming && mode === 'merge') continue;
       if (!incoming && r.source === 'readiness') continue;
-      state[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
+      if (mode === 'merge') {
+        const m = mergeImport(state[p.pillar], incoming!, { source: r.source!, label: r.label });
+        state[p.pillar] = m.state;
+        if (m.conflicts.length) pending.push({ pillar: p.pillar, conflicts: m.conflicts });
+      } else state[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
       n += Object.keys(incoming ?? {}).length;
       save(p.pillar);
     }
     renderAll();
+    showConflicts();
     const what = r.source === 'readiness' ? 'readiness export: statuses kept as suggestions for review' : 'board export';
-    say(`Imported ${n} task entries from a ${what} (${mode}).`);
+    const nc = pending.reduce((a, p) => a + p.conflicts.length, 0);
+    say(`Imported ${n} task entries from a ${what} (${mode}).${nc ? ` ${nc} value${nc > 1 ? 's' : ''} differ from the room's and were kept: see the list.` : ''}`);
   });
 
   // Clear all data for every workshop (the shared-origin caveat in research 8.8).

@@ -43,10 +43,10 @@ for (const [name, path] of PAGES) {
 test('hub mirrors the Zero Trust Workshop home', async ({ page }) => {
   await page.goto('');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agentic AI Immersion Workshop for Financial Services');
-  for (const label of ['Launch the workshop board', 'Run the readiness assessment', 'Learn how to deliver', 'Start the labs']) {
+  for (const label of ['Try the 10-minute challenge', 'Start the labs', 'Read the workshop guide', 'Run the readiness assessment']) {
     await expect(page.getByRole('link', { name: label }).first()).toBeVisible();
   }
-  await expect(page.getByRole('heading', { name: 'Three tools, one mission' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'One decision, three tools' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ready to get started?' })).toBeVisible();
   await expect(page.getByText('NEW', { exact: true })).toBeVisible();

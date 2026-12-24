@@ -12,6 +12,7 @@ const sidebar = [
   {
     label: 'Plan',
     items: [
+      { label: 'Payment release challenge', slug: 'challenge' },
       { label: 'Workshop guide', slug: 'guide' },
       { label: 'Delivery guide', slug: 'guide/delivery-guide' },
       { label: 'Workshop diagrams', slug: 'diagrams' },

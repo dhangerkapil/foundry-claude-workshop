@@ -244,3 +244,8 @@ site-search button[data-open-modal] > kbd {
     line-height: 2.75rem;
   }
 }
+.ws-conflicts { border-inline-start: 4px solid #8a5a00; padding: .5rem 1rem; margin-block: 1rem; }
+.ws-conflicts h2 { font-size: var(--sl-text-lg); margin: 0; }
+.ws-conflicts ul { list-style: none; padding-inline-start: 0; }
+.ws-conflicts li { margin-block: .35rem; overflow-wrap: anywhere; }
+.ws-conflict-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

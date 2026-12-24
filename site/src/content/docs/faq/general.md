@@ -16,6 +16,10 @@ No. Every lab uses synthetic data from a fictional bank, Meridian. Never paste c
 
 Not by default. The facilitator provides a shared environment, and learners get a role on it through an Entra group. You can run in your own tenant if you have an eligible subscription, Claude deployments and quota.
 
+## Can we try it without Azure?
+
+Yes. The [payment release challenge](../../challenge/) runs in the browser with no account, no sign-in and no network calls, and the [board](../../board/) and [report](../../report/) work the same way. The [readiness assessment](../../assess/) is available now as the `fsi-workshop assess` command when you're ready to check your own setup.
+
 ## Is it only about Claude?
 
 Claude does the reasoning in every lab. Where a Microsoft Foundry feature needs a GPT model (an evaluation judge, Agent Insights, the Foundry IQ planner, memory stores), the lab adds one small GPT deployment and says why.

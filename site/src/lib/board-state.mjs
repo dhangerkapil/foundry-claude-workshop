@@ -159,12 +159,12 @@ export function serializeStored(tasks) {
  * block holding the same envelope. Validation is strict: any error rejects the
  * whole file. `catalog` maps task id -> pillar id.
  *
- * Returns { source: 'board' | 'readiness', pillars: { [pillar]: { [taskId]: override } }, errors, warnings }.
+ * Returns { source: 'board' | 'readiness', label, pillars: { [pillar]: { [taskId]: override } }, errors, warnings }.
  * From a readiness export, status stays not-reviewed: a status it carries
  * becomes suggestedStatus, for the room to accept or reject.
  */
 export function parseImport(text, catalog) {
-  const fail = (e) => ({ source: null, pillars: {}, errors: Array.isArray(e) ? e : [e], warnings: [] });
+  const fail = (e) => ({ source: null, label: '', pillars: {}, errors: Array.isArray(e) ? e : [e], warnings: [] });
   if (typeof text !== 'string' || text.length > 5_000_000) return fail('the file is empty or larger than 5 MB');
   let data;
   try {
@@ -222,33 +222,116 @@ export function parseImport(text, catalog) {
     }
   }
   if (errors.length) return fail(errors);
-  return { source, pillars, errors: [], warnings };
+  // The source label (for example "fsi-workshop capstone 62") tags imported
+  // evidence and notes so the room can tell where each entry came from.
+  const rawLabel = env.metadata?.source;
+  const label = typeof rawLabel === 'string' ? sanitizeText(rawLabel).replace(/[[\]\n]/g, ' ').slice(0, 60) : '';
+  return { source, label, pillars, errors: [], warnings };
+}
+
+/**
+ * Fields the room decides. In a merge, an import never overwrites a value the
+ * room already set to something different: the room's value is kept and the
+ * difference is reported as a conflict (F321). Replacing one needs an explicit
+ * choice (resolveConflicts).
+ */
+export const PROTECTED_FIELDS = ['status', 'owner', 'targetDate', 'suggestedStatus'];
+export const FIELD_LABEL = { status: 'Status', owner: 'Owner', targetDate: 'Target date', suggestedStatus: 'Suggested follow-up' };
+const TEXT_LIMIT = { notes: NOTES_MAX, evidence: EVIDENCE_MAX };
+
+/** The value a room has set for a protected field, or undefined when it set none. */
+const roomValue = (o, field) => {
+  const v = o?.[field];
+  if (!v) return undefined;
+  return field === 'status' && v === 'not-reviewed' ? undefined : v;
+};
+
+/**
+ * Append imported text to the room's text, labelled by its source, without
+ * repeating an entry already present. Never silently drops imported text:
+ * when the limit is reached the imported part is shortened with an explicit
+ * marker that says where the full text is.
+ */
+function appendText(prev, text, label, max) {
+  if (!text) return prev;
+  if (prev && prev.includes(text)) return prev;
+  const entry = label ? `[${label}] ${text}` : text;
+  if (!prev) return entry.length <= max ? entry : `${entry.slice(0, max - 40)} … (shortened: see the import file)`;
+  const joined = `${prev}\n\n${entry}`;
+  if (joined.length <= max) return joined;
+  const room = max - prev.length - 2 - 40;
+  if (room < 20) return prev; // reported by mergeImport as shortened
+  return `${prev}\n\n${entry.slice(0, room)} … (shortened: see the import file)`;
+}
+
+/**
+ * Merge imported overrides into one pillar's state, protecting the room's
+ * decisions. Returns { state, conflicts, shortened }:
+ * - owner, target date, suggested follow-up and status already set by the room
+ *   are kept when the import differs; each difference is a conflict
+ *   { taskId, field, room, imported };
+ * - fields the room has not set are taken from the import (a board export can
+ *   restore a status only into a task the room has not reviewed; a readiness
+ *   or challenge handoff carries no status at all, so it never raises one);
+ * - evidence and notes from the import are appended, labelled with `label`
+ *   (the source), never dropped.
+ */
+export function mergeImport(current, incoming, { source = 'board', label = '' } = {}) {
+  const state = structuredClone(current);
+  const conflicts = [];
+  const shortened = [];
+  for (const [id, o] of Object.entries(incoming)) {
+    const prev = state[id] ?? {};
+    const next = { ...prev };
+    for (const field of PROTECTED_FIELDS) {
+      const imp = o[field];
+      if (!imp || (field === 'status' && imp === 'not-reviewed')) continue;
+      const mine = roomValue(prev, field);
+      if (mine === undefined) next[field] = imp;
+      else if (mine !== imp) conflicts.push({ taskId: id, field, room: mine, imported: imp });
+    }
+    for (const [field, max] of Object.entries(TEXT_LIMIT)) {
+      if (!o[field]) continue;
+      // Both sources are kept. An unlabelled board export appended to the
+      // room's text is tagged "import" so the two stay distinguishable.
+      const had = prev[field];
+      const tag = label || (had && source !== 'readiness' ? 'import' : '');
+      const merged = appendText(had, o[field], tag, max);
+      if (had && merged === had && !had.includes(o[field])) shortened.push({ taskId: id, field });
+      next[field] = merged;
+    }
+    if (!isEmptyOverride(next)) state[id] = next;
+    else delete state[id];
+  }
+  return { state, conflicts, shortened };
+}
+
+/** Apply the room's explicit choices: `chosen` holds `${taskId}:${field}` keys whose imported value replaces the room's. */
+export function resolveConflicts(state, conflicts, chosen) {
+  const out = structuredClone(state);
+  const pick = new Set(chosen);
+  for (const c of conflicts) {
+    if (!pick.has(`${c.taskId}:${c.field}`)) continue;
+    out[c.taskId] = { ...(out[c.taskId] ?? {}), [c.field]: c.imported };
+  }
+  return out;
 }
 
 /**
  * Apply imported overrides to the current state of one pillar.
- * mode 'replace': the import becomes the state (tasks it doesn't mention reset).
- * mode 'merge': imported fields win; fields it doesn't carry are kept; notes
- * from a readiness import are appended (within the limit) instead of replacing.
+ * mode 'replace': the import becomes the state (tasks it doesn't mention
+ * reset); the board asks for an explicit confirmation before using it.
+ * mode 'merge': see mergeImport (room decisions kept, conflicts listed,
+ * evidence and notes appended). Returns the state only.
  */
-export function applyImport(current, incoming, mode, source = 'board') {
+export function applyImport(current, incoming, mode, source = 'board', label = '') {
   if (mode === 'replace') {
     const out = {};
     for (const [id, o] of Object.entries(incoming)) if (!isEmptyOverride(o)) out[id] = { ...o };
     return out;
   }
   if (mode !== 'merge') throw new Error(`unknown import mode: ${mode}`);
-  const out = structuredClone(current);
-  for (const [id, o] of Object.entries(incoming)) {
-    const prev = out[id] ?? {};
-    const next = { ...prev, ...o };
-    if (source === 'readiness' && prev.notes && o.notes && !prev.notes.includes(o.notes)) {
-      next.notes = `${prev.notes}\n\n${o.notes}`.slice(0, NOTES_MAX);
-    }
-    if (!isEmptyOverride(next)) out[id] = next;
-    else delete out[id];
-  }
-  return out;
+  return mergeImport(current, incoming, { source, label }).state;
 }
 
 /** The JSON export envelope for the given pillars' state ({ [pillar]: { [taskId]: override } }). */

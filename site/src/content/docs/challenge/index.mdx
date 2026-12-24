@@ -1,0 +1,65 @@
+---
+title: 'Payment release challenge: who may release?'
+description: A ten-minute, no-account exercise on Meridian's four-eyes payment rule. Predict the decision, change one input, name the human owner and take the evidence to the workshop board.
+audience: customer
+tableOfContents: false
+---
+
+import Challenge from '../../../components/Challenge.astro';
+
+**Ten minutes, in your browser, no Azure account.** You work Meridian Bank's case A1, Tidewater Provisions LLC (synthetic data). Credit policy CP-8 is already holding Tidewater's USD 650,000 loan packet because of an open financial-crime case, even though its name screen came in below the alert threshold. Now a payment release is waiting, and you need to know who may release it.
+
+The rule is **POL-PAY-001 v2.0**: a release of **$10,000 or more** needs an eligible independent human checker, and **an AI agent never releases a payment**. No payment is made in this exercise. The decisions come from the same checked-in outcomes that Lab 57's reference logic produces and that the Python version (`python -m fsi_workshop.challenge`) uses.
+
+:::note[What the "allowed" case assumes]
+The USD 9,999 case assumes that the sanctions and name screening, funds and duplicate checks have already passed. This challenge teaches only the four-eyes boundary.
+:::
+
+<Challenge />
+
+## Where to go next
+
+- **[Lab 57: Runtime policy as code around Claude](../labs/57-runtime-policy-acs-hooks/)** writes this rule as an Agent Control Specification policy, checks it against eighteen payment cases, and puts a gate in front of the tools so a denied release request never reaches them.
+- **[Lab 62: From front door to examiner](../labs/62-front-door-to-examiner/)** follows Tidewater from onboarding to the examiner's evidence pack and exports its own board import. Import it into the same board: the owner and date you set are kept, and both sets of evidence are listed.
+- The [workshop guide](../guide/) shows where this fits in a delivery, and the [task catalog](../tasks/tls-002/) explains TLS-002.
+
+## Which route fits your team
+
+Each route ends with one owned action on the board. Run the labs in the order shown.
+
+### A. Getting started (sponsor, first-time builders)
+
+- **Labs:** 02, 16, 18
+- **Ends with:** Agree the first use case and who reviews model output
+- **Evidence to bring:** The lab outputs and this challenge's handoff
+- **Hand over to:** Workshop sponsor
+
+### B. Tools, knowledge and approvals (developers)
+
+- **Labs:** 22, 24, 38, 41
+- **Ends with:** Every money-moving tool classified as write, with a named approver
+- **Evidence to bring:** Lab 24's approval log, the tool list
+- **Hand over to:** Payments operations lead
+
+### C. Agents and workflows (platform team)
+
+- **Labs:** 30, 36, 46
+- **Ends with:** One agent runtime chosen, with its identity and hold points
+- **Evidence to bring:** Lab 46's SAR draft with the reviewer's decision
+- **Hand over to:** Platform owner, BSA officer
+
+### D. Controls (risk and compliance)
+
+- **Labs:** 53, 57
+- **Ends with:** The four-eyes rule enforced at the tool boundary, tested at $9,999 and $10,000
+- **Evidence to bring:** This handoff, Lab 57's denied calls, Lab 53's traces
+- **Hand over to:** Model-risk lead
+
+### E. Capstone (whole room)
+
+- **Labs:** 60, 62
+- **Ends with:** A dated, owned roadmap on the board
+- **Evidence to bring:** Lab 60's cost per case, Lab 62's pack digests and board import, the report
+- **Hand over to:** Workshop sponsor
+
+No Azure access in the room? Every route can start here, with the challenge and the report, and run its labs later.

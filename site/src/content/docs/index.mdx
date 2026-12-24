@@ -9,27 +9,31 @@ banner:
 hero:
   tagline: Turn agentic AI ambition into a prioritized, owned roadmap. Learn the platform hands-on, assess your readiness, plan pillar by pillar and build a PoC on synthetic financial-services data.
   actions:
-    - text: Launch the workshop board
-      link: board/
+    - text: Try the 10-minute challenge
+      link: challenge/
       icon: right-arrow
       variant: primary
-    - text: Run the readiness assessment
-      link: assess/
-      variant: secondary
-    - text: Learn how to deliver
-      link: guide/
-      variant: secondary
     - text: Start the labs
       link: labs/
+      variant: secondary
+    - text: Read the workshop guide
+      link: guide/
+      variant: secondary
+    - text: Run the readiness assessment
+      link: assess/
       variant: minimal
-      icon: right-arrow
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-## Three tools, one mission
+## One decision, three tools
 
 <CardGrid>
+  <Card title="Start with a decision" icon="rocket">
+    No Azure account needed. In the [payment release challenge](challenge/) you predict whether a Meridian payment may be released, change one input, see why the decision moves and name the human who owns it. Then you take that evidence to the board.
+
+    [Try the challenge](challenge/)
+  </Card>
   <Card title="Workshop board" icon="list-format">
     Nine pillars of agentic AI tasks, each tagged First, Then or Next with a priority, effort and user impact. Set a status, an owner and a date for each task, and the board builds your roadmap report. Your data stays in your browser.
 
