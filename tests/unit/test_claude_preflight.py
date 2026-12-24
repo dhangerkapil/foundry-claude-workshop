@@ -83,3 +83,43 @@ def test_regulated_profile_fails_when_local_auth_is_enabled(monkeypatch) -> None
 def test_preflight_parser_accepts_profile() -> None:
     args = cli.build_parser().parse_args(["preflight", "--offline", "--profile", "regulated"])
     assert args.profile == "regulated"
+
+
+def test_account_check_targets_env_subscription_not_cli_default(monkeypatch) -> None:
+    calls: list[tuple] = []
+    selected = "11111111-1111-1111-1111-111111111111"
+
+    def fake_az(*args, **_kwargs):
+        calls.append(args)
+        if args[:2] == ("account", "show"):
+            if "--subscription" not in args:
+                return True, {"id": "22222222-2222-2222-2222-222222222222",
+                              "state": "Enabled", "tenantId": "t"}
+            return True, {"id": selected.upper(), "state": "Enabled", "tenantId": "t",
+                          "name": "workshop", "user": {"name": "u"}}
+        return True, {"subscriptionPolicies": {"quotaId": "EnterpriseAgreement_2014-09-01"}}
+
+    monkeypatch.setattr(cli, "_az", fake_az)
+    report = cli.Report()
+    cli.check_azure_account(report, cli.Settings(subscription_id=selected, tenant_id="t"))
+    assert ("account", "show", "--subscription", selected) in calls
+    assert not any(c[:2] == ("account", "set") for c in calls)
+    assert _rows(report)["Subscription matches .env"] is cli.Status.PASS
+
+    calls.clear()
+    cfg = load_models_config(EXAMPLE)
+    settings = cli.Settings(subscription_id=selected, resource_group="rg")
+    cli.check_foundry_resource(cli.Report(), settings, cfg)
+    cli.check_budget_alert(cli.Report(), settings)
+    resource_calls = [c for c in calls if c[0] in ("cognitiveservices", "consumption")]
+    assert resource_calls
+    assert all(c[-2:] == ("--subscription", selected) for c in resource_calls)
+
+
+def test_account_check_fails_when_env_subscription_is_not_visible(monkeypatch) -> None:
+    monkeypatch.setattr(cli, "_az", lambda *a, **k: (False, "Subscription not found"))
+    report = cli.Report()
+    assert cli.check_azure_account(report, cli.Settings(subscription_id="abc")) is None
+    row = next(r for r in report.checks if r.name == "Azure CLI sign-in")
+    assert row.status is cli.Status.FAIL
+    assert "account set" not in str(row.__dict__)

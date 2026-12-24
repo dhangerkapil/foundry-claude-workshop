@@ -205,6 +205,11 @@ def _az(*args: str, timeout: int = 90) -> tuple[bool, Any]:
         return True, proc.stdout.strip()
 
 
+def _sub_args(settings: Settings) -> tuple[str, ...]:
+    """Pin az calls to the .env subscription instead of the shared CLI default."""
+    return ("--subscription", settings.subscription_id) if settings.subscription_id else ()
+
+
 # ---------------------------------------------------------------------------
 # Individual check groups
 # ---------------------------------------------------------------------------
@@ -343,12 +348,22 @@ def check_locator_exclusivity(report: Report) -> None:
 
 
 def check_azure_account(report: Report, settings: Settings) -> dict[str, Any] | None:
-    ok, account = _az("account", "show")
+    # Check the subscription named in .env directly rather than the CLI's
+    # machine-wide default, which other tools and sessions share. Preflight
+    # never changes that default.
+    if settings.subscription_id:
+        ok, account = _az("account", "show", "--subscription", settings.subscription_id)
+    else:
+        ok, account = _az("account", "show")
     if not ok:
-        report.add(
-            "Azure CLI sign-in", Status.FAIL, str(account)[:160],
-            "Run: az login   (then: az account set --subscription <id>)",
+        hint = (
+            f"Run: az login --tenant <tenant id>, then confirm access to "
+            f"{settings.subscription_id} with: az account show --subscription "
+            f"{settings.subscription_id}"
+            if settings.subscription_id
+            else "Run: az login, then set AZURE_SUBSCRIPTION_ID in .env"
         )
+        report.add("Azure CLI sign-in", Status.FAIL, str(account)[:160], hint)
         return None
 
     report.add(
@@ -365,11 +380,11 @@ def check_azure_account(report: Report, settings: Settings) -> dict[str, Any] | 
         )
 
     sub_id = account.get("id", "")
-    if settings.subscription_id and settings.subscription_id != sub_id:
+    if settings.subscription_id and settings.subscription_id.lower() != sub_id.lower():
         report.add(
             "Subscription matches .env", Status.FAIL,
             f"CLI={sub_id} .env={settings.subscription_id}",
-            f"Run: az account set --subscription {settings.subscription_id}",
+            "Check AZURE_SUBSCRIPTION_ID in .env and that your sign-in can see it.",
         )
     else:
         report.add("Subscription matches .env", Status.PASS, sub_id)
@@ -425,7 +440,7 @@ def check_foundry_resource(report: Report, settings: Settings,
         return []
 
     ok, account = _az("cognitiveservices", "account", "show", "--name", resource,
-                      "--resource-group", rg)
+                      "--resource-group", rg, *_sub_args(settings))
     if not ok:
         report.add(
             "Foundry resource", Status.FAIL, str(account)[:200],
@@ -456,7 +471,8 @@ def check_foundry_resource(report: Report, settings: Settings,
         )
 
     ok_dep, deployments = _az("cognitiveservices", "account", "deployment", "list",
-                              "--name", resource, "--resource-group", rg)
+                              "--name", resource, "--resource-group", rg,
+                              *_sub_args(settings))
     if not ok_dep:
         report.add("Deployments", Status.FAIL, str(deployments)[:200],
                    "Grant Cognitive Services Contributor or Reader to list deployments.")
@@ -652,7 +668,8 @@ def check_hosting_version(report: Report, settings: Settings, cfg: ModelsConfig)
                    "Set foundry.region so quota pools can be checked.")
         return
 
-    ok, usages = _az("cognitiveservices", "usage", "list", "--location", region)
+    ok, usages = _az("cognitiveservices", "usage", "list", "--location", region,
+                     *_sub_args(settings))
     if not ok:
         report.add("Hosting version", Status.MANUAL, "quota list unavailable",
                    f"Declared as {cfg.foundry.hosting_version!r}; could not verify.")
@@ -746,7 +763,7 @@ def check_budget_alert(report: Report, settings: Settings) -> None:
         report.add("Cost guardrail", Status.MANUAL, "no subscription id",
                    "Create an Azure budget with an action group at your workshop ceiling.")
         return
-    ok, budgets = _az("consumption", "budget", "list")
+    ok, budgets = _az("consumption", "budget", "list", *_sub_args(settings))
     if ok and isinstance(budgets, list) and budgets:
         names = ", ".join(b.get("name", "?") for b in budgets[:3])
         report.add("Cost guardrail", Status.PASS, f"{len(budgets)} budget(s): {names}")

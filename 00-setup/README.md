@@ -239,8 +239,12 @@ azd ext install microsoft.foundry
 
 ```powershell
 az login --tenant <your tenant guid>
-az account set --subscription <your subscription guid>
 ```
+
+Preflight checks the subscription named by `AZURE_SUBSCRIPTION_ID` in `.env`
+directly (`az account show --subscription <id>`). It never reads or changes
+the Azure CLI's machine-wide default subscription, so you don't need
+`az account set`, and other tools on a shared machine keep their default.
 
 ### Step 3 - Configure
 
