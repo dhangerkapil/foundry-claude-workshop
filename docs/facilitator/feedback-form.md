@@ -1,138 +1,55 @@
 # Workshop feedback form
 
-Thank you for attending. This form takes about five minutes. Your answers improve the workshop for future learners.
+Take five minutes after the exercise. Return this privately to the facilitator. Omit names, customer data, environment details, credentials and logs. Never put a response on the public board or in an issue.
 
-There is no login required. Do not include your name unless you choose to.
+Choose one source. Use a separate copy per rehearsal perspective.
 
----
+- [ ] Participant feedback
+- [ ] Simulated role-play observation (exclude from participant results)
 
-## Section 1: Overall experience
+Perspective — Sponsor / first-time builder / model-risk reviewer / other role ____
 
-For each statement, mark one number from 1 to 5.
+## What did you decide?
 
-- 1 = strongly disagree
-- 3 = neither agree nor disagree
-- 5 = strongly agree
+- What did you predict before seeing the rule? Why? ____
+- Which single change affected the decision? What did the explanation miss? ____
+- Explain why a permitted payment leaves the loan on hold. Who clears it? ____
+- What evidence does TLS-002 still need? Which role should bring it and by when? ____
 
-| Statement | 1 | 2 | 3 | 4 | 5 |
-|-----------|---|---|---|---|---|
-| The workshop objectives were clear from the start | | | | | |
-| The pace was appropriate for my level | | | | | |
-| The example scenarios were relevant to my actual work | | | | | |
-| I understand how to use Claude on Microsoft Foundry now | | | | | |
-| I am confident I could adapt a lab for my own use case | | | | | |
-| The facilitator explained concepts clearly | | | | | |
-| The technical environment worked well enough to learn | | | | | |
+## Where did you get to?
 
----
+Enter actual minutes and mode (live hands-on, watched, local practice, paper or blocked). Leave untried steps blank. Add a row for any other lab 01–62.
 
-## Section 2: Per-lab difficulty and timing
+| Activity | Lab or step | Mode | Minutes | Evidence found or first blocker |
+| --- | --- | --- | --- | --- |
+| Setup and readiness | | | | |
+| Prediction and handoff | | | | |
+| A · First call, citation and effort | | | | |
+| B · Tools and approvals | | | | |
+| C · Runtime and human decision | | | | |
+| D · Trace and payment control | | | | |
+| E · Cost and examiner pack | | | | |
+| Report, CSV and JSON restore | | | | |
 
-For each lab you completed, estimate the difficulty and how long it took you.
+Could a partner find the same status, owner, date and evidence after restoring the board? ____
 
-Difficulty: 1 = too easy, 3 = about right, 5 = too hard.
-Time: your actual elapsed minutes (rough estimate is fine).
+Without Azure, what could you still show? Where did practice stop helping? ____
 
-| Lab | Completed? (Y/N) | Difficulty (1-5) | Your time (minutes) |
-|-----|-----------------|-----------------|---------------------|
-| 00-setup: Environment setup and preflight | | | |
-| notebooks 02-05: Basic Claude API calls | | | |
-| notebooks 06-09: Prompt engineering and context | | | |
-| notebooks 22-25: Tool use | | | |
-| notebooks 10-13: Structured outputs | | | |
+## What should change?
 
----
+Optional participant ratings range from 1 (strongly disagree) to 5 (strongly agree).
 
-## Section 3: What blocked you
+- I could predict before seeing the answer. ____
+- I can explain the decision using a source. ____
+- The pace let me do the exercise myself. ____
+- I know what action to take next. ____
 
-If you were blocked at any point, briefly describe what stopped you and how long it took to resolve. If nothing blocked you, leave this blank.
+What should stay? ____ Which instruction or screen should change first? ____
 
-If relevant, note the lab ID and the step number.
+Did captions, keyboard use, reading order, contrast or timing create a barrier? What would help? ____
 
-```
-Your answer here (free text):
+## Facilitator follow-through
 
+Separate participant responses, facilitator notes and simulated observations. Report counts and denominators only for answered participant items. Never assign scores to role-play or infer a pass from a blank. If nobody responded, say so.
 
-
-
-```
-
----
-
-## Section 4: Net promoter question
-
-How likely are you to recommend this workshop to a colleague who works on AI projects?
-
-Mark one:
-
-- [ ] 0 - Would not recommend
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
-- [ ] 5
-- [ ] 6
-- [ ] 7
-- [ ] 8
-- [ ] 9
-- [ ] 10 - Extremely likely to recommend
-
-Optional: brief reason for your score.
-
-```
-Your reason (optional):
-
-
-```
-
----
-
-## Section 5: Accessibility feedback
-
-This section is optional. It helps us improve the accessibility of the workshop.
-
-| Question | Your answer |
-|---------|------------|
-| Did you use any assistive technology during the workshop? (screen reader, captions, keyboard-only navigation, other) | |
-| Did any part of the workshop present an accessibility barrier for you? | |
-| If yes: which lab or section, and what was the barrier? | |
-| Did the preflight `[fail]` / `[ ok ]` / `[warn]` / `[man ]` / `[skip]` glyphs make sense without relying on colour? | |
-| Any other accessibility observations? | |
-
----
-
-## Section 6: Open comment
-
-What should change most about this workshop? What should stay the same?
-
-```
-Your comment (free text, optional):
-
-
-
-
-```
-
----
-
-## How the facilitator should use these results
-
-This section is for facilitators, not learners. Keep it when you share the form.
-
-**What to look for:**
-
-- If more than 30% of learners mark 00-setup as difficulty 4 or 5, the setup prerequisites need to be clearer or the pre-event instructions need to be sent earlier.
-- If average time for any lab is more than 20% above the planned time in the timing table, either the steps need to be cut or the timing table needs to be corrected.
-- If more than two learners report the same blocker, that blocker should be added to the facilitator guide's "what will go wrong" table.
-- If the net promoter average is below 7, review the lowest-rated statements in Section 1 first.
-
-**What triggers a change to the material:**
-
-- Any lab consistently rated difficulty 5 by more than 25% of learners. Action: add a worked example or a checkpoint step.
-- Any lab consistently rated difficulty 1 by more than 50% of learners. Action: consider removing the lab or using it as a pre-read rather than a live exercise.
-- Any accessibility barrier reported by more than one learner. Action: fix before the next delivery, not after.
-- A net promoter average below 6 for two consecutive deliveries. Action: review and revise the full half-day format.
-
-**Aggregate and share:**
-
-Collect forms, aggregate Section 1 and Section 2 into a summary table, and share it with the workshop maintainers as a GitHub Issue with the label `delivery-feedback`. Include the delivery date, class size, and the capacity mitigation used (if any). Do not include individual learner names.
+For each barrier record the step, observation, proposed change, owner role and date privately. Repeat that step after the change and record the result or remaining gap. For example, can a partner [restore the board](../take-home.md#prove-someone-else-can-resume) unaided? Keep only approved, de-identified summaries.
