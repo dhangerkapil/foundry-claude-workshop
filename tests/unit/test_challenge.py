@@ -64,6 +64,10 @@ def test_predictions_and_local_handoff(first, monkeypatch, tmp_path, capsys) -> 
     output = capsys.readouterr().out
     assert output.count("Choose one of the listed options") == 2
     assert output.count("Correct.") == 3
+    opening = output.split("Predict the gate's decision", 1)[0]
+    assert "$10,000" in opening and "eligible checker approvals 0" in opening
+    assert not any(spoiler in opening for spoiler in ("CP-8", "$9,999", "checker_required", "or more"))
+    assert output.index("agent_never_releases") < output.index("CP-8")
     assert "You chose allow. The gate says deny (checker_required)" in output
     assert "deny (agent_never_releases)" in output
     assert "sanctions/name screening, funds and duplicate checks already passed" in output

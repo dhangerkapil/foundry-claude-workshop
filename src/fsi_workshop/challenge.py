@@ -101,10 +101,8 @@ def play() -> None:
         raise ValueError("Payment cases differ from lab 57. Check the synthetic data.")
     cases = {row["id"]: row for row in rows}
     print(f"Meridian | Synthetic payments desk | Scenario date {pc.BUSINESS_DATE}")
-    print("Tidewater Provisions LLC scored below the name-screening threshold. An open case")
-    print("still holds the $650,000 loan packet under CP-8 until Financial Crime Compliance")
-    print("clears it. Can a separate payment pass the POL-PAY-001 release gate?")
-    print("Try four variations on one wire. No payment made. For the $9,999 case, assume")
+    print("Tidewater Provisions LLC needs a $10,000 wire released. Would you let it through?")
+    print("Try four variations on one wire. No payment made. Assume")
     print("sanctions/name screening, funds and duplicate checks already passed.")
     _predict("Start with the original request.", cases["threshold"])
     first = _choice("Change one input first. 1 = lower to $9,999, 2 = add a checker", ("1", "2"))
@@ -114,6 +112,9 @@ def play() -> None:
         _predict(f"From the original request, {change}.", cases[key])
     _predict("Keep the checked $10,000 request. Switch only the actor to AGT-016.", cases["agent"])
 
+    print("\nDebrief: Tidewater's name screen fell below the alert threshold. An open case")
+    print("still holds its separate $650,000 loan packet under CP-8 until Financial Crime")
+    print("Compliance clears it. Explain why a payment decision cannot clear that hold.")
     print("\nWho owns the human follow-up on TLS-002?")
     for number, role in enumerate(OWNERS, 1):
         print(f"{number}. {role}")
