@@ -14,11 +14,11 @@ Yes. The [workshop guide](../../guide/) proposes five pillar groups. Foundations
 
 ## What must be in place before the first session?
 
-Marketplace terms accepted once by the subscription owner, Claude deployments with quota for the room, the Foundry User role for every learner, and preflight green for at least 90% of learners. See the [delivery guide](../../guide/delivery-guide/#8-tenancy-and-prerequisites).
+For the browser opener, a modern browser and a synthetic case are enough. For the live track, confirm Marketplace terms, deployment quota and each learner's access. Aim for preflight success for at least 90% of learners. Running `preflight --offline` checks configuration and Azure metadata, not inference. See the [delivery guide](../../guide/delivery-guide/#8-tenancy-and-prerequisites).
 
 ## What if a lab fails in the room?
 
-Use the fallback ladder: re-run, show the recorded output, switch to demo-only, or skip and tell the room what is missing. Each lab's run sheet lists its known failure modes.
+Stop at the last confirmed step. Keep the receipt, identify any partial effects and assign the unresolved decision to a human. A rate limit is not evidence that a control passed. For example, if Lab 48 returns HTTP 429, keep the case on hold. Do not replay paid calls or tool actions automatically. Use a labelled previous example or a [browser exercise](../../challenge/) until a fresh attempt is approved. See the [dated rehearsal register](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/docs/delivery/customer-rehearsal.md).
 
 ## How do I handle a feature whose status sources disagree?
 

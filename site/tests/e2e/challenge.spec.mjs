@@ -29,11 +29,15 @@ async function playChallenge(page, owner = 'Payments operations lead') {
   await page.goto('challenge/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Payment release challenge');
   await expect(page.locator('#pc-amount')).toHaveText('USD 10,000');
+  expect(await page.locator('main').innerText()).not.toMatch(/\$10,000 or more|agent never releases|agent_never_releases/i);
+  await expect(page.locator('#pc-trail')).toBeHidden();
+  await expect(page.locator('#pc-key')).toBeHidden();
   // The handoff needs a human role chosen from the list (no free text: F333).
   await page.getByRole('button', { name: 'Download the board handoff (JSON)' }).click();
   await expect(page.locator('#pc-owner-error')).toContainText('Choose the human role');
   await expect(page.getByRole('group', { name: /Who owns the release decision/ }).getByRole('textbox')).toHaveCount(0);
   await predict(page, 'Allowed', 'threshold');
+  await expect(page.locator('#pc-key')).toBeVisible();
   await expect(page.locator('#pc-result')).toContainText('You predicted allowed');
   await expect(page.locator('#pc-result')).toContainText('$10,000 or more');
   await page.getByRole('button', { name: 'Change the amount to USD 9,999' }).click();
@@ -49,6 +53,10 @@ async function playChallenge(page, owner = 'Payments operations lead') {
   await predict(page, 'Denied', 'agent');
   await expect(page.locator('#pc-result')).toContainText('An AI agent never releases a payment');
   await expect(page.locator('#pc-progress')).toContainText('4 of 4');
+  const trail = page.locator('#pc-trail li');
+  await expect(trail).toHaveCount(4);
+  await expect(trail.first()).toContainText('You chose Allowed');
+  await expect(trail.last()).toContainText('agent_never_releases');
   await page.getByRole('group', { name: /Who owns the release decision/ }).getByRole('radio', { name: owner, exact: true }).check();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the board handoff (JSON)' }).click()]);
   return { name: dl.suggestedFilename(), body: readFileSync(await dl.path(), 'utf8') };
@@ -66,6 +74,7 @@ test('challenge: predict, change one input, name the owner, handoff; no remote c
   expect(o.status).toBe('not-reviewed');
   expect(o.suggestedStatus).toBe('follow-up');
   expect(o.owner).toBe('Payments operations lead');
+  expect(o.evidence).toContain('checker_required) (predicted allow, missed)');
   for (const c of fixture.cases) expect(o.evidence).toContain(`${c.id}: `);
   // The answer key table shows exactly the fixture's four outcomes.
   const rows = page.locator('#pc-cases-table tbody tr');
@@ -80,6 +89,7 @@ test('F321: challenge handoff, room sets owner and date, Lab 62 import keeps the
   await page.goto('board/?workshop=e2e-f321');
   await page.getByRole('tab', { name: /Tools, MCP and skills/ }).click();
   await page.locator('#ws-import-file').setInputFiles({ name: 'challenge-a1-tls-002.json', mimeType: 'application/json', buffer: Buffer.from(body) });
+  await expect(page.locator('#ws-live')).toContainText('Imported 1 task entry from Payment release challenge A1');
   await expect(card(page, 'TLS-002').locator('.ws-status')).toHaveText('Not Reviewed');
   await expect(card(page, 'TLS-002').locator('.ws-suggest')).toHaveText('Suggested: Follow Up');
   // The room sets the owner and the date.

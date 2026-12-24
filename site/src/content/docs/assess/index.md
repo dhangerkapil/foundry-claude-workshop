@@ -22,9 +22,9 @@ A dry run is not evidence about your environment. The full option list, the perm
 
 ## Take it to the board
 
-1. Review the export and redact anything you won't share.
-2. On the [workshop board](../board/), choose **Merge with my entries**, then **Import file**.
-3. Each finding arrives as notes and a *suggested* status. Every task stays **Not Reviewed** until the room accepts or rejects the suggestion. When an import differs from an owner, a date or a follow-up the room already set, the board keeps the room's value and lists the difference.
+1. Use the [public board](../board/) for **synthetic practice only**. For an actual assessment, review the export privately and use a customer-controlled origin. A workshop name separates entries, not access to storage on the same origin.
+2. On that board, choose **Merge with my entries**, then **Import file**. New findings are suggestions, not approvals. Confirm each affected task with its owner. Existing decisions, owners and dates stay in place unless you explicitly replace them.
+3. For **RA-F06**, identify the exact pool and deployment before inferring that a lab cannot run. For **RA-N03**, check the specific hosted version with the platform owner before drawing a conclusion about its policy. Record the unresolved item, who will check it and a review date. Do not work around a policy or increase quota during the session.
 
 ## What it checks
 

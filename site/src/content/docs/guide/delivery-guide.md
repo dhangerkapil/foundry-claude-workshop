@@ -16,7 +16,7 @@ The Agentic AI Immersion Workshop helps a bank or insurer move from interest in 
 - **A readiness assessment** with read-only checks of your Azure and Microsoft Foundry setup.
 - **A workshop board** with a catalog of tasks across nine pillars, which produces a roadmap report.
 
-The nine pillars are: Foundations and readiness; Claude on Foundry; Tools, MCP and skills; Knowledge and IQ; Agent frameworks and orchestration; Foundry Agent Service and hosted agents; Evaluate, observe and improve; Secure and govern; Operate and cost. See the [pillars](../../pillars/).
+**First ten minutes, no Azure account needed:** Give the room the [Tidewater wire request](../../challenge/) before discussing the rule. Collect predictions, change one input and ask what changed. On the [practice board](../../board/?workshop=challenge-a1), merge the file, open TLS-002 and ask an owner to set a date. Have a second person use the [report](../../report/?workshop=challenge-a1) to explain the decision. Then select one of the [nine pillars](../../pillars/) to explore in depth.
 
 **Outputs:** task statuses with owners and dates, a roadmap report, a JSON and CSV export for your tracker, and a working PoC pattern for each pillar you chose.
 
@@ -58,7 +58,7 @@ Agentic AI raises questions that a single demo cannot answer: which model hostin
 | 2 Environment | Marketplace terms, quota, RBAC, preflight, dry run | Preflight green | T-14 to T-1 days |
 | 3 Immersion sessions (per pillar group) | Hands-on labs, then a board session for those pillars | Task statuses, owners and dates | 3 to 6 hours each |
 | 4 Closeout | Roadmap review, JSON and CSV export, feedback, next pillars | Backlog loaded into your tracker | 1 hour |
-| 5 Teardown | Inventory of workshop resources; purge soft-deleted accounts | No held quota | T+1 day |
+| 5 Teardown | Match items to the pre-session inventory. Restore defaults and remove only approved, session-owned items. | Owner confirms cleanup or documents what remains | T+1 day |
 
 These time boxes start from the Zero Trust Workshop's reference points and are calibrated in each dry run.
 
@@ -73,12 +73,12 @@ These time boxes start from the Zero Trust Workshop's reference points and are c
 
 - **Facilitator tenant (default):** the facilitator provisions one shared Microsoft Foundry resource with shared Claude deployments; learners get the Foundry User role on that resource through an Entra group. Learners never accept Marketplace terms or create resources.
 - **Customer tenant:** possible when you already have an eligible subscription, Claude deployments and quota. Your cloud governance team accepts the Marketplace offer once.
-- **Every learner needs:** an Entra ID account, Python 3.11 or later, VS Code with Jupyter, and the Azure CLI. Authentication is Entra ID only; there are no API keys.
+- **Live notebooks:** Learners need an Entra ID account, a supported Python environment, VS Code with Jupyter and the Azure CLI. Check [setup](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md) and the [dated rehearsal results](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/docs/delivery/customer-rehearsal.md) before selecting labs. The browser exercise needs none of these tools.
 - **Tenant-gated features** (Work IQ, Fabric IQ, Autopilot agents, Agent 365) are shown as facilitator demos.
 
 ## 9. Data handling and governance pack
 
-- **Synthetic data only.** Every lab uses the synthetic Meridian datasets. Never paste customer data into a lab.
+- **Synthetic data only.** Never paste customer data into a lab or public board. Review actual assessment exports privately. Use a customer-controlled origin for real findings: a workshop ID is not a storage access boundary.
 - **What leaves the learner's machine:** prompts and synthetic records sent to your Claude deployment, and traces sent to your own Application Insights.
 - **Hosting:** Claude 5.5 models can be Hosted on Azure; Anthropic-hosted models make Anthropic a data processor. The workshop records which one you use.
 - The governance pack covers data handling, responsible AI, the threat model and a Claude residency one-pager. See the [governance folder](https://github.com/dhangerkapil/foundry-claude-workshop/tree/main/docs/governance).
@@ -91,7 +91,7 @@ The readiness assessment is described on the [Assess](../../assess/) page. In sh
 
 - Export the board as JSON (for the next session) and CSV (for your tracker).
 - Review the roadmap report: Immediate (P0), then 30, 60 and 90+ days.
-- Complete the feedback form and choose your next pillars.
+- Have a second person restore the JSON to a fresh board. Check one decision, its evidence, owner and date against the original. Use the [feedback form](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/docs/facilitator/feedback-form.md) to record what the team can repeat independently and where they needed help.
 
 ## 12. Success criteria
 
