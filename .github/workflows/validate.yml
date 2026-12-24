@@ -153,8 +153,11 @@ jobs:
             git status --short --untracked-files=all -- requirements/
             exit 1
           fi
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): Pillow ImageMath INT32_MIN / -1
+      # crash, no fixed release yet. The workshop only uses PIL.Image on local
+      # deck assets and never calls ImageMath. Drop this ignore once Pillow ships a fix.
       - name: Audit all workshop dependencies against OSV
-        run: uv run --no-sync pip-audit --vulnerability-service osv --requirement requirements/workshop.txt --no-deps --disable-pip
+        run: uv run --no-sync pip-audit --vulnerability-service osv --requirement requirements/workshop.txt --no-deps --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
       - name: Audit isolated governance dependencies against OSV without installing them
         run: uv run --no-sync pip-audit --vulnerability-service osv --requirement requirements/governance.txt --no-deps --disable-pip
 
