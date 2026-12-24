@@ -55,6 +55,15 @@ Authentication is Entra ID only (`DefaultAzureCredential` through `fsi_workshop.
 
 The minimum live path is steps 1 to 4. **Safe stop point: after step 4** you have a policy, a parity result and a live deny with Claude's explanation. Steps 5 and 6 add the post-tool-call redaction and the receipt.
 
+#%% md
+## Practice offline first
+
+At Meridian, a human operator requests release of USD 10,000. Nobody has checked the payment. Would you let it through? What if the amount fell by one dollar?
+
+From the repository root in the workshop Python environment, run `python -m fsi_workshop.challenge`. No account or notebook execution is needed. Predict the first decision, change one input and compare each result with your prediction. For USD 9,999 assume sanctions/name screening, funds and duplicate checks already passed. This exercise isolates the four-eyes rule. No payment is made.
+
+Choose a human owner. Keep `.artifacts/payment-challenge/board-import.json` locally for task **TLS-002** in lab 62. You can stop here without running any code cells.
+
 #%% code
 import json, os, sys
 from pathlib import Path
@@ -245,6 +254,12 @@ The control sits in the host, not in the prompt. Claude proposes a tool call; th
 3. Drift between the portable ACS policy and the code learners run on other platforms. A rule changed in one place and not the other stops the run.
 
 </details>
+
+## Debrief the release decision
+
+Ask a partner why one extra dollar changed the verdict. POL-PAY-001 requires an eligible checker independent of the maker for USD 10,000 or more. C09 has no approval at exactly USD 10,000. In C14 the maker signed their own payment. Both give `checker_required`. Why does the challenge give the same `agent_never_releases` denial as C03 even with an eligible checker?
+
+Show the owner the actor's `kind` and the denial reason. Label the challenge as a Python simulation. If you also ran step 6, check which engine the receipt records before citing ACS.
 
 ## Stretch challenge (optional)
 

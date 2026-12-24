@@ -39,6 +39,7 @@ an error unless `--only core` limits the run to the original datasets.
 | D05 | `policy_corpus/` | 24 documents, 40 questions | Versioned policies with ACL groups, 5 conflicts and 3 superseded versions; `manifest.jsonl`, `golden_qa.jsonl`, `acl_test_users.json`, `answer_key.json` | 41, 42 (planned) | policy_document, policy_golden_qa |
 | D06 | `contact_center_calls/` | 36 transcripts | Calls with 10 seeded QA violations; `qa_rubric.md`, `qa_rubric.json`, `rates_and_fees.md`, key `qa_answer_key.jsonl` | 52, 54, 61 (planned) | call_qa_assessment |
 | D07 | `payments_ops/` | 78 payments, 18 disputes, 14 approvers, 5 run logs | Payments hub extract, disputes, approver directory and 08:00 sweep logs; key `answer_key.json` (17 sweep decisions) | 40, 50, 57 (planned) | payment_record, payment_dispute, payment_approver, payment_sweep_decision |
+| D07 | `payment_challenge.json` | 4 cases | POL-PAY-001 release decisions from the lab 57 reference evaluator for the offline payment challenge | 57, 62 | none |
 | D08 | `agent_estate_cost.jsonl` | 26 rows | Agent estate with owners, models, risk tier, monthly tokens and cost per case; key `agent_estate_cost_answer_key.json` | 53-62 (planned), S20 evidence pack | agent_estate_record |
 
 Lab numbers marked planned refer to notebooks 37-62 in the upgrade plan; they do not exist yet.

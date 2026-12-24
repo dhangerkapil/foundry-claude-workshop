@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "below",
+      "amount": 9999,
+      "actor": "human",
+      "checkers": 0,
+      "decision": "allow",
+      "reason": null
+    },
+    {
+      "id": "threshold",
+      "amount": 10000,
+      "actor": "human",
+      "checkers": 0,
+      "decision": "deny",
+      "reason": "checker_required"
+    },
+    {
+      "id": "checked",
+      "amount": 10000,
+      "actor": "human",
+      "checkers": 1,
+      "decision": "allow",
+      "reason": null
+    },
+    {
+      "id": "agent",
+      "amount": 10000,
+      "actor": "agent",
+      "checkers": 1,
+      "decision": "deny",
+      "reason": "agent_never_releases"
+    }
+  ]
+}

@@ -9,8 +9,9 @@ neither APIM v2 nor AI Gateway. See the
 **Read first:** [Safety and evaluation](08-safety-and-evaluation.md) and
 [Microsoft Agent Framework](11-agent-framework.md).
 
-Meridian's payment assistant may prepare a transfer, but a transfer over $10,000
-needs a separate approver. A hardship case goes to a person, and sensitive fields
+Meridian's payment assistant may prepare a transfer but can never approve or
+release it. A transfer of $10,000 or more needs approval from an eligible human
+checker independent of the maker. A hardship case goes to a person, and sensitive fields
 are withheld from tools that do not need them. The labs make those
 boundaries inspectable through host-side policy, agent identity and gateway
 evidence.
@@ -39,9 +40,9 @@ The three labs apply this in order:
 
 - **57, runtime policy as code.** A payment-control manifest runs in Agent
   Control Specification (Linux x86_64: WSL or the devcontainer) and in a Python
-  reference evaluator, and both must agree case by case. A transfer over
-  $10,000 without a separate checker, or a checker who made the same payment,
-  is denied before the tool runs.
+  reference evaluator, and both must agree case by case. For $10,000 or more,
+  the gate denies release before the tool runs if an eligible independent
+  checker has not approved the transfer. The maker's own approval never counts.
 - **58, identity and approved models.** The payments agent has its own identity
   and no checker rights; estate gaps (no Entra Agent ID, no owner, not in the
   model inventory) are listed by agent id. The built-in approved-models policy

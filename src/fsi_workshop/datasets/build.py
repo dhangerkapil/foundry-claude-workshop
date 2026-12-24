@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 
+from fsi_workshop.challenge import release_cases
 from fsi_workshop.datasets.common import (
     DEFAULT_SEED,
     Artifact,
@@ -108,6 +109,10 @@ def build_meridian(seed: int,
         add("D06", f"{syn}/contact_center_calls/{name}", text)
     for name, text in sorted(pay_files.items()):
         add("D07", f"{syn}/payments_ops/{name}", text)
+    directory = json.loads(pay_files["approver_directory.json"])
+    cases = release_cases({p["payment_id"]: p for p in payments},
+                          {a["approver_id"]: a for a in directory["approvers"]})
+    add("D07", f"{syn}/payment_challenge.json", json.dumps({"cases": cases}, indent=2) + "\n")
     add("D08", f"{syn}/agent_estate_cost.jsonl", to_jsonl(estate))
     add("D08", f"{syn}/agent_estate_cost_answer_key.json", to_json(build_d08_answer_key(estate)))
     for dataset, names in DATASET_SCHEMAS.items():
@@ -169,6 +174,9 @@ def build_meridian(seed: int,
                      "disputes, approver directory and 08:00 sweep logs; key `answer_key.json` "
                      f"({len(pay_key['sweep']['decisions'])} sweep decisions)",
                      "40, 50, 57 (planned)", schemas("D07")),
+        InventoryRow("D07", f"{syn}/payment_challenge.json", len(cases), f"{len(cases)} cases",
+                     "POL-PAY-001 release decisions from the lab 57 reference evaluator "
+                     "for the offline payment challenge", "57, 62", "none"),
         InventoryRow("D08", f"{syn}/agent_estate_cost.jsonl", len(estate),
                      f"{len(estate)} rows", "Agent estate with owners, models, risk tier, "
                      "monthly tokens and cost per case; key "
