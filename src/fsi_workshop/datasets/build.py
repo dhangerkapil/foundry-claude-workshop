@@ -130,11 +130,11 @@ def build_meridian(seed: int,
     inventory = [
         InventoryRow("D01", f"{syn}/meridian_customers.jsonl", len(customers),
                      f"{len(customers)} rows", "Customers of the three Meridian brands, with "
-                     "anchors A1-A5 as the shared story keys", "37-62 (planned)",
+                     "anchors A1-A5 as the shared story keys", "37-62",
                      "meridian_customer"),
         InventoryRow("D01", f"{syn}/crosswalk.jsonl", len(crosswalk), f"{len(crosswalk)} rows",
                      "Answer key for anchor resolution: every record where an anchor appears, "
-                     "including the two pinned existing rows", "62 capstone (planned)",
+                     "including the two pinned existing rows", "62 capstone",
                      "meridian_crosswalk"),
         InventoryRow("D02", f"{syn}/accounts_transactions.jsonl",
                      len(ledger.accounts) + len(ledger.transactions),
@@ -143,44 +143,44 @@ def build_meridian(seed: int,
                      "transactions)", "Two months of postings with seeded structuring, "
                      "fan-out, geo-velocity and card-testing typologies plus three decoys. "
                      f"Key: `accounts_transactions_answer_key.json` ({patterns} patterns, "
-                     f"{len(d02_key['tool_checks'])} MCP tool checks)", "40, 46, 49 (planned)",
+                     f"{len(d02_key['tool_checks'])} MCP tool checks)", "40, 46, 49",
                      schemas("D02")),
         InventoryRow("D03", f"{syn}/aml_alerts_cases.jsonl", len(alerts), f"{len(alerts)} rows",
                      "AML alerts with inline `expected` dispositions and a dev/held-out split; "
                      "`aml_typologies.json` is reference material, "
                      "`aml_screening_answer_key.json` holds screening outcomes",
-                     "46, 51, 56 (planned)", "aml_alert_case"),
+                     "46, 51, 56", "aml_alert_case"),
         InventoryRow("D03", f"{syn}/aml_watchlist_lookalike.jsonl", len(WATCHLIST),
                      f"{len(WATCHLIST)} rows", "Fictional look-alike watch list (no real "
-                     "sanctioned names)", "46, 48 (planned)", "aml_watchlist_entry"),
+                     "sanctioned names)", "46, 48", "aml_watchlist_entry"),
         InventoryRow("D04", f"{syn}/loan_packets/", packets,
                      f"{packets} packets, {loan_docs} packet files", "Application JSON and text "
                      "documents with stale, expired, missing and inconsistent items, "
                      f"{traps} fair-lending traps and one prompt injection; `credit_policy.md`;"
-                     " golden key `answer_key.json`", "43 (planned)", schemas("D04")),
+                     " golden key `answer_key.json`", "43", schemas("D04")),
         InventoryRow("D05", f"{syn}/policy_corpus/", len(POLICIES),
                      f"{len(POLICIES)} documents, {len(golden)} questions", "Versioned "
                      f"policies with ACL groups, {len(POLICY_CONFLICTS)} conflicts and "
                      f"{len(SUPERSEDED_ON)} superseded versions; `manifest.jsonl`, "
                      "`golden_qa.jsonl`, `acl_test_users.json`, `answer_key.json`",
-                     "41, 42 (planned)", schemas("D05")),
+                     "41, 42", schemas("D05")),
         InventoryRow("D06", f"{syn}/contact_center_calls/", len(calls),
                      f"{len(calls)} transcripts", f"Calls with {violations} seeded QA "
                      "violations; `qa_rubric.md`, `qa_rubric.json`, `rates_and_fees.md`, "
-                     "key `qa_answer_key.jsonl`", "52, 54, 61 (planned)", schemas("D06")),
+                     "key `qa_answer_key.jsonl`", "52, 54, 61", schemas("D06")),
         InventoryRow("D07", f"{syn}/payments_ops/", len(payments),
                      f"{len(payments)} payments, {len(disputes)} disputes, "
                      f"{len(APPROVERS)} approvers, 5 run logs", "Payments hub extract, "
                      "disputes, approver directory and 08:00 sweep logs; key `answer_key.json` "
                      f"({len(pay_key['sweep']['decisions'])} sweep decisions)",
-                     "40, 50, 57 (planned)", schemas("D07")),
+                     "40, 50, 57", schemas("D07")),
         InventoryRow("D07", f"{syn}/payment_challenge.json", len(cases), f"{len(cases)} cases",
                      "POL-PAY-001 release decisions from the lab 57 reference evaluator "
                      "for the offline payment challenge", "57, 62", "none"),
         InventoryRow("D08", f"{syn}/agent_estate_cost.jsonl", len(estate),
                      f"{len(estate)} rows", "Agent estate with owners, models, risk tier, "
                      "monthly tokens and cost per case; key "
-                     "`agent_estate_cost_answer_key.json`", "53-62 (planned), S20 evidence "
+                     "`agent_estate_cost_answer_key.json`", "53-62, S20 evidence "
                      "pack", schemas("D08")),
     ]
     return groups, inventory

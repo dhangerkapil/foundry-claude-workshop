@@ -51,7 +51,7 @@ an error unless `--only core` limits the run to the original datasets.
 | --- | --- | --- | --- | --- | --- |
 {rows}
 
-Lab numbers marked planned refer to notebooks 37-62 in the upgrade plan; they do not exist yet.
+Lab numbers name the notebooks each dataset was designed for. Every lab from 01 to 62 exists.
 
 ## Story anchors
 

@@ -30,19 +30,19 @@ an error unless `--only core` limits the run to the original datasets.
 | core | `kyc_onboarding.jsonl` | 24 rows | KYC onboarding narratives for structured extraction; `KYC-2026-4001` (anchor A4) carries two deliberate data-quality notes, see Story anchors | 10-13 | kyc_customer_risk (output) |
 | core | `fraud_alerts.jsonl` | 30 rows | Card-fraud alerts for tool use and approval | 22-25 | fraud_triage (output) |
 | core | `meridian_10k_risk_factors.md` | 8 sections | Long-context 10-K extract | 06-09 | none |
-| D01 | `meridian_customers.jsonl` | 60 rows | Customers of the three Meridian brands, with anchors A1-A5 as the shared story keys | 37-62 (planned) | meridian_customer |
-| D01 | `crosswalk.jsonl` | 34 rows | Answer key for anchor resolution: every record where an anchor appears, including the two pinned existing rows | 62 capstone (planned) | meridian_crosswalk |
-| D02 | `accounts_transactions.jsonl` | 558 rows (101 accounts, 457 transactions) | Two months of postings with seeded structuring, fan-out, geo-velocity and card-testing typologies plus three decoys. Key: `accounts_transactions_answer_key.json` (32 patterns, 10 MCP tool checks) | 40, 46, 49 (planned) | account_transaction |
-| D03 | `aml_alerts_cases.jsonl` | 30 rows | AML alerts with inline `expected` dispositions and a dev/held-out split; `aml_typologies.json` is reference material, `aml_screening_answer_key.json` holds screening outcomes | 46, 51, 56 (planned) | aml_alert_case |
-| D03 | `aml_watchlist_lookalike.jsonl` | 24 rows | Fictional look-alike watch list (no real sanctioned names) | 46, 48 (planned) | aml_watchlist_entry |
-| D04 | `loan_packets/` | 6 packets, 50 packet files | Application JSON and text documents with stale, expired, missing and inconsistent items, 4 fair-lending traps and one prompt injection; `credit_policy.md`; golden key `answer_key.json` | 43 (planned) | loan_application, loan_packet_extraction |
-| D05 | `policy_corpus/` | 24 documents, 40 questions | Versioned policies with ACL groups, 5 conflicts and 3 superseded versions; `manifest.jsonl`, `golden_qa.jsonl`, `acl_test_users.json`, `answer_key.json` | 41, 42 (planned) | policy_document, policy_golden_qa |
-| D06 | `contact_center_calls/` | 36 transcripts | Calls with 10 seeded QA violations; `qa_rubric.md`, `qa_rubric.json`, `rates_and_fees.md`, key `qa_answer_key.jsonl` | 52, 54, 61 (planned) | call_qa_assessment |
-| D07 | `payments_ops/` | 78 payments, 18 disputes, 14 approvers, 5 run logs | Payments hub extract, disputes, approver directory and 08:00 sweep logs; key `answer_key.json` (17 sweep decisions) | 40, 50, 57 (planned) | payment_record, payment_dispute, payment_approver, payment_sweep_decision |
+| D01 | `meridian_customers.jsonl` | 60 rows | Customers of the three Meridian brands, with anchors A1-A5 as the shared story keys | 37-62 | meridian_customer |
+| D01 | `crosswalk.jsonl` | 34 rows | Answer key for anchor resolution: every record where an anchor appears, including the two pinned existing rows | 62 capstone | meridian_crosswalk |
+| D02 | `accounts_transactions.jsonl` | 558 rows (101 accounts, 457 transactions) | Two months of postings with seeded structuring, fan-out, geo-velocity and card-testing typologies plus three decoys. Key: `accounts_transactions_answer_key.json` (32 patterns, 10 MCP tool checks) | 40, 46, 49 | account_transaction |
+| D03 | `aml_alerts_cases.jsonl` | 30 rows | AML alerts with inline `expected` dispositions and a dev/held-out split; `aml_typologies.json` is reference material, `aml_screening_answer_key.json` holds screening outcomes | 46, 51, 56 | aml_alert_case |
+| D03 | `aml_watchlist_lookalike.jsonl` | 24 rows | Fictional look-alike watch list (no real sanctioned names) | 46, 48 | aml_watchlist_entry |
+| D04 | `loan_packets/` | 6 packets, 50 packet files | Application JSON and text documents with stale, expired, missing and inconsistent items, 4 fair-lending traps and one prompt injection; `credit_policy.md`; golden key `answer_key.json` | 43 | loan_application, loan_packet_extraction |
+| D05 | `policy_corpus/` | 24 documents, 40 questions | Versioned policies with ACL groups, 5 conflicts and 3 superseded versions; `manifest.jsonl`, `golden_qa.jsonl`, `acl_test_users.json`, `answer_key.json` | 41, 42 | policy_document, policy_golden_qa |
+| D06 | `contact_center_calls/` | 36 transcripts | Calls with 10 seeded QA violations; `qa_rubric.md`, `qa_rubric.json`, `rates_and_fees.md`, key `qa_answer_key.jsonl` | 52, 54, 61 | call_qa_assessment |
+| D07 | `payments_ops/` | 78 payments, 18 disputes, 14 approvers, 5 run logs | Payments hub extract, disputes, approver directory and 08:00 sweep logs; key `answer_key.json` (17 sweep decisions) | 40, 50, 57 | payment_record, payment_dispute, payment_approver, payment_sweep_decision |
 | D07 | `payment_challenge.json` | 4 cases | POL-PAY-001 release decisions from the lab 57 reference evaluator for the offline payment challenge | 57, 62 | none |
-| D08 | `agent_estate_cost.jsonl` | 26 rows | Agent estate with owners, models, risk tier, monthly tokens and cost per case; key `agent_estate_cost_answer_key.json` | 53-62 (planned), S20 evidence pack | agent_estate_record |
+| D08 | `agent_estate_cost.jsonl` | 26 rows | Agent estate with owners, models, risk tier, monthly tokens and cost per case; key `agent_estate_cost_answer_key.json` | 53-62, S20 evidence pack | agent_estate_record |
 
-Lab numbers marked planned refer to notebooks 37-62 in the upgrade plan; they do not exist yet.
+Lab numbers name the notebooks each dataset was designed for. Every lab from 01 to 62 exists.
 
 ## Story anchors
 
