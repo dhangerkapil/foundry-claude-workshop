@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCases, findCase, oneChangeAway, explain, ownerProblem, handoff, TASK_ID, PILLAR } from '../../src/lib/challenge.mjs';
+import { loadCases, findCase, oneChangeAway, explain, ownerProblem, handoff, HUMAN_ROLES, TASK_ID, PILLAR } from '../../src/lib/challenge.mjs';
 import { parseImport, mergeImport } from '../../src/lib/board-state.mjs';
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -30,8 +30,12 @@ test('owner must be a human role; the handoff is a valid not-reviewed TLS-002 im
   assert.ok(ownerProblem(''));
   assert.ok(ownerProblem('Claude agent'));
   assert.ok(ownerProblem('AI'));
+  // F333: Lab 57's AI agent identity, and any other free text, is refused.
+  for (const bad of ['AGT-016', 'agt-016', 'Payments bot', 'Ops lead']) assert.match(ownerProblem(bad), /never owns a release/, bad);
   assert.equal(ownerProblem('Payments operations lead'), '');
-  const h = handoff({ owner: 'Case reviewer', explored: cases, predictions: { threshold: 'allow' } }, new Date('2027-01-01T00:00:00Z'));
+  for (const r of HUMAN_ROLES) assert.equal(ownerProblem(r), '', r);
+  assert.throws(() => handoff({ owner: 'AGT-016', explored: cases, predictions: {} }), /never owns a release/);
+  const h = handoff({ owner: 'Treasury manager', explored: cases, predictions: { threshold: 'allow' } }, new Date('2027-01-01T00:00:00Z'));
   const o = h.workshopImport.configuration.pillars[PILLAR].taskOverrides[TASK_ID];
   assert.equal(o.status, 'not-reviewed');
   assert.equal(o.suggestedStatus, 'follow-up');
@@ -41,7 +45,7 @@ test('owner must be a human role; the handoff is a valid not-reviewed TLS-002 im
   assert.deepEqual(imp.errors, []);
   const s = mergeImport({}, imp.pillars[PILLAR], imp).state[TASK_ID];
   assert.equal(s.status, undefined, 'the board import never sets a status');
-  assert.equal(s.owner, 'Case reviewer');
+  assert.equal(s.owner, 'Treasury manager');
 });
 
 const page = (p) => readFileSync(join(dist, p, 'index.html'), 'utf8');

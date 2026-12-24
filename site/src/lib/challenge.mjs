@@ -56,13 +56,19 @@ export function explain(c) {
   return `Reason code: ${c.reason}.`;
 }
 
-const OWNER_RE = /\b(ai|agent|claude|model|bot|copilot|gpt)\b/i;
-/** The human who owns the decision. Returns an error message, or '' when acceptable. */
+/**
+ * The human roles that may own the release decision in this scenario
+ * (the same three as fsi_workshop.challenge OWNERS; POL-PAY-001: a named human decides; Lab 57's AGT-016 and every other agent
+ * identity only prepare evidence). The learner picks one; free text is not
+ * accepted, so no agent identifier can become the owner (F333).
+ */
+export const HUMAN_ROLES = ['Payments operations lead', 'Payments control owner', 'Treasury manager'];
+
+/** The human who owns the decision. Returns an error message, or '' when it is one of HUMAN_ROLES. */
 export function ownerProblem(name) {
   const s = String(name ?? '').trim();
-  if (!s) return 'Name the human role that owns this decision.';
-  if (s.length > 80) return 'Keep the role under 80 characters.';
-  if (OWNER_RE.test(s)) return 'An AI never owns a release. Name a human role, for example "Payments operations lead".';
+  if (!s) return 'Choose the human role that owns this decision.';
+  if (!HUMAN_ROLES.includes(s)) return `An AI agent (such as AGT-016) never owns a release. Choose one of the human roles: ${HUMAN_ROLES.join(', ')}.`;
   return '';
 }
 
@@ -72,6 +78,8 @@ export function ownerProblem(name) {
  * personal data: only the case ids, the learner's predictions and the role.
  */
 export function handoff({ owner, explored, predictions }, now = new Date()) {
+  const problem = ownerProblem(owner);
+  if (problem) throw new Error(problem);
   const lines = explored.map((c) => {
     const p = predictions[c.id];
     const call = p ? ` (predicted ${p}${p === c.decision ? ', correct' : ', missed'})` : '';

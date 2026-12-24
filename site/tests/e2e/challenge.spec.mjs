@@ -29,10 +29,10 @@ async function playChallenge(page, owner = 'Payments operations lead') {
   await page.goto('challenge/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Payment release challenge');
   await expect(page.locator('#pc-amount')).toHaveText('USD 10,000');
-  // The handoff needs at least two explored cases and a human owner.
-  await page.getByLabel(/Who owns the release decision/).fill('Claude agent');
+  // The handoff needs a human role chosen from the list (no free text: F333).
   await page.getByRole('button', { name: 'Download the board handoff (JSON)' }).click();
-  await expect(page.locator('#pc-owner-error')).toContainText('An AI never owns a release');
+  await expect(page.locator('#pc-owner-error')).toContainText('Choose the human role');
+  await expect(page.getByRole('group', { name: /Who owns the release decision/ }).getByRole('textbox')).toHaveCount(0);
   await predict(page, 'Allowed', 'threshold');
   await expect(page.locator('#pc-result')).toContainText('You predicted allowed');
   await expect(page.locator('#pc-result')).toContainText('$10,000 or more');
@@ -49,7 +49,7 @@ async function playChallenge(page, owner = 'Payments operations lead') {
   await predict(page, 'Denied', 'agent');
   await expect(page.locator('#pc-result')).toContainText('An AI agent never releases a payment');
   await expect(page.locator('#pc-progress')).toContainText('4 of 4');
-  await page.getByLabel(/Who owns the release decision/).fill(owner);
+  await page.getByRole('group', { name: /Who owns the release decision/ }).getByRole('radio', { name: owner, exact: true }).check();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the board handoff (JSON)' }).click()]);
   return { name: dl.suggestedFilename(), body: readFileSync(await dl.path(), 'utf8') };
 }
@@ -124,9 +124,16 @@ test('F321: challenge handoff, room sets owner and date, Lab 62 import keeps the
   expect(t.status ?? 'not-reviewed').toBe('not-reviewed');
   expect(t.evidence).toContain('[Payment release challenge A1]');
   expect(t.notes).toContain('[fsi-workshop capstone 62]');
+  expect(row).toContain('[Payment release challenge A1]');
+  expect(row).toContain('[fsi-workshop capstone 62] PAY-0001');
   await page.getByRole('link', { name: 'Open the report' }).click();
   await expect(page.locator('#wr-follow')).toContainText('Case reviewer');
   await expect(page.locator('#wr-follow')).toContainText('2027-02-05');
+  // F329: both sources in the report, labelled.
+  const ev = page.locator('#wr-evidence article', { hasText: 'TLS-002' });
+  await expect(ev).toContainText('[Payment release challenge A1]');
+  await expect(ev).toContainText('checker_required');
+  await expect(ev).toContainText('[fsi-workshop capstone 62] PAY-0001 deny/hold');
 
   await page.goto('board/?workshop=e2e-f321-restore');
   await page.locator('#ws-import-file').setInputFiles({ name: 'restore.json', mimeType: 'application/json', buffer: Buffer.from(exported) });
@@ -151,6 +158,75 @@ test('F321: challenge handoff, room sets owner and date, Lab 62 import keeps the
   await expect(page.getByLabel('Evidence', { exact: true })).toHaveValue(/\[Payment release challenge A1\]/);
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(card(page, 'TLS-002').locator('.ws-suggest')).toHaveText('Suggested: Follow Up');
+  await axe(page);
+});
+
+test('F330 + F331 + F332: full notes reject Lab 62 whole; merge never completes; clear leaves nothing', async ({ page }) => {
+  const { body } = await playChallenge(page, 'Treasury manager');
+  await page.goto('board/?workshop=e2e-f330');
+  await page.getByRole('tab', { name: /Tools, MCP and skills/ }).click();
+  await page.locator('#ws-import-file').setInputFiles({ name: 'challenge.json', mimeType: 'application/json', buffer: Buffer.from(body) });
+  // F332: a board export edited to say completed does not complete the room's unreviewed task.
+  const [j0] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
+  const edited = JSON.parse(readFileSync(await j0.path(), 'utf8'));
+  edited.configuration.pillars['tools-mcp-skills'].taskOverrides['TLS-002'].status = 'completed';
+  await page.locator('#ws-import-file').setInputFiles({ name: 'edited.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(edited)) });
+  await expect(page.locator('#ws-conflicts')).toContainText('TLS-002 Status: room "Not Reviewed", import "Completed"');
+  await expect(card(page, 'TLS-002').locator('.ws-status')).toHaveText('Not Reviewed');
+  await page.getByRole('button', { name: "Keep the room's values" }).click();
+  // F330: the room sets Blocked and 960 characters of notes; Lab 62's labelled entry can't fit.
+  await card(page, 'TLS-002').click();
+  await page.getByLabel('Status', { exact: true }).selectOption('blocked');
+  await page.getByLabel('Target date', { exact: true }).fill('2027-02-05');
+  await page.getByLabel('Notes', { exact: true }).fill('n'.repeat(960));
+  await page.getByRole('button', { name: 'Save' }).click();
+  const lab62 = { workshopImport: { metadata: { formatVersion: '1.0', source: 'fsi-workshop capstone 62' }, configuration: { pillars: { 'tools-mcp-skills': { taskOverrides: { 'TLS-002': {
+    status: 'not-reviewed', suggestedStatus: 'in-progress', owner: 'Payments operations lead', targetDate: '2027-01-15',
+    notes: 'PAY-2026-120001 deny/hold; PAY-2026-120002 deny/human; PAY-2026-120003 deny/checker_required',
+  } } } } } } };
+  const lab62File = { name: 'board-import.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(lab62)) };
+  await page.locator('#ws-import-file').setInputFiles(lab62File);
+  await expect(page.locator('#ws-errors')).toContainText('Nothing was changed');
+  await expect(page.locator('#ws-errors')).toContainText('TLS-002 Notes');
+  await expect(page.locator('#ws-conflicts')).toBeHidden();
+  await card(page, 'TLS-002').click();
+  await expect(page.getByLabel('Owner', { exact: true })).toHaveValue('Treasury manager');
+  await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('n'.repeat(960));
+  // Shorten the room's notes and import again: Lab 62 lands in full, labelled.
+  await page.getByLabel('Notes', { exact: true }).fill('Room: hold until the checker roster is confirmed.');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.locator('#ws-import-file').setInputFiles(lab62File);
+  await expect(page.locator('#ws-errors')).toBeHidden();
+  await expect(page.locator('#ws-conflicts')).toContainText('TLS-002 Owner');
+  await expect(card(page, 'TLS-002').locator('.ws-status')).toHaveText('Blocked');
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
+  const row = readFileSync(await csv.path(), 'utf8').split('\r\n').find((r) => r.startsWith('"TLS-002"'));
+  expect(row).toContain('"blocked"');
+  expect(row).toContain('[fsi-workshop capstone 62] PAY-2026-120001');
+  expect(row).toContain('[Payment release challenge A1]');
+  // F329 in the blocked case: the report shows both sources.
+  await page.goto('report/?workshop=e2e-f330');
+  const ev = page.locator('#wr-evidence article', { hasText: 'TLS-002' });
+  await expect(ev).toContainText('Blocked');
+  await expect(ev).toContainText('[Payment release challenge A1]');
+  await expect(ev).toContainText('[fsi-workshop capstone 62] PAY-2026-120001 deny/hold');
+  await expect(ev).toContainText('PAY-2026-120003 deny/checker_required');
+  // F331: clearing also removes the pending conflicts, their values and their tick boxes.
+  await page.goto('board/?workshop=e2e-f330');
+  await page.locator('#ws-import-file').setInputFiles(lab62File);
+  await page.getByLabel(/TLS-002 Owner:/).check();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Clear all data' }).click();
+  await expect(page.locator('#ws-live')).toContainText('All board data cleared');
+  await expect(page.locator('#ws-conflicts')).toBeHidden();
+  await expect(page.locator('#ws-conflict-list li')).toHaveCount(0);
+  await expect(page.locator('#ws-conflicts')).not.toContainText('Treasury manager');
+  await page.reload();
+  await page.getByRole('tab', { name: /Tools, MCP and skills/ }).click();
+  await expect(card(page, 'TLS-002').locator('.ws-status')).toHaveText('Not Reviewed');
+  await expect(card(page, 'TLS-002').locator('.ws-suggest')).toBeHidden();
+  await page.goto('report/?workshop=e2e-f330');
+  await expect(page.locator('#wr-evidence')).toContainText('No evidence or notes yet.');
   await axe(page);
 });
 

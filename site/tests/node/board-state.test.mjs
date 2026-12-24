@@ -19,6 +19,7 @@ import {
   ZT_CSV_COLUMNS,
   buildReport,
   NOTES_MAX,
+  EVIDENCE_MAX,
 } from '../../src/lib/board-state.mjs';
 
 const catalog = new Map([
@@ -165,6 +166,51 @@ test('F321: challenge then Lab 62 import keeps the room owner, date, status and 
   const blocked = mergeImport({ 'TLS-002': { status: 'blocked' } }, { 'TLS-002': { status: 'completed' } });
   assert.equal(blocked.state['TLS-002'].status, 'blocked');
   assert.deepEqual(blocked.conflicts, [{ taskId: 'TLS-002', field: 'status', room: 'blocked', imported: 'completed' }]);
+});
+
+test('F332: an existing room entry keeps its effective Not Reviewed status; an empty task restores it', () => {
+  const room = { 'TLS-002': { owner: 'Case reviewer', suggestedStatus: 'follow-up', evidence: '[Payment release challenge A1] x' } };
+  const m = mergeImport(room, { 'TLS-002': { ...room['TLS-002'], status: 'completed' } });
+  assert.equal(m.state['TLS-002'].status, undefined, 'never completed silently');
+  assert.deepEqual(m.conflicts, [{ taskId: 'TLS-002', field: 'status', room: 'not-reviewed', imported: 'completed' }]);
+  assert.equal(resolveConflicts(m.state, m.conflicts, ['TLS-002:status'])['TLS-002'].status, 'completed', 'only by explicit choice');
+  // Restoring into a genuinely empty workshop still works.
+  const fresh = mergeImport({}, { 'TLS-002': { status: 'completed', owner: 'Case reviewer' } });
+  assert.equal(fresh.state['TLS-002'].status, 'completed');
+  assert.deepEqual(fresh.conflicts, []);
+});
+
+test('F330: an entry that will not fit is reported as overflow, never dropped or cut; dedupe needs the identical labelled entry', () => {
+  for (const [field, max] of [['notes', NOTES_MAX], ['evidence', EVIDENCE_MAX]]) {
+    const roomText = 'r'.repeat(960);
+    const lab62 = 'PAY-2026-120003 checker_required hold';
+    const m = mergeImport({ 'TLS-002': { status: 'blocked', [field]: roomText } }, { 'TLS-002': { [field]: lab62 } }, { source: 'readiness', label: 'fsi-workshop capstone 62' });
+    assert.equal(m.overflow.length, 1, field);
+    assert.deepEqual({ ...m.overflow[0], length: undefined }, { taskId: 'TLS-002', field, length: undefined, max });
+    assert.ok(m.overflow[0].length > max);
+    // Exactly at the limit it fits, in full and labelled.
+    const entry = `[fsi-workshop capstone 62] ${lab62}`;
+    const fit = 'f'.repeat(max - entry.length - 2);
+    const ok = mergeImport({ 'TLS-002': { [field]: fit } }, { 'TLS-002': { [field]: lab62 } }, { source: 'readiness', label: 'fsi-workshop capstone 62' });
+    assert.deepEqual(ok.overflow, []);
+    assert.equal(ok.state['TLS-002'][field], `${fit}\n\n${entry}`);
+    assert.equal(ok.state['TLS-002'][field].length, max);
+  }
+  // The same text from another source is still added: dedupe checks the label too.
+  const a = mergeImport({ 'TLS-002': { notes: '[Room] hold' } }, { 'TLS-002': { notes: 'hold' } }, { label: 'fsi-workshop capstone 62' });
+  assert.equal(a.state['TLS-002'].notes, '[Room] hold\n\n[fsi-workshop capstone 62] hold');
+  // A substring of a longer entry is not a duplicate.
+  const b = mergeImport({ 'TLS-002': { notes: '[fsi-workshop capstone 62] hold; PAY-1' } }, { 'TLS-002': { notes: 'hold' } }, { label: 'fsi-workshop capstone 62' });
+  assert.match(b.state['TLS-002'].notes, /PAY-1\n\n\[fsi-workshop capstone 62\] hold$/);
+  // Re-importing the board's own export (unlabelled, identical text) adds nothing.
+  const own = '[A] x\n\n[B] y';
+  assert.equal(mergeImport({ 'TLS-002': { notes: own } }, { 'TLS-002': { notes: own } }).state['TLS-002'].notes, own);
+});
+
+test('F329: the report lists every task with evidence or notes, whatever its status', () => {
+  const state = { 'secure-govern': { 'SEC-001': { status: 'blocked', evidence: '[A1] e', notes: '[capstone 62] n' }, 'SEC-002': { status: 'completed', notes: 'done' } } };
+  const r = buildReport(tasks, state, pillars);
+  assert.deepEqual(r.evidence.map((t) => [t.id, t.evidence, t.notes]), [['SEC-001', '[A1] e', '[capstone 62] n'], ['SEC-002', undefined, 'done']]);
 });
 
 test('CSV export keeps the ZT base schema, adds six columns, guards formulas and round-trips', () => {

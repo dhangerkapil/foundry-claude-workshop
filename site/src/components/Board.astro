@@ -494,19 +494,34 @@ const lanes = data.pillars.map((p) => ({
       say('Import cancelled. Nothing was changed.');
       return;
     }
+    // Merge every pillar first, apply nothing yet: an entry that won't fit
+    // rejects the whole import, so no evidence is lost and nothing half-saved (F330).
+    const next: Record<string, Record<string, any>> = {};
+    const conflictsFound: { pillar: string; conflicts: Conflict[] }[] = [];
+    const overflow: string[] = [];
     let n = 0;
-    pending = [];
     for (const p of data.pillars) {
       const incoming = r.pillars[p.pillar];
       if (!incoming && mode === 'merge') continue;
       if (!incoming && r.source === 'readiness') continue;
       if (mode === 'merge') {
         const m = mergeImport(state[p.pillar], incoming!, { source: r.source!, label: r.label });
-        state[p.pillar] = m.state;
-        if (m.conflicts.length) pending.push({ pillar: p.pillar, conflicts: m.conflicts });
-      } else state[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
+        next[p.pillar] = m.state;
+        if (m.conflicts.length) conflictsFound.push({ pillar: p.pillar, conflicts: m.conflicts });
+        for (const o of m.overflow)
+          overflow.push(`${o.taskId} ${o.field === 'notes' ? 'Notes' : 'Evidence'}: the room's text plus the imported entry come to ${o.length} characters (limit ${o.max}). Export JSON to keep a copy, shorten the room's ${o.field} for ${o.taskId}, then import again.`);
+      } else next[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
       n += Object.keys(incoming ?? {}).length;
-      save(p.pillar);
+    }
+    if (overflow.length) {
+      showErrors(overflow);
+      say('Import rejected: an imported entry does not fit. Nothing was changed.');
+      return;
+    }
+    pending = conflictsFound;
+    for (const [pillar, st] of Object.entries(next)) {
+      state[pillar] = st;
+      save(pillar);
     }
     renderAll();
     showConflicts();
@@ -540,6 +555,11 @@ const lanes = data.pillars.map((p) => ({
       }
     }
     for (const p of data.pillars) state[p.pillar] = {};
+    // Nothing from the previous room survives: pending conflicts, their
+    // values and their tick boxes go too (F331).
+    pending = [];
+    showConflicts();
+    showErrors([]);
     renderAll();
     if (!storage) say('Board entries cleared from this page. This browser blocks storage, so nothing was saved here.');
     else if (left === 0) say('All board data cleared from this browser.');

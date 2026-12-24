@@ -5,7 +5,7 @@
 // remote calls, no storage, no telemetry: the handoff is a file the learner
 // downloads and imports into the board.
 import fixture from '../../../data/synthetic/payment_challenge.json';
-import { loadCases, usd, explain, TASK_ID } from '../lib/challenge.mjs';
+import { loadCases, usd, explain, TASK_ID, HUMAN_ROLES } from '../lib/challenge.mjs';
 
 const cases = loadCases(fixture);
 const start = cases.find((c) => c.id === 'threshold') ?? cases[0];
@@ -47,14 +47,17 @@ const who = (a: string) => (a === 'agent' ? 'AI agent' : 'Human');
   <section class="pc-step" aria-labelledby="pc-s3">
     <h2 id="pc-s3"><span class="pc-num" aria-hidden="true">3</span> Name the human who owns it</h2>
     <form id="pc-handoff" class="pc-handoff" novalidate>
-      <label for="pc-owner">Who owns the release decision for {TASK_ID}?</label>
-      <input id="pc-owner" name="owner" list="pc-owner-list" autocomplete="off" maxlength="80" aria-describedby="pc-owner-hint pc-owner-error" />
-      <datalist id="pc-owner-list">
-        <option value="Payments operations lead"></option>
-        <option value="Case reviewer"></option>
-        <option value="Independent checker"></option>
-      </datalist>
-      <p id="pc-owner-hint" class="pc-muted">A role, not a person's name. An AI never owns a release.</p>
+      <fieldset class="pc-roles" aria-describedby="pc-owner-hint pc-owner-error">
+        <legend>Who owns the release decision for {TASK_ID}?</legend>
+        {
+          HUMAN_ROLES.map((r, i) => (
+            <label>
+              <input type="radio" name="pc-owner" value={r} id={`pc-owner-${i}`} /> {r}
+            </label>
+          ))
+        }
+      </fieldset>
+      <p id="pc-owner-hint" class="pc-muted">Human roles only. The bank's AI agent (AGT-016 in Lab 57) prepares evidence; it never owns or releases a payment.</p>
       <p id="pc-owner-error" class="pc-error" role="alert"></p>
       <button type="submit" class="pc-btn pc-primary" id="pc-download">Download the board handoff (JSON)</button>
       <p class="pc-muted">
@@ -183,13 +186,16 @@ const who = (a: string) => (a === 'agent' ? 'AI agent' : 'Human');
 
   $('pc-handoff').addEventListener('submit', (e) => {
     e.preventDefault();
-    const owner = $<HTMLInputElement>('pc-owner');
+    const owner = document.querySelector<HTMLInputElement>('input[name="pc-owner"]:checked')?.value ?? '';
     const err = $('pc-owner-error');
-    const problem = ownerProblem(owner.value) || (explored.size < 2 ? 'Explore at least two cases first: predict, then change one input and predict again.' : '');
+    const ownerErr = ownerProblem(owner);
+    const problem = ownerErr || (explored.size < 2 ? 'Explore at least two cases first: predict, then change one input and predict again.' : '');
     err.textContent = problem;
-    owner.setAttribute('aria-invalid', String(Boolean(problem) && !!ownerProblem(owner.value)));
-    if (problem) return;
-    const body = JSON.stringify(handoff({ owner: owner.value, explored: [...explored.values()], predictions }), null, 2);
+    if (problem) {
+      if (ownerErr) document.querySelector<HTMLInputElement>('input[name="pc-owner"]')!.focus();
+      return;
+    }
+    const body = JSON.stringify(handoff({ owner, explored: [...explored.values()], predictions }), null, 2);
     const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -242,7 +248,10 @@ const who = (a: string) => (a === 'agent' ? 'AI agent' : 'Human');
   .pc-allow { background: #1d6b3a; color: #fff; }
   .pc-deny { background: #a3261e; color: #fff; }
   .pc-handoff { display: grid; gap: .5rem; }
-  .pc-handoff input { min-block-size: 44px; padding: .4rem .6rem; font: inherit; border: 1px solid var(--sl-color-gray-3); border-radius: .3rem; background: var(--sl-color-black); color: var(--sl-color-white); }
+  .pc-roles { border: 0; padding: 0; margin: 0; display: grid; gap: .25rem; }
+  .pc-roles legend { font-weight: 600; margin-block-end: .5rem; }
+  .pc-roles label { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px; }
+  .pc-handoff input:not([type='radio']) { min-block-size: 44px; padding: .4rem .6rem; font: inherit; border: 1px solid var(--sl-color-gray-3); border-radius: .3rem; background: var(--sl-color-black); color: var(--sl-color-white); }
   .pc-handoff .pc-btn { justify-self: start; }
   .pc-error { color: var(--sl-color-red-high, #a3261e); font-weight: 600; margin: 0; }
   .pc-error:empty { display: none; }

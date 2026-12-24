@@ -239,34 +239,42 @@ export const PROTECTED_FIELDS = ['status', 'owner', 'targetDate', 'suggestedStat
 export const FIELD_LABEL = { status: 'Status', owner: 'Owner', targetDate: 'Target date', suggestedStatus: 'Suggested follow-up' };
 const TEXT_LIMIT = { notes: NOTES_MAX, evidence: EVIDENCE_MAX };
 
-/** The value a room has set for a protected field, or undefined when it set none. */
+/**
+ * The value a room has set for a protected field, or undefined when it set
+ * none. A task the room already has an entry for (for example from a challenge
+ * handoff) has an effective status even when none is stored: Not Reviewed. An
+ * import that would change it is a conflict, never applied silently (F332).
+ * Only a task with no entry at all takes a status from a board export.
+ */
 const roomValue = (o, field) => {
+  if (field === 'status' && o && !isEmptyOverride(o)) return o.status ?? 'not-reviewed';
   const v = o?.[field];
   if (!v) return undefined;
   return field === 'status' && v === 'not-reviewed' ? undefined : v;
 };
 
 /**
- * Append imported text to the room's text, labelled by its source, without
- * repeating an entry already present. Never silently drops imported text:
- * when the limit is reached the imported part is shortened with an explicit
- * marker that says where the full text is.
+ * Append imported text to the room's text, labelled by its source. Returns
+ * { text, overflow }. An entry is skipped only when the identical labelled
+ * entry (or the identical whole text, for a round trip of the board's own
+ * export) is already there. Imported text is never shortened or dropped: when
+ * the room's text plus the labelled entry would pass the limit, `overflow` is
+ * true and the caller must reject the import (F330). Into an empty field, an
+ * entry that fits only without its label is stored unlabelled.
  */
 function appendText(prev, text, label, max) {
-  if (!text) return prev;
-  if (prev && prev.includes(text)) return prev;
+  if (!text) return { text: prev, overflow: false };
   const entry = label ? `[${label}] ${text}` : text;
-  if (!prev) return entry.length <= max ? entry : `${entry.slice(0, max - 40)} … (shortened: see the import file)`;
+  // Entries are separated by a blank line; split on that to compare whole entries.
+  if (prev && (prev === text || prev.split('\n\n').includes(entry))) return { text: prev, overflow: false };
+  if (!prev) return { text: entry.length <= max ? entry : text, overflow: text.length > max };
   const joined = `${prev}\n\n${entry}`;
-  if (joined.length <= max) return joined;
-  const room = max - prev.length - 2 - 40;
-  if (room < 20) return prev; // reported by mergeImport as shortened
-  return `${prev}\n\n${entry.slice(0, room)} … (shortened: see the import file)`;
+  return joined.length <= max ? { text: joined, overflow: false } : { text: prev, overflow: true, need: joined.length };
 }
 
 /**
  * Merge imported overrides into one pillar's state, protecting the room's
- * decisions. Returns { state, conflicts, shortened }:
+ * decisions. Returns { state, conflicts, overflow }:
  * - owner, target date, suggested follow-up and status already set by the room
  *   are kept when the import differs; each difference is a conflict
  *   { taskId, field, room, imported };
@@ -274,12 +282,14 @@ function appendText(prev, text, label, max) {
  *   restore a status only into a task the room has not reviewed; a readiness
  *   or challenge handoff carries no status at all, so it never raises one);
  * - evidence and notes from the import are appended, labelled with `label`
- *   (the source), never dropped.
+ *   (the source), never shortened or dropped. `overflow` lists every
+ *   { taskId, field, length, max } where the labelled entry does not fit: the
+ *   caller must then reject the whole import and change nothing.
  */
 export function mergeImport(current, incoming, { source = 'board', label = '' } = {}) {
   const state = structuredClone(current);
   const conflicts = [];
-  const shortened = [];
+  const overflow = [];
   for (const [id, o] of Object.entries(incoming)) {
     const prev = state[id] ?? {};
     const next = { ...prev };
@@ -296,14 +306,14 @@ export function mergeImport(current, incoming, { source = 'board', label = '' } 
       // room's text is tagged "import" so the two stay distinguishable.
       const had = prev[field];
       const tag = label || (had && source !== 'readiness' ? 'import' : '');
-      const merged = appendText(had, o[field], tag, max);
-      if (had && merged === had && !had.includes(o[field])) shortened.push({ taskId: id, field });
-      next[field] = merged;
+      const m = appendText(had, o[field], tag, max);
+      if (m.overflow) overflow.push({ taskId: id, field, length: m.need ?? o[field].length, max });
+      next[field] = m.text;
     }
     if (!isEmptyOverride(next)) state[id] = next;
     else delete state[id];
   }
-  return { state, conflicts, shortened };
+  return { state, conflicts, overflow };
 }
 
 /** Apply the room's explicit choices: `chosen` holds `${taskId}:${field}` keys whose imported value replaces the room's. */
@@ -483,6 +493,8 @@ const byPlan = (a, b) =>
  * - followUps: Follow Up and Blocked tasks, and every readiness suggestion not
  *   yet accepted or dismissed, whatever the task's current status.
  * - completion: per pillar, completed / (total - not applicable).
+ * - evidence: every task with evidence or notes, whatever its status, with
+ *   both texts as stored (each imported entry keeps its [source] label).
  */
 export function buildReport(tasks, state, pillars) {
   const rows = tasks.map((t) => {
@@ -518,5 +530,6 @@ export function buildReport(tasks, state, pillars) {
       percent: applicable.length ? Math.round((100 * done) / applicable.length) : 0,
     };
   });
-  return { roadmap, topRisks, nextSteps, lowHangingFruit, followUps, completion };
+  const evidence = rows.filter((r) => r.evidence || r.notes).sort(byPlan);
+  return { roadmap, topRisks, nextSteps, lowHangingFruit, followUps, completion, evidence };
 }
