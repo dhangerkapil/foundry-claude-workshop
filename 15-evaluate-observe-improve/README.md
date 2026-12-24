@@ -1,6 +1,6 @@
 # Evaluate, observe and improve
 
-The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 53 to 56 on 17 December 2026. Notebook 53 analyzed one trace. Evaluation uses local SDK execution where cloud storage is unavailable. The optimizer decision remains a hold.
+The [24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md) on `c2a4ae6` skipped 53–55. In 56 the baseline and authored proposal tied. No optimizer ran, and release stayed on hold. The [historical validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records the separate 17 December 2026 runs of 53 to 56, including one trace analyzed in 53.
 
 | | |
 | --- | --- |
@@ -44,7 +44,7 @@ Legacy module 19 is split between tracing here in module 41 (notebook 53) and co
 
 ## Evidence, cost and safe stops
 
-The validation tenant currently blocks project-storage access: T9's
+In the 15 December 2026 probes, the validation tenant blocked project-storage access: T9's
 [cloud evaluation](../docs/probes/2026-12-15-eval-targets.md) and
 [cloud red-team](../docs/probes/2026-12-15-cloud-red-team.md) runs failed with
 storage HTTP 403 before a target was called. Local evaluation/callback paths

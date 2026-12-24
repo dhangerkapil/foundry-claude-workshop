@@ -37,6 +37,8 @@ from azure.identity import (
     get_bearer_token_provider,
 )
 
+from fsi_workshop.azcli import az_json
+
 # Scope used for data-plane inference against the Foundry Anthropic endpoint
 # and for Foundry project surfaces such as Toolbox-over-MCP. Probed on
 # 2026-12-14 against `.../anthropic/v1/messages` on Claude 5.5 Hosted on Azure:
@@ -60,23 +62,17 @@ class TokenProvider(Protocol):
     def __call__(self) -> str: ...
 
 
-@lru_cache(maxsize=1)
 def get_credential() -> ChainedTokenCredential:
-    """Build the workshop credential chain.
+    """Use the selected CLI subscription without falling back to a different identity."""
+    return _credential(
+        os.getenv("AZURE_SUBSCRIPTION_ID", "").strip(),
+        os.getenv("AZURE_TENANT_ID", "").strip(),
+        os.getenv("WORKSHOP_AZURE_CLI_TIMEOUT", "180"),
+    )
 
-    ``AzureCliCredential`` is tried first on purpose. In a classroom the learner
-    has just run ``az login``, and putting the CLI first makes the identity in
-    use the identity they can inspect with ``az account show``. Falling through
-    to ``DefaultAzureCredential`` keeps managed identity and environment
-    credentials working for CI and hosted agents.
 
-    ``AZURE_TENANT_ID`` (from ``.env``) pins the tenant. Without it the CLI
-    credential mints a token in the CLI's *default* tenant, and a learner whose
-    default is another tenant gets ``400 Token tenant ... does not match
-    resource tenant`` on the first call.
-    """
-    tenant_id = os.getenv("AZURE_TENANT_ID", "").strip() or None
-    timeout_value = os.getenv("WORKSHOP_AZURE_CLI_TIMEOUT", "180")
+@lru_cache(maxsize=1)
+def _credential(subscription: str, tenant_id: str, timeout_value: str) -> ChainedTokenCredential:
     timeout_error = "WORKSHOP_AZURE_CLI_TIMEOUT must be an integer from 10 to 600 seconds."
     try:
         cli_timeout = int(timeout_value)
@@ -84,9 +80,17 @@ def get_credential() -> ChainedTokenCredential:
         raise ValueError(timeout_error) from exc
     if not 10 <= cli_timeout <= 600:
         raise ValueError(timeout_error)
+    if subscription:
+        # az get-access-token rejects --tenant together with --subscription.
+        ok, account = az_json("account", "show", "--subscription", subscription, timeout=cli_timeout)
+        if (not ok or not isinstance(account, dict) or account.get("state") != "Enabled"
+                or str(account.get("id", "")).lower() != subscription.lower()):
+            raise ValueError("Verify AZURE_SUBSCRIPTION_ID and sign in to the enabled workshop subscription.")
+        if tenant_id and str(account.get("tenantId", "")).lower() != tenant_id.lower():
+            raise ValueError("The selected subscription's tenant does not match AZURE_TENANT_ID.")
+        return ChainedTokenCredential(AzureCliCredential(subscription=subscription, process_timeout=cli_timeout))
     return ChainedTokenCredential(
-        # Azure Identity accepts a falsy tenant for CLI defaults; its stub excludes None.
-        AzureCliCredential(tenant_id=tenant_id, process_timeout=cli_timeout),  # type: ignore[arg-type]
+        AzureCliCredential(tenant_id=tenant_id, process_timeout=cli_timeout),
         DefaultAzureCredential(exclude_interactive_browser_credential=True),
     )
 
@@ -240,12 +244,9 @@ def redact_token(token: str) -> str:
     """Render a token safely for a preflight report.
 
     Reports get pasted into chat and screen-shared during a workshop. A token is
-    a bearer credential: possession is sufficient. Only ever show that one was
-    obtained and roughly how large it was.
+    a bearer credential: possession is sufficient. Report presence only.
     """
-    if not token:
-        return "<none>"
-    return f"<redacted: {len(token)} chars, starts {token[:4]}...>"
+    return "<obtained, redacted>" if token else "<none>"
 
 
 def describe_identity() -> dict[str, str]:

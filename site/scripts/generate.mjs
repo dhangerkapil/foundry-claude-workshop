@@ -342,17 +342,24 @@ function labsIndex(catalog, labs) {
   const lines = [
     '---',
     'title: Hands-on labs',
-    'description: The workshop labs by pillar, with what is built today and what is planned for the Ignite 2026 upgrade.',
+    'description: The workshop labs by pillar, each with its steps and code, and the bank story they follow.',
     'audience: customer',
     '---',
     '',
     'The labs are Jupyter notebooks in the [GitHub repository](https://github.com/dhangerkapil/foundry-claude-workshop); every built lab also has a page here with its steps and code. A lab can appear under more than one pillar. Start with [Lab 00: Setup and preflight](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md), then follow the pillars you chose.',
     '',
+  ];
+  // State what is on disk, never a fixed release claim: a lab is "planned"
+  // only while its notebook does not exist.
+  const notBuilt = [...labs.values()].filter((l) => !l.built).map((l) => pad(l.n));
+  lines.push(
     ':::note',
-    'Labs 37 to 62 are planned for the Ignite 2026 upgrade and are marked "planned" until their notebooks are built and run live.',
+    notBuilt.length
+      ? `Labs ${notBuilt.join(', ')} are marked "planned": their notebooks are not in the repository yet.`
+      : 'Every lab listed here has a notebook in the repository. Short on time or without Azure? Start with the [payment release challenge](../challenge/): ten minutes in the browser, no account, then continue into Labs 57 and 62.',
     ':::',
     '',
-  ];
+  );
   const folders = [...new Set([...labs.values()].filter((l) => l.built && l.folder).map((l) => l.folder))].sort();
   lines.push(
     '## The Meridian story',

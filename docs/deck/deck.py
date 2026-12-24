@@ -21,6 +21,7 @@ caveats and build details stay in the facilitator run sheets.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 from PIL import Image
@@ -36,6 +37,10 @@ DECK_DIR = ROOT / "docs" / "deck"
 ASSETS = DECK_DIR / "assets"
 SHOTS = ROOT / "site" / "screenshots" / "deck"
 OUT = DECK_DIR / "agentic-ai-immersion-workshop.pptx"
+HUB = "https://dhangerkapil.github.io/foundry-claude-workshop/"
+# The challenge outcomes: the same checked-in file the site and the Python
+# version read. The deck shows them; it never restates them by hand.
+CHALLENGE = ROOT / "data" / "synthetic" / "payment_challenge.json"
 
 # Palette: steel blue and muted violet on white. All text colours pass
 # WCAG 2.2 AA (4.5:1) on white and on the two tints.
@@ -57,9 +62,14 @@ MARGIN = Inches(0.6)
 ALT = {
     "hub-hero.png": (
         "Workshop hub home page: the title, a one-line mission and buttons to "
-        "launch the workshop board, open the readiness assessment page (the "
-        "assessment itself is coming next), learn how to deliver and start "
-        "the labs."
+        "try the 10-minute challenge, start the labs, read the workshop guide "
+        "and run the readiness assessment."
+    ),
+    "challenge-predict.png": (
+        "Payment release challenge, step 1: a release request for $10,000, "
+        "released by a human, with 0 eligible independent checkers, and the "
+        "question whether the release is allowed under POL-PAY-001, with "
+        "Allowed and Denied options and a Check my prediction button."
     ),
     "board-lane-1.png": (
         "Workshop board, Foundations and readiness pillar, Account and project "
@@ -81,10 +91,12 @@ ALT = {
 # that tells the story, small enough to stay legible at presentation size.
 CAPTURE_SCALE = 2
 CROPS = {
-    "hub-hero.png": ("hub.png", (70, 225, 760, 805)),
+    "hub-hero.png": ("hub.png", (70, 225, 780, 805)),
     "board-lane-1.png": ("board.png", (100, 741, 580, 1165)),
     "board-lane-2.png": ("board.png", (100, 1165, 580, 1541)),
-    "report-roadmap.png": ("report.png", (420, 488, 1160, 1136)),
+    "report-roadmap.png": ("report.png", (420, 488, 1160, 1062)),
+    # Captured as an element screenshot of the challenge's first step: no crop.
+    "challenge-predict.png": ("challenge.png", None),
 }
 
 
@@ -107,6 +119,9 @@ def refresh_crops() -> None:
             stale.unlink()
     for name, (src, box) in CROPS.items():
         with Image.open(SHOTS / src) as im:
+            if box is None:
+                im.save(ASSETS / name, optimize=True)
+                continue
             if im.width != 1280 * CAPTURE_SCALE:
                 raise SystemExit(f"{src} is {im.width} px wide; expected a 1280 px capture at 2x")
             im.crop(tuple(v * CAPTURE_SCALE for v in box)).save(ASSETS / name, optimize=True)
@@ -383,6 +398,123 @@ BODY_TOP = Inches(1.75)
 CONTENT_W = SLIDE_W - 2 * MARGIN
 
 
+def challenge_ask(s, shot_path, left, top, right, max_h=Inches(4.9), step_gap=Inches(0.62)):
+    """The challenge's first view and its four steps. Case first (O19): it
+    shows the request and asks for a prediction; the rule and the outcomes
+    stay for the reveal. Shared with the local presenter decks."""
+    shot = picture(s, shot_path, left, top, Inches(5.6), max_h, center=False)
+    col = shot.left + shot.width + Inches(0.45)
+    cw = right - col
+    steps = [
+        ("1", "Predict", "Allowed or denied? Commit before the reveal"),
+        ("2", "Change one input", "See why the decision moves, or doesn't"),
+        ("3", "Name the human owner", "Who owns this decision?"),
+        ("4", "Take it to the board", "Evidence in; the room sets the status"),
+    ]
+    for i, (n, t, b) in enumerate(steps):
+        y = top + i * step_gap
+        circ = s.shapes.add_shape(MSO_SHAPE.OVAL, col, y, Inches(0.46), Inches(0.46))
+        circ.fill.solid()
+        circ.fill.fore_color.rgb = STEEL if i % 2 == 0 else VIOLET
+        circ.line.fill.background()
+        circ.shadow.inherit = False
+        tf = circ.text_frame
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+        run = tf.paragraphs[0].add_run()
+        run.text = n
+        _style(run, 14, WHITE, bold=True)
+        text(s, col + Inches(0.62), y - Inches(0.04), cw - Inches(0.62), Inches(0.28), t, size=15, color=INK, bold=True)
+        text(s, col + Inches(0.62), y + Inches(0.24), cw - Inches(0.62), Inches(0.3), b, size=12, color=MUTED)
+    qtop = top + 4 * step_gap + Inches(0.2)
+    card(
+        s,
+        col,
+        qtop,
+        cw,
+        min(Inches(1.5), top + max_h - qtop),
+        "Ask the room first",
+        "A $10,000 release, by a human, with no independent checker. "
+        "Allowed or denied? Hands up before anyone clicks.",
+        accent=VIOLET,
+        fill=VIOLET_TINT,
+        title_size=16,
+        body_size=14,
+    )
+    return shot
+
+
+def challenge_reveal(s, left, top, right, row_h=Inches(0.5), card_h=Inches(1.55)):
+    """The reveal: the four outcomes read from the checked-in fixture, then
+    the rule. Shared with the local presenter decks."""
+    width = right - left
+    cases = json.loads(CHALLENGE.read_text(encoding="utf-8"))["cases"]
+    why = {
+        "checker_required": "Denied: $10,000 or more needs an eligible independent checker",
+        "agent_never_releases": "Denied: an AI agent never releases, even with a checker",
+    }
+    rows = len(cases) + 1
+    tbl = s.shapes.add_table(rows, 4, left, top, width, row_h * rows).table
+    widths = [Inches(1.6), Inches(1.9), Inches(1.6)]
+    widths.append(width - sum(widths))
+    for i, w in enumerate(widths):
+        tbl.columns[i].width = w
+    head = ["Amount", "Released by", "Checkers", "Decision"]
+    body = []
+    for c in cases:
+        if c["decision"] == "allow":
+            verdict = "Allowed: below the threshold" if c["amount"] < 10000 else "Allowed: an independent checker reviewed it"
+        else:
+            verdict = why[c["reason"]]
+        body.append([f"${c['amount']:,}", "AI agent" if c["actor"] == "agent" else "Human", str(c["checkers"]), verdict])
+    for r, vals in enumerate([head] + body):
+        tbl.rows[r].height = row_h
+        for ci, v in enumerate(vals):
+            cell = tbl.cell(r, ci)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = STEEL if r == 0 else (STEEL_TINT if r % 2 else VIOLET_TINT)
+            cell.margin_left = cell.margin_right = Inches(0.1)
+            cell.margin_top = cell.margin_bottom = Inches(0.03)
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            tf = cell.text_frame
+            tf.word_wrap = True
+            run = tf.paragraphs[0].add_run()
+            run.text = v
+            color = WHITE if r == 0 else (VIOLET if ci == 3 and v.startswith("Denied") else INK)
+            _style(run, 14, color, bold=(r == 0 or ci == 3))
+    ctop = top + row_h * rows + Inches(0.3)
+    cw = (width - Inches(0.3)) // 2
+    card(
+        s,
+        left,
+        ctop,
+        cw,
+        card_h,
+        "The rule: POL-PAY-001 v2.0",
+        "$10,000 or more needs an eligible independent human checker. "
+        "An AI agent never releases a payment.",
+        accent=STEEL,
+        fill=STEEL_TINT,
+        title_size=16,
+        body_size=14,
+    )
+    card(
+        s,
+        left + cw + Inches(0.3),
+        ctop,
+        cw,
+        card_h,
+        "What the allowed case assumes",
+        "Screening, funds and duplicate checks already passed. "
+        "The challenge teaches only the four-eyes boundary.",
+        accent=VIOLET,
+        fill=VIOLET_TINT,
+        title_size=16,
+        body_size=14,
+    )
+
+
+
 def build() -> Deck:
     shots = crops()
     d = Deck()
@@ -392,16 +524,13 @@ def build() -> Deck:
         ["Agentic AI Immersion Workshop", "for Financial Services"],
         cover=True,
         notes="""
-Welcome. This is the Agentic AI Immersion Workshop for Financial Services.
-In one sentence: we help your teams turn agentic AI ambition into a prioritized,
-owned roadmap, by learning the platform hands-on, assessing readiness and
-planning pillar by pillar, all on a synthetic bank so no customer data is
-involved.
-The platform is Microsoft Foundry with Anthropic's Claude models and Microsoft
-Agent Framework. Over the next few minutes I'll show you the story we build on,
-the nine pillars, how an engagement runs, and the three tools your team keeps
-afterwards: the hub, the workshop board and, as it ships, the readiness
-assessment.
+Put the room on Meridian's payments desk. Assume screening, funds and duplicate
+checks have passed. Would you release the wire? Ask everyone to write down a
+prediction and a reason before discussing the rule. No payment will be made.
+For a hands-on session, click the challenge link now, or jump to slides 11 and
+12 for the request and reveal. In a briefing, collect the votes and return to
+them on slide 11. The workshop turns that decision into a test, an evidence
+trail and a dated action with a human owner.
 """,
     )
     band = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.35), SLIDE_H)
@@ -429,47 +558,39 @@ assessment.
         Inches(4.35),
         Inches(10),
         Inches(1.2),
-        "Turn agentic AI ambition into a prioritized, owned roadmap: learn "
-        "the platform hands-on, assess your readiness, plan pillar by pillar "
-        "and build a PoC on synthetic financial-services data.",
-        size=20,
+        "Tidewater needs a $10,000 wire released. A human operator is ready, "
+        "but nobody else has checked it. Would you let it through?",
+        size=22,
         color=INK,
     )
-    text(
+    opener = text(
         s,
         Inches(1.2),
         Inches(6.2),
         Inches(10),
-        Inches(0.4),
-        "Customer briefing",
-        size=14,
-        color=MUTED,
+        Inches(0.5),
+        "Open the 10-minute payment challenge  →  No Azure account needed",
+        size=16,
+        color=VIOLET,
+        bold=True,
     )
+    opener.click_action.hyperlink.address = HUB + "challenge/"
 
     # 2. Why now
     s = d.slide(
         "Agents are moving from pilots into regulated work",
         "Why now",
         notes="""
-Across financial services, agentic AI is past the demo stage. What separates
-the teams that get it into real work from those that stall is not the model;
-it's the controls around it.
-At Ignite 2026, financial-services customers described the same few patterns.
-A human validates the output before it leaves the building. Every number links
-back to its source, and when accuracy is low the agent withholds the answer.
-Agents act under the user's identity and nothing is sent without confirmation.
-Policy is code: a transfer over ten thousand dollars needs an approval, a
-hardship case goes to a person. And telemetry is complete, because examiners
-will ask.
-Those patterns are exactly what this workshop teaches, on a platform your
-security and model-risk teams can sign off.
+Keep the room's first votes. What evidence would make a reviewer change their
+mind? Use a different case for now: a borrower asks for a hardship exception.
+Who can see the record, which clause applies and when should the system stop?
+A useful PoC tests those decisions and measures the cost per resolved case.
 """,
     )
     patterns = [
         (
             "A human stays accountable",
-            "Agents prepare, people approve. Maker-checker on anything that moves "
-            "money or changes a record.",
+            "Name the case owner and identify which steps need human judgment.",
         ),
         (
             "Every number has a source",
@@ -483,8 +604,7 @@ security and model-risk teams can sign off.
         ),
         (
             "Policy as code",
-            "Rules such as “transfers over $10K need approval” are "
-            "enforced in the runtime, not in the prompt.",
+            "Test that a hardship exception goes to a specialist before the loan record changes.",
         ),
         (
             "Evidence for the examiner",
@@ -522,8 +642,8 @@ many of you will know: a hub, a readiness assessment, a task board and a
 delivery guide, run pillar by pillar.
 Four steps. Learn: everyone runs the same hands-on labs, so the room shares one
 picture of the platform. Assess: before the sessions your team checks its
-own Azure and Foundry setup under its own identity, today with the setup
-preflight and next with the full read-only readiness assessment. Plan: in each pillar
+own Azure and Foundry setup under its own identity, with the setup preflight
+and the read-only readiness assessment. Plan: in each pillar
 session we walk the board together and give every task a status, an owner and
 a date. Build: you leave with a roadmap in your own tracker and PoC code built
 on the patterns from the labs.
@@ -539,9 +659,9 @@ The outcome is not a slide deck; it's an owned backlog.
         ),
         (
             "2. Assess",
-            "Check your Azure and Foundry setup under your own identity: "
-            "the setup preflight today, the read-only readiness assessment "
-            "next.",
+            "Check your Azure and Foundry setup under your own identity "
+            "with the setup preflight and the read-only readiness "
+            "assessment.",
         ),
         (
             "3. Plan",
@@ -888,7 +1008,7 @@ Act one, open the door: onboard customers, extract their documents, screen
 them and route the hard cases to enhanced due diligence. Act two, extend
 credit: a loan packet becomes a policy check, a credit memo and covenants.
 Act three, serve: a complaint, then a call to the contact centre. Act four,
-move money: disputes, treasury and the ten-thousand-dollar approval rule. Act
+move money: disputes, treasury and Tidewater's pending wire. Act
 five, catch bad actors: card fraud and an AML alert that becomes a draft SAR.
 Act six, face the examiner: regulatory change, an evidence pack and
 surveillance. Then side tracks for wealth, insurance and markets, and finally
@@ -901,7 +1021,7 @@ to the examiner.
         ("Open the door", "Onboard Tidewater, Kestrel and Mei: extract, screen, route to EDD"),
         ("Extend credit", "Tidewater's loan packet: policy check, memo, covenants"),
         ("Serve", "Devin complains, then calls the contact centre"),
-        ("Move money", "Disputes, treasury and the $10K approval rule"),
+        ("Move money", "Disputes, treasury and Tidewater's pending wire"),
         ("Catch bad actors", "Card fraud triage; an AML alert becomes a SAR draft"),
         ("Face the examiner", "Regulatory change, evidence pack, surveillance"),
         ("Grow", "Side tracks: wealth, insurance and markets"),
@@ -1058,9 +1178,8 @@ scoping call, and coming back for the rest.
 Here's how an engagement runs, in six phases.
 A thirty-minute scoping call: which pillars, which tenant, and agreement that
 only synthetic data is used. Then the readiness check, one to two weeks
-before, run by your team under your own identity: today that's the setup
-preflight, and the read-only readiness assessment adds deeper checks when it
-ships. Then the environment: quota, access and a preflight every learner
+before, run by your team under your own identity: the read-only readiness
+assessment and the setup preflight. Then the environment: quota, access and a preflight every learner
 passes, plus a dry run.
 The immersion sessions are the heart of it: three to six hours per pillar
 group, hands-on labs followed by a board session for that pillar.
@@ -1079,7 +1198,7 @@ months.
         (
             "Readiness check",
             "1 to 2 weeks before",
-            ["Your team, your identity", "Setup preflight today", "Full assessment next"],
+            ["Your team, your identity", "Read-only assessment", "Setup preflight"],
             "Readiness results",
         ),
         (
@@ -1186,7 +1305,9 @@ months.
         notes="""
 Everything starts at the workshop hub, a static site you can run locally or on
 your own domain. From here your team launches the board, follows the workshop
-guide, starts the labs and sees what the readiness assessment will check.
+guide, starts the labs and runs the readiness assessment. The first button is
+the ten-minute payment release challenge, which needs no Azure account.
+Click the screenshot to open the hub.
 There is no backend, no third-party scripts and no telemetry. That matters for
 a bank: you can host it inside your own boundary, and your workshop entries
 stay with you.
@@ -1195,6 +1316,7 @@ stay with you.
     hero = picture(
         s, shots["hub-hero.png"], MARGIN, BODY_TOP, Inches(6.4), Inches(5.0), center=False
     )
+    hero.click_action.hyperlink.address = HUB
     col = hero.left + hero.width + Inches(0.5)
     bullets(
         s,
@@ -1203,10 +1325,10 @@ stay with you.
         SLIDE_W - MARGIN - col,
         Inches(3.6),
         [
-            "Launch the workshop board",
-            "Preview the readiness checks",
-            "Follow the workshop guides",
+            "Try the 10-minute challenge",
             "Start the hands-on labs",
+            "Follow the workshop guide",
+            "Run the readiness assessment",
         ],
         size=20,
     )
@@ -1224,25 +1346,72 @@ stay with you.
         body_size=15,
     )
 
-    # 12. Readiness assessment
+    # 12. Payment release challenge (customer case A1): the ask
     s = d.slide(
-        "Readiness assessment: what it will check",
-        "Assess: coming next",
+        "Start with a decision: may this payment be released?",
+        "Try it first: ten minutes, no Azure account",
         notes="""
-The readiness assessment is the next addition to the workshop tooling, and
-this is what it is designed to do. Until it ships, the setup preflight in the
-first lab checks the foundation: the subscription, the inference role and the
-Claude deployments.
-Your team will run the assessment under its own identity before the sessions.
+Before anyone opens a notebook, the room makes a decision. The payment release
+challenge on the hub takes ten minutes in a browser, with no Azure account and
+nothing sent anywhere.
+It's Meridian's case A1, Tidewater Provisions, on synthetic data. A credit
+packet for this customer is already on hold for an open financial-crime case,
+and now a payment release is waiting.
+Here is the request: ten thousand dollars, released by a person, with no
+independent checker. Don't tell them the rule yet. Ask the room: allowed or
+denied? Get hands up, then reveal on the next slide or on the page.
+After that, the learner changes one input, the amount, the checker or who
+releases it, and predicts again, names the human role that owns the decision,
+and downloads a handoff for the board.
+""",
+    )
+    request = challenge_ask(s, shots["challenge-predict.png"], MARGIN, BODY_TOP, SLIDE_W - MARGIN)
+    request.click_action.hyperlink.address = HUB + "challenge/"
+
+    # 13. Payment release challenge: the reveal
+    s = d.slide(
+        "The reveal: what moves the decision",
+        "After the prediction",
+        notes="""
+Only now, the rule: POL-PAY-001 says a release of ten thousand dollars or more
+needs an eligible independent human checker, and an AI agent never releases a
+payment. So the request the room just judged is denied: exactly ten thousand
+is inside the rule, not over it.
+Walk the changes. Drop the amount by one dollar and one person may release it,
+assuming the screening, funds and duplicate checks already passed; the
+challenge teaches only the four-eyes boundary. Add a checker and it's allowed.
+Hand the same checked request to an AI agent and it's denied again: the agent
+prepares the evidence, a named human decides.
+On the board, the handoff arrives as evidence and a suggested follow-up, and
+the task stays Not Reviewed: the room decides, not the import. If the room
+already set an owner or a date, the board keeps it.
+Teach-back: ask someone to say it in one line. Then bridge to Lab 57, where the
+same rule runs live as runtime policy in front of the tools, and to Lab 62,
+which brings Tidewater's own board import.
+""",
+    )
+    challenge_reveal(s, MARGIN, BODY_TOP + Inches(0.1), SLIDE_W - MARGIN)
+
+    # 14. Readiness assessment
+    s = d.slide(
+        "Readiness assessment: what it checks",
+        "Assess",
+        notes="""
+The readiness assessment is a command in the workshop's Python package,
+fsi-workshop assess. Your team runs it on its own machine, under its own Azure
+sign-in, against the tenant and subscription it names, one to two weeks before
+the sessions. A dry run first checks the command and the export format with
+no sign-in and no network; a dry run is not evidence about your environment.
 It looks at eight groups: the foundation of account, models, hosting and
 quota; identity; network and agent egress; content safety; governance
 policies and the AI gateway; observability; retrieval permissions; and the
 rest of the estate, such as Key Vault, budgets and Defender for AI.
-It will read configuration only and make no billable model calls by default.
+It reads configuration only and makes no billable model calls by default.
 It sends nothing anywhere. Every API call it makes is listed in the export, and
 identifiers are hashed. You review and redact the export, and share it only if
-you choose. In the sessions, importing it will pre-fill the board so we spend
-the time on decisions, not discovery.
+you choose. In the sessions, importing it pre-fills the board with suggested
+statuses, so we spend the time on decisions, not discovery. Every task stays
+Not Reviewed until the room accepts or rejects the suggestion.
 """,
     )
     groups = [
@@ -1299,15 +1468,15 @@ the time on decisions, not discovery.
         "•  Every API call listed in the export\n"
         "•  You review, redact and choose to share\n"
         "•  Imports into the board as suggested statuses\n\n"
-        "Today: the setup preflight checks the subscription, inference role "
-        "and Claude deployments.",
+        "Run it: fsi-workshop assess, after a dry run that checks the "
+        "command and the export format.",
         accent=VIOLET,
         fill=VIOLET_TINT,
         title_size=19,
         body_size=15,
     )
 
-    # 13. Board
+    # 15. Board
     s = d.slide(
         "The workshop board",
         "Plan",
@@ -1320,6 +1489,12 @@ target date and the evidence, such as a ticket or a readiness check.
 There are 95 tasks across the nine pillars, each with guidance and the labs
 that teach it. Entries stay in your browser; you export JSON or CSV at the end
 of every session, so nothing is held by us.
+Imports from the challenge, a lab or the readiness assessment add evidence
+and suggestions, labelled with their source. They never set a status, and
+where the room already chose an owner, a date or a follow-up, the board keeps
+the room's choice and lists the difference. Click either screenshot to open the
+practice board. Only use the synthetic case there. Keep any real assessment
+on a customer-controlled origin.
 """,
     )
     lane_w = Inches(4.6)
@@ -1339,6 +1514,8 @@ of every session, so nothing is held by us.
         Inches(4.6),
         center=False,
     )
+    for lane in (lane1, lane2):
+        lane.click_action.hyperlink.address = HUB + "board/?workshop=challenge-a1"
     text(
         s,
         MARGIN,
@@ -1360,12 +1537,13 @@ of every session, so nothing is held by us.
             "95 tasks, nine pillars",
             "Phase, priority, effort, impact",
             "The room sets status, owner and date",
+            "Imports add evidence; the room decides",
             "Export JSON or CSV",
         ],
         size=15,
     )
 
-    # 14. Roadmap report
+    # 16. Roadmap report
     s = d.slide(
         "From board to roadmap",
         "Closeout",
@@ -1374,14 +1552,15 @@ At closeout, the board becomes a roadmap report. The rules are simple and the
 same as the Zero Trust Workshop: P0 is immediate, P1, P2 and P3 map to thirty,
 sixty and ninety-plus days. The report also pulls out the top risks, next
 steps, low-hanging fruit and follow-ups.
-You can print it or save it as a PDF for the sponsor, and the CSV export loads
-straight into your tracker. Six months later, revisit the board to see what
-moved.
+Click the screenshot to open the report for the same practice board. Confirm
+the owner and date survived, then restore the JSON in another practice board.
+Print the roadmap for the sponsor and map CSV columns to your tracker.
 """,
     )
     report = picture(
         s, shots["report-roadmap.png"], MARGIN, BODY_TOP, Inches(6.4), Inches(5.0), center=False
     )
+    report.click_action.hyperlink.address = HUB + "report/?workshop=challenge-a1"
     steps = [
         ("P0", "Immediate"),
         ("P1", "30 days"),
@@ -1418,7 +1597,7 @@ moved.
         size=15,
     )
 
-    # 15. Labs and capstone
+    # 17. Labs and capstone
     s = d.slide(
         "Hands-on labs that build a real PoC",
         "Build",
@@ -1472,7 +1651,7 @@ examiner, with identity, policy, evaluation and cost in place.
         title_size=17,
     )
 
-    # 16. Who should attend
+    # 18. Who should attend
     s = d.slide(
         "Who should be in the room, and what success looks like",
         "Stakeholders and outcomes",
@@ -1527,15 +1706,16 @@ enters the environment; and the backlog is loaded into your tracker.
         body_size=15,
     )
 
-    # 17. Next steps
+    # 19. Next steps
     s = d.slide(
         "Next steps",
         "Getting started",
         notes="""
-Getting started takes thirty minutes. We book a scoping call and agree the
-pillars and the tenant. One to two weeks before the first session your team
-runs the readiness check, today the setup preflight, and we dry-run the
-environment together.
+Getting started takes thirty minutes. Before the call, anyone on your team can
+try the ten-minute payment release challenge on the hub, with no Azure
+account. We book a scoping call and agree the pillars and the tenant. One to
+two weeks before the first session your team runs the read-only readiness
+assessment, and we dry-run the environment together.
 We recommend starting with session A, foundations and model fundamentals, plus
 the one or two pillars closest to your first use case. Then we're in the room
 with your teams, building.
@@ -1543,10 +1723,13 @@ What would you like to tackle first?
 """,
     )
     nxt = [
-        ("Book a 30-minute scoping call", "Pick the pillars, the tenant and the attendees."),
+        (
+            "Book a 30-minute scoping call",
+            "Try the challenge first; pick the pillars, tenant and attendees.",
+        ),
         (
             "Check your readiness",
-            "Run the setup preflight one to two weeks before the sessions.",
+            "Run the readiness assessment one to two weeks before.",
         ),
         ("Prepare the environment", "Quota, access, a preflight for every learner and a dry run."),
         ("Run the immersion sessions", "Labs plus a board session for each pillar group."),

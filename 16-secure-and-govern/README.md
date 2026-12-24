@@ -1,6 +1,8 @@
 # Secure and govern
 
-The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 57 to 59 on 17 December 2026. Notebook 58 uses Audit policy. Notebook 59 checks gateway policies locally. No gateway was provisioned.
+The [historical validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+records the 17 December 2026 runs of 57 to 59. Notebook 58 uses Audit policy.
+Notebook 59 checks gateway policies locally, not on a provisioned gateway.
 
 | | |
 | --- | --- |
@@ -10,7 +12,22 @@ The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execut
 
 ## Scenario
 
-S16/S20: Payment maker-checker and governed agent estate. The exercises continue Meridian Financial Group's synthetic front-door-to-examiner story. They prepare evidence and drafts for accountable human decisions.
+**Before Lab 57**, predict the decision on Tidewater's synthetic $10,000 wire.
+A human requests release with zero checkers. Assume screening, funds and
+duplicate checks have passed. **Allow or deny?** Write down why, then try the
+[payment release challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/)
+or run `python -m fsi_workshop.challenge` in the workshop environment.
+
+After the prediction, compare USD 9,999 with USD 10,000, then change only
+the checker count at USD 10,000. At USD 10,000 or more, the maker needs an
+eligible independent human checker. An agent may prepare a request but never
+approve or release it. Keep the JSON handoff for **TLS-002**.
+
+The challenge simulates release. In [Lab 57](57-runtime-policy-acs-hooks.ipynb),
+check that the forced approval request is denied **before** the tool runs.
+Step 6 writes `.artifacts/57-runtime-policy/receipt.json`. Check whether ACS
+ran or only the Python reference evaluator did. Compare that evidence with
+[Lab 62's payment replay](../18-capstone/62-front-door-to-examiner.ipynb).
 
 ## Prerequisites
 
@@ -38,6 +55,14 @@ Use the generated notebook links below. Durations include teaching time.
 | `57-runtime-policy-acs-hooks.ipynb` | A policy manifest and hook enforcement receipt for synthetic payment operations. | Core |
 | `58-agent-identity-approved-models.ipynb` | An agent-identity evidence pack and an Audit-only approved-model policy result. | Core |
 | `59-ai-gateway-claude.ipynb` | APIM policies for Claude token limits, metrics and MCP governance, checked locally. | Extension (facilitator demo) |
+
+**58: check authority before sharing the committee note.** In the
+[24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md) (one
+authorized attempt on `c2a4ae6`), the draft left approval rights uncertain.
+Step 1 confirmed `AGT-016` had **no approval rights** (`can_check=False`,
+limit USD 0). Compare the step 5 draft with that row and correct the omission
+before human review. A publisher policy set to `Audit` does not block a model
+or grant payment authority. See the [58 run sheet](../docs/facilitator/run-sheets/58-agent-identity-approved-models.md).
 
 ## Notebooks
 

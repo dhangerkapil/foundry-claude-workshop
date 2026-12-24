@@ -1,99 +1,64 @@
 # Workshop overview: Claude on Microsoft Foundry
 
-**Read this before you install anything.** It explains what you are about to learn, what
-the platform actually gives you, what it takes away, and the order to work through the
-material. It takes about 15 minutes and it will save you more than that later.
+**[Start with the 10-minute payment release challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/).**
+A human requests release of Tidewater's synthetic $10,000 wire with zero
+independent checkers. Assume screening, funds and duplicate checks have passed.
+**Predict first: allow or deny, and why?** Check the result, then change one
+input at a time. Compare the reasons and choose a human owner. The browser
+exercise needs no sign-in, installation or Azure subscription. It makes no
+payment and calls no model.
 
-Nothing on this page requires a subscription, a terminal or a login.
+Already have the workshop environment? Run `python -m fsi_workshop.challenge`
+from the repository root instead. Keep the browser download or the local
+`.artifacts/payment-challenge/board-import.json` for the
+[challenge board](https://dhangerkapil.github.io/foundry-claude-workshop/board/?workshop=challenge-a1).
+Choose **Merge with my entries**, then **Import file**. Under **Tools, MCP and
+skills**, open **TLS-002** to review the owner, date and evidence. The import
+suggests follow-up; the team decides the status.
+
+Continue to [Lab 57: payment controls](../16-secure-and-govern/57-runtime-policy-acs-hooks.ipynb)
+and [Lab 62: examiner evidence](../18-capstone/62-front-door-to-examiner.ipynb),
+or choose a different route in the [workshop guide](https://dhangerkapil.github.io/foundry-claude-workshop/guide/).
+Leading the session? Use the [facilitator guide](facilitator/README.md).
 
 ---
 
 ## 1. What this workshop is
 
-A hands-on workshop for building with **Anthropic's Claude models on Microsoft Foundry**,
-taught through concrete domain scenarios: complaint triage, KYC extraction, 10-K risk
-analysis, first-notice-of-loss review, card-fraud triage, credit-memo review, and
-transaction surveillance. The examples are transferable to other industries.
-
-It is aimed at engineers and architects who will build a **PoC or MVP** on this stack and
-have to defend the design to someone else - a risk function, an architecture review board,
-a customer's security team.
-
-**What you will be able to do at the end**
-
-- Call Claude through Foundry with Entra ID and no API key anywhere.
-- Choose correctly between the three development paths, and say why the other two are wrong
-  for your use case.
-- Predict which Claude features will work on your deployment before you write code, and
-  prove it rather than assume it.
-- Build a tool-using agent with an approval boundary a risk reviewer will accept.
-- Put a number on cost and latency instead of a feeling.
-
-**What this workshop is not.** It is not a Claude prompt-engineering course; Anthropic's own
-documentation does that better and is linked throughout. It is not a Foundry platform
-overview. It is not a route to a production deployment - every scenario here is sized as a
-PoC, and the gap between a working PoC and a regulated production workload is not something
-a workshop closes.
+[Setup 00](../00-setup/README.md) and [62 numbered notebooks](../README.md#learning-path)
+cover Claude on Microsoft Foundry. Engineers, architects and risk reviewers
+can follow a synthetic banking case from intake to a human decision, test
+what the host enforces and collect evidence for a design review. The labs
+are prototypes, not production approvals.
 
 ---
 
 ## 2. Executive summary
 
-Most vendor material tells you what a platform can do. The most useful thing to know about
-Claude on Foundry is what it **cannot** do, because that is what forces a design change late
-and expensively.
+Use three different sources for three different decisions:
 
-This repository tracks the Claude model API, Claude Agent SDK, Microsoft Agent
-Framework and Foundry platform. The [generated matrix](compatibility.md) gives
-the current counts, per-hosting statuses, evidence dates and review deadlines.
-The [generated completeness table](../README.md#workshop-scope-and-boundaries)
-separates documented capabilities from runnable notebook coverage.
-
-Ignite additions include a dated documentation audit and source links in the
-[compatibility matrix](compatibility.md). They are not new live
-probe results. Platform GA, Claude compatibility and workshop readiness are
-separate facts; a preview, inferred integration or designed lab retains that label.
-
-Examples of the limitations to check when choosing Azure hosting:
-
-| Capability | On Azure | On Anthropic |
+| Question | Check | Example |
 | --- | --- | --- |
-| `code-execution` | Missing (400 by design) | Native |
-| `programmatic-tool-calling` | Missing (400 by design) | Native |
-| `agent-skills-api` | Missing (historical 500 receipt; API attribution unresolved) | Preview |
-| `files-api` | Missing (400 by design) | Preview |
-| `web-fetch` | Conflicting sources | Native |
-| `web-search` | Partial (one pinned tool version) | Native |
-| `vision-and-pdf` | Partial (base64 or URL only, no `file_id`) | Native |
-| `document-content-blocks` | Partial (no `file_id` sources) | Native |
-| `image-input-sources` | Partial (no `file_id` images) | Native |
+| What can I work through? | [Published labs](../README.md#learning-path) and [coverage counts](../README.md#workshop-scope-and-boundaries) | A built notebook may use a local fixture, a separate service or both. |
+| Does my deployment support it? | [Compatibility matrix](compatibility.md), including hosting version, evidence and date | Azure-hosted Claude supports specific web tool versions. Anthropic's server-side code execution is a different capability from Foundry Code Interpreter. |
+| What was demonstrated? | [24 December 2026 rehearsal](delivery/customer-rehearsal.md) | Of 49 launches, 47 were recorded as executed. Hosting in 01 remained unverified, 48 was incomplete and 13 labs did not run. Execution is not a pass rate. |
 
-Four of those - code execution, programmatic tool calling, the Skills API and the Files API -
-are the same architectural decision seen four times: **Foundry does not run Anthropic's
-server-side container.** Anything that depends on it is unavailable. Knowing that one fact
-predicts all four.
+### Delivery checks
 
-A further set is missing on **both** hosting types and is worth knowing before you promise
-anything:
+These observations cover one authorized attempt per launched lab on `c2a4ae6`
+only. Check your own outputs before drawing a conclusion.
 
-- `message-batches-api` - the 50% batch discount does not exist on Foundry. Any cost
-  comparison against the direct Claude API must say so.
-- `rate-limit-headers` - Anthropic's `anthropic-ratelimit-*` headers are not returned, so
-  retry logic that reads them **degrades silently**. You implement backoff yourself.
-- `claude-embeddings` - Anthropic ships no embeddings model at all. Every RAG design is a
-  mixed-model architecture: Claude for reasoning, a separate Foundry model for embeddings.
-- `foundry-content-filtering` - Foundry provides no deployment-time content filter for
-  Claude. Guardrails are your application's job.
-- `server-side-fallback` - build client-side fallback instead.
+| Run sheet | What happened on 24 December 2026 | What to check and do |
+| --- | --- | --- |
+| [39 · Skills](facilitator/run-sheets/39-foundry-skills-over-mcp.md) | Both revision 2 loads matched. The credit memo and SAR drafts each carried `DRAFT FOR HUMAN REVIEW`. | Check each load and each draft separately. Stop if either label is missing. A successful load does not guarantee a labelled draft. |
+| [48 · Screening](facilitator/run-sheets/48-a2a-kyc-orchestration.md) | Both specialists responded before the simulated failure. The final parameter probe returned HTTP 429 instead of 400. | Keep the probe incomplete. Hand the case and specialist outcomes to a human analyst. Do not replay automatically. |
+| [58 · Identity](facilitator/run-sheets/58-agent-identity-approved-models.md) | The committee draft omitted a confirmed fact: the agent had no approval rights. | Correct the note from the identity check before committee review. Publisher policy was Audit only. |
+| [62 · Examiner pack](facilitator/run-sheets/62-front-door-to-examiner.md) | The hold note cited supplied sources and the SAR passed grounding. All nine upstream artifacts were missing in the isolated run. | Check each receipt locally, assign an owner and date for each gap, and leave board suggestions unreviewed until a person decides. |
 
-**What you get in exchange.** Entra ID authentication with no static API key to leak, Azure
-RBAC, one billing relationship and MACC eligibility, Azure Monitor and Cost Management, and
-Foundry Agent Service. The location of an agent container and the hosting version
-of the Claude model it calls are separate choices.
-
-This is a trade, not an upgrade. Whether it is the right trade depends on whether your
-design needs anything in the list above. Work that out before you build, which is what the
-deep dives in section 4 are for.
+The [18 December 2026 release report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+remains valid historical evidence. Its failed credit-draft label check in 39
+and its service-log reconciliation in 52 belong to that release. Claude usage
+remains unverified for both voice responses in the later Lab 52 rehearsal.
 
 ---
 
@@ -108,57 +73,38 @@ Claude on Foundry has **two hosting types**, and they are not interchangeable:
 | Where inference runs | Azure infrastructure, Anthropic-operated | Anthropic infrastructure |
 | Data | Prompts and completions stay in Azure; usage metadata and safety-flagged content egress | May be processed outside Azure |
 | Regions | Depend on model, region and deployment SKU; check the current model table | Depend on model, region and deployment SKU; check the current model table |
-| Server-side container features | Unavailable | Available |
+| Anthropic server-side code execution | Not supported | Check model and tool support before use |
 
-Check the deployed model's `model.version`: version 1 means Anthropic hosting,
-version 2 means Azure hosting. A deployment name alone does not prove hosting.
-
-The Ignite model policy targets Opus, Sonnet and Haiku 5.5. Region and SKU
-availability must still be checked. The separate Azure-hosted
-`claude-opus-5-5-fast` deployment has a published retirement date of 2027-01-15;
-it is not the default workshop role. See the dated model and retirement sources
-in [the matrix](compatibility.md).
-
-**Existing notebook probe outputs describe their recorded models and SDKs.**
-Do not treat them as a live 5.5 result. The planned refresh checks per-model
-thinking, effort, sampling, tokenization and API-version behavior.
+Check the deployed model's `model.version`, not its name. Where an agent
+container runs is a separate choice from where model inference runs.
+The workshop targets Opus, Sonnet and Haiku 5.5; check the selected model,
+region, SKU and retirement dates in the [matrix](compatibility.md).
+Notebook 01 checks hosting and capacity. Notebook 18 compares thinking and
+effort on the configured deployments.
 
 ### Quota
 
-Quota is subscription-scoped and tier-dependent. Two facts cause the most confusion:
-
-- **Free Trial quota is zero** across all listed model and deployment-type combinations.
-  Such a subscription fails with a *quota* error, not a *permission* error, which sends
-  people looking in the wrong place entirely.
-- Since 2026-05-07, Global Standard deployments of the same model and version **share one
-  pool across all regions** in a subscription. Deploying to another region is not extra
-  capacity.
-
-The documented 5.x pay-as-you-go default is 40 RPM / 40K input TPM / 8K output TPM.
-That is enough for one
-person working through the labs and **not** enough for a synchronized cohort hitting the
-same call at the same moment. Facilitators should read
-[the facilitator guide](../docs/facilitator/README.md) before scheduling.
+Eligibility is not capacity. For live labs, check the subscription's
+[Marketplace prerequisites](../00-setup/README.md), the learners' roles and
+the actual request (RPM), input (ITPM) and output (OTPM) limits. Global
+Standard deployments of the same model and version can share quota across
+regions. Plan staggered starts using the [facilitator guide](facilitator/README.md).
 
 ### Cost
 
-Billing is in CCU: **100 CCU = $1.00 USD**, so one CCU is one cent. Charged in arrears,
-MACC-eligible, no prepaid credits. Azure Cost Management shows a single aggregated CCU line;
-per-model detail is in the Foundry portal.
-
-Working through the entire core track costs a few dollars of inference. The cost that
-actually catches people is **teardown**: deleting a Foundry account without `--purge` holds
-its TPM quota for up to 48 hours. Run a workshop twice in two days on one subscription
-without purging and the second one fails for reasons that look nothing like the cause. The
-teardown command is `azd down --force --purge`.
+Use [recorded usage](../WORKSHOP-VALIDATION-REPORT.md#cost-and-capacity)
+as an example, not a quote. Estimate inference separately from Search,
+hosted compute, interpreter sessions, voice and document analysis. Assign
+a [cleanup owner](delivery/cleanup.md) before provisioning. Closing a
+notebook does not retire shared resources or stop all charges.
 
 ---
 
 ## 4. The capability deep dives
 
-Read these next. They are the "what can Claude do, and does it work here" layer, one
-document per area. Each one ends with **Notebooks that exercise this** - a generated index
-of the exact notebooks that practise the area, with a link to each one.
+Choose a topic and follow its **Notebooks that exercise this** index. The
+numbers in the first column identify guides; the last column gives the
+notebook numbers, which can span several folders.
 
 Start with [Models and hosting](01-models-and-hosting.md) and
 [The Messages API](02-messages-api.md), then whichever areas match what you are building.
@@ -170,87 +116,63 @@ Start with [Models and hosting](01-models-and-hosting.md) and
 | 03 | [Prompting and context](03-prompting-and-context.md) | Prompt caching, cache invalidation, context editing, compaction, memory | notebooks 06-09 |
 | 04 | [Structured outputs](04-structured-outputs.md) | Schema-valid JSON, strict tool use, and why citations conflict with it | notebooks 10-13 |
 | 05 | [Documents, vision and citations](05-documents-and-citations.md) | PDFs, images, citation blocks, the two-pass cite-then-structure pattern | notebooks 14-17 |
-| 06 | [Model behaviour](06-model-behaviour.md) | Adaptive thinking, effort, streaming, and the 4.7+ breaking change | notebooks 18-21 |
-| 07 | [Tool use](07-tool-use.md) | Client tools, parallel calls, server-side tools, MCP connector | notebooks 22-25 |
-| 08 | [Safety and evaluation](08-safety-and-evaluation.md) | Refusals, the missing content filter, evaluating grounding | notebooks 26-29 |
+| 06 | [Model behaviour](06-model-behaviour.md) | Thinking, effort, streaming, caching and long-running tasks | notebooks 18-21, 37 |
+| 07 | [Tool use](07-tool-use.md) | Client tools, approvals, Toolbox, skills and MCP | notebooks 22-25, 38-40 |
+| 08 | [Safety and evaluation](08-safety-and-evaluation.md) | Refusals, application controls and grounding | notebooks 26-29 |
 | 09 | [The Claude Agent SDK](09-agent-sdk.md) | The agent loop, permissions, hooks, subagents, skills, sessions | notebooks 30-33 |
-| 10 | [Foundry Agent Service](10-foundry-agent-service.md) | Claude agents in Foundry, Toolbox over MCP, hosted agents | notebooks 34-36 |
-| 11 | [Microsoft Agent Framework](11-agent-framework.md) | Multi-agent orchestration against Claude | roadmap - no notebooks |
-| 12 | [Knowledge and IQ](12-knowledge-and-iq.md) | Authorized retrieval, Content Understanding and tenant IQ boundaries | designed - no new notebooks |
-| 13 | [Evaluate, observe and improve](13-evaluate-observe-improve.md) | Claude targets, GPT judges, traces and release gates | designed - no new notebooks |
-| 14 | [Secure and govern](14-secure-and-govern.md) | Runtime policy, agent identity and AI Gateway | designed - no new notebooks |
-| 15 | [Operate and cost](15-operate-and-cost.md) | Routing eligibility, CCU attribution, resilience and capstone | designed - no new notebooks |
+| 10 | [Foundry Agent Service](10-foundry-agent-service.md) | Project agents, hosted runtimes, routines, memory and voice | notebooks 34-36, 49-52 |
+| 11 | [Microsoft Agent Framework](11-agent-framework.md) | Workflow checkpoints, human decisions and in-memory A2A | notebooks 45-48 |
+| 12 | [Knowledge and IQ](12-knowledge-and-iq.md) | Authorized retrieval, document extraction and local Web IQ provenance | notebooks 41-44 |
+| 13 | [Evaluate, observe and improve](13-evaluate-observe-improve.md) | Claude targets, GPT judges, traces and release gates | notebooks 53-56 |
+| 14 | [Secure and govern](14-secure-and-govern.md) | Runtime policy, agent identity and local gateway checks | notebooks 57-59 |
+| 15 | [Operate and cost](15-operate-and-cost.md) | Routing eligibility, cost per case, resilience and capstone | notebooks 60-62 |
 
-Every capability table in those documents is generated from
-[`config/compatibility.yaml`](../config/compatibility.yaml), and every notebook index
-from [`config/lab-catalog.yaml`](../config/lab-catalog.yaml) plus each notebook's own
-title. Both are checked in CI, so they cannot quietly drift. The prose around them is
-written by hand.
+The deep dives' generated tables use [compatibility data](../config/compatibility.yaml),
+the [lab catalog](../config/lab-catalog.yaml) and each notebook's heading.
+The folder timings below come from the built modules in that catalog.
 
 ---
 
 ## 5. The three development paths
 
-There are three ways to build on Claude on Foundry. Picking the wrong one wastes a day.
+Choose where the agent loop runs. Microsoft Agent Framework can orchestrate
+these workflows; [notebooks 45-48](../13-agent-framework-and-workflows/README.md)
+show how to add middleware, checkpoints and human decisions.
 
 | Path | What it is | Choose it when | Labs |
 | --- | --- | --- | --- |
 | **Anthropic Messages API** | `POST /anthropic/v1/messages` using the Anthropic SDK pointed at Foundry. Same SDK as the direct Claude API, different base URL and auth. | You are porting existing Claude code, or you want the widest Claude API surface. | notebooks 01-29 |
-| **Claude Agent SDK** | Anthropic's agent harness pointed at Foundry. Adds the agent loop, a bounded working directory, permission modes and hooks. | You are building a multi-step autonomous workflow, not a single call. | notebooks 30-33 |
-| **Foundry Agent Service** | Foundry's own agent runtime with Claude behind it, plus Toolbox over MCP and hosted agents. | You want Foundry-native agents, project-level management, or to deploy your own runtime as a managed container. | notebooks 34-36 |
+| **Claude Agent SDK** | The local Claude Code harness uses native Foundry mode (`CLAUDE_CODE_USE_FOUNDRY=1`) and Entra ID. | You want a local loop with permissions, hooks and sessions. | notebooks 30-33 |
+| **Foundry Agent Service** | The project endpoint manages registered agents and hosted runtimes. | You need project-level management or a managed container. | notebooks 34-36, 49-52 |
 
-REJECTED: building against `api.anthropic.com` directly for enterprise work, because it
-bypasses Azure RBAC and networking controls and requires a static API key - a
-credential-management burden and a leak risk.
-
-REJECTED: teaching the legacy `/assistants` surface in Foundry Agent Service. A live probe
-showed it accepts a Claude agent at create time and then fails the **run** with
-`invalid_deployment`; an identical GPT control run succeeded, isolating the cause to the
-model. Notebook 34 selects a configured GPT 5.5-or-later control deployment;
-the [validation report](../WORKSHOP-VALIDATION-REPORT.md) records its 17 December run.
-That is a late and confusing failure. Notebook 34 reproduces it deliberately and then
-teaches the `/agents` surface, which works.
-
-Historical control probe (2026-09-01): the recorded legacy `/assistants`
-comparison used GPT-4o and succeeded while the Claude run returned
-`invalid_deployment`. That control result is preserved in
-`assistants-api-rejects-claude`; it is not evidence of a current 5.5 run.
+For the Agent SDK, use exactly one inference locator: `ANTHROPIC_FOUNDRY_RESOURCE`
+or `ANTHROPIC_FOUNDRY_BASE_URL`. For project agents, start with `/agents`.
+In the [historical notebook 34 run](../WORKSHOP-VALIDATION-REPORT.md#what-to-expect-in-the-room),
+legacy `/assistants` accepted creation but failed at runtime with
+`invalid_deployment`. The GPT comparison was a recorded reference.
 
 ---
 
 ## 6. How to work through it
 
-**The order is: this page, then the deep dives you need, then setup, then labs.** Setup is
-where most of the friction lives, and it is much less frustrating when you already know what
-you are setting up.
-
 ### Step 0 - now
 
-Read this page. Skim [the compatibility matrix](compatibility.md) to
-see the shape of what is tracked. Read the deep dives for the areas you care about.
+Pick a route on the [challenge page](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/).
+It lists the labs, evidence and person responsible for the next action.
+Without Azure, stop after the board discussion and revisit live work later.
 
 ### Step 1 - environment
 
-[`00-setup/`](../00-setup/README.md). Roughly 30 minutes. Ends with a passing preflight
-report and no secrets on disk. Do not skip preflight; it catches the failure modes that
-otherwise surface as confusing errors thirty minutes into a lab.
-
-Install the locked workshop environment with Python 3.13:
-
-```
-uv sync --locked --python 3.13 --all-extras
-python -S scripts/check_pth.py --venv .venv
-```
-
-This includes the default `dev` dependency group and the notebook and lab SDK
-extras. Activate `.venv` and select it as the VS Code notebook kernel.
-Python 3.11–3.14 is supported; red teaming is omitted on 3.14.
-For package mirrors, follow the [hashed pip fallback](../requirements/README.md).
+Allow about 30 minutes for [00 setup and preflight](../00-setup/README.md).
+Select the workshop `.venv` as your VS Code notebook kernel. For live labs,
+resolve preflight failures first. Standard preflight contacts Azure and makes
+a model call. Check for separate prerequisites such as the [governance
+environment](../governance/README.md) for the ACS step of notebook 57.
 
 ### Step 2 - the core capabilities
 
-Notebooks 01 to 29, across seven folders. This is the spine of the workshop, and each
-folder maps one-to-one onto the deep dive that shares its name.
+Notebooks 01 to 29 cover the foundations. Start with the hosting probe and
+first call, or choose the topics your team needs.
 
 <!-- BEGIN GENERATED: folder-times-core -->
 | Folder | Title | Example scenario | Notebooks | Time |
@@ -266,110 +188,70 @@ folder maps one-to-one onto the deep dive that shares its name.
 
 ### Step 3 - choose an agent surface
 
-Both folders build agents, but on different runtimes. Do either, or both.
+Compare the local harness (folder 08) with project agents (09). Folders
+10 to 18 extend the workshop through governance, operations and the capstone.
+Open a folder for its prerequisites. Times are teaching estimates, not evidence
+of execution. Check the [rehearsal record](delivery/customer-rehearsal.md) before choosing live labs.
 
 <!-- BEGIN GENERATED: folder-times-agents -->
 | Folder | Notebooks | What you get |
 | --- | --- | --- |
-| [`08-claude-agent-sdk/`](../08-claude-agent-sdk/README.md) | 30 to 33 (4 notebooks, 125 min) | A least-privilege agent with a bounded working directory, reviewing a credit memo. Runs on your machine. |
+| [`08-claude-agent-sdk/`](../08-claude-agent-sdk/README.md) | 30 to 33 (4 notebooks, 125 min) | A least-privilege agent with a bounded working directory, reviewing a credit memo. |
 | [`09-foundry-agent-service/`](../09-foundry-agent-service/README.md) | 34 to 36 (3 notebooks, 100 min) | Claude agents registered in a Foundry project, grounded on Azure AI Search over MCP, and your own runtime deployed as a hosted agent. |
 | [`10-claude-advanced/`](../10-claude-advanced/README.md) | 37 (1 notebook, 45 min) | S04: Credit memo and covenant monitoring. |
-| [`11-tools-mcp-and-skills/`](../11-tools-mcp-and-skills/README.md) | 38 to 40 (3 notebooks, 150 min) | S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. 38 and 40 accepted. Stop after step 5 in 39 because the credit draft failed its review label check. |
-| [`12-knowledge-and-iq/`](../12-knowledge-and-iq/README.md) | 41 to 44 (4 notebooks, 210 min) | S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. Notebooks 41-44 accepted on 17 December 2026. Web IQ retrieval not demonstrated. |
-| [`13-agent-framework-and-workflows/`](../13-agent-framework-and-workflows/README.md) | 45 to 48 (4 notebooks, 255 min) | S09/S06/S13/S02: Agent Framework on Claude, AML-to-SAR workflow, harness research assistant and A2A KYC orchestration. 45-48 accepted, with A2A transport in memory. |
-| [`14-hosted-and-voice-agents/`](../14-hosted-and-voice-agents/README.md) | 49 to 52 (4 notebooks, 225 min) | S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation. 49 to 52 accepted, including 50 and 52 on service log evidence. |
+| [`11-tools-mcp-and-skills/`](../11-tools-mcp-and-skills/README.md) | 38 to 40 (3 notebooks, 150 min) | S16/S05/S04/S06: Versioned toolboxes, skills and read-only banking MCP. |
+| [`12-knowledge-and-iq/`](../12-knowledge-and-iq/README.md) | 41 to 44 (4 notebooks, 210 min) | S09/S03/S02/S10: Permission-aware policy retrieval, loan intake and regulatory change. |
+| [`13-agent-framework-and-workflows/`](../13-agent-framework-and-workflows/README.md) | 45 to 48 (4 notebooks, 255 min) | S09/S06/S13/S02: Agent Framework on Claude, AML-to-SAR workflow, harness research assistant and A2A KYC orchestration. |
+| [`14-hosted-and-voice-agents/`](../14-hosted-and-voice-agents/README.md) | 49 to 52 (4 notebooks, 225 min) | S05/S14/S16/S06/S08/S07: Fraud, surveillance, payment sweeps and contact-centre escalation. |
 | [`15-evaluate-observe-improve/`](../15-evaluate-observe-improve/README.md) | 53 to 56 (4 notebooks, 225 min) | S20/S01/S19: Model-risk evidence, complaints and suitability review. |
 | [`16-secure-and-govern/`](../16-secure-and-govern/README.md) | 57 to 59 (3 notebooks, 130 min) | S16/S20: Payment maker-checker and governed agent estate. |
-| [`17-operate-and-cost/`](../17-operate-and-cost/README.md) | 60 to 61 (2 notebooks, 90 min) | S20/S08: Cost per case and resilient contact-centre operations. Direct calls verified. Router availability remains limited. |
+| [`17-operate-and-cost/`](../17-operate-and-cost/README.md) | 60 to 61 (2 notebooks, 90 min) | S20/S08: Cost per case and resilient contact-centre operations. |
 | [`18-capstone/`](../18-capstone/README.md) | 62 (1 notebook, 90 min) | S01-S20: Tidewater Provisions from onboarding to the examiner evidence pack and a board export. |
 <!-- END GENERATED: folder-times-agents -->
 
-Notebook 36 is gated: it invokes hosted-agent containers that a facilitator must
-deploy first with `python scripts/deploy_hosted_agent.py`; deployment needs
-additional RBAC and takes minutes. Read
-[`09-foundry-agent-service/README.md`](../09-foundry-agent-service/README.md) before starting,
-and [docs/delivery/cleanup.md](delivery/cleanup.md) before you walk away.
+For [notebooks 35 and 36](../09-foundry-agent-service/README.md), the
+facilitator prepares the dedicated Search toolbox and hosted containers in
+advance. Notebook 36 invokes those containers by default.
 
-The [generated learning path](../README.md#learning-path) reports published
-notebook counts and timing from the catalog. A one-day delivery uses the
-facilitator's named golden path rather than attempting every core notebook.
+### Step 4 - review the evidence and hand it over
 
-### Planned pillar folders
-
-These are **designed skeletons, with no new notebooks yet**. Reserved filenames
-in the catalog are a plan, not runnable links. Planned durations are estimates;
-each implementation task must supply live evidence before marking a module built.
-
-| Pillar | Scenario | Read first |
-| --- | --- | --- |
-| [10 - Claude advanced](../10-claude-advanced/README.md) | Long credit-memo review with task budgets | [Model behaviour](06-model-behaviour.md) |
-| [11 - Tools, MCP and skills](../11-tools-mcp-and-skills/README.md) | Governed banking tools and reusable procedures | [Tool use](07-tool-use.md) |
-| [12 - Knowledge and IQ](../12-knowledge-and-iq/README.md) | Authorized policy retrieval and loan packet review | [Knowledge and IQ](12-knowledge-and-iq.md) |
-| [13 - Agent Framework and workflows](../13-agent-framework-and-workflows/README.md) | AML investigation with analyst approval | [Agent Framework](11-agent-framework.md) |
-| [14 - Hosted and voice agents](../14-hosted-and-voice-agents/README.md) | Payment exceptions and lost-card hotline | [Foundry Agent Service](10-foundry-agent-service.md) |
-| [15 - Evaluate, observe and improve](../15-evaluate-observe-improve/README.md) | Complaint quality and model-risk evidence | [Evaluation and observation](13-evaluate-observe-improve.md) |
-| [16 - Secure and govern](../16-secure-and-govern/README.md) | Least privilege and host-enforced approval | [Security and governance](14-secure-and-govern.md) |
-| [17 - Operate and cost](../17-operate-and-cost/README.md) | Cost per case and quota resilience | [Operations and cost](15-operate-and-cost.md) |
-| [18 - Capstone](../18-capstone/README.md) | Meridian front door to examiner | [Operations and cost](15-operate-and-cost.md) |
-
-Legacy designed modules point to their new pillar locations. Claude Code,
-permissions/hooks, sessions and subagents modules are covered by built module
-13 rather than duplicated as new notebooks (decision D10).
+For the payment case, compare the challenge's release denial with the
+[Lab 57 receipt](../16-secure-and-govern/README.md). Check which policy engine
+ran. Keep the [Lab 62 examiner pack](../18-capstone/README.md) local; merge
+its separate `board-import.json` into the same board as the challenge. Review
+**TLS-002** and the [report](https://dhangerkapil.github.io/foundry-claude-workshop/report/?workshop=challenge-a1)
+with the sponsor in the same browser. Export the board to keep your decisions;
+sharing its URL does not transfer your entries.
+Finish with the [cleanup inventory](delivery/cleanup.md) across all selected labs.
 
 ### Delivery formats
 
-- **In-person or online, facilitated** - [facilitator guide](../docs/facilitator/README.md).
-  Read the quota section before scheduling: a synchronized cohort can exhaust the
-  deployment's actual RPM / ITPM allocation; output-heavy
-  exercises must also fit the separate OTPM limit.
-- **Self-paced** - work through in the order above, against your own subscription.
-- **Take-home** - [take-home track](../docs/take-home.md).
+- **Facilitated:** use the [facilitator guide](facilitator/README.md) to select a subset and check capacity.
+- **Self-paced:** choose a topic from the [learning path](../README.md#learning-path).
+- **Take-home:** continue with the [take-home track](take-home.md).
 
 ---
 
 ## 7. Current scope boundaries
 
-These exclusions are deliberate and have defined reasons.
+The workshop does not cover computer use, Claude Managed Agents, fine-tuning,
+reserved throughput or sovereign clouds. Check the [matrix](compatibility.md)
+before drawing conclusions about support. **Not documented** and **not
+supported** mean different things.
 
-| Not covered | Why |
-| --- | --- |
-| Foundry computer-use tool | OpenAI-only. Anthropic's client-executed computer-use tool on Claude is a different surface and remains outside the workshop labs. |
-| Fine-tuning | No Claude fine-tuning path exists on any primary source. We teach prompting, RAG, tools and evaluation instead. |
-| Provisioned throughput | Only Global Standard and Data Zone Standard are documented. Do not promise reserved capacity. |
-| Claude managed agents | A separate Anthropic hosted-agent product, distinct from the Claude Agent SDK. Explained, not built. |
-| Direct API fast-mode switch | Claude API first-party only; distinct from the separate Azure-hosted Opus 5.5 fast deployment. |
-| Cache diagnostics | `cache-diagnosis-2026-04-07` is Claude-API-only, so the caching lab teaches diagnosis from `usage` fields alone. |
-| Sovereign cloud | Claude appears only in the Americas and Europe region tables. No claim is made. |
-
-The Agent Framework, dedicated RAG, long-lived memory, standalone plugin,
-observability, quota-resilience and capstone modules remain **roadmap material**.
-They appear in [the lab catalog](../config/lab-catalog.yaml) with
-`state: designed` so the gap is visible rather than implied. Some of their
-concepts are exercised inside the published notebooks, but the planned
-standalone notebooks do not exist. Do not plan a delivery around them.
+The [24 December 2026 rehearsal notes](delivery/customer-rehearsal.md)
+identify narrower limits within the published labs. For example, 44 uses a
+local Web IQ fixture, 48 uses in-memory A2A transport, and 59 checks gateway
+policies locally. Direct calls in 60 do not establish router availability.
 
 ---
 
 ## 8. Why this is a living document
 
-Foundry's Claude support moves. Between drafts of this material, structured outputs went GA
-and the parameter moved from `output_format` to `output_config.format`; the 1M-context beta
-header was removed, and requests carrying that retired header could fail.
-Material written as a snapshot would be wrong within a quarter and would not tell you which
-part had gone stale.
-
-So the facts live in [`config/compatibility.yaml`](../config/compatibility.yaml), where
-each row carries its evidence, its source URLs, the date it was last verified and the date
-it is next due for review. Every table in the compatibility matrix and in these deep dives is
-generated from it, and CI fails if a generated table drifts. A weekly job re-probes every
-source URL and opens an issue when one breaks.
-
-**Rows past their review date are flagged as stale in the matrix rather than quietly
-presented as current.** Check the date on a row before you rely on it.
-
-Corrections are welcome and should change the YAML, never the generated markdown - see
-[CONTRIBUTING](../CONTRIBUTING.md). A status change without new evidence and a new date is
-not a correction, it is an opinion.
+Hosting support and limits change. Check each [matrix](compatibility.md) row's
+source, verification method and review date before relying on it. For a
+correction, update the source data and regenerate the affected sections
+rather than changing generated tables by hand. See [Contributing](../CONTRIBUTING.md).
 
 ---
 

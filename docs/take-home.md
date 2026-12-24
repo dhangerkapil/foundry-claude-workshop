@@ -1,142 +1,66 @@
 # Take-home guide
 
-What to do after the workshop.
+A human asks to release a $10,000 wire with no checker approval. Would you allow it or deny it? Write down your prediction and one reason before looking up the rule. In ten minutes, give a colleague enough evidence to check your reasoning.
 
----
+## Try the payment desk without Azure
 
-## Keeping the repo working after the event
+1. Open the [payment release challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/). At Meridian, a fictional bank, a human requests release of Tidewater's $10,000 wire. Assume screening, funds and duplicate checks passed. With zero eligible checker approvals, predict **Allowed** or **Denied** and choose **Check my prediction**.
+2. Read the reason. Lower only the amount to $9,999. Predict again and explain what changed.
+3. Return to $10,000 with zero checkers. Check that prediction again to unlock the next change. Add one eligible independent human checker approval. Then keep the approval and switch the requester to an AI agent. Explain each decision before opening the [four outcomes](../data/synthetic/payment_challenge.json).
+4. Pick a human role and choose **Download the board handoff (JSON)** after exploring all four cases. This simulation makes no payment. The handoff includes your browser predictions. Keep it private.
 
-The workshop environment may have been a shared tenant. For self-paced work, you need your own setup.
+**Prefer Python or working offline?** In a prepared workshop environment, run `python -m fsi_workshop.challenge` from the repository root. Choose a change, predict each outcome and select an owner. The [Python exercise](../src/fsi_workshop/challenge.py) checks the fixture against lab 57's reference function and writes `.artifacts/payment-challenge/board-import.json`. A later run replaces that file. With only a printed copy, record amount, actor, checker count, prediction and reason on paper, then compare with [POL-PAY-001 v2.0, sections 2–5](../data/synthetic/policy_corpus/POL-PAY-001_v2.0.md).
 
-1. Clone the repo: `git clone https://github.com/dhangerkapil/foundry-claude-workshop.git`
-2. Install [uv 0.13.13](https://docs.astral.sh/uv/getting-started/installation/), sync the locked environment, then **activate** it:
+**After the vote, switch desks.** Does the payment outcome clear Tidewater Provisions LLC's separate $650,000 loan packet? Its name screen fell below the alert threshold, but an open financial-crime case still holds the packet under [CP-8](../data/synthetic/loan_packets/credit_policy.md). Financial Crime Compliance must clear that hold before a credit officer can decide.
 
-   ```bash
-   uv sync --locked --python 3.13 --all-extras
-   python -S scripts/check_pth.py --venv .venv
-   .venv\Scripts\activate       # Windows
-   # source .venv/bin/activate  # macOS/Linux
-   ```
+## Turn the decision into a task
 
-   Python 3.13 runs the full workshop. Python 3.11–3.14 is supported, with red teaming omitted on 3.14. The default `dev` group supplies checks; `--all-extras` adds the notebook kernel and lab SDKs. Select `.venv` as the VS Code interpreter and notebook kernel. Package-mirror users can use the [hashed pip fallback](../requirements/README.md).
-3. Configure your own Foundry resource. You need a Foundry resource with `claude-haiku-5-5`, `claude-sonnet-5-5` and (optionally) `claude-opus-5-5` deployed and an Entra role assignment (`Cognitive Services User` minimum) on your account.
-4. Copy `.env.example` to `.env` and set **either** `ANTHROPIC_FOUNDRY_BASE_URL` to `https://<your-resource>.services.ai.azure.com/anthropic` **or** `ANTHROPIC_FOUNDRY_RESOURCE` to the bare resource name. They are mutually exclusive - setting both raises `ValueError: base_url and resource are mutually exclusive`. The Foundry Agent Service notebooks also need `FOUNDRY_PROJECT_ENDPOINT`.
-5. Run `fsi-workshop preflight` to confirm everything works.
+**Keep the public board synthetic.** Use fictional roles and dates. Never enter real names, customer data, environment details, logs, secrets or actual assessment exports. Sites on the same GitHub Pages origin can read the same browser storage. For engagement records, use an approved private instance on a dedicated origin and keep exports in controlled storage.
 
-You do not need an Anthropic API key. Entra authentication is the only authentication method.
+1. Open the [challenge board](https://dhangerkapil.github.io/foundry-claude-workshop/board/?workshop=challenge-a1). Keep **Merge with my entries**, choose **Import file** and select **one** challenge handoff. Under **Tools, MCP and skills**, open [TLS-002](../catalog/tasks/tools-mcp-skills.yaml). A fresh card stays **Not Reviewed**. **Follow Up** is a suggestion. Verify `checker_required` and `agent_never_releases` in **Evidence**.
+2. Set **Owner** to a human role, confirm a **Target date**, and add a checkable action to **Notes**. For example, “Payments control owner will verify the checker roster and show a denied release before the next review.” Choose **Save**. The room decides status. A prediction never approves a control.
+3. In [lab 57](../16-secure-and-govern/57-runtime-policy-acs-hooks.ipynb), compare the reference verdicts in step 3 with the policy engine only if it ran. Inspect the step 6 receipt at `.artifacts/57-runtime-policy/receipt.json` privately. Can you show where a denied request stopped before the tool ran? Mark a skipped engine or missing receipt explicitly.
+4. In [capstone 62](../18-capstone/62-front-door-to-examiner.ipynb), step 4 replays three original payments. Compare an agent's **approval** denial (`agent_never_approves`) with the **release** denial on the modified wire. Inspect step 7's digests and missing evidence privately. If step 8 produced a verified synthetic-only `.artifacts/62-capstone/board-import.json`, merge it once into the same board. Keep the examiner pack and raw receipts off the board. If unavailable, record “62 evidence missing” and continue with the challenge alone.
+5. Reopen TLS-002. Look for the challenge in **Evidence** and, after the second import, payment IDs in **Notes**. Choose **Keep the room's values** for conflicts unless the group agrees to **Replace ticked fields**. Check the owner, date, status and suggestion again. If the file was rejected, export a backup, read the named field limit and shorten your own notes only if the evidence will still fit.
 
----
+## Prove someone else can resume
 
-## The self-paced route: the notebooks you did not run
+- Choose **Open the report** from the board. In **Evidence and notes**, find TLS-002 and check the sources, decision, owner and date. Review **Follow-ups** and the roadmap with the sponsor.
+- Back on the board, **Export CSV** for the tracker and **Export JSON** for recovery. Check the TLS-002 row in the CSV, including its status, suggested status, notes and evidence. Keep the JSON from the **board**, which includes your edits. The challenge handoff alone cannot restore them.
+- In a fresh browser profile with storage enabled, open the same board URL. Confirm it is empty. Use **Merge with my entries** and **Import file** with the exported board JSON. Compare the restored card and report with the CSV. Do this before leaving a shared device. **Clear all data** affects every workshop saved on that origin in that profile. Use it only for your own isolated session after verifying the backup.
 
-The core workshop is **36 notebooks, globally numbered 01-36**, across nine capability folders
-(the advanced folders from 10 onward add more; `config/lab-catalog.yaml` shows which are built). A
-half-day delivery runs the golden path - roughly notebooks 01-13 and 22-25 - and leaves the rest
-for self-paced work. Everything in the table below is **in the repository today**; nothing here is
-a promise.
+**Teach it back.** Explain why one dollar changes the checker requirement, why a checker cannot give an AI authority to release, and who can clear CP-8. Have your partner find the supporting rule and the next review date without your help.
 
-| Notebooks | Folder | Topic |
-|-----------|--------|-------|
-| 01-05 | `01-messages-api/` | Hosting probe, first call, token counting, failure modes, improving the prompt |
-| 06-09 | `02-prompting-and-context/` | Prompt contracts, cache ordering, long context, regression cases |
-| 10-13 | `03-structured-outputs/` | JSON from a prompt, tool-schema enforcement, enums and validation, batch extraction |
-| 14-17 | `04-documents-and-citations/` | Vision, PDF documents, native citations, search-result blocks |
-| 18-21 | `05-model-behaviour/` | Thinking and effort, streaming, prompt caching measured, token counting and limits |
-| 22-25 | `06-tool-use/` | Client tools, parallel and tool choice, approval before action, tool errors and limits |
-| 26-29 | `07-safety-and-evaluation/` | Prompt injection, PII and redaction, grounding and citation eval, refusals |
-| 30-33 | `08-claude-agent-sdk/` | Agent SDK on Foundry, custom tools and MCP, permissions and hooks, sessions and subagents |
-| 34-36 | `09-foundry-agent-service/` | Claude agents in Foundry, Toolbox and Skills, hosted agents |
+## Pick your next session
 
-Notebook 36 invokes hosted agents that a facilitator normally deploys in advance.
-Their CPU and memory are billed while a session is active, including its warm
-timeout window; Foundry then deprovisions compute and documents no cost while the
-agent is not serving. Read [`docs/delivery/cleanup.md`](delivery/cleanup.md) before
-you run it so ownership and retention remain explicit.
+The [lab index](https://dhangerkapil.github.io/foundry-claude-workshop/labs/) covers 62 notebooks (01–62). Choose a route from the [workshop guide](https://dhangerkapil.github.io/foundry-claude-workshop/guide/). Read the notebook prerequisites first. For a no-Azure session, work the prompts against the linked sources and label results as practice.
 
-### Roadmap modules not yet published
+| Session and labs | Try this | Bring to the next review |
+| --- | --- | --- |
+| A · [02](../01-messages-api/02-first-call.ipynb), [16](../04-documents-and-citations/16-citations.ipynb), [18](../05-model-behaviour/18-thinking-and-effort.ipynb) | Match a cited claim to a [filing passage](../data/synthetic/meridian_10k_risk_factors.md). Which output needs human review even if the model used more effort? | One use case, supporting passage and reviewer for the sponsor. |
+| B · [22](../06-tool-use/22-client-tools.ipynb), [24](../06-tool-use/24-approval-before-action.ipynb), [38](../11-tools-mcp-and-skills/38-foundry-toolbox-for-claude.ipynb), [41](../12-knowledge-and-iq/41-foundry-iq-claude-citations.ipynb) | Classify each tool as a read or a write. Trace the [approval ledger](../src/fsi_workshop/approvals.py) from request to independent approval. | Tool list, approval evidence and policy citation for Payments operations. Name the approver for every money-moving write. |
+| C · [30](../08-claude-agent-sdk/30-agent-sdk-on-foundry.ipynb), [36](../09-foundry-agent-service/36-hosted-claude-agent.ipynb), [46](../13-agent-framework-and-workflows/46-aml-sar-workflow.ipynb) | Compare local and hosted identities. Show where the suspicious activity report (SAR) draft waits for a human. | Runtime choice, identity and review decision for the platform owner and Bank Secrecy Act (BSA) officer. Release to a case file is separate from filing. |
+| D · [53](../15-evaluate-observe-improve/53-claude-tracing-insights.ipynb), [57](../16-secure-and-govern/57-runtime-policy-acs-hooks.ipynb) | Which trace shows the model's work? Which rule stops the tool? Compare the two amounts with the [reference code](../src/fsi_workshop/payment_controls.py). | Trace availability, denied call and any missing checks for model risk. |
+| E · [60](../17-operate-and-cost/60-claude-router-cost-per-case.ipynb), [62](../18-capstone/62-front-door-to-examiner.ipynb) | Calculate [cost per case](delivery/cost-model.md) and pick one gap in the examiner pack. | Cost basis, evidence gap and restored action plan for the sponsor. |
 
-These are recorded in [`config/lab-catalog.yaml`](../config/lab-catalog.yaml) with
-`state: designed`. There is no notebook for them:
+## Prepare for a live lab
 
-| Catalog module | Topic | Why not yet |
-|----------------|-------|-------------|
-| 09, 10 | Microsoft Agent Framework basics and workflows | The Claude provider is prerelease-only - see [11 - Microsoft Agent Framework](11-agent-framework.md) |
-| 11 | RAG with citations | Designed; the citation primitives it would build on ship in notebooks 14-17 |
-| 15 | MCP and Foundry Toolbox as a standalone lab | Designed; the material appears inside notebooks 31 and 35 |
-| 19, 20, 21 | Observability and cost, quota and resilience, capstone | Designed only |
+From a new checkout, follow [Lab 00](../00-setup/README.md) for prerequisites and the [mirror fallback](../requirements/README.md) if needed. The local install from the repository root uses Python 3.13 and uv.
 
-Modules 12, 14, 16 and 17 also read `designed`, but their material **is** shipped - it is folded
-into notebooks 30-33, which the catalog records with `covered_here`. Do not read those four rows
-as missing content.
+```sh
+uv sync --locked --python 3.13 --all-extras
+python -S scripts/check_pth.py --venv .venv
+```
 
-Use the repository state as the source of truth: a module without a notebook is not yet published.
-Check the GitHub releases page and `CHANGELOG.md` for shipped content.
+Activate with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. Select that environment as the notebook kernel. To see the readiness format without network calls, use `fsi-workshop assess --dry-run --json-out readiness-practice.json` with an unused filename. All checks skip. This tells you nothing about an Azure environment.
 
----
+For live work use an authorized non-production scope, Entra ID and the [private setup checks](facilitator/README.md#private-setup-checks). Verify the required deployments, hosting, budget and permissions. Lab 36 needs hosted agents prepared in advance. Full preflight can incur a model charge. If access or capacity is missing, stay on the practice route. Check [dated execution evidence](../WORKSHOP-VALIDATION-REPORT.md) and [compatibility](compatibility.md) before relying on a capability.
 
-## Adapting the examples to your own use case
+## Make a decision in 30 days
 
-The labs use synthetic domain data. To adapt them:
+- **Week 1** — Pick one synthetic case, a measurable outcome, a human decision and a stop condition.
+- **Week 2** — Build the smallest read or draft workflow. Document what the model may request, who approves a write and how you will account for cost.
+- **Week 3** — Ask an independent reviewer to compare outputs with sources. Record errors, missing evidence, latency and cost per case. Use the [evaluation guide](13-evaluate-observe-improve.md).
+- **By day 30** — Decide whether to continue, revise or stop. Assign outstanding privacy, fairness, monitoring, incident response, audit and model-risk reviews. Follow [data handling](governance/data-handling.md) and [cleanup](delivery/cleanup.md). A workshop result grants no production approval.
 
-1. Keep the synthetic data for development and testing. Never substitute real customer data into a shared or workshop environment.
-2. Understand what each prompt is doing structurally, not just what it says. The system prompt role, the context injection pattern, and the output schema are the adaptable parts.
-3. Replace the example scenario with your own, keeping the same structural pattern. Test with synthetic data that resembles your domain before introducing any real data.
-4. Review `docs/governance/data-handling.md` before your PoC handles real data. The checklist at the end of that document is a starting point for your own data protection review.
-
-REJECTED: copying prompts verbatim and changing only the domain words, because the prompts in these labs are written for specific Claude capabilities on a specific endpoint configuration. If your configuration or model version differs, the prompts may need structural changes.
-
----
-
-## First 30 days: taking a PoC forward
-
-These are suggestions, not a guaranteed path.
-
-**Days 1-5: Understand your constraints**
-- Check the compatibility matrix (`docs/compatibility.md`) for the capabilities your use case needs. Its statuses are **Native**, **Partial**, **Preview**, **Conflicting sources**, **Not documented** and **Missing**. Anything that is not Native needs investigation before an architecture commitment, and `Not documented` means current first-party documentation does not establish support.
-- Confirm your organisation's data classification and handling requirements. Do not mix workshop synthetic data patterns with real data until you have a handling plan.
-- Confirm all quota ceilings. If your use case needs more than the default 40 RPM / 40,000 ITPM / 8,000 OTPM per model (subscription-wide per model and version), initiate a quota increase request now.
-
-**Days 6-14: Build the minimum path**
-- Implement the one capability that is core to your use case (tool use, structured output, RAG, or agent orchestration).
-- Keep the maker-checker pattern for any write action. Do not remove it for speed.
-- Add the budget guard and the PII redaction helper from day one. They are easier to add early than to retrofit.
-
-**Days 15-21: Evaluate with evidence**
-- Run the happy path and the failure cases. The failure cases are more informative.
-- Identify where the model's output is wrong or uncertain. Document those cases. They are the input to your evaluation harness.
-- Share the draft PoC with a colleague who did not build it. Their confusion points are where the design needs work.
-
-**Days 22-30: Decide what comes next**
-- If the PoC works for your use case, list what you would need to add before it could be used in a real workflow (see the list below).
-- If the PoC does not work, name the specific reason: a missing capability, a quality problem, a latency problem, or a cost problem. Each has a different path forward.
-
----
-
-## The living compatibility matrix
-
-`docs/compatibility.md` tracks which Claude capabilities work on Hosted on Azure.
-
-Check it before designing. Foundry capabilities change. A capability that returned HTTP 400 today may work next month. One that works today may be deprecated. The matrix is updated with live probe results and dated evidence.
-
-If you discover that a capability has changed, open a GitHub Issue or pull request. The evidence standard is in `CONTRIBUTING.md`: a primary-source URL or a reproducible probe with the exact error string and the date.
-
----
-
-## Requirements before a production-bound review
-
-This is a PoC workshop. The following are not included in the workshop material and must be built separately before a production-bound system can be considered ready for a serious review.
-
-Name these explicitly to stakeholders. Do not let anyone assume the workshop output is production-ready.
-
-| What is missing | Why it matters |
-|----------------|---------------|
-| Evaluation harness | Without a systematic way to measure output quality, you cannot know when the model regresses or when a prompt change breaks something. |
-| Model risk management documentation | SR 26-2 in the US (it superseded SR 11-7 on 2026-04-17) expects documented evidence that the model was validated for its intended use. Ask your counsel which other frameworks apply to you (for example the EBA guidelines or DORA in Europe) and what they require. A PoC does not produce this. |
-| Monitoring and alerting | You need to know when the model is producing unusual outputs, when error rates change, and when latency spikes. Application Insights integration is a starting point, but alert thresholds and runbooks must be defined. |
-| Incident response plan | What do you do when the model produces harmful or wrong output that reaches a customer? Who is notified? What is the rollback? |
-| Human oversight records | For regulated use cases, records of which decisions were informed by model output and which human reviewed them are likely required. The approval ledger in `src/fsi_workshop/approvals.py` is a PoC-level starting point, not a production record store. |
-| Bias and fairness testing | The labs use synthetic data and do not include demographic analysis. Before a model assists in credit, underwriting, or fraud decisions, systematic bias testing is required. |
-| Data protection review | The checklist in `docs/governance/data-handling.md` is a starting point, not a substitute for a formal review by your organisation's data protection team. |
-| Security review | The guardrails in this repo are demonstrations. A production-bound system needs a threat model, penetration testing, and formal security review. |
-
-Treat every row as required for a regulated workload unless your risk and legal teams decide otherwise. This list is not exhaustive.
+Leave [feedback](facilitator/feedback-form.md) about one decision you can now explain and one step that still needs work.

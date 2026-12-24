@@ -1,0 +1,288 @@
+---
+// Payment release challenge (customer case A1). The outcomes come only from
+// data/synthetic/payment_challenge.json, rendered at build time in the
+// "All four cases" table and used by the client script for the reveal. No
+// remote calls, no storage, no telemetry: the handoff is a file the learner
+// downloads and imports into the board.
+import fixture from '../../../data/synthetic/payment_challenge.json';
+import { loadCases, usd, explain, TASK_ID, HUMAN_ROLES } from '../lib/challenge.mjs';
+
+const cases = loadCases(fixture);
+const start = cases.find((c) => c.id === 'threshold') ?? cases[0];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const who = (a: string) => (a === 'agent' ? 'AI agent' : 'Human');
+---
+
+<div class="pc" data-base={base}>
+  <script type="application/json" id="pc-cases" set:html={JSON.stringify(cases)} />
+
+  <section class="pc-step" aria-labelledby="pc-s1">
+    <h2 id="pc-s1"><span class="pc-num" aria-hidden="true">1</span> Predict the decision</h2>
+    <div class="pc-ticket" id="pc-ticket" aria-live="polite">
+      <p class="pc-ticket-label">Release request</p>
+      <dl>
+        <div><dt>Amount</dt><dd id="pc-amount">{usd(start.amount)}</dd></div>
+        <div><dt>Released by</dt><dd id="pc-actor">{who(start.actor)}</dd></div>
+        <div><dt>Eligible independent checkers</dt><dd id="pc-checkers">{start.checkers}</dd></div>
+      </dl>
+    </div>
+    <form id="pc-predict" class="pc-predict">
+      <fieldset>
+        <legend>Under POL-PAY-001, is this release allowed?</legend>
+        <label><input type="radio" name="pc-guess" value="allow" /> Allowed</label>
+        <label><input type="radio" name="pc-guess" value="deny" /> Denied</label>
+      </fieldset>
+      <button type="submit" class="pc-btn pc-primary">Check my prediction</button>
+    </form>
+    <div id="pc-result" class="pc-result" role="status" aria-live="polite" hidden></div>
+  </section>
+
+  <section class="pc-step" aria-labelledby="pc-s2">
+    <h2 id="pc-s2"><span class="pc-num" aria-hidden="true">2</span> Change one input</h2>
+    <p>Change one thing, predict again, and see why the decision moves.</p>
+    <div id="pc-changes" class="pc-changes"><p class="pc-muted">Check your first prediction to unlock the changes.</p></div>
+    <p class="pc-muted" id="pc-progress" role="status">Cases explored: 0 of {cases.length}.</p>
+    <div id="pc-trail" hidden>
+      <h3>Your first calls</h3>
+      <p class="pc-muted">Compare your first prediction for each request with the policy. Revisiting a case keeps your original call.</p>
+      <ol id="pc-trail-entries"></ol>
+    </div>
+  </section>
+
+  <section class="pc-step" aria-labelledby="pc-s3">
+    <h2 id="pc-s3"><span class="pc-num" aria-hidden="true">3</span> Name the human who owns it</h2>
+    <form id="pc-handoff" class="pc-handoff" novalidate>
+      <fieldset class="pc-roles" aria-describedby="pc-owner-hint pc-owner-error">
+        <legend>Who owns the release decision for {TASK_ID}?</legend>
+        {
+          HUMAN_ROLES.map((r, i) => (
+            <label>
+              <input type="radio" name="pc-owner" value={r} id={`pc-owner-${i}`} /> {r}
+            </label>
+          ))
+        }
+      </fieldset>
+      <p id="pc-owner-hint" class="pc-muted">Choose the role that will check the evidence and own the follow-up. Use only the synthetic roles in this exercise.</p>
+      <p id="pc-owner-error" class="pc-error" role="alert"></p>
+      <button type="submit" class="pc-btn pc-primary" id="pc-download">Download the board handoff (JSON)</button>
+      <p class="pc-muted">
+        The file stays on your device. It sets {TASK_ID} to <strong>Not Reviewed</strong> with a <em>suggested</em> follow-up, the
+        owner you name, and the cases you explored as evidence. Nothing is sent anywhere.
+      </p>
+    </form>
+  </section>
+
+  <section class="pc-step" aria-labelledby="pc-s4">
+    <h2 id="pc-s4"><span class="pc-num" aria-hidden="true">4</span> Take it to the board</h2>
+    <ol>
+      <li>Open the <a href={`${base}board/?workshop=challenge-a1`}>board for this challenge</a>. Use synthetic data only. This board can contain earlier practice entries in the same browser profile.</li>
+      <li>Keep <strong>Merge with my entries</strong>, choose <strong>Import file</strong> and pick the handoff.</li>
+      <li>Open <strong>{TASK_ID}</strong> on the <em>Tools, MCP and skills</em> tab. The room decides the status; the import never sets it.</li>
+      <li>Open the <a href={`${base}report/?workshop=challenge-a1`}>report</a>, then export CSV or JSON from the board for your records.</li>
+    </ol>
+  </section>
+
+  <details class="pc-all" id="pc-key" hidden>
+    <summary>All {cases.length} cases (answer key)</summary>
+    <div class="pc-table-wrap">
+      <table id="pc-cases-table">
+        <caption>Outcomes from payment_challenge.json</caption>
+        <thead>
+          <tr><th scope="col">Case</th><th scope="col">Amount</th><th scope="col">Released by</th><th scope="col">Checkers</th><th scope="col">Decision</th><th scope="col">Why</th></tr>
+        </thead>
+        <tbody>
+          {
+            cases.map((c) => (
+              <tr data-case={c.id} data-decision={c.decision}>
+                <th scope="row">{c.id}</th>
+                <td>{usd(c.amount)}</td>
+                <td>{who(c.actor)}</td>
+                <td>{c.checkers}</td>
+                <td><span class={`pc-badge pc-${c.decision}`}>{c.decision === 'allow' ? 'Allowed' : 'Denied'}</span></td>
+                <td>{explain(c)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+  import { loadCases, findCase, oneChangeAway, usd, explain, describeInput, fieldName, ownerProblem, handoff } from '../lib/challenge.mjs';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const cases = loadCases({ cases: JSON.parse($('pc-cases').textContent || '[]') });
+  type Case = (typeof cases)[number];
+  let current: Case = cases.find((c) => c.id === 'threshold') ?? cases[0];
+  let previous: Case | null = null;
+  let changed: string | null = null;
+  const explored = new Map<string, Case>();
+  const predictions: Record<string, string> = {};
+  const who = (a: string) => (a === 'agent' ? 'AI agent' : 'Human');
+  const label = (d: string) => (d === 'allow' ? 'Allowed' : 'Denied');
+
+  const showTicket = () => {
+    $('pc-amount').textContent = usd(current.amount);
+    $('pc-actor').textContent = who(current.actor);
+    $('pc-checkers').textContent = String(current.checkers);
+    for (const f of ['amount', 'actor', 'checkers']) $(`pc-${f}`).classList.toggle('pc-changed', f === changed);
+  };
+
+  const renderChanges = () => {
+    const box = $('pc-changes');
+    box.textContent = '';
+    for (const opt of oneChangeAway(cases, current)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pc-btn';
+      b.textContent = `Change ${fieldName[opt.field as keyof typeof fieldName]} to ${describeInput(opt.field, opt.to)}`;
+      b.addEventListener('click', () => {
+        previous = current;
+        changed = opt.field;
+        current = opt.case;
+        showTicket();
+        $('pc-result').hidden = true;
+        box.textContent = '';
+        const hint = document.createElement('p');
+        hint.className = 'pc-muted';
+        hint.textContent = 'Now predict the new decision in step 1.';
+        box.append(hint);
+        for (const r of document.querySelectorAll<HTMLInputElement>('input[name="pc-guess"]')) r.checked = false;
+        $('pc-s1').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        document.querySelector<HTMLInputElement>('input[name="pc-guess"]')!.focus();
+      });
+      box.append(b);
+    }
+  };
+
+  $('pc-predict').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const guess = document.querySelector<HTMLInputElement>('input[name="pc-guess"]:checked')?.value;
+    const out = $('pc-result');
+    out.hidden = false;
+    out.textContent = '';
+    if (!guess) {
+      out.textContent = 'Choose Allowed or Denied first.';
+      return;
+    }
+    if (!explored.has(current.id)) {
+      predictions[current.id] = guess;
+      explored.set(current.id, current);
+      const item = document.createElement('li');
+      const request = document.createElement('strong');
+      request.textContent = `${usd(current.amount)} · ${who(current.actor)} · ${describeInput('checkers', current.checkers)}`;
+      const result = document.createElement('span');
+      const code = current.reason ? ` (${current.reason})` : '';
+      result.textContent = `You chose ${label(guess)}. Policy: ${label(current.decision)}${code}.`;
+      item.append(request, result);
+      $('pc-trail-entries').append(item);
+      $('pc-trail').hidden = false;
+      $('pc-key').hidden = false;
+    }
+    const head = document.createElement('p');
+    head.className = 'pc-verdict';
+    const badge = document.createElement('span');
+    badge.className = `pc-badge pc-${current.decision}`;
+    badge.textContent = label(current.decision);
+    head.append(badge, guess === current.decision ? ' You called it.' : ` You predicted ${label(guess).toLowerCase()}.`);
+    const why = document.createElement('p');
+    why.textContent = explain(current);
+    out.append(head, why);
+    if (previous && changed) {
+      const diff = document.createElement('p');
+      diff.className = 'pc-diff';
+      const moved = previous.decision === current.decision ? `stays ${label(current.decision).toLowerCase()}` : `goes from ${label(previous.decision).toLowerCase()} to ${label(current.decision).toLowerCase()}`;
+      diff.textContent = `What changed: ${fieldName[changed as keyof typeof fieldName]}, from ${describeInput(changed, (previous as any)[changed])} to ${describeInput(changed, (current as any)[changed])}. The decision ${moved}.`;
+      out.append(diff);
+    }
+    $('pc-progress').textContent = `Cases explored: ${explored.size} of ${cases.length}. ` +
+      (explored.size === cases.length ? 'Explain why a checker changed one outcome but not the other.' :
+       current.id === 'below' ? 'Return to USD 10,000 to try an independent checker.' :
+       current.id === 'checked' && !explored.has('agent') ? 'Now keep the approval and change who requests release.' :
+       explored.size >= 2 ? 'Continue testing or take these results to the board.' : 'Try changing just one input.');
+    renderChanges();
+  });
+
+  $('pc-handoff').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const owner = document.querySelector<HTMLInputElement>('input[name="pc-owner"]:checked')?.value ?? '';
+    const err = $('pc-owner-error');
+    const ownerErr = ownerProblem(owner);
+    const problem = ownerErr || (explored.size < 2 ? 'Explore at least two cases first: predict, then change one input and predict again.' : '');
+    err.textContent = problem;
+    if (problem) {
+      if (ownerErr) document.querySelector<HTMLInputElement>('input[name="pc-owner"]')!.focus();
+      return;
+    }
+    const body = JSON.stringify(handoff({ owner, explored: [...explored.values()], predictions }), null, 2);
+    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'challenge-a1-tls-002.json';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    err.textContent = '';
+    $('pc-progress').textContent = `Handoff downloaded: challenge-a1-tls-002.json. Cases explored: ${explored.size} of ${cases.length}.`;
+  });
+
+  // findCase is exported for the tests; the page only moves between fixture cases.
+  void findCase;
+</script>
+
+<style>
+  .pc { --pc-steel: var(--sl-color-accent); --pc-violet: var(--ws-violet); max-width: 46rem; font-family: 'Segoe UI', Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif; }
+  .pc :is([hidden]) { display: none; }
+  .pc :is(dl, fieldset, .pc-ticket, .pc-changes, .pc-handoff) > * { margin-block-start: 0; }
+  #pc-s1 { scroll-margin-top: calc(var(--sl-nav-height) + 1rem); }
+  #pc-trail-entries { list-style: none; padding: 0; display: grid; gap: .5rem; }
+  #pc-trail-entries :global(li) { margin: 0; display: grid; padding: .75rem 1rem; background: var(--sl-color-gray-6); border-radius: .625rem; }
+  #pc-trail-entries :global(span) { margin: .25rem 0 0; font-size: var(--sl-text-sm); overflow-wrap: anywhere; }
+  .pc-step { margin-block: 2rem; }
+  .pc-step h2 { display: flex; align-items: center; gap: .6rem; font-size: var(--sl-text-h3); }
+  .pc-num {
+    display: inline-grid; place-items: center; inline-size: 2rem; block-size: 2rem; border-radius: 50%;
+    background: var(--pc-steel); color: var(--sl-color-black); font-size: 1rem; flex: none;
+  }
+  .pc-ticket {
+    border: 2px solid var(--pc-steel); border-inline-start: .6rem solid var(--pc-violet); border-radius: .5rem;
+    padding: .75rem 1rem; background: var(--sl-color-gray-6);
+  }
+  .pc-ticket-label { margin: 0; font-size: var(--sl-text-sm); text-transform: uppercase; letter-spacing: .08em; color: var(--sl-color-gray-2); }
+  .pc-ticket dl { display: grid; grid-template-columns: 1fr; gap: .5rem; margin: .5rem 0 0; }
+  @media (min-width: 40rem) { .pc-ticket dl { grid-template-columns: repeat(3, 1fr); } }
+  .pc-ticket dt { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+  .pc-ticket dd { margin: .25rem 0 0; padding: .25rem 0; font-size: var(--sl-text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pc-ticket dd.pc-changed { background: var(--ws-violet-low); color: var(--pc-violet); padding-inline: .5rem; border-inline-start: .25rem solid currentColor; }
+  .pc-predict fieldset { border: 0; padding: 0; margin: 1rem 0 .75rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+  .pc-predict legend { font-weight: 600; margin-block-end: .5rem; }
+  .pc-predict label { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px; }
+  .pc .pc-btn, .pc-changes :global(button) {
+    min-block-size: 44px; padding: .5rem 1rem; border-radius: .625rem; border: 2px solid var(--pc-steel);
+    background: var(--sl-color-bg); color: var(--sl-color-white); font: inherit; cursor: pointer; text-align: start;
+  }
+  .pc .pc-primary, .pc-changes :global(button:hover) { background: var(--pc-steel); color: var(--sl-color-black); }
+  .pc :global(button:focus-visible), .pc input:focus-visible { outline: 3px solid var(--pc-violet); outline-offset: 2px; }
+  .pc-changes { display: flex; flex-direction: column; gap: .5rem; }
+  @media (min-width: 40rem) { .pc-changes { flex-direction: row; flex-wrap: wrap; } }
+  .pc-result { margin-block-start: 1rem; padding: .75rem 1rem; border-inline-start: 4px solid var(--pc-violet); background: var(--sl-color-gray-6); }
+  .pc-result :global(.pc-verdict) { font-weight: 600; }
+  .pc-result :global(.pc-diff) { font-style: italic; }
+  .pc :global(.pc-badge) { display: inline-block; padding: .1rem .55rem; border-radius: 1rem; font-weight: 700; margin-inline-end: .35rem; color: var(--sl-color-black); }
+  .pc :global(.pc-allow) { background: var(--pc-steel); }
+  .pc :global(.pc-deny) { background: var(--pc-violet); }
+  .pc-handoff { display: grid; gap: .5rem; }
+  .pc-roles { border: 0; padding: 0; margin: 0; display: grid; gap: .25rem; }
+  .pc-roles legend { font-weight: 600; margin-block-end: .5rem; }
+  .pc-roles label { display: inline-flex; align-items: center; gap: .4rem; min-block-size: 44px; }
+  .pc-handoff input:not([type='radio']) { min-block-size: 44px; padding: .4rem .6rem; font: inherit; border: 1px solid var(--sl-color-gray-3); border-radius: .3rem; background: var(--sl-color-black); color: var(--sl-color-white); }
+  .pc-handoff .pc-btn { justify-self: start; }
+  .pc-error { color: var(--sl-color-red-high, var(--sl-color-white)); font-weight: 600; margin: 0; }
+  .pc-error:empty { display: none; }
+  .pc-muted { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+  .pc-table-wrap { overflow-x: auto; }
+  .pc-all summary { cursor: pointer; font-weight: 600; min-block-size: 44px; display: flex; align-items: center; }
+</style>

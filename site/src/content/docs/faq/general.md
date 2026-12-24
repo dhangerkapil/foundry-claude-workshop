@@ -16,13 +16,17 @@ No. Every lab uses synthetic data from a fictional bank, Meridian. Never paste c
 
 Not by default. The facilitator provides a shared environment, and learners get a role on it through an Entra group. You can run in your own tenant if you have an eligible subscription, Claude deployments and quota.
 
+## Can we try it without Azure?
+
+Yes. The [payment release challenge](../../challenge/) runs in the browser with no account, no sign-in and no network calls, and the [board](../../board/) and [report](../../report/) work the same way. The [readiness assessment](../../assess/) is available now as the `fsi-workshop assess` command when you're ready to check your own setup.
+
 ## Is it only about Claude?
 
-Claude does the reasoning in every lab. Where a Microsoft Foundry feature needs a GPT model (an evaluation judge, Agent Insights, the Foundry IQ planner, memory stores), the lab adds one small GPT deployment and says why.
+Claude is the main model. Some labs use additional deployments, for example a GPT judge. The browser challenge, its [Python counterpart](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/src/fsi_workshop/challenge.py) and Lab 27 do not call a model.
 
 ## Where is our board data stored?
 
-Only in your browser. The board has no backend, loads no third-party scripts and sends no telemetry. Export it as JSON and CSV, and clear it when you are done.
+The board stores entries in your browser. Workshop IDs separate entries, but other pages on the same origin can read that storage. Keep the public board synthetic. For real findings, work on a customer-controlled origin. Export JSON for restoration and CSV for your tracker, then clear shared devices.
 
 ## How does this relate to the Zero Trust Workshop?
 

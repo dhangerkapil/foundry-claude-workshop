@@ -7,36 +7,40 @@ banner:
   content: |
     <span class="ws-badge">NEW</span> Ignite 2026 updates: Claude 5.5 on Microsoft Foundry, Foundry Toolboxes, hosted agents and more. <a href="whats-new/">See what's new</a>.
 hero:
-  tagline: Turn agentic AI ambition into a prioritized, owned roadmap. Learn the platform hands-on, assess your readiness, plan pillar by pillar and build a PoC on synthetic financial-services data.
+  tagline: A $10,000 wire is waiting. Who can release it? Make the call, test the controls around Claude on Microsoft Foundry, and leave with evidence and a named owner for your first PoC.
   actions:
-    - text: Launch the workshop board
-      link: board/
+    - text: Try the 10-minute challenge
+      link: challenge/
       icon: right-arrow
       variant: primary
-    - text: Run the readiness assessment
-      link: assess/
-      variant: secondary
-    - text: Learn how to deliver
-      link: guide/
-      variant: secondary
     - text: Start the labs
       link: labs/
+      variant: secondary
+    - text: Read the workshop guide
+      link: guide/
+      variant: secondary
+    - text: Run the readiness assessment
+      link: assess/
       variant: minimal
-      icon: right-arrow
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-## Three tools, one mission
+## One decision, three tools
 
 <CardGrid>
+  <Card title="Start with a decision" icon="rocket">
+    No Azure account needed. In the [payment release challenge](challenge/) you predict whether a Meridian payment may be released, change one input, see why the decision moves and name the human who owns it. Then you take that evidence to the board.
+
+    [Try the challenge](challenge/)
+  </Card>
   <Card title="Workshop board" icon="list-format">
     Nine pillars of agentic AI tasks, each tagged First, Then or Next with a priority, effort and user impact. Set a status, an owner and a date for each task, and the board builds your roadmap report. Your data stays in your browser.
 
     [Open the board](board/)
   </Card>
   <Card title="Readiness assessment" icon="magnifier">
-    Read-only checks of your Azure and Microsoft Foundry setup: models, hosting, identity, network, policy, observability and cost. You run it under your own identity and hold the export; nothing leaves your tenant unless you share it.
+    Check Azure and Microsoft Foundry readiness under your own identity. Practice with synthetic data here. Keep real findings on a customer-controlled system, not this public site.
 
     [Run the assessment](assess/)
   </Card>

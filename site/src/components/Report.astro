@@ -34,6 +34,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
   <h2>Completion by pillar</h2>
   <div id="wr-completion"></div>
+
+  <h2 id="wr-evidence-title">Evidence and notes</h2>
+  <p>Every task with evidence or notes, whatever its status. Imported entries keep their source label in square brackets, so each source stays visible.</p>
+  <div id="wr-evidence"></div>
 </div>
 
 <script>
@@ -128,4 +132,34 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     list.append(li);
   }
   $('wr-completion').append(list);
+
+  // Evidence and notes, in full (F329): one block per task, printable.
+  const ev = $('wr-evidence');
+  if (!report.evidence.length) ev.append(el('p', 'No evidence or notes yet.', 'ws-report-none'));
+  for (const r of report.evidence) {
+    const art = el('article', undefined, 'ws-evidence');
+    art.setAttribute('aria-labelledby', `wr-ev-${r.id}`);
+    const h = el('h3');
+    h.id = `wr-ev-${r.id}`;
+    const a = el('a', `${r.id}: ${r.title}`) as HTMLAnchorElement;
+    a.href = `${base}${r.url}`;
+    h.append(a);
+    const meta = el('p', `${r.pillarTitle} · ${STATUS_LABEL[r.status]}${r.suggestedStatus ? ` (suggested: ${STATUS_LABEL[r.suggestedStatus]})` : ''}${r.owner ? ` · owner ${r.owner}` : ''}${r.targetDate ? ` · target ${r.targetDate}` : ''}`, 'ws-evidence-meta');
+    const dl = el('dl');
+    for (const [k, v] of [['Evidence', r.evidence], ['Notes', r.notes]]) {
+      if (!v) continue;
+      dl.append(el('dt', k), el('dd', v, 'ws-evidence-text'));
+    }
+    art.append(h, meta, dl);
+    ev.append(art);
+  }
 </script>
+
+<style is:global>
+  .ws-report .ws-evidence { break-inside: avoid; border-inline-start: 4px solid var(--sl-color-accent, #2f5d8a); padding-inline-start: .75rem; margin-block: 1rem; }
+  .ws-report .ws-evidence h3 { font-size: var(--sl-text-lg); }
+  .ws-report .ws-evidence-meta { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+  .ws-report .ws-evidence dt { font-weight: 600; }
+  .ws-report .ws-evidence dd { margin-inline-start: 0; }
+  .ws-report .ws-evidence-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

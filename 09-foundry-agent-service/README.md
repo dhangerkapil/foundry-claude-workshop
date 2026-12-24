@@ -10,11 +10,20 @@ Claude models registered as agents **inside Microsoft Foundry**, rather than cal
 
 **Read the deep dive first.** A notebook that runs is not the same as a notebook you understand.
 
-**This is the only folder that leaves persistent Foundry project resources.** Every notebook before it runs on your machine against the Foundry *inference* endpoint. These three call the Foundry *project* endpoint - a different API. Notebooks 34 and 35 create or reuse prompt agents and server-side tools; notebook 36 invokes hosted agents that a facilitator deployed beforehand. Hosted CPU and memory are charged during active sessions, including the warm timeout, and then deprovision. Code Interpreter has separate session billing. A registered agent is not indefinite running compute.
+**These labs call the Foundry project endpoint.** Unlike the [local Agent SDK
+harness](../08-claude-agent-sdk/README.md), notebooks 34 and 35 create or reuse
+registered prompt agents. Notebook 36 invokes hosted agents deployed in advance.
+Registration persists after a hosted session ends. Hosted compute is billed
+through the warm timeout; Code Interpreter sessions are metered separately.
 
-**Read [docs/delivery/cleanup.md](../docs/delivery/cleanup.md) before you run notebook 36, not after.** Nothing here deletes an agent - that is deliberate, so a room can inspect what it built and a facilitator can show the same agent twice. It also means nothing is torn down for you.
+**Assign a cleanup owner before provisioning.** Record the exact resources
+in the [cleanup inventory](../docs/delivery/cleanup.md), including connections,
+toolboxes and Search resources shared with later labs. The notebooks do not
+remove them. Check for other users before retiring any workshop resource.
 
-> **Validation on 16 and 17 December 2026.** Reviewers accepted notebooks 34 to 36. Hosted container evidence includes service logs. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) lists each run, model and cost. Published copies omit outputs.
+> **[24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md) on `c2a4ae6`:** 34–36 did not run. Compare the API contracts in 34, inspect retry settings in 35 and compare runtime definitions in 36. The hosted targets had been retired.
+>
+> **Historical validation on 16 and 17 December 2026.** Reviewers accepted notebooks 34 to 36. Hosted container evidence includes service logs. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) lists each run, model and cost. Published copies omit outputs.
 
 ## Before you start
 
@@ -30,19 +39,14 @@ python -S scripts/check_pth.py --venv .venv
 
 These notebooks assume the earlier folders. Numbering is global across the repository, so run in number order.
 
-The facilitator must provision the shared resources before attendees reach this
-folder:
+The facilitator prepares shared resources once per project:
 
-```powershell
-python scripts/provision_foundry_agents.py
-python scripts/deploy_hosted_agent.py
-```
-
-The first command creates the Toolbox used by notebook 35. The second deploys
-**both** hosted-agent implementations compared in notebook 36 - that is what it
-does by default. To deploy just one, pass `--agent messages` or `--agent sdk`.
-Both commands are idempotent and preserve existing agents; hosted-agent builds
-can take several minutes, so do not make every attendee trigger one.
+- **35:** Follow the [dedicated Search toolbox run sheet](../docs/facilitator/run-sheets/35-toolbox-and-skills.md).
+  Confirm the served fraud index and Entra MCP connection. The general
+  provisioning script targets a different toolbox.
+- **36:** Check the [hosted-agent prerequisites](../docs/facilitator/run-sheets/36-hosted-claude-agent.md).
+  If needed, the facilitator deploys both implementations in advance with
+  `python scripts/deploy_hosted_agent.py`. Attendees invoke the prepared agents.
 
 ## Notebooks
 

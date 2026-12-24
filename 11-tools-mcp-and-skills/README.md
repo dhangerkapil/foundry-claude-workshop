@@ -2,8 +2,8 @@
 
 This pillar teaches versioned tool distribution, procedure loading and a narrow
 banking authorization boundary. The [lab catalog](../config/lab-catalog.yaml)
-lists published exercises. The [evidence register](../docs/probes/t24-phase2-checkpoint.md)
-records the checks behind each result.
+lists published exercises. The [earlier evidence register](../docs/probes/t24-phase2-checkpoint.md)
+records the original checks.
 
 | | |
 | --- | --- |
@@ -38,13 +38,16 @@ Review the [compatibility matrix](../docs/compatibility.md) for model, hosting a
 
 ## Exercises and trust boundaries
 
-Use the generated notebook links below and check each dated validation receipt.
-The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 38 and 40 on 17 December 2026. For 39, follow the [basic setup guide](../docs/delivery/skills-prerequisites.md) and demonstrate through step 5.
+For 39, follow the [basic setup guide](../docs/delivery/skills-prerequisites.md).
+Step 5 promotes the toolbox. In step 6 check that each `load_skill` result
+matches its reviewed procedure, each response ends with `end_turn` and both
+drafts carry `DRAFT FOR HUMAN REVIEW`. **Stop if either label is missing.**
+Keep the failed check for review rather than adding the label or replaying the call.
 
 | Notebook | Outcome | Delivery |
 | --- | --- | --- |
-| `38-foundry-toolbox-for-claude.ipynb` | Versioned sandbox arithmetic over a synthetic snapshot, with explicit promotion and client approval. | Core, accepted |
-| `39-foundry-skills-over-mcp.ipynb` | Versioned credit-memo and SAR-narrative instructions served as MCP resources. | Draft check failed on 18 December |
+| `38-foundry-toolbox-for-claude.ipynb` | Versioned sandbox arithmetic over a synthetic snapshot, with explicit promotion and client approval. | Core |
+| `39-foundry-skills-over-mcp.ipynb` | Versioned credit-memo and SAR-narrative instructions served as MCP resources. | Demo: verify both drafts |
 | `40-read-only-banking-mcp.ipynb` | A least-privilege banking MCP server over D02 with an auditable approval boundary. | Core |
 
 Legacy module 15 is retained as a mapping to module 26 (notebook 38), not a separate future notebook.
@@ -55,12 +58,16 @@ host's startup account grant on every MCP call; it rejects extra approval flags,
 overlarge requests and unknown/write tools. Its identity boundary is local OS
 process ownership, not a remotely authenticated banking user.
 
-Skills contain instructions, not permissions. Notebook 39 exposes only reviewed
-procedure reads to Claude and requires evidence that each pinned skill was loaded.
-The original project still denies package uploads. On 18 December 2026, a
-separate basic project served both pinned procedures over MCP. The credit draft
-reached its output limit without the required human-review label. Execution
-stopped before SAR drafting. Neither draft was accepted.
+Skills contain instructions, not permissions. In the [24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md)
+(one authorized attempt on `c2a4ae6`), both loaded procedures matched reviewed
+revision 2. The credit memo and suspicious activity report (SAR) drafts both
+carried the label. That is not a guarantee of future output or factual accuracy.
+Check source references with the underwriter and BSA officer.
+
+The [18 December 2026 failure](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+remains valid historical evidence: a separate basic project served the pinned
+procedures, but the credit draft hit its output limit without the label. The
+guard stopped execution before the SAR draft.
 
 ## Cost, evidence and cleanup
 

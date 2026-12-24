@@ -4,7 +4,8 @@ This pillar teaches Microsoft Agent Framework on Claude in Microsoft Foundry: an
 with tools, sessions and middleware (45), a checkpointed AML-to-SAR workflow where the
 analyst decides (46), a skills harness with an advisor approval gate (47) and, as an
 extension, A2A delegation between a KYC orchestrator and two specialist A2A agents (48).
-The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records accepted runs for 45 to 48 on 17 December 2026. The A2A exercise uses an in-memory transport.
+The A2A transport runs in memory. The [17 December 2026 validation](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+records the earlier runs of 45 to 48, not the outcome of the later rehearsal.
 
 | | |
 | --- | --- |
@@ -41,6 +42,16 @@ Catalog durations include teaching time.
 | `46-aml-sar-workflow.ipynb` | A deterministic D03 investigation workflow with checkpoints and investigator approval. | Core |
 | `47-harness-research-assistant.ipynb` | A bounded research harness with file skills, deterministic tools and an advisor approval gate over synthetic portfolio data. | Core |
 | `48-a2a-kyc-orchestration.ipynb` | A KYC orchestrator that delegates sanctions and adverse-media checks to A2A agents through Agent Framework `A2AAgent`, with the A2A servers running in memory. | Extension |
+
+**48 was incomplete in the [24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md)**
+(one authorized attempt on `c2a4ae6`). Both specialists responded before the
+simulated failure. The final parameter probe hit HTTP 429 (rate limiting),
+not the expected HTTP 400. That leaves the parameter check unverified.
+
+Compare the specialist `outcomes` and source IDs. If a specialist fails or is
+missing, mark screening incomplete. Hand the evidence and any unresolved checks
+to a human analyst without an onboarding decision or automatic replay. See the
+[48 run sheet](../docs/facilitator/run-sheets/48-a2a-kyc-orchestration.md).
 
 Legacy modules 09 and 10 map to modules 33 and 34 (notebooks 45 and 46); they do not add duplicate notebook deliverables.
 

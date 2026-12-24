@@ -1,6 +1,6 @@
 # Messages API
 
-Prove which Claude you are actually talking to, authenticate with Entra ID, and learn to read the three failure modes that look alike. Start here.
+Check which Claude deployment you are using, authenticate with Entra ID, and learn to read the three failure modes that look alike. Start here.
 
 | | |
 | --- | --- |
@@ -10,7 +10,9 @@ Prove which Claude you are actually talking to, authenticate with Entra ID, and 
 
 **Read the deep dive first.** A notebook that runs is not the same as a notebook you understand.
 
-> **Validation on 16 and 17 December 2026.** Reviewers accepted notebooks 01 to 05. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) lists each run, model and cost. Published copies omit outputs.
+> **[24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md) on `c2a4ae6`:** all five control-plane cells in 01 ran without inference, but ambiguous quota evidence left hosting unverified. Check the deployment version rather than inferring hosting from a capacity estimate.
+>
+> **Historical validation on 16 and 17 December 2026.** Reviewers accepted notebooks 01 to 05. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) lists each run, model and cost. Published copies omit outputs.
 
 ## Before you start
 

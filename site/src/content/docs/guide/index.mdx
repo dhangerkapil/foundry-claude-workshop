@@ -10,6 +10,10 @@ import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
 
 This guide takes you from a first conversation to an owned agentic AI roadmap in three steps. It follows the shape of the [Microsoft Zero Trust Workshop](https://microsoft.github.io/zerotrustassessment/guide): prepare, run the sessions pillar by pillar, then turn the results into a plan.
 
+:::tip[Open with a decision, not an empty board]
+Start the first session with the ten-minute [payment release challenge](../challenge/): the room predicts a payment decision, changes one input, names the human owner and imports the evidence into the board. That gives the board its first real entry. The challenge page also maps five routes (A to E) to their labs, the action each ends with, the evidence to bring and who takes it over.
+:::
+
 ## The engagement at a glance
 
 Six phases take you from a 30-minute scoping call to teardown, and each one hands over an artifact. Steps 1 to 3 below walk through them.
@@ -24,7 +28,7 @@ Six phases take you from a 30-minute scoping call to teardown, and each one hand
 
 2. **Read the delivery guide.** The [delivery guide](delivery-guide/) explains the engagement model, the time boxes, tenancy, data handling and what success looks like.
 
-3. **Share the pitch deck.** Use the customer pitch deck to agree the scope and the pillars with your sponsor in a 30-minute scoping call. The deck is published with the workshop materials in the repository.
+3. **Share the [customer pitch deck](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/docs/deck/agentic-ai-immersion-workshop.pptx).** Ask the sponsor to choose one decision, one pillar and one person who can sign off on the evidence.
 
 4. **Run the readiness assessment for a baseline.** Run the [readiness assessment](../assess/) under your own identity. It is read-only, uses no inference tokens by default and writes an export that you review, redact and share one to two weeks before the sessions.
 
@@ -36,7 +40,7 @@ Six phases take you from a 30-minute scoping call to teardown, and each one hand
 
 <Steps>
 
-1. **Open the workshop board.** Open the [workshop board](../board/) on the facilitator's machine and import the readiness export if you have one. Imported findings fill notes and suggest a status; the room confirms each one.
+1. **Make the first decision.** Try the [payment release challenge](../challenge/), then merge its JSON into the [practice board](../board/?workshop=challenge-a1). Open TLS-002 and agree an owner and a date. Use synthetic examples only on the public site. Review real readiness findings privately on a customer-controlled copy of the board. An import suggests a status; the room decides.
 
 2. **Choose your pillars in the proposed order.** Customers can pick a subset. The proposed groupings are:
    - Session A: [1. Foundations and readiness](../pillars/foundations/) and [2. Claude on Foundry](../pillars/claude-on-foundry/)
@@ -55,7 +59,7 @@ Six phases take you from a 30-minute scoping call to teardown, and each one hand
 
 <Steps>
 
-1. **Generate the report.** The board builds a roadmap report: P0 tasks are Immediate; P1, P2 and P3 tasks map to 30, 60 and 90+ days. It also lists top risks, low-hanging fruit and follow-ups.
+1. **Generate the report.** Choose **Open the report** on your board so you see the same workshop. For the [practice report](../report/?workshop=challenge-a1), find TLS-002 and explain the evidence behind it. P0 tasks are Immediate; P1, P2 and P3 tasks map to 30, 60 and 90+ days.
 
 2. **Review the findings with the sponsor.** Walk the report in a one-hour closeout. Confirm the P0 items in Secure and govern have owners.
 

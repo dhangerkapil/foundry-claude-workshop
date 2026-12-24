@@ -1,7 +1,16 @@
 # Capstone: front door to examiner
 
-One built notebook follows anchor customer A1, Tidewater Provisions LLC, from
-onboarding to the examiner evidence pack and a workshop board export. The [validation report](../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts) records a cited hold note and grounded SAR on 17 December 2026. A later offline fix removes the labelled reviewer comment from the exported file note.
+[Lab 62](62-front-door-to-examiner.ipynb) follows Tidewater Provisions LLC from
+onboarding to the examiner evidence pack and a workshop board export. Bring
+the [payment challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/)
+handoff and, if available, the [Lab 57](../16-secure-and-govern/57-runtime-policy-acs-hooks.ipynb)
+enforcement receipt. The [17 December 2026 evidence](../WORKSHOP-VALIDATION-REPORT.md#what-to-expect-in-the-room)
+predates the offline fix that removes a reviewer comment from the file note.
+
+In the [24 December 2026 rehearsal](../docs/delivery/customer-rehearsal.md)
+(one authorized attempt on `c2a4ae6`), the hold note cited supplied sources
+and the SAR draft passed grounding. The isolated run still reported **nine
+missing upstream artifacts**. A good draft does not make a complete pack.
 
 | | |
 | --- | --- |
@@ -22,11 +31,12 @@ and the BSA officer decide.
 
 ## Prerequisites
 
-Complete [setup and preflight](../00-setup/README.md), using Entra ID and
-synthetic data only, with the `small` role pointing at a Claude Haiku 5.5
-deployment and nonzero prices in the gitignored model configuration. Notebooks
-37-61 are recommended first: the capstone reuses their helpers and reports which
-of their local receipts exist, without reading or copying their contents.
+For live calls, complete [setup and preflight](../00-setup/README.md) with
+Entra ID, the `small` role pointing at Claude Haiku 5.5 and nonzero prices in
+the local model configuration. For an **offline rehearsal**, set
+`MODEL_ACCESS = False` in the setup cell. You still need the workshop environment
+and model configuration. The pack records which drafts were not made.
+Use synthetic data only. Notebooks 37-61 are recommended, not mandatory.
 
 ```powershell
 uv sync --locked --python 3.13 --all-extras
@@ -57,19 +67,25 @@ re-implement, these helpers through `src/fsi_workshop/capstone.py`:
 
 The policy sections for the cited hold note come from a local stand-in shaped
 like the lab 41 Foundry IQ response; lab 41 performs the live retrieval. The
-trace, evaluation and release-gate sections record only whether labs 53, 54 and
-56 left evidence; a missing receipt is reported as missing and becomes an
-action-plan item.
+step 7 inventory checks for local receipts from **41, 43, 46, 53, 54, 56,
+57, 60 and 61**. Check each `present` or `missing` entry against the local
+artifacts. An absent receipt does not prove that the earlier lab failed.
+Record the gap, an owner and a due date. Do not fill it with a past result.
 
 ## Evidence and cleanup
 
-Run sheet: [62](../docs/facilitator/run-sheets/62-front-door-to-examiner.md).
-The notebook writes `.artifacts/62-capstone/examiner-pack.json` and
-`.artifacts/62-capstone/board-import.json`; both stay gitignored. Import the
-board file with **Merge with my entries**; every status stays Not Reviewed with
-a suggestion, an owner role and a target date for the room to accept or reject.
-The notebook creates no Azure resource and contains no deletion code. Finish
-with the [final cleanup inventory](../docs/delivery/cleanup.md#capstone-and-final-cleanup-62).
+Keep `.artifacts/62-capstone/examiner-pack.json` local. On the
+[challenge board](https://dhangerkapil.github.io/foundry-claude-workshop/board/?workshop=challenge-a1),
+choose **Merge with my entries**, then **Import file**. Import the challenge
+handoff and `.artifacts/62-capstone/board-import.json` once each. Do not import
+the examiner pack. On **TLS-002**, compare the challenge's release denial
+with the capstone's approval denial. New suggestions stay **Not Reviewed**
+until a person examines the evidence. Confirm the owner, date and status
+with the team, then export the board.
+
+The notebook creates no Azure resources. Use the [run sheet](../docs/facilitator/run-sheets/62-front-door-to-examiner.md)
+and [final cleanup inventory](../docs/delivery/cleanup.md#capstone-and-final-cleanup-62)
+to close out shared resources from earlier labs.
 
 Legacy module 21 maps to module 50 (notebook 62). Legacy modules 12, 14, 16 and
 17 elsewhere are already covered by built module 13. These retained identifiers
@@ -87,7 +103,7 @@ are not additional notebooks.
 | --- | --- |
 | [`62-front-door-to-examiner.ipynb`](62-front-door-to-examiner.ipynb) | Capstone: from front door to examiner |
 
-**1 notebooks, about 1.5 hours.**
+**1 notebook, about 1.5 hours.**
 
 <!-- END GENERATED: track-index -->
 

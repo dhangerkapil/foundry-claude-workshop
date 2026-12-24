@@ -9,6 +9,8 @@ import {
   serializeStored,
   parseImport,
   applyImport,
+  mergeImport,
+  resolveConflicts,
   exportJson,
   exportCsv,
   parseCsv,
@@ -17,6 +19,7 @@ import {
   ZT_CSV_COLUMNS,
   buildReport,
   NOTES_MAX,
+  EVIDENCE_MAX,
 } from '../../src/lib/board-state.mjs';
 
 const catalog = new Map([
@@ -96,19 +99,144 @@ test("parseImport takes the readiness export's workshopImport block as suggestio
   assert.equal(r.warnings.length, 1);
 });
 
-test('applyImport replaces or merges', () => {
+test('applyImport replaces, or merges keeping the room decisions', () => {
   const current = { 'SEC-001': { status: 'planned', owner: 'Ana', notes: 'old' }, 'SEC-002': { status: 'blocked' } };
   const incoming = { 'SEC-001': { status: 'completed' } };
   assert.deepEqual(applyImport(current, incoming, 'replace'), { 'SEC-001': { status: 'completed' } });
+  // F321: the room set "planned"; a merge never overwrites it.
   assert.deepEqual(applyImport(current, incoming, 'merge'), {
-    'SEC-001': { status: 'completed', owner: 'Ana', notes: 'old' },
+    'SEC-001': { status: 'planned', owner: 'Ana', notes: 'old' },
     'SEC-002': { status: 'blocked' },
   });
+  // A status restores only into a task the room has not reviewed.
+  assert.equal(applyImport({}, incoming, 'merge')['SEC-001'].status, 'completed');
   const merged = applyImport(current, { 'SEC-001': { notes: 'new', suggestedStatus: 'completed' } }, 'merge', 'readiness');
   assert.equal(merged['SEC-001'].notes, 'old\n\nnew');
   assert.equal(merged['SEC-001'].status, 'planned');
   assert.equal(current['SEC-001'].notes, 'old', 'input not mutated');
   assert.throws(() => applyImport(current, incoming, 'append'));
+});
+
+test('F321: challenge then Lab 62 import keeps the room owner, date, status and follow-up; evidence from both kept', () => {
+  const sgCatalog = new Map([['TLS-002', 'tools-mcp-skills']]);
+  const challenge = JSON.stringify({
+    workshopImport: {
+      metadata: { formatVersion: '1.0', source: 'Challenge A1' },
+      configuration: { pillars: { 'tools-mcp-skills': { taskOverrides: { 'TLS-002': {
+        status: 'not-reviewed', suggestedStatus: 'follow-up', evidence: 'A1: USD 10,000 by a human with no eligible checker is denied (checker_required).',
+      } } } } },
+    },
+  });
+  const lab62 = JSON.stringify({
+    workshopImport: {
+      metadata: { formatVersion: '1.0', source: 'fsi-workshop capstone 62' },
+      configuration: { pillars: { 'tools-mcp-skills': { taskOverrides: { 'TLS-002': {
+        status: 'not-reviewed', suggestedStatus: 'in-progress', owner: 'Payments operations lead', targetDate: '2027-01-15',
+        evidence: 'PAY-1 hold/human', notes: 'PAY-1 hold/human',
+      } } } } },
+    },
+  });
+  const a = parseImport(challenge, sgCatalog);
+  assert.equal(a.label, 'Challenge A1');
+  let s = mergeImport({}, a.pillars['tools-mcp-skills'], a).state;
+  assert.equal(s['TLS-002'].status, undefined, 'a handoff never sets a status');
+  assert.equal(s['TLS-002'].suggestedStatus, 'follow-up');
+  // The room assigns the owner and the date.
+  s = { 'TLS-002': { ...s['TLS-002'], owner: 'Case reviewer', targetDate: '2027-02-05' } };
+  const b = parseImport(lab62, sgCatalog);
+  const r = mergeImport(s, b.pillars['tools-mcp-skills'], b);
+  const t = r.state['TLS-002'];
+  assert.equal(t.owner, 'Case reviewer');
+  assert.equal(t.targetDate, '2027-02-05');
+  assert.equal(t.suggestedStatus, 'follow-up');
+  assert.equal(t.status, undefined);
+  assert.match(t.evidence, /\[Challenge A1\] A1: USD 10,000/);
+  assert.match(t.evidence, /\[fsi-workshop capstone 62\] PAY-1 hold\/human/);
+  assert.deepEqual(r.conflicts.map((c) => c.field).sort(), ['owner', 'suggestedStatus', 'targetDate']);
+  assert.deepEqual(r.conflicts.find((c) => c.field === 'owner'), { taskId: 'TLS-002', field: 'owner', room: 'Case reviewer', imported: 'Payments operations lead' });
+  // Re-importing the same file adds no duplicate evidence.
+  assert.equal(mergeImport(r.state, b.pillars['tools-mcp-skills'], b).state['TLS-002'].evidence, t.evidence);
+  // The explicit confirm path replaces only the chosen fields.
+  const chosen = resolveConflicts(r.state, r.conflicts, ['TLS-002:owner', 'TLS-002:targetDate']);
+  assert.equal(chosen['TLS-002'].owner, 'Payments operations lead');
+  assert.equal(chosen['TLS-002'].targetDate, '2027-01-15');
+  assert.equal(chosen['TLS-002'].suggestedStatus, 'follow-up');
+  assert.equal(chosen['TLS-002'].evidence, t.evidence);
+  // A room status is never raised by an import, even from a board export.
+  const blocked = mergeImport({ 'TLS-002': { status: 'blocked' } }, { 'TLS-002': { status: 'completed' } });
+  assert.equal(blocked.state['TLS-002'].status, 'blocked');
+  assert.deepEqual(blocked.conflicts, [{ taskId: 'TLS-002', field: 'status', room: 'blocked', imported: 'completed' }]);
+});
+
+test('F332: an existing room entry keeps its effective Not Reviewed status; an empty task restores it', () => {
+  const room = { 'TLS-002': { owner: 'Case reviewer', suggestedStatus: 'follow-up', evidence: '[Payment release challenge A1] x' } };
+  const m = mergeImport(room, { 'TLS-002': { ...room['TLS-002'], status: 'completed' } });
+  assert.equal(m.state['TLS-002'].status, undefined, 'never completed silently');
+  assert.deepEqual(m.conflicts, [{ taskId: 'TLS-002', field: 'status', room: 'not-reviewed', imported: 'completed' }]);
+  assert.equal(resolveConflicts(m.state, m.conflicts, ['TLS-002:status'])['TLS-002'].status, 'completed', 'only by explicit choice');
+  // Restoring into a genuinely empty workshop still works.
+  const fresh = mergeImport({}, { 'TLS-002': { status: 'completed', owner: 'Case reviewer' } });
+  assert.equal(fresh.state['TLS-002'].status, 'completed');
+  assert.deepEqual(fresh.conflicts, []);
+});
+
+test('F330: an entry that will not fit is reported as overflow, never dropped or cut; dedupe needs the identical labelled entry', () => {
+  for (const [field, max] of [['notes', NOTES_MAX], ['evidence', EVIDENCE_MAX]]) {
+    const roomText = 'r'.repeat(960);
+    const lab62 = 'PAY-2026-120003 checker_required hold';
+    const m = mergeImport({ 'TLS-002': { status: 'blocked', [field]: roomText } }, { 'TLS-002': { [field]: lab62 } }, { source: 'readiness', label: 'fsi-workshop capstone 62' });
+    assert.equal(m.overflow.length, 1, field);
+    assert.deepEqual({ ...m.overflow[0], length: undefined }, { taskId: 'TLS-002', field, length: undefined, max, room: 960 });
+    assert.ok(m.overflow[0].length > max);
+    // Exactly at the limit it fits, in full and labelled.
+    const entry = `[fsi-workshop capstone 62] ${lab62}`;
+    const fit = 'f'.repeat(max - entry.length - 2);
+    const ok = mergeImport({ 'TLS-002': { [field]: fit } }, { 'TLS-002': { [field]: lab62 } }, { source: 'readiness', label: 'fsi-workshop capstone 62' });
+    assert.deepEqual(ok.overflow, []);
+    assert.equal(ok.state['TLS-002'][field], `${fit}\n\n${entry}`);
+    assert.equal(ok.state['TLS-002'][field].length, max);
+  }
+  // The same text from another source is still added: dedupe checks the label too.
+  const a = mergeImport({ 'TLS-002': { notes: '[Room] hold' } }, { 'TLS-002': { notes: 'hold' } }, { label: 'fsi-workshop capstone 62' });
+  assert.equal(a.state['TLS-002'].notes, '[Room] hold\n\n[fsi-workshop capstone 62] hold');
+  // A substring of a longer entry is not a duplicate.
+  const b = mergeImport({ 'TLS-002': { notes: '[fsi-workshop capstone 62] hold; PAY-1' } }, { 'TLS-002': { notes: 'hold' } }, { label: 'fsi-workshop capstone 62' });
+  assert.match(b.state['TLS-002'].notes, /PAY-1\n\n\[fsi-workshop capstone 62\] hold$/);
+  // Re-importing the board's own export (unlabelled, identical text) adds nothing.
+  const own = '[A] x\n\n[B] y';
+  assert.equal(mergeImport({ 'TLS-002': { notes: own } }, { 'TLS-002': { notes: own } }).state['TLS-002'].notes, own);
+});
+
+test('F330 hold: a labelled import is never deduped against unlabelled room text, and never loses its label into an empty field', () => {
+  const label = 'fsi-workshop capstone 62';
+  for (const [field, max] of [['notes', NOTES_MAX], ['evidence', EVIDENCE_MAX]]) {
+    // The room typed the same text, unlabelled: the Lab 62 entry is still added, labelled.
+    const lab62 = 'PAY-2026-120001 allow; PAY-2026-120002 checker_required hold; PAY-2026-120003 hold';
+    const room = { 'TLS-002': { status: 'blocked', owner: 'Case reviewer', due: '2027-02-05', [field]: lab62 } };
+    const same = mergeImport(room, { 'TLS-002': { [field]: lab62 } }, { source: 'readiness', label });
+    assert.deepEqual(same.overflow, [], field);
+    assert.equal(same.state['TLS-002'][field], `${lab62}\n\n[${label}] ${lab62}`, field);
+    // A labelled import from a board export is not a round trip either.
+    const boardLabelled = mergeImport(room, { 'TLS-002': { [field]: lab62 } }, { source: 'board', label });
+    assert.equal(boardLabelled.state['TLS-002'][field], `${lab62}\n\n[${label}] ${lab62}`, field);
+    // Into an empty field, a full-length entry whose label would pass the limit overflows; nothing is stored unlabelled.
+    const full = 'x'.repeat(max);
+    const empty = mergeImport({}, { 'TLS-002': { [field]: full } }, { source: 'readiness', label });
+    assert.equal(empty.overflow.length, 1, field);
+    assert.deepEqual(empty.overflow[0], { taskId: 'TLS-002', field, length: max + label.length + 3, max, room: 0 });
+    assert.equal(empty.state['TLS-002'], undefined, field);
+    // Unlabelled (no source label, readiness): stored as is at exactly the limit.
+    assert.equal(mergeImport({}, { 'TLS-002': { [field]: full } }, { source: 'readiness' }).state['TLS-002'][field], full);
+  }
+  // Both fields at once, as in the reviewer's repro: two overflow entries, both reported.
+  const both = mergeImport({}, { 'TLS-002': { notes: 'n'.repeat(NOTES_MAX), evidence: 'e'.repeat(EVIDENCE_MAX) } }, { source: 'readiness', label });
+  assert.deepEqual(both.overflow.map((o) => o.field).sort(), ['evidence', 'notes']);
+});
+
+test('F329: the report lists every task with evidence or notes, whatever its status', () => {
+  const state = { 'secure-govern': { 'SEC-001': { status: 'blocked', evidence: '[A1] e', notes: '[capstone 62] n' }, 'SEC-002': { status: 'completed', notes: 'done' } } };
+  const r = buildReport(tasks, state, pillars);
+  assert.deepEqual(r.evidence.map((t) => [t.id, t.evidence, t.notes]), [['SEC-001', '[A1] e', '[capstone 62] n'], ['SEC-002', undefined, 'done']]);
 });
 
 test('CSV export keeps the ZT base schema, adds six columns, guards formulas and round-trips', () => {

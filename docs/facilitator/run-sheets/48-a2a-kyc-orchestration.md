@@ -7,16 +7,22 @@ capacity: {requests_per_learner: 12, max_output_tokens: 700, cold_start: false}
 tasks: []
 zt: []
 last_verified: 2026-12-17
+last_live_attempt: 2026-12-24
+live_status: incomplete
 by: claude
 ---
 
 # 48 (extension) - A2A: a KYC orchestrator with sanctions and adverse-media agents
 
-**Accepted on 2026-12-17.** The A2A transport ran in memory. See the [validation report](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts).
+**Incomplete · [24 December 2026 rehearsal](../../delivery/customer-rehearsal.md) · one authorized attempt on `c2a4ae6`.**
+Both specialists responded before the simulated failure. The final parameter
+probe returned HTTP 429 instead of the expected HTTP 400. Throttling did not
+test the parameter rule. No retry was made. The [17 December 2026 acceptance](../../../WORKSHOP-VALIDATION-REPORT.md#current-notebook-execution-receipts)
+belongs to a different run. The A2A transport is in memory.
 
 ## Before (T-1)
 
-From the repository root run `python scripts/run_notebooks.py --match 48-a2a-kyc-orchestration --timeout 600`.
+For a separately authorized live check, run `python scripts/run_notebooks.py --match 48-a2a-kyc-orchestration --timeout 600` once from the repository root.
 Pass condition: step 1 returns `WL-0002` at `0.92` with `date of birth 1993-06-26 against
 1961-03-09: different`; step 2 returns `AM-301` and `AM-302` as relevant; step 4 reports
 both agents `completed` for both files and neither summary approves or rejects onboarding;
@@ -52,14 +58,18 @@ opened. The networked route is the stretch challenge.
 | 4 | Next code cell | Code under `Step 3` | Claude reviewer behind the adverse-media A2A server | The ids, not the wording | Media text is data, not instructions. | `completed`, same ids | Auth error: run preflight. `failed`: show the message. |
 | 5 | Next code cell | Code under `Step 4` | Orchestrator calls both tools per file | `outcomes` | The analyst decides; FCC dispositions. | Two summaries, all `completed` | `MiddlewareFailure`: the budget stopped it; say so. |
 | 6 | Next two code cells | Failure injection and skill/card negative test | Broken reviewer; unknown skill and agent; no model in the negative test | `failed` (twice), `error` | Task states make failure visible. | A logged `A2AExecutor` traceback, then the states in the notebook | A clean summary after a failure is a finding: raise it. |
-| 7 | Next code cell | Code under `Negative test: a parameter Claude 5.5 rejects` | One Claude request at `max_tokens=16` with `temperature`, own guard (1 request) | `status 400` | Claude 5.5 rejects sampling parameters; check your code. | `status 400 -> ... temperature ...` | Any 2xx is a finding: the deployment accepted it. An auth error is not a 400: run preflight. |
+| 7 | Next code cell | Code under `Negative test: a parameter Claude 5.5 rejects` | One Claude request at `max_tokens=16` with `temperature`, own guard (1 request) | HTTP status and parameter name | Only a 400 naming `temperature` demonstrates the expected rejection. | `status 400 -> ... temperature ...` | On 429, stop and record an incomplete probe. Hand off to a human without replay. Flag 2xx as unexpected acceptance; check preflight for auth errors. |
 
 ## Room risks and fallback ladder
 
-Steps 1-2 and the skill/card negative test need no model; the unsupported-parameter probe makes one Claude request. Claude's wording varies; the ids, the
-outcomes and the absence of an onboarding decision are what to check. If Claude may
-skip a tool call, re-run the cell and show `outcomes`. If Claude is unavailable, run
-steps 1-2 and the skill/card negative test (not the parameter probe) and say precisely that no Claude call ran.
+- Compare each file's `outcomes` with the two expected specialists and source IDs.
+  A missing or failed call means incomplete screening, even if the summary sounds
+  confident. Do not approve or reject onboarding.
+- Keep a real HTTP 429 separate from the simulated specialist failure. Preserve
+  the status, completed checks and gaps for a human analyst. No automatic replay:
+  do not rerun the cell or notebook to replace an incomplete result.
+- Without model access, show steps 1–2 and the skill/card negative test only.
+  Label this offline; the parameter probe would send a real request.
 
 ## Questions for the room
 
@@ -69,7 +79,9 @@ steps 1-2 and the skill/card negative test (not the parameter probe) and say pre
 
 ## Evidence and retention
 
-Offline evidence: `tests/unit/test_a2a_kyc.py`.
+Offline evidence: `tests/unit/test_a2a_kyc.py`. The 24 December rehearsal
+recorded USD 0.0022687 and held USD 0.07 separately. The hold is not a
+measured charge.
 
 No Azure resource is created and nothing is written to disk. See
 [cleanup](../../delivery/cleanup.md).

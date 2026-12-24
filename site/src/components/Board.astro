@@ -25,7 +25,7 @@ const lanes = data.pillars.map((p) => ({
     <strong>This browser can't save board entries</strong> (storage is blocked or full). Entries saved earlier still show, but new changes last only until you leave this page. Export JSON before you close it.
   </div>
   <p class="ws-board-privacy">
-    Your entries stay in this browser only (key <code id="ws-key-prefix">aai:v1:default:*</code>). Nothing is sent anywhere. Workshop:{' '}
+    <strong>Use synthetic data on the public site.</strong> Your entries stay in this browser only (key <code id="ws-key-prefix">aai:v1:default:*</code>). Other pages on this origin can read that storage. Use a customer-controlled origin for real assessments. Workshop:{' '}
     <strong id="ws-workshop-id">default</strong> (add <code>?workshop=&lt;name&gt;</code> to the address to keep workshops apart).
   </p>
 
@@ -46,6 +46,18 @@ const lanes = data.pillars.map((p) => ({
   </div>
   <div id="ws-live" class="ws-live" role="status" aria-live="polite"></div>
   <div id="ws-errors" class="ws-errors" role="alert" hidden></div>
+  <section id="ws-conflicts" class="ws-conflicts" aria-labelledby="ws-conflicts-title" hidden>
+    <h2 id="ws-conflicts-title">The import differs from what the room decided</h2>
+    <p>
+      The room's values were kept. Evidence and notes from both sources were added, labelled by source. To use an imported
+      value instead, tick it and choose <strong>Replace ticked fields</strong>.
+    </p>
+    <ul id="ws-conflict-list"></ul>
+    <div class="ws-conflict-actions">
+      <button type="button" class="ws-btn" id="ws-conflict-replace">Replace ticked fields</button>
+      <button type="button" class="ws-btn" id="ws-conflict-keep">Keep the room's values</button>
+    </div>
+  </section>
 
   <div class="ws-tabs" role="tablist" aria-label="Pillars">
     {
@@ -166,6 +178,9 @@ const lanes = data.pillars.map((p) => ({
     isEmptyOverride,
     parseImport,
     applyImport,
+    mergeImport,
+    resolveConflicts,
+    FIELD_LABEL,
     exportJson,
     exportCsv,
   } from '../lib/board-state.mjs';
@@ -413,7 +428,51 @@ const lanes = data.pillars.map((p) => ({
     say('CSV exported.');
   });
 
-  // Import.
+  // Import. A merge keeps every value the room set (owner, target date,
+  // suggested follow-up, status) and lists each difference; replacing a value,
+  // or the whole board, needs an explicit choice (F321).
+  type Conflict = { taskId: string; field: string; room: string; imported: string };
+  let pending: { pillar: string; conflicts: Conflict[] }[] = [];
+  const conflictsBox = $('ws-conflicts');
+  const conflictList = $('ws-conflict-list');
+  const showValue = (field: string, v: string) => (field === 'status' || field === 'suggestedStatus' ? STATUS_LABEL[v] ?? v : v);
+  const showConflicts = () => {
+    conflictList.textContent = '';
+    const all = pending.flatMap((p) => p.conflicts);
+    conflictsBox.hidden = !all.length;
+    all.forEach((c, i) => {
+      const li = document.createElement('li');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = `ws-conflict-${i}`;
+      box.value = `${c.taskId}:${c.field}`;
+      const label = document.createElement('label');
+      label.htmlFor = box.id;
+      label.textContent = `${c.taskId} ${FIELD_LABEL[c.field]}: room "${showValue(c.field, c.room)}", import "${showValue(c.field, c.imported)}"`;
+      li.append(box, ' ', label);
+      conflictList.append(li);
+    });
+  };
+  $('ws-conflict-keep').addEventListener('click', () => {
+    pending = [];
+    showConflicts();
+    say("Kept the room's values.");
+  });
+  $('ws-conflict-replace').addEventListener('click', () => {
+    const chosen = [...conflictList.querySelectorAll<HTMLInputElement>('input:checked')].map((b) => b.value);
+    if (!chosen.length) {
+      say('Tick the fields to replace first.');
+      return;
+    }
+    for (const p of pending) {
+      state[p.pillar] = resolveConflicts(state[p.pillar], p.conflicts, chosen);
+      save(p.pillar);
+    }
+    pending = [];
+    showConflicts();
+    renderAll();
+    say(`Replaced ${chosen.length} field${chosen.length > 1 ? 's' : ''} with the imported value${chosen.length > 1 ? 's' : ''}.`);
+  });
   const fileInput = $<HTMLInputElement>('ws-import-file');
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
@@ -431,18 +490,49 @@ const lanes = data.pillars.map((p) => ({
     }
     showErrors([]);
     const mode = $<HTMLSelectElement>('ws-import-mode').value;
+    if (mode === 'replace' && !window.confirm('Replace every board entry for this workshop with the file? Owners, dates, statuses and evidence the room set will be lost. Choose Cancel to keep them (use Merge instead).')) {
+      say('Import cancelled. Nothing was changed.');
+      return;
+    }
+    // Merge every pillar first, apply nothing yet: an entry that won't fit
+    // rejects the whole import, so no evidence is lost and nothing half-saved (F330).
+    const next: Record<string, Record<string, any>> = {};
+    const conflictsFound: { pillar: string; conflicts: Conflict[] }[] = [];
+    const overflow: string[] = [];
     let n = 0;
     for (const p of data.pillars) {
       const incoming = r.pillars[p.pillar];
       if (!incoming && mode === 'merge') continue;
       if (!incoming && r.source === 'readiness') continue;
-      state[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
+      if (mode === 'merge') {
+        const m = mergeImport(state[p.pillar], incoming!, { source: r.source!, label: r.label });
+        next[p.pillar] = m.state;
+        if (m.conflicts.length) conflictsFound.push({ pillar: p.pillar, conflicts: m.conflicts });
+        for (const o of m.overflow)
+          overflow.push(
+            o.room
+              ? `${o.taskId} ${o.field === 'notes' ? 'Notes' : 'Evidence'}: the room's text plus the imported entry come to ${o.length} characters (limit ${o.max}). Export JSON to keep a copy, shorten the room's ${o.field} for ${o.taskId}, then import again.`
+              : `${o.taskId} ${o.field === 'notes' ? 'Notes' : 'Evidence'}: the imported entry with its source label comes to ${o.length} characters (limit ${o.max}). Shorten it in the file being imported, then import again.`,
+          );
+      } else next[p.pillar] = applyImport(state[p.pillar], incoming ?? {}, mode, r.source!);
       n += Object.keys(incoming ?? {}).length;
-      save(p.pillar);
+    }
+    if (overflow.length) {
+      showErrors(overflow);
+      say('Import rejected: an imported entry does not fit. Nothing was changed.');
+      return;
+    }
+    pending = conflictsFound;
+    for (const [pillar, st] of Object.entries(next)) {
+      state[pillar] = st;
+      save(pillar);
     }
     renderAll();
-    const what = r.source === 'readiness' ? 'readiness export: statuses kept as suggestions for review' : 'board export';
-    say(`Imported ${n} task entries from a ${what} (${mode}).`);
+    showConflicts();
+    const what = r.source === 'readiness' ? `${r.label || 'readiness export'}: statuses kept as suggestions for review` : 'board export';
+    const nc = pending.reduce((a, p) => a + p.conflicts.length, 0);
+    const kept = nc ? ` Kept ${nc} room value${nc === 1 ? '' : 's'} that differed from the import: see the list.` : '';
+    say(`Imported ${n} task ${n === 1 ? 'entry' : 'entries'} from ${what} (${mode}).${kept}`);
   });
 
   // Clear all data for every workshop (the shared-origin caveat in research 8.8).
@@ -470,6 +560,11 @@ const lanes = data.pillars.map((p) => ({
       }
     }
     for (const p of data.pillars) state[p.pillar] = {};
+    // Nothing from the previous room survives: pending conflicts, their
+    // values and their tick boxes go too (F331).
+    pending = [];
+    showConflicts();
+    showErrors([]);
     renderAll();
     if (!storage) say('Board entries cleared from this page. This browser blocks storage, so nothing was saved here.');
     else if (left === 0) say('All board data cleared from this browser.');

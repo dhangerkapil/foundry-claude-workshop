@@ -10,7 +10,7 @@
 
 ## The decision
 
-Every executable path uses Entra ID. Locally that means `az login` and the Azure default credential chain; in hosted workloads it means managed identity. No lab, `.env.example`, notebook, or CI job assigns an `ANTHROPIC_FOUNDRY_API_KEY`. Reference documentation still explains that Foundry supports key authentication so learners can recognize upstream examples.
+Cloud-backed labs use Entra ID. Locally that means `az login` for the selected workshop subscription; in hosted workloads it means managed identity. The payment challenge runs locally without credentials. No lab, `.env.example`, notebook, or CI job assigns an `ANTHROPIC_FOUNDRY_API_KEY`. Reference documentation still explains that Foundry supports key authentication so learners can recognize upstream examples.
 
 For an enterprise audience this is not a stylistic preference. A workshop that hands out shared API keys teaches a pattern the customer's own security review would reject, and it undermines the credibility of every governance lesson that follows.
 
@@ -47,36 +47,32 @@ All four verified. Scope is `https://ai.azure.com/.default` everywhere - there i
 
 The workshop code follows this: `fsi_workshop.auth.FOUNDRY_SCOPE` is `https://ai.azure.com/.default` and is the default for `token_provider()`, `build_client()` and the hosted Messages API container. A live probe on 2026-12-14 against Claude 5.5 Hosted on Azure ([`docs/probes/claude-foundry-2026-12-14.md`](probes/claude-foundry-2026-12-14.md)) showed that Foundry also still accepts the older `https://cognitiveservices.azure.com/.default` for inference, so that audience stays available as `COGNITIVE_SERVICES_SCOPE` for a resource that needs it. New code uses the Foundry audience.
 
-**Pin the tenant.** `AzureCliCredential` mints tokens in the Azure CLI's *default* tenant. If that is not the Foundry resource's tenant, the first call fails with `400 Token tenant ... does not match resource tenant`. The workshop credential reads `AZURE_TENANT_ID` from `.env` and passes it to the CLI credential, so set it.
+**Pin the workshop account.** Set `AZURE_SUBSCRIPTION_ID` and `AZURE_TENANT_ID` in `.env`. The [Python provider](../src/fsi_workshop/auth.py) checks the enabled subscription against the configured tenant, then passes the subscription alone to `AzureCliCredential`. It does not change the CLI default or fall back to another identity. Without a subscription, the library retains the CLI-first chain followed by `DefaultAzureCredential`; learner preflight requires a subscription. The [native Agent SDK](09-agent-sdk.md) has its own CLI profile setting.
+
+[Preflight](../00-setup/README.md) looks for the signed-in principal's grants only. A missing or unreadable result calls for a manual check, not an assignment to a different user. A failed prerequisite stops the smoke call. `--offline` still reads Azure metadata; use `validate-config` to avoid network access. The smoke checks report token presence, error type and HTTP status when available, not raw SDK errors. Reports still identify the account and subscription: keep them private.
 
 On slow or busy machines, raise `WORKSHOP_AZURE_CLI_TIMEOUT` (integer 10-600 seconds, default 180), then restart the notebook kernel to rebuild the cached credential.
 
 ### 1. Anthropic SDK - `AnthropicFoundry`
 
 ```python
-from anthropic import AnthropicFoundry
-from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+from fsi_workshop.clients import build_client
 
-client = AnthropicFoundry(
-    resource="fnd-workshop-01",                    # bare NAME, not a URL
-    azure_ad_token_provider=get_bearer_token_provider(
-        DefaultAzureCredential(), "https://ai.azure.com/.default"
-    ),
-)
+client = build_client()  # loads .env and the configured Microsoft Foundry endpoint
 ```
 
 ### 2. Agent Framework - `AnthropicFoundryClient`
 
 ```python
 from agent_framework.foundry import AnthropicFoundryClient
-from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+from fsi_workshop.auth import token_provider
+from fsi_workshop.config import get_config
 
+_, cfg = get_config()
 client = AnthropicFoundryClient(
-    model="claude-sonnet-5-5",                     # your deployment name (5.5 line-up)
-    resource="fnd-workshop-01",
-    azure_ad_token_provider=get_bearer_token_provider(
-        DefaultAzureCredential(), "https://ai.azure.com/.default"
-    ),
+    model=cfg.role("sonnet").deployment,
+    base_url=cfg.foundry.anthropic_base_url,
+    azure_ad_token_provider=token_provider(),
 )
 ```
 
@@ -111,7 +107,7 @@ The Agent Framework client has the same shape: `api_key` is resolved from `ANTHR
 
 1. `ANTHROPIC_FOUNDRY_API_KEY` is unset in the environment and absent from every `.env` file on the path. Fail loudly if found.
 2. `ANTHROPIC_FOUNDRY_AUTH_TOKEN` is unset. A static bearer token is the wrong tool here regardless of posture - see below.
-3. A token can actually be acquired for `https://ai.azure.com/.default`, and a smoke call succeeds. The smoke call also reports which `anthropic-version` the endpoint accepted (`2026-10-21` by default on anthropic 2.x); on a 400 it retries once with `2023-06-01` and, if that works, tells you to set `foundry.anthropic_version` in `config/models.yaml`.
+3. In authorized full preflight only, a token can be acquired for `https://ai.azure.com/.default` and the smoke request succeeds. The [smoke check](../src/fsi_workshop/cli.py) reports the accepted `anthropic-version`. An HTTP 400 with no version pinned triggers a separate probe with `2023-06-01`. If that works, preflight recommends setting `foundry.anthropic_version` in `config/models.yaml`. Budget for [SDK retries](../src/fsi_workshop/clients.py) as well. `--offline` skips both requests.
 
 CI already scans for secrets; extend it to fail on non-empty assignments, key-shaped values, or fixture files that would cause either credential variable to win. The variable names themselves must remain legal in documentation and negative preflight tests.
 
