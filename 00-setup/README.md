@@ -29,16 +29,16 @@ teams write a line of prompt code, you have to prove the environment is sound:
 the right identity, the right models, enough capacity, and no long-lived secrets
 anywhere.
 
-This is the unglamorous lab. It is also the one that prevents the 36 notebooks from
-failing in ways that look like model problems but are really identity, quota or
-configuration problems.
+Use this check before choosing live work from the 62 notebooks. If access isn't
+ready, try the [payment release challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/)
+without an account and record the setup gap as an owned follow-up.
 
 ## 3. Architecture
 
 ```mermaid
 flowchart LR
     A["Learner workstation<br/>fsi-workshop CLI"] -->|"1 - az login<br/>device code or browser"| B["Microsoft Entra ID"]
-    B -->|"2 - bearer token<br/>scope cognitiveservices"| A
+    B -->|"2 - bearer token<br/>scope ai.azure.com"| A
     A -->|"3 - POST /anthropic/v1/messages<br/>Authorization: Bearer"| C["Microsoft Foundry<br/><your-resource>.services.ai.azure.com"]
     C -->|"4 - RBAC check<br/>Cognitive Services User"| D["Deployment<br/>claude-sonnet-5-5"]
     D -->|"5 - response + usage"| A
@@ -54,7 +54,7 @@ API-key path is disabled.
 **Text-equivalent description.** There is exactly one authentication path in this
 workshop. The learner runs `az login`, which establishes a Microsoft Entra ID
 session on the workstation. The `fsi-workshop` CLI then asks that session for a
-bearer token scoped to `https://cognitiveservices.azure.com/.default`. Every call
+bearer token scoped to `https://ai.azure.com/.default`. Every call
 to the Foundry Anthropic-compatible endpoint carries that token in an
 `Authorization: Bearer` header. Foundry validates the token, checks that the
 signed-in identity holds a role that permits inference on the account, and routes
@@ -71,18 +71,20 @@ platform, not merely discouraged by this repository.
 | uv 0.13.13 | `uv --version`; [installation guide](https://docs.astral.sh/uv/getting-started/installation/) |
 | Azure CLI 2.60 or later | `az version` |
 | Azure Developer CLI and Foundry extension, for hosted labs | `azd version`; `azd ext list` |
-| An Azure subscription that is not a Free Trial | preflight checks this for you |
-| A role granting inference on the Foundry account | preflight checks this for you |
-| Two Claude deployments | preflight checks this for you |
+| An enabled, eligible subscription | Confirm tenant and subscription in `.env`; review the category check with your facilitator |
+| Inference access on the Microsoft Foundry account | Preflight checks assignments for your signed-in identity. A manual result requires an effective-access check. |
+| Deployments for `opus`, `sonnet` and `small` | Compare the three configured roles with the live inventory |
 
-**Planning allowance for the smoke call: under $0.001 per learner.** Preflight
-makes one short inference call, capped at 16 output tokens on the configured
-Sonnet 5.5 role. Use the current rates in `config/models.yaml` to estimate it;
-the actual deployment, input count and response usage appear in the receipt.
-Every other preflight check is a control-plane read.
+**Budget the smoke test before enabling it.** Full preflight requests a short
+reply capped at 16 output tokens on the configured Sonnet 5.5 role. Use the
+rates in `config/models.yaml` and allow for [SDK retries](../src/fsi_workshop/clients.py).
+An HTTP 400 with no version pinned can trigger a separate API-version probe.
+If retries aren't authorized, use `--offline` to skip inference entirely.
+A successful smoke receipt records the deployment and token counts, not a billing total.
 
-If you run preflight repeatedly while debugging, you are still spending
-fractions of a cent. Do not let cost anxiety stop you re-running it.
+Use `fsi-workshop preflight --offline` while diagnosing setup. This skips
+inference but still reads Azure. Only `validate-config` is fully local.
+If a prerequisite fails, preflight skips the paid call.
 
 ### 4.1 Subscription eligibility - check this at T-14, not on the day
 
@@ -148,9 +150,9 @@ subscription entitlement; where it does not apply, pre-accept the offer with
 
 ## 5. Data classification
 
-**No data is used in this lab.** Preflight sends a single fixed string
-(`Reply with the single word READY.`) and receives a single word back. Nothing
-from your machine, your tenant or any dataset is transmitted.
+**No customer data is needed.** The live smoke prompt is `Reply with exactly: READY`.
+Preflight also reads Azure configuration. Reports can include identity, resource,
+subscription and deployment names. Keep them private and redact before sharing.
 
 All datasets used in later labs are synthetic, generated deterministically by
 `src/fsi_workshop/generate_data.py`. See `data/synthetic/README.md`.
@@ -170,14 +172,13 @@ WORKSHOP_ENV_NAME=<a label for your environment, used in report headers>
 Then copy `config/models.example.yaml` to `config/models.yaml` and set your
 deployment names.
 
-**There is no `ANTHROPIC_API_KEY` in this workshop, and adding one will make
-preflight fail.** That is deliberate, and it is a check rather than a preference
-because the reference Foundry account rejects keys outright.
+Leave `ANTHROPIC_FOUNDRY_API_KEY` and `ANTHROPIC_FOUNDRY_AUTH_TOKEN` unset.
+[Preflight](../src/fsi_workshop/cli.py) rejects either because they override the
+Entra sign-in. Do not add a generic API key for the Agent SDK either.
 
-Note that `foundry.base_url` and `foundry.resource` are **mutually exclusive** in
-the Anthropic SDK. Set one. Setting both raises
-`ValueError: base_url and resource are mutually exclusive` before any network
-call happens. Preflight catches this for you.
+In `.env`, set exactly one of `ANTHROPIC_FOUNDRY_RESOURCE` and
+`ANTHROPIC_FOUNDRY_BASE_URL`. In `config/models.yaml`, use the matching
+`foundry.resource` or `foundry.base_url` for the same account.
 
 ## 7. Step-by-step exercise
 
@@ -272,17 +273,17 @@ maps to a deployment, and that you have not set a locator twice.
 fsi-workshop preflight --class-size 12
 ```
 
-Pass the real number of learners. The capacity checks are only meaningful with a
-real class size.
+Use the real class size and only make the smoke call when authorized. An
+`--offline` result does not prove that inference works.
 
 ### Step 6 - Read every line
 
 Do not skim. Preflight is the only place in the workshop where the whole
 environment is described in one screen. In particular, find:
 
-- the **hosting version** line, which decides which features exist for you at all
-- the two **capacity** lines, which decide whether a live class will hit 429s
-- any line marked `[warn]`, which is a real limitation you will meet later
+- **Hosting:** Compare deployment versions with the configuration. If Lab 01 cannot corroborate hosting from quota, leave it unverified and ask the platform owner.
+- **Capacity:** The two estimates cover Sonnet and Opus for the assumed load, not concurrent traffic on Haiku. A burst can still return HTTP 429. Stop, preserve the receipt and stagger the room. Do not automatically repeat a paid action.
+- **Manual or warning:** Review each item with its owner. A role lookup restricted by directory permissions is neither proof of access nor proof that access is missing.
 
 ## 8. Why this works
 
@@ -298,62 +299,56 @@ Two design decisions are worth stating explicitly.
 because** the reference Foundry account sets `disableLocalAuth: true`, so a key
 path would be dead code that teaches a pattern the platform refuses. Worse, it
 would give learners a habit that fails their own security review later. The cost
-of this decision is real: a learner blocked on role assignment cannot proceed at
-all, and the facilitator must have a pre-provisioned identity ready. That
-trade-off is the subject of notebook 01.
+of this decision is that a learner waiting for access must pause live calls.
+Use the no-account challenge while the platform owner checks the grant.
 
 **REJECTED: `DefaultAzureCredential` as the first credential, because** in a
 classroom it silently picks up a stale managed identity or a leftover
 environment-variable service principal and produces a 401 that looks like a
-Foundry problem. The workshop tries `AzureCliCredential` first, so the identity
-in the report is the identity the learner just signed in as, and falls back to
-`DefaultAzureCredential` for CI and devcontainers. The cost is that a learner
-using only VS Code sign-in has to also run `az login`.
+Foundry problem. With `AZURE_SUBSCRIPTION_ID` set, the [Python provider](../src/fsi_workshop/auth.py)
+checks the selected subscription and tenant, then uses `AzureCliCredential`
+for that subscription only. It never falls back to a different identity on failure.
+The hosted containers have their own managed-identity path. The native Agent SDK
+uses a separate [CLI profile option](../docs/09-agent-sdk.md).
 
 ## 9. Failure injection
 
 Deliberately break the environment three ways and observe what preflight says.
 Each of these mirrors a real support ticket.
 
-### 9.1 Leak a credential
+### 9.1 Recognise a conflicting authentication setting
 
-```powershell
-$env:ANTHROPIC_API_KEY = "intentionally-invalid-demo-value"
-fsi-workshop preflight
-```
-
-Expected: the `Entra-only credentials` check moves to `[fail]` and names the
-variable. Unset it with `Remove-Item Env:ANTHROPIC_API_KEY` before continuing.
+In a clean training shell, set `ANTHROPIC_FOUNDRY_API_KEY` to an obvious
+non-secret placeholder. Never supply a real key. Run `fsi-workshop validate-config`.
+The `Entra-only credentials` check should show `[fail]` and name the variable,
+not show its value. Close that shell before continuing.
 
 ### 9.2 Point at a deployment that does not exist
 
 In `config/models.yaml`, change the `sonnet` role's `deployment` to
-`claude-sonnet-9`. Re-run preflight.
+`claude-sonnet-9`. Run `fsi-workshop preflight --offline`.
 
 Expected: `Role 'sonnet' -> claude-sonnet-9` moves to `[fail]` with a remediation
 naming the deployments that do exist. Revert the change.
 
 ### 9.3 Set both locators
 
-In `config/models.yaml`, set both `resource:` and `base_url:` under `foundry:`.
-Re-run preflight.
-
-Expected: the `Foundry locator` check fails before any network call. This is the
-single most common first-run error, because the SDK also reads
-`ANTHROPIC_FOUNDRY_RESOURCE` and `ANTHROPIC_FOUNDRY_BASE_URL` from the
-environment, so you can trip it without editing YAML at all. Revert.
+In a clean training shell, set both `ANTHROPIC_FOUNDRY_RESOURCE` and
+`ANTHROPIC_FOUNDRY_BASE_URL` to non-empty sample values. Run
+`fsi-workshop validate-config`. The `Foundry locator` check should fail
+without contacting Azure. Close that shell before continuing.
 
 ## 10. Security and responsible-AI checkpoint
 
 - [ ] `.env` is listed in `.gitignore` and is not staged.
 - [ ] `config/models.yaml` is gitignored.
-- [ ] No token, key or connection string appears in your terminal scrollback. The
-      preflight token check prints `<redacted: N chars, starts eyJ0...>` and never
-      the token itself. If you copy a preflight report into an issue, that
-      redaction is what makes it safe.
-- [ ] You can state which identity made the smoke call, and which role permitted
-      it.
-- [ ] You understand that the single smoke call was billed to your subscription.
+- [ ] No token, key or connection string appears in your terminal scrollback.
+      Preflight reports token presence only. Remove identifying details from any
+      example you share; do not post the original report.
+- [ ] For an authorized live check, you can identify the caller and verify
+      its effective access with the account owner.
+- [ ] You can distinguish a skipped smoke check from billable inference
+      attempts, including retries.
 
 ## 11. Knowledge check
 
@@ -396,8 +391,8 @@ your names, roles and capacity values will differ.
 | [ ok ] | API key authentication           | disabled at the resource (Entra enforced)|
 | [ ok ] | Role 'sonnet'                    | claude-sonnet-5-5 v2; <observed limits>   |
 | [ ok ] | Role 'small'                     | claude-haiku-5-5 v2; <observed limits>    |
-| [ ok ] | Hosting version                  | azure (confirmed)                        |
-| [ ok ] | Entra token                      | <redacted: 2840 chars, starts eyJ0...>   |
+| [ ok ] | Role 'sonnet' hosting            | azure (model.version 2)                  |
+| [ ok ] | Entra token                      | <obtained, redacted>                     |
 | [ ok ] | Inference smoke call             | <deployment> -> 'READY'; <usage>          |
 +--------+----------------------------------+------------------------------------------+
 ```
@@ -408,7 +403,7 @@ readable in a monochrome terminal and by a screen reader.
 ## 14. Automated validation
 
 ```powershell
-fsi-workshop preflight --class-size <n> --json .artifacts/preflight.json
+fsi-workshop preflight --class-size 12 --offline --json-out .artifacts/preflight.json
 pytest tests/unit -q
 ```
 

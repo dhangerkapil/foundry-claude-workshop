@@ -351,25 +351,23 @@ def check_azure_account(report: Report, settings: Settings) -> dict[str, Any] | 
     # Check the subscription named in .env directly rather than the CLI's
     # machine-wide default, which other tools and sessions share. Preflight
     # never changes that default.
-    if settings.subscription_id:
-        ok, account = _az("account", "show", "--subscription", settings.subscription_id)
-    else:
-        ok, account = _az("account", "show")
-    if not ok:
-        hint = (
-            f"Run: az login --tenant <tenant id>, then confirm access to "
-            f"{settings.subscription_id} with: az account show --subscription "
-            f"{settings.subscription_id}"
-            if settings.subscription_id
-            else "Run: az login, then set AZURE_SUBSCRIPTION_ID in .env"
-        )
-        report.add("Azure CLI sign-in", Status.FAIL, str(account)[:160], hint)
+    if not settings.subscription_id.strip():
+        report.add("Azure CLI sign-in", Status.FAIL, "no workshop subscription selected",
+                   "Set AZURE_SUBSCRIPTION_ID in .env. Preflight does not use the shared default.")
+        return None
+    ok, account = _az("account", "show", *_sub_args(settings))
+    if not ok or not isinstance(account, dict):
+        report.add("Azure CLI sign-in", Status.FAIL, "cannot read the workshop subscription",
+                   "Sign in to the workshop tenant, then confirm access with: "
+                   f"az account show --subscription {settings.subscription_id}")
         return None
 
-    report.add(
-        "Azure CLI sign-in", Status.PASS,
-        f"{account.get('user', {}).get('name', '?')} | {account.get('name', '?')}",
-    )
+    principal = (account.get("user") or {}).get("name")
+    if not principal:
+        report.add("Azure CLI sign-in", Status.FAIL, "cannot identify the signed-in principal",
+                   "Check the signed-in user for the workshop subscription.")
+        return None
+    report.add("Azure CLI sign-in", Status.PASS, f"{principal} | {account.get('name', '?')}")
 
     if account.get("state") == "Enabled":
         report.add("Subscription state", Status.PASS, "Enabled")
@@ -378,25 +376,27 @@ def check_azure_account(report: Report, settings: Settings) -> dict[str, Any] | 
             "Subscription state", Status.FAIL, str(account.get("state")),
             "A disabled or expired subscription cannot deploy or call models.",
         )
+        return None
 
-    sub_id = account.get("id", "")
-    if settings.subscription_id and settings.subscription_id.lower() != sub_id.lower():
+    sub_id = account.get("id") or ""
+    if settings.subscription_id.lower() != sub_id.lower():
         report.add(
             "Subscription matches .env", Status.FAIL,
             f"CLI={sub_id} .env={settings.subscription_id}",
             "Check AZURE_SUBSCRIPTION_ID in .env and that your sign-in can see it.",
         )
-    else:
-        report.add("Subscription matches .env", Status.PASS, sub_id)
+        return None
+    report.add("Subscription matches .env", Status.PASS, sub_id)
 
-    if settings.tenant_id and account.get("tenantId") != settings.tenant_id:
+    tenant = account.get("tenantId") or ""
+    if not tenant or (settings.tenant_id and tenant.lower() != settings.tenant_id.lower()):
         report.add(
-            "Tenant matches .env", Status.WARN,
-            f"CLI={account.get('tenantId')} .env={settings.tenant_id}",
+            "Tenant matches .env", Status.FAIL,
+            f"CLI={tenant} .env={settings.tenant_id}",
             "Confirm you signed in to the workshop tenant.",
         )
-    else:
-        report.add("Tenant matches .env", Status.PASS, account.get("tenantId", ""))
+        return None
+    report.add("Tenant matches .env", Status.PASS, tenant)
 
     # Free Trial has zero model quota even when every other setup step passes,
     # which produces a deployment failure that looks like a permissions problem.
@@ -409,6 +409,7 @@ def check_azure_account(report: Report, settings: Settings) -> dict[str, Any] | 
     ok_sub, sub = _az(
         "rest", "--method", "get",
         "--url", f"https://management.azure.com/subscriptions/{sub_id}?api-version=2022-12-01",
+        *_sub_args(settings),
     )
     quota_id = ""
     if ok_sub and isinstance(sub, dict):
@@ -441,9 +442,9 @@ def check_foundry_resource(report: Report, settings: Settings,
 
     ok, account = _az("cognitiveservices", "account", "show", "--name", resource,
                       "--resource-group", rg, *_sub_args(settings))
-    if not ok:
+    if not ok or not isinstance(account, dict) or not isinstance(account.get("properties"), dict):
         report.add(
-            "Foundry resource", Status.FAIL, str(account)[:200],
+            "Foundry resource", Status.FAIL, "could not read the workshop account properties",
             f"Confirm the resource {resource!r} exists in {rg!r} and that you have "
             "at least Reader on it.",
         )
@@ -474,8 +475,13 @@ def check_foundry_resource(report: Report, settings: Settings,
                               "--name", resource, "--resource-group", rg,
                               *_sub_args(settings))
     if not ok_dep:
-        report.add("Deployments", Status.FAIL, str(deployments)[:200],
-                   "Grant Cognitive Services Contributor or Reader to list deployments.")
+        report.add("Deployments", Status.FAIL, "could not read the deployment inventory",
+                   "Check CLI sign-in and Reader access to the selected Foundry account.")
+        return []
+
+    if not isinstance(deployments, list) or not deployments:
+        report.add("Deployments", Status.FAIL, "no visible deployments",
+                   "Check the selected account and ask its owner to verify the workshop deployments.")
         return []
 
     count = len(deployments)
@@ -493,9 +499,9 @@ def check_foundry_resource(report: Report, settings: Settings,
     return deployments
 
 
-def check_role_assignments(report: Report, settings: Settings, cfg: ModelsConfig) -> None:
+def check_role_assignments(report: Report, settings: Settings, cfg: ModelsConfig, principal: str) -> None:
     resource = cfg.foundry.resource or _resource_from_base_url(cfg.foundry.base_url)
-    if not (settings.subscription_id and settings.resource_group and resource):
+    if not (settings.subscription_id and settings.resource_group and resource and principal):
         report.add("Inference role", Status.MANUAL, "insufficient context to check",
                    "Verify you hold Azure AI User (or equivalent) on the Foundry account.")
         return
@@ -505,30 +511,20 @@ def check_role_assignments(report: Report, settings: Settings, cfg: ModelsConfig
         f"/resourceGroups/{settings.resource_group}"
         f"/providers/Microsoft.CognitiveServices/accounts/{resource}"
     )
-    ok, assignments = _az("role", "assignment", "list", "--assignee-object-id-or-name", "@me",
-                          "--scope", scope, "--include-inherited")
-    if not ok:
-        ok, assignments = _az("role", "assignment", "list", "--scope", scope, "--include-inherited")
-    if not ok:
-        report.add(
-            "Inference role", Status.MANUAL, "could not enumerate role assignments",
-            "Directory read permission is often restricted. Verify manually in the "
-            "portal that you hold Azure AI User on the Foundry account, or just rely "
-            "on the smoke call below.",
-        )
-        return
-
-    held = {a.get("roleDefinitionName", "") for a in assignments}
-    matched = held & INFERENCE_ROLES
-    if matched:
-        report.add("Inference role", Status.PASS, ", ".join(sorted(matched)))
-    else:
-        report.add(
-            "Inference role", Status.FAIL,
-            f"none of the inference roles found; holds: {', '.join(sorted(held)) or '<none>'}",
-            f'az role assignment create --assignee <you> --role "Azure AI User" --scope {scope}\n'
-            "      Then wait ~5 minutes for RBAC propagation.",
-        )
+    ok, assignments = _az("role", "assignment", "list", "--assignee", principal,
+                          "--scope", scope, "--include-inherited", "--include-groups",
+                          "--fill-principal-name", "false", *_sub_args(settings))
+    if ok and isinstance(assignments, list):
+        held = {a.get("roleDefinitionName") for a in assignments if isinstance(a, dict)}
+        matched = INFERENCE_ROLES.intersection(held)
+        if matched:
+            report.add("Inference role", Status.PASS, ", ".join(sorted(matched)))
+            return
+    report.add(
+        "Inference role", Status.MANUAL, "could not confirm a grant for the signed-in principal",
+        "Check this identity's effective access on the Foundry account. Directory restrictions, "
+        "group membership or custom roles can make the assignment list inconclusive.",
+    )
 
 
 def check_model_deployments(report: Report, cfg: ModelsConfig,
@@ -806,6 +802,13 @@ def check_secret_hygiene(report: Report) -> None:
             report.add("Secret hygiene: .env.example", Status.PASS, "placeholders only")
 
 
+def _smoke_error(exc: Exception) -> str:
+    # SDK errors may embed request headers or response bodies in their text.
+    code = getattr(exc, "status_code", None)
+    name = type(exc).__name__
+    return f"{name} (HTTP {code})" if isinstance(code, int) else name
+
+
 def check_smoke_call(report: Report, cfg: ModelsConfig, role: str = "sonnet") -> None:
     """The check that proves the whole chain works end to end."""
     try:
@@ -815,8 +818,8 @@ def check_smoke_call(report: Report, cfg: ModelsConfig, role: str = "sonnet") ->
         token = acquire_token()
         report.add("Entra token", Status.PASS, redact_token(token))
     except Exception as exc:  # noqa: BLE001
-        report.add("Entra token", Status.FAIL, f"{type(exc).__name__}: {exc}",
-                   "Run: az login. Confirm the tenant is correct.")
+        report.add("Entra token", Status.FAIL, _smoke_error(exc),
+                   "Check the workshop subscription, tenant and CLI sign-in privately.")
         return
 
     try:
@@ -839,7 +842,7 @@ def check_smoke_call(report: Report, cfg: ModelsConfig, role: str = "sonnet") ->
                    raw.http_request.headers.get("anthropic-version", "<sdk default>"))
     except Exception as exc:  # noqa: BLE001
         report.add(
-            "Inference smoke call", Status.FAIL, f"{type(exc).__name__}: {str(exc)[:220]}",
+            "Inference smoke call", Status.FAIL, _smoke_error(exc),
             "401/403 -> missing inference role or RBAC not yet propagated (wait 5 min).\n"
             "      400    -> see the anthropic-version check below.\n"
             "      404    -> deployment name is wrong; check config/models.yaml.\n"
@@ -862,8 +865,8 @@ def check_anthropic_version_fallback(report: Report, cfg: ModelsConfig, role: st
         )
     except Exception as exc:  # noqa: BLE001
         report.add("anthropic-version fallback", Status.FAIL,
-                   f"2023-06-01 also failed: {type(exc).__name__}: {str(exc)[:160]}",
-                   "The 400 is not about the API version; read the error above.")
+                   f"2023-06-01 also failed: {_smoke_error(exc)}",
+                   "Verify the endpoint, deployment and supported API version privately.")
         return
     report.add(
         "anthropic-version fallback", Status.WARN,
@@ -980,20 +983,19 @@ def cmd_preflight(args: argparse.Namespace) -> int:
     if account is not None:
         deployments = check_foundry_resource(report, settings, cfg,
                                              getattr(args, "profile", "standard"))
-        check_role_assignments(report, settings, cfg)
         if deployments:
+            check_role_assignments(report, settings, cfg, account["user"]["name"])
             check_model_deployments(report, cfg, deployments)
-        else:
-            # Without the deployment list, fall back to quota-pool evidence.
-            check_hosting_version(report, settings, cfg)
         check_budget_alert(report, settings)
 
     check_capacity(report, cfg, args.class_size)
 
-    if not args.offline:
-        check_smoke_call(report, cfg)
-    else:
+    if args.offline:
         report.add("Inference smoke call", Status.SKIP, "--offline requested")
+    elif not report.ok:
+        report.add("Inference smoke call", Status.SKIP, "fix failed prerequisites before inference")
+    else:
+        check_smoke_call(report, cfg)
 
     report.render("Preflight")
     _summary(report)
@@ -1006,7 +1008,10 @@ def cmd_run_live_smoke(args: argparse.Namespace) -> int:
     cfg = load_models_config()
     report = Report()
     check_credentials_absent(report)
-    check_smoke_call(report, cfg, role=args.role)
+    if report.ok:
+        check_smoke_call(report, cfg, role=args.role)
+    else:
+        report.add("Inference smoke call", Status.SKIP, "fix the credential check before inference")
     report.render(f"Live smoke ({args.role})")
     _finish(report, args)
     return 0 if report.ok else 1
@@ -1063,9 +1068,11 @@ def _summary(report: Report) -> None:
         counts[c.status] = counts.get(c.status, 0) + 1
     parts = [f"{escape(_GLYPH[s])} {n} {s.value}" for s, n in counts.items()]
     if report.ok:
+        skipped = any(c.name == "Inference smoke call" and c.status is Status.SKIP for c in report.checks)
+        guidance = ("Inference not tested. Review manual checks before starting a live lab."
+                    if skipped else f"Review any manual checks before starting {_first_notebook()}.")
         console.print(Panel.fit(
-            "[bold green]PREFLIGHT PASSED[/bold green]  " + "  ".join(parts) +
-            f"\nYou are ready to start {_first_notebook()}.",
+            "[bold green]PREFLIGHT PASSED[/bold green]  " + "  ".join(parts) + f"\n{guidance}",
             border_style="green"))
     else:
         console.print(Panel.fit(
@@ -1079,7 +1086,7 @@ def _finish(report: Report, args: argparse.Namespace) -> None:
         path = Path(args.json_out)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(report.as_dict(), indent=2), encoding="utf-8")
-        console.print(f"\nReport written to {path} (redacted).")
+        console.print(f"\nReport written to {escape(str(path))}. Keep account and deployment details private.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1102,20 +1109,20 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Azure CLI credential timeout in seconds (1-900).")
     p.set_defaults(func=cmd_assess)
 
-    p = sub.add_parser("preflight", help="Full environment gate (makes one model call).")
+    p = sub.add_parser("preflight", help="Check Azure setup and run billable inference unless --offline.")
     p.add_argument("--class-size", type=int, default=1,
                    help="Learners sharing this resource; drives the capacity check.")
-    p.add_argument("--offline", action="store_true", help="Skip the inference smoke call.")
+    p.add_argument("--offline", action="store_true", help="Skip inference; still read Azure metadata.")
     p.add_argument("--profile", choices=PROFILES, default="standard",
                    help="'regulated' fails posture gaps such as disableLocalAuth=false.")
-    p.add_argument("--json-out", help="Write a redacted JSON report to this path.")
+    p.add_argument("--json-out", help="Write a private JSON report, including account details.")
     p.set_defaults(func=cmd_preflight)
 
     p = sub.add_parser("validate-config", help="Offline config and hygiene checks.")
     p.add_argument("--json-out")
     p.set_defaults(func=cmd_validate_config)
 
-    p = sub.add_parser("run-live-smoke", help="One real Claude call.")
+    p = sub.add_parser("run-live-smoke", help="Run a billable Claude check; retries and a version probe are possible.")
     p.add_argument("--role", default="sonnet", choices=["opus", "sonnet", "small"])
     p.add_argument("--json-out")
     p.set_defaults(func=cmd_run_live_smoke)
