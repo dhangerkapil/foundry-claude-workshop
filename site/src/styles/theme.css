@@ -70,6 +70,12 @@
 .ws-meta dd {
   margin: 0;
 }
+/* The home page's quiet row of secondary links. */
+.ws-more {
+  margin-top: 2rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
 /* ZT-style top navigation, rendered in the header. */
 .ws-topnav {
   display: flex;
@@ -127,11 +133,23 @@
 site-search button[data-open-modal] > kbd {
   display: none !important;
 }
-/* Keep the full site title visible on narrow screens instead of clipping it. */
+/* Keep the full site title visible instead of clipping it: a compact size that
+   wraps to a second line when the header is crowded (narrow screens, or the top
+   navigation beside it). */
+.site-title {
+  font-size: var(--sl-text-lg);
+  white-space: normal;
+  line-height: 1.15;
+}
+.site-title span {
+  overflow: visible;
+}
+.site-title img {
+  flex-shrink: 0;
+}
 @media (max-width: 50rem) {
   .site-title {
-    font-size: var(--sl-text-base);
-    white-space: normal;
+    font-size: var(--sl-text-sm);
     line-height: 1.2;
   }
 }

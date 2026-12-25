@@ -12,10 +12,10 @@ const sidebar = [
   {
     label: 'Plan',
     items: [
-      { label: 'Payment release challenge', slug: 'challenge' },
       { label: 'Workshop guide', slug: 'guide' },
       { label: 'Delivery guide', slug: 'guide/delivery-guide' },
       { label: 'Workshop diagrams', slug: 'diagrams' },
+      { label: 'Optional: payment release exercise', slug: 'challenge' },
     ],
   },
   {
@@ -47,10 +47,12 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [
     starlight({
-      title: 'Agentic AI Immersion Workshop',
+      title: 'Claude on Microsoft Foundry Workshop',
       description:
-        'Agentic AI Immersion Workshop for Financial Services: Claude on Microsoft Foundry, Microsoft Agent Framework and Foundry Agent Service.',
-      logo: { src: './src/assets/logo.svg', alt: 'Agentic AI Immersion Workshop' },
+        'Hands-on labs for financial services teams building with Anthropic Claude on Microsoft Foundry, on synthetic data.',
+      // The mark is decorative: the visible site title next to it names the home link.
+      logo: { src: './src/assets/logo.svg', alt: '' },
+      favicon: '/favicon.svg',
       customCss: ['./src/styles/theme.css'],
       components: {
         Header: './src/components/Header.astro',
