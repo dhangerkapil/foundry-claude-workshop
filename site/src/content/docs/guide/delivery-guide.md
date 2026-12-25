@@ -1,6 +1,6 @@
 ---
 title: Delivery guide
-description: How to deliver the Agentic AI Immersion Workshop for Financial Services. Overview, purpose, target customer, stakeholders, engagement model, tenancy, data handling and success criteria.
+description: How to deliver the Claude on Microsoft Foundry Workshop. Overview, purpose, target customer, stakeholders, engagement model, tenancy, data handling and success criteria.
 audience: customer
 sidebar:
   order: 2
@@ -10,13 +10,13 @@ This is the customer edition of the delivery guide. It follows the skeleton of t
 
 ## 1. Overview
 
-The Agentic AI Immersion Workshop helps a bank or insurer move from interest in agentic AI to a prioritized, owned roadmap. It combines three tools:
+The Claude on Microsoft Foundry Workshop gives a bank or insurer hands-on experience building with Anthropic Claude on Microsoft Foundry, and turns it into a prioritized, owned roadmap. It combines three tools:
 
 - **Hands-on labs** on Claude on Microsoft Foundry, Microsoft Agent Framework and Foundry Agent Service, using synthetic data from one fictional bank (Meridian) and one story: from the front door to the examiner.
 - **A readiness assessment** with read-only checks of your Azure and Microsoft Foundry setup.
 - **A workshop board** with a catalog of tasks across nine pillars, which produces a roadmap report.
 
-**First ten minutes, no Azure account needed:** Give the room the [Tidewater wire request](../../challenge/) before discussing the rule. Collect predictions, change one input and ask what changed. On the [practice board](../../board/?workshop=challenge-a1), merge the file, open TLS-002 and ask an owner to set a date. Have a second person use the [report](../../report/?workshop=challenge-a1) to explain the decision. Then select one of the [nine pillars](../../pillars/) to explore in depth.
+**Start hands-on:** learners begin with the [labs](../../labs/): setup and preflight, then a first Claude call. **Optional group exercise, no Azure account needed:** give the room the [payment release exercise](../../challenge/) before discussing the rule. Collect predictions, change one input and ask what changed. On the [practice board](../../board/?workshop=challenge-a1), merge the file, open TLS-002 and ask an owner to set a date. Have a second person use the [report](../../report/?workshop=challenge-a1) to explain the decision. Then select one of the [nine pillars](../../pillars/) to explore in depth.
 
 **Outputs:** task statuses with owners and dates, a roadmap report, a JSON and CSV export for your tracker, and a working PoC pattern for each pillar you chose.
 
@@ -56,7 +56,7 @@ Agentic AI raises questions that a single demo cannot answer: which model hostin
 | 0 Scoping call | Pitch, pillar selection, tenancy choice, data classification (synthetic only), quota and licensing | Agreed scope and attendee list | 30 minutes |
 | 1 Readiness assessment | You run the assessment under your own identity, then review, redact and share the export | Export received before the sessions | 1 to 2 weeks before |
 | 2 Environment | Marketplace terms, quota, RBAC, preflight, dry run | Preflight green | T-14 to T-1 days |
-| 3 Immersion sessions (per pillar group) | Hands-on labs, then a board session for those pillars | Task statuses, owners and dates | 3 to 6 hours each |
+| 3 Hands-on sessions (per pillar group) | Hands-on labs, then a board session for those pillars | Task statuses, owners and dates | 3 to 6 hours each |
 | 4 Closeout | Roadmap review, JSON and CSV export, feedback, next pillars | Backlog loaded into your tracker | 1 hour |
 | 5 Teardown | Match items to the pre-session inventory. Restore defaults and remove only approved, session-owned items. | Owner confirms cleanup or documents what remains | T+1 day |
 

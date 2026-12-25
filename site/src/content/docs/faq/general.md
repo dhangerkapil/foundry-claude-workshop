@@ -1,6 +1,6 @@
 ---
 title: General FAQ
-description: Common questions about the Agentic AI Immersion Workshop for Financial Services.
+description: Common questions about the Claude on Microsoft Foundry Workshop.
 audience: customer
 ---
 
@@ -18,7 +18,7 @@ Not by default. The facilitator provides a shared environment, and learners get 
 
 ## Can we try it without Azure?
 
-Yes. The [payment release challenge](../../challenge/) runs in the browser with no account, no sign-in and no network calls, and the [board](../../board/) and [report](../../report/) work the same way. The [readiness assessment](../../assess/) is available now as the `fsi-workshop assess` command when you're ready to check your own setup.
+Yes. The optional [payment release exercise](../../challenge/) runs in the browser with no account, no sign-in and no network calls, and the [board](../../board/) and [report](../../report/) work the same way. The [readiness assessment](../../assess/) is available now as the `fsi-workshop assess` command when you're ready to check your own setup.
 
 ## Is it only about Claude?
 

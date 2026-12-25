@@ -1,6 +1,6 @@
 ---
 title: Facilitator FAQ
-description: Questions from people who deliver the Agentic AI Immersion Workshop.
+description: Questions from people who deliver the Claude on Microsoft Foundry Workshop.
 audience: customer
 ---
 

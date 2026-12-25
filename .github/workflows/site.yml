@@ -14,9 +14,9 @@ name: site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'catalog/**', 'data/synthetic/payment_challenge.json', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'catalog/**', 'data/synthetic/payment_challenge.json', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', 'docs/deck/agentic-ai-immersion-workshop.pptx', '.github/workflows/site.yml']
   pull_request:
-    paths: ['site/**', 'catalog/**', 'data/synthetic/payment_challenge.json', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'catalog/**', 'data/synthetic/payment_challenge.json', 'notebooks_src/**', '[0-9][0-9]-*/**', 'docs/diagrams/**', 'docs/deck/agentic-ai-immersion-workshop.pptx', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:

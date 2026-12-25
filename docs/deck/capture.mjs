@@ -1,4 +1,5 @@
-// Capture only the portions the deck uses at 2x, light theme, 1280 px wide.
+// Capture only the portions the deck uses at 2x, light theme, 1280 px wide
+// (the hub 1024 px wide).
 // The full roadmap can exceed the browser's maximum image height. Run from site/ against a
 // served build (see docs/deck/README.md):
 //
@@ -34,6 +35,9 @@ try {
     ['board', 'board/?workshop=deck-capture', 1900],
     ['report', 'report/?workshop=deck-capture', 1400],
   ]) {
+    // The hub is captured 1024 px wide so its hero and first row of lab cards
+    // fit one legible crop; the other pages stay 1280 px wide.
+    await page.setViewportSize({ width: name === 'hub' ? 1024 : 1280, height: 900 });
     const response = await page.goto(base + url, { waitUntil: 'load' });
     if (!response.ok()) throw new Error(`${url}: HTTP ${response.status()}`);
     await page.evaluate(async () => {
@@ -46,7 +50,8 @@ try {
       await page.locator('.pc-step').first().screenshot(options);
     } else {
       if (name === 'board') await page.locator('.ws-card').first().waitFor();
-      await page.screenshot({ ...options, fullPage: true, clip: { x: 0, y: 0, width: 1280, height } });
+      const width = page.viewportSize().width;
+      await page.screenshot({ ...options, fullPage: true, clip: { x: 0, y: 0, width, height } });
     }
     console.log('wrote', options.path);
   }

@@ -417,14 +417,14 @@ const lanes = data.pillars.map((p) => ({
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const stamp = () => new Date().toISOString().slice(0, 10);
+  const exportName = () => `claude-foundry-board-${workshopId}-${new Date().toISOString().slice(0, 10)}`;
   $('ws-export-json').addEventListener('click', () => {
-    download(`aai-board-${workshopId}-${stamp()}.json`, 'application/json', JSON.stringify(exportJson(workshopId, state), null, 2));
+    download(`${exportName()}.json`, 'application/json', JSON.stringify(exportJson(workshopId, state), null, 2));
     say('JSON exported.');
   });
   $('ws-export-csv').addEventListener('click', () => {
     const rows = data.tasks.map((t) => ({ ...t, url: new URL(`${base}${t.url}`, location.origin).href }));
-    download(`aai-board-${workshopId}-${stamp()}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + exportCsv(rows, state));
+    download(`${exportName()}.csv`, 'text/csv;charset=utf-8', '\uFEFF' + exportCsv(rows, state));
     say('CSV exported.');
   });
 

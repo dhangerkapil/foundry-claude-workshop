@@ -70,6 +70,42 @@
 .ws-meta dd {
   margin: 0;
 }
+/* Compact home hero (O24): the home page has no hero image, so drop Starlight's
+   empty image column and tall padding, let the intro use the full width and
+   bring the first lab cards into view sooner. Starlight's own rules sit in
+   @layer starlight.core, so these unlayered rules take precedence. */
+[data-has-hero] .hero {
+  padding-block: 0.5rem 0.75rem;
+  gap: 0.75rem;
+}
+[data-has-hero] .hero h1 {
+  font-size: clamp(var(--sl-text-2xl), calc(0.25rem + 3.5vw), var(--sl-text-4xl));
+}
+[data-has-hero] .hero .copy > * {
+  max-width: 72ch;
+}
+[data-has-hero] .hero .stack {
+  gap: 1.25rem;
+}
+[data-has-hero] .sl-markdown-content > h2:first-child,
+[data-has-hero] .sl-markdown-content > :first-child {
+  margin-top: 0.5rem;
+}
+[data-has-hero] .sl-markdown-content h2 {
+  font-size: var(--sl-text-h3);
+}
+@media (min-width: 50rem) {
+  [data-has-hero] .hero {
+    grid-template-columns: 100%;
+    padding-block: 1.25rem 1rem;
+  }
+}
+/* The home page's quiet row of secondary links. */
+.ws-more {
+  margin-top: 2rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
 /* ZT-style top navigation, rendered in the header. */
 .ws-topnav {
   display: flex;
@@ -91,6 +127,16 @@
 }
 .ws-topnav details {
   position: relative;
+}
+/* Tablet widths: keep the top navigation on one line beside the search. */
+@media (min-width: 50rem) and (max-width: 72rem) {
+  .ws-topnav {
+    gap: 0.25rem 0.7rem;
+  }
+  .ws-topnav a,
+  .ws-topnav summary {
+    font-size: 0.875rem;
+  }
 }
 .ws-topnav details ul {
   position: absolute;
@@ -127,12 +173,42 @@
 site-search button[data-open-modal] > kbd {
   display: none !important;
 }
-/* Keep the full site title visible on narrow screens instead of clipping it. */
+/* Keep the full site title visible instead of clipping it: a compact size that
+   wraps to a second line when the header is crowded (narrow screens, or the top
+   navigation beside it). */
+.site-title {
+  font-size: var(--sl-text-lg);
+  white-space: normal;
+  line-height: 1.15;
+}
+.site-title span {
+  overflow: visible;
+}
+.site-title img {
+  flex-shrink: 0;
+}
 @media (max-width: 50rem) {
   .site-title {
-    font-size: var(--sl-text-base);
-    white-space: normal;
+    font-size: var(--sl-text-sm);
     line-height: 1.2;
+  }
+}
+/* Very narrow phones (320 px): keep the full name inside the bar. */
+@media (max-width: 22.5rem) {
+  .site-title {
+    font-size: var(--sl-text-xs);
+    line-height: 1.15;
+    gap: 0.4rem;
+  }
+  .site-title img {
+    height: 1.75rem;
+    width: auto;
+  }
+  .ws-header {
+    gap: 0.375rem;
+  }
+  .ws-header-default .header {
+    gap: 0.5rem;
   }
 }
 

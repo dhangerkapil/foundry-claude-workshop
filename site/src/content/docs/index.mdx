@@ -1,80 +1,55 @@
 ---
-title: Agentic AI Immersion Workshop for Financial Services
-description: Plan, assess and build agentic AI for banks and insurers with Claude on Microsoft Foundry, Microsoft Agent Framework and Foundry Agent Service.
+title: Claude on Microsoft Foundry Workshop
+description: Hands-on labs for financial services teams building with Anthropic Claude on Microsoft Foundry. Call Claude, return validated JSON, use tools with approval, run agents and evaluate them, all on synthetic bank data.
 audience: customer
 template: splash
-banner:
-  content: |
-    <span class="ws-badge">NEW</span> Ignite 2026 updates: Claude 5.5 on Microsoft Foundry, Foundry Toolboxes, hosted agents and more. <a href="whats-new/">See what's new</a>.
+head:
+  # The home page title is the site name itself, so the tab shows it once.
+  - tag: title
+    content: Claude on Microsoft Foundry Workshop
 hero:
-  tagline: A $10,000 wire is waiting. Who can release it? Make the call, test the controls around Claude on Microsoft Foundry, and leave with evidence and a named owner for your first PoC.
+  tagline: Hands-on labs for banks and insurers. Build, secure and evaluate apps and agents with Anthropic Claude on Microsoft Foundry, on synthetic data.
   actions:
-    - text: Try the 10-minute challenge
-      link: challenge/
-      icon: right-arrow
-      variant: primary
     - text: Start the labs
       link: labs/
-      variant: secondary
+      icon: right-arrow
+      variant: primary
     - text: Read the workshop guide
       link: guide/
       variant: secondary
-    - text: Run the readiness assessment
-      link: assess/
-      variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Card, CardGrid } from '@astrojs/starlight/components';
 
-## One decision, three tools
+## What you will do
 
 <CardGrid>
-  <Card title="Start with a decision" icon="rocket">
-    No Azure account needed. In the [payment release challenge](challenge/) you predict whether a Meridian payment may be released, change one input, see why the decision moves and name the human who owns it. Then you take that evidence to the board.
+  <Card title="Make your first Claude call" icon="laptop">
+    Set up your environment, then call Claude on Microsoft Foundry with your Microsoft Entra identity. No API keys.
 
-    [Try the challenge](challenge/)
+    [Lab 02: First call](labs/02-first-call/)
   </Card>
-  <Card title="Workshop board" icon="list-format">
-    Nine pillars of agentic AI tasks, each tagged First, Then or Next with a priority, effort and user impact. Set a status, an owner and a date for each task, and the board builds your roadmap report. Your data stays in your browser.
+  <Card title="Get answers you can check" icon="document">
+    Turn prompts into validated JSON, extract data from documents and cite the sources behind each answer.
 
-    [Open the board](board/)
+    [Lab 10: JSON from a prompt](labs/10-json-from-prompt/)
   </Card>
-  <Card title="Readiness assessment" icon="magnifier">
-    Check Azure and Microsoft Foundry readiness under your own identity. Practice with synthetic data here. Keep real findings on a customer-controlled system, not this public site.
+  <Card title="Use tools with a human in control" icon="setting">
+    Let Claude call tools, and require a person to approve an action before it runs.
 
-    [Run the assessment](assess/)
+    [Lab 24: Approval before action](labs/24-approval-before-action/)
   </Card>
-  <Card title="Hands-on labs" icon="laptop">
-    Jupyter labs on Claude on Microsoft Foundry, Microsoft Agent Framework and Foundry Agent Service, built on a synthetic bank story from the front door to the examiner.
+  <Card title="Build, evaluate and govern agents" icon="rocket">
+    Run agents with the Claude Agent SDK and Foundry Agent Service, then evaluate, trace and secure them.
 
-    [Start the labs](labs/)
+    [Lab 30: Agent SDK on Foundry](labs/30-agent-sdk-on-foundry/)
   </Card>
 </CardGrid>
 
-## What's new
+## Before you start
 
-<CardGrid>
-  <LinkCard title="Ignite 2026: what changes in the workshop" href="whats-new/" description="Claude 5.5 family, Foundry Toolboxes and Skills, Foundry IQ knowledge bases, hosted agents with egress controls, cloud evaluations, Agent Control Specification and the model router, mapped to pillars." />
-  <LinkCard title="Task catalog" href="tasks/" description="Every task by pillar, with phase, priority, effort, user impact and the labs that teach it." />
-</CardGrid>
+- **Live labs** need access to an Azure subscription with Claude deployed on Microsoft Foundry. Your facilitator usually provides it. Start with [Lab 00: Setup and preflight](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md).
+- **Practice without Azure** in the browser with the optional [payment release exercise](challenge/). It needs no account and makes no network calls.
+- **All data is synthetic.** Never paste customer data into a lab.
 
-## How it works
-
-<ol class="ws-steps">
-  <li><strong>1. Learn</strong><br />Read the pillar pages and run the hands-on labs so everyone shares the same picture of the platform.</li>
-  <li><strong>2. Assess</strong><br />Run the read-only readiness assessment and review the findings before the sessions.</li>
-  <li><strong>3. Plan</strong><br />Work through each pillar on the board: set a status, an owner and a target date for every task.</li>
-  <li><strong>4. Build</strong><br />Export the roadmap, load it into your tracker and build a PoC on the patterns from the labs.</li>
-</ol>
-
-## Reference architecture
-
-The labs run Claude 5.5 on Microsoft Foundry through the Messages API, the Claude Agent SDK or Microsoft Agent Framework, with Foundry Agent Service, tools and knowledge services, and security, governance and evaluation around them. The [pillar map](pillars/#pillar-map) shows how the nine pillars cover it, and [all the workshop diagrams](diagrams/) have text versions.
-
-<div data-diagram="reference-architecture"></div>
-
-## Ready to get started?
-
-Follow the step-by-step plan to prepare, run the immersion and build your action plan.
-
-<LinkCard title="Open the workshop guide" href="guide/" description="Step 1 Prepare, Step 2 Run the immersion, Step 3 Build an action plan." />
+<p class="ws-more">More: <a href="diagrams/">Architecture and diagrams</a> · <a href="pillars/">Learning pillars</a> · <a href="whats-new/">Ignite 2026 updates</a></p>

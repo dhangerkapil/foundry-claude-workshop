@@ -1,6 +1,6 @@
 ---
 title: Workshop guide
-description: The step-by-step plan for the Agentic AI Immersion Workshop for Financial Services. Prepare, run the immersion, then build an action plan.
+description: The step-by-step plan for the Claude on Microsoft Foundry Workshop. Prepare, run the hands-on sessions, then build an action plan.
 audience: customer
 sidebar:
   order: 1
@@ -8,10 +8,10 @@ sidebar:
 
 import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-This guide takes you from a first conversation to an owned agentic AI roadmap in three steps. It follows the shape of the [Microsoft Zero Trust Workshop](https://microsoft.github.io/zerotrustassessment/guide): prepare, run the sessions pillar by pillar, then turn the results into a plan.
+This guide takes you from a first conversation to hands-on experience with Anthropic Claude on Microsoft Foundry, and then to an owned roadmap, in three steps. It follows the shape of the [Microsoft Zero Trust Workshop](https://microsoft.github.io/zerotrustassessment/guide): prepare, run the sessions pillar by pillar, then turn the results into a plan.
 
-:::tip[Open with a decision, not an empty board]
-Start the first session with the ten-minute [payment release challenge](../challenge/): the room predicts a payment decision, changes one input, names the human owner and imports the evidence into the board. That gives the board its first real entry. The challenge page also maps five routes (A to E) to their labs, the action each ends with, the evidence to bring and who takes it over.
+:::tip[Learners: start here]
+Go straight to the [hands-on labs](../labs/). Begin with [Lab 00: Setup and preflight](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md), then [Lab 02: your first Claude call](../labs/02-first-call/). Without Azure access, practice in the browser with the optional [payment release exercise](../challenge/): it needs no account and makes no network calls.
 :::
 
 ## The engagement at a glance
@@ -28,7 +28,7 @@ Six phases take you from a 30-minute scoping call to teardown, and each one hand
 
 2. **Read the delivery guide.** The [delivery guide](delivery-guide/) explains the engagement model, the time boxes, tenancy, data handling and what success looks like.
 
-3. **Share the [customer pitch deck](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/docs/deck/agentic-ai-immersion-workshop.pptx).** Ask the sponsor to choose one decision, one pillar and one person who can sign off on the evidence.
+3. **Share the [Claude on Microsoft Foundry Workshop customer deck (PowerPoint)](../downloads/claude-on-microsoft-foundry-workshop.pptx).** Ask the sponsor to choose one decision, one pillar and one person who can sign off on the evidence.
 
 4. **Run the readiness assessment for a baseline.** Run the [readiness assessment](../assess/) under your own identity. It is read-only, uses no inference tokens by default and writes an export that you review, redact and share one to two weeks before the sessions.
 
@@ -36,11 +36,11 @@ Six phases take you from a 30-minute scoping call to teardown, and each one hand
 
 </Steps>
 
-## Step 2: Run the immersion
+## Step 2: Run the hands-on sessions
 
 <Steps>
 
-1. **Make the first decision.** Try the [payment release challenge](../challenge/), then merge its JSON into the [practice board](../board/?workshop=challenge-a1). Open TLS-002 and agree an owner and a date. Use synthetic examples only on the public site. Review real readiness findings privately on a customer-controlled copy of the board. An import suggests a status; the room decides.
+1. **Get everyone hands-on first.** Open the [labs](../labs/) and have each learner make a first Claude call. Facilitators can add the optional ten-minute [payment release exercise](../challenge/) as a group discussion: the room predicts a payment decision, changes one input, names the human owner and can merge the result into the [practice board](../board/?workshop=challenge-a1). Use synthetic examples only on the public site, and review real readiness findings privately on a customer-controlled copy of the board.
 
 2. **Choose your pillars in the proposed order.** Customers can pick a subset. The proposed groupings are:
    - Session A: [1. Foundations and readiness](../pillars/foundations/) and [2. Claude on Foundry](../pillars/claude-on-foundry/)

@@ -80,15 +80,43 @@ test('board: tabs, keyboard, edit, persistence and axe', async ({ page }, info) 
   });
 });
 
+test('board: restore saved v1 entries and merge a legacy JSON export', async ({ page }) => {
+  const saved = { status: 'blocked', owner: 'Risk lead', targetDate: '2027-03-01', notes: 'Awaiting review.' };
+  const imported = { status: 'planned', suggestedStatus: 'follow-up', evidence: 'Synthetic receipt' };
+  // Seed the old browser format independently of the current serializer.
+  await page.goto('');
+  await page.evaluate((entry) => localStorage.setItem('aai:v1:e2e-legacy:foundations',
+    JSON.stringify({ version: 'v1', tasks: { 'FND-001': entry } })), saved);
+  await page.goto('board/?workshop=e2e-legacy');
+  await expect(card(page, 'FND-001').locator('.ws-status')).toHaveText('Blocked');
+  const legacy = {
+    metadata: { formatVersion: '1.0', tool: 'Agentic AI Immersion Workshop board', workshopId: 'old' },
+    configuration: { pillars: { foundations: { taskOverrides: { 'FND-002': imported } } } },
+  };
+  await page.locator('#ws-import-file').setInputFiles({
+    name: 'aai-board-old-2026-12-24.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)),
+  });
+  await expect(page.locator('#ws-live')).toContainText('Imported 1 task entry from board export');
+  await page.reload();
+  await expect(card(page, 'FND-002').locator('.ws-status')).toHaveText('Planned');
+  const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
+  const env = JSON.parse(readFileSync(await json.path(), 'utf8'));
+  expect(env.metadata.workshopId).toBe('e2e-legacy');
+  expect(env.configuration.pillars.foundations.taskOverrides).toEqual({ 'FND-001': saved, 'FND-002': imported });
+});
+
 test('board: export JSON and CSV', async ({ page }) => {
   await page.goto('board/?workshop=e2e-export');
   await editTask(page, 'FND-001', { status: 'Completed', owner: '=cmd|calc' });
   const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
+  expect(json.suggestedFilename()).toMatch(/^claude-foundry-board-e2e-export-\d{4}-\d{2}-\d{2}\.json$/);
   const env = JSON.parse(readFileSync(await json.path(), 'utf8'));
   expect(env.metadata.formatVersion).toBe('1.0');
+  expect(env.metadata.tool).toBe('Claude on Microsoft Foundry Workshop board');
   expect(env.metadata.workshopId).toBe('e2e-export');
   expect(env.configuration.pillars.foundations.taskOverrides['FND-001']).toEqual({ status: 'completed', owner: '=cmd|calc' });
   const [csv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
+  expect(csv.suggestedFilename()).toMatch(/^claude-foundry-board-e2e-export-\d{4}-\d{2}-\d{2}\.csv$/);
   const text = readFileSync(await csv.path(), 'utf8').replace(/^﻿/, '');
   const [header, ...rows] = text.split('\r\n');
   expect(header).toBe(

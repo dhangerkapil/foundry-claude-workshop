@@ -285,11 +285,17 @@ test('board: Replace my entries needs an explicit confirm', async ({ page }) => 
   await expect(page.getByLabel('Owner', { exact: true })).toHaveValue('Keep me');
 });
 
-test('home leads with the challenge, not the empty board', async ({ page }) => {
+test('the payment exercise is optional and reachable from the labs', async ({ page }) => {
   await page.goto('');
-  const primary = page.locator('.hero .actions a').first();
-  await expect(primary).toHaveText(/Try the 10-minute challenge/);
-  await expect(primary).toHaveAttribute('href', /challenge\/$/);
+  await page.locator('.hero .actions').getByRole('link', { name: 'Start the labs' }).click();
+  await expect(page).toHaveURL(/\/labs\/$/);
+  await page.locator('main').getByRole('link', { name: 'payment release exercise', exact: true }).click();
+  await expect(page).toHaveURL(/\/challenge\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Payment release challenge');
+  await expect(page.getByRole('button', { name: 'Check my prediction' })).toBeVisible();
+});
+
+test('the assessment still provides the dry-run command', async ({ page }) => {
   await page.goto('assess/');
   await expect(page.locator('main')).not.toContainText('Coming soon');
   await expect(page.locator('main')).toContainText('fsi-workshop assess --dry-run');

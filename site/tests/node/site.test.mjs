@@ -26,6 +26,17 @@ test('customer build exists', () => {
   assert.ok(existsSync(join(dist, 'index.html')), 'run `npm run build` before `npm test`');
 });
 
+test('published pages use the workshop name once in the title and in social metadata', () => {
+  const name = 'Claude on Microsoft Foundry Workshop';
+  for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
+    const html = readFileSync(file, 'utf8');
+    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1];
+    assert.equal(title?.split(name).length, 2, `${file}: ${title}`);
+    assert.ok(html.includes(`property="og:site_name" content="${name}"`), file);
+    assert.doesNotMatch(html, /Agentic AI Immersion/i, file);
+  }
+});
+
 test('every internal link in the customer build resolves', () => {
   const broken = [];
   for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
@@ -86,7 +97,9 @@ test('no third-party scripts in the customer build', () => {
 
 test('one generated lab page per notebook spec, with its code cells', () => {
   const labs = [...loadLabs().values()].filter((l) => l.spec);
-  assert.ok(labs.length >= 36, `expected the 36 built notebooks, found ${labs.length}`);
+  assert.ok(labs.length >= 62, `expected at least 62 built notebooks, found ${labs.length}`);
+  const index = readFileSync(join(dist, 'labs', 'index.html'), 'utf8');
+  assert.ok(index.includes(`${labs.length} notebooks`), 'the lab count should exclude setup and planned labs');
   for (const lab of labs) {
     const page = join(dist, 'labs', lab.slug, 'index.html');
     assert.ok(existsSync(page), `${lab.slug}: no lab page`);
