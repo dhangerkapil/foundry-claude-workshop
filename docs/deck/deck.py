@@ -85,8 +85,9 @@ ALT = {
         "(P0) and FND-004 (P1), each with effort, impact and status."
     ),
     "report-roadmap.png": (
-        "Roadmap report: the P0 Immediate table with its first four tasks, "
-        "listing pillar, priority, phase, status, owner and target date."
+        "Roadmap report: the P0 Immediate table with its first three tasks, "
+        "FND-005, FND-007 and FND-008, listing pillar, priority, phase, status, "
+        "owner and target date."
     ),
 }
 
@@ -1320,12 +1321,13 @@ Everything starts at the workshop hub, a static site you can run locally or on
 your own domain. The home page says what the workshop is and lets people start
 right away: Start the labs is the first button, and Read the workshop guide is
 the second. Below them, the first lab cards go straight to a first Claude call,
-validated JSON, tools with approval and agents. The board, the readiness
-assessment and the optional practice exercise are in the navigation.
+validated JSON, tools with approval and agents. Board and Assess are in the
+header. The optional practice exercise is linked from Before you start, the
+labs and the guide, not from the header.
 Click the screenshot to open the hub.
 There is no backend, no third-party scripts and no telemetry. That matters for
-a bank: you can host it inside your own boundary, and your workshop entries
-stay with you.
+a bank: you can host it inside your own boundary. Use the public site with
+synthetic data only; for real data, use a board you host and control.
 """,
     )
     hero = picture(
@@ -1421,10 +1423,16 @@ It looks at eight groups: the foundation of account, models, hosting and
 quota; identity; network and agent egress; content safety; governance
 policies and the AI gateway; observability; retrieval permissions; and the
 rest of the estate, such as Key Vault, budgets and Defender for AI.
-It reads configuration only and makes no billable model calls by default.
-It sends nothing anywhere. Every API call it makes is listed in the export, and
-identifiers are hashed. You review and redact the export, and share it only if
-you choose. In the sessions, importing it pre-fills the board with suggested
+It reads configuration only and makes no model calls by default. Only the dry
+run is offline. A live assessment sends authenticated HTTPS requests to the
+selected Azure management and service APIs. There is no assessment telemetry
+and no automatic upload, though Azure can record its normal service and
+sign-in audit events. The export stays on your machine until its owner decides
+to share it. Its audit trail lists the assessment's own API requests, not the
+Azure CLI's internal sign-in exchanges, and identifiers are hashed. You review
+and redact the export, and share it only if you choose. Import real exports
+only into a board your organization controls; the public site is for synthetic
+data only. In the sessions, importing it pre-fills the board with suggested
 statuses, so we spend the time on decisions, not discovery. Every task stays
 Not Reviewed until the room accepts or rejects the suggestion.
 """,
