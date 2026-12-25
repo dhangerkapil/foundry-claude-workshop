@@ -193,6 +193,24 @@ site-search button[data-open-modal] > kbd {
     line-height: 1.2;
   }
 }
+/* Very narrow phones (320 px): keep the full name inside the bar. */
+@media (max-width: 22.5rem) {
+  .site-title {
+    font-size: var(--sl-text-xs);
+    line-height: 1.15;
+    gap: 0.4rem;
+  }
+  .site-title img {
+    height: 1.75rem;
+    width: auto;
+  }
+  .ws-header {
+    gap: 0.375rem;
+  }
+  .ws-header-default .header {
+    gap: 0.5rem;
+  }
+}
 
 /* ---- Workshop board and report (T5) ---- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
