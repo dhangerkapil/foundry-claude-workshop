@@ -1,16 +1,16 @@
 # Customer pitch deck
 
-[agentic-ai-immersion-workshop.pptx](agentic-ai-immersion-workshop.pptx) is the customer deck for the Agentic AI Immersion Workshop for Financial Services. It has 18 widescreen slides, and the speaker notes on each slide are the talk track.
+[Claude on Microsoft Foundry Workshop customer deck](agentic-ai-immersion-workshop.pptx) is the customer briefing for the Claude on Microsoft Foundry Workshop: hands-on labs for financial services teams. It has 18 widescreen slides, and the speaker notes on each slide are the talk track. The tracked file name predates the workshop's current name and is kept so existing links keep working; it is the only tracked copy. The published site also offers the same file under the branded name `downloads/claude-on-microsoft-foundry-workshop.pptx`, an alias generated at build time.
 
-The deck covers the product and the demo scenario: Microsoft Foundry, Claude and Microsoft Agent Framework for financial services, the Meridian story, the nine pillars, the engagement model, the hub, the payment release challenge, the board and the readiness assessment. Test results, caveats and build details aren't in the slides. Facilitators find them in the per-lab run sheets and the [facilitator materials](../facilitator/README.md). The readiness assessment is presented as it ships today: the `fsi-workshop assess` command, run after a dry run. The challenge is case first: slide 11 shows the request and asks the room to predict, and slide 12 reveals the rule and the four outcomes, which the deck reads from [payment_challenge.json](../../data/synthetic/payment_challenge.json), the same file the site and `python -m fsi_workshop.challenge` use.
+The deck covers the product and the demo scenario: Microsoft Foundry, Claude and Microsoft Agent Framework for financial services, the Meridian story, the nine pillars, the engagement model, the hub, the payment release challenge, the board and the readiness assessment. Test results, caveats and build details aren't in the slides. Facilitators find them in the per-lab run sheets and the [facilitator materials](../facilitator/README.md). The readiness assessment is presented as it ships today: the `fsi-workshop assess` command, run after a dry run. The payment release challenge is optional practice later in the deck: slide 11 shows the request and asks for a prediction, and slide 12 reveals the rule and the four outcomes, which the deck reads from [payment_challenge.json](../../data/synthetic/payment_challenge.json), the same file the site and `python -m fsi_workshop.challenge` use.
 
-**Start with a vote.** On the cover, collect a decision and one reason from each person. In slide show mode the cover link opens the [challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/). For a live workshop, jump to slides 11–12 for the request and reveal. The screenshots on 10, 11, 14 and 15 open the hub, challenge, practice board and report. On the public site use only the synthetic handoff, never a real readiness export.
+**Start with what learners build.** The cover says what teams build with Anthropic Claude on Microsoft Foundry, and in slide show mode its link opens the [labs](https://dhangerkapil.github.io/foundry-claude-workshop/labs/). The optional [payment release practice](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/) is on slides 11–12. The screenshots on 10, 11, 14 and 15 open the hub, challenge, practice board and report. On the public site use only the synthetic handoff, never a real readiness export.
 
 ## Slides
 
 | # | Slide | Visual |
 |---|---|---|
-| 1 | Agentic AI Immersion Workshop for Financial Services | Tidewater's wire, first vote and challenge link |
+| 1 | Claude on Microsoft Foundry Workshop | what learners build and a Start the labs link |
 | 2 | Agents are moving from pilots into regulated work | six control patterns to test |
 | 3 | Learn, assess, plan, build | the four steps |
 | 4 | One platform for agents in financial services | Microsoft Foundry, Claude 5.5, Microsoft Agent Framework |
@@ -19,8 +19,8 @@ The deck covers the product and the demo scenario: Microsoft Foundry, Claude and
 | 7 | From front door to examiner | native, simplified story spine: eight acts and the capstone |
 | 8 | Nine pillars, picked to fit your priorities | pillar grid with each pillar's session and board task prefix |
 | 9 | The engagement, from first call to teardown | native, simplified engagement model: six phases and their handovers |
-| 10 | The workshop hub | hub hero screenshot |
-| 11 | Start with a decision: may this payment be released? | the challenge's first step (request and question, no answer) and its four steps |
+| 10 | The workshop hub | hub home screenshot: Start the labs, the workshop guide and the first lab cards |
+| 11 | Optional practice: may this payment be released? | the challenge's first step (request and prediction, no answer) and its four steps |
 | 12 | The reveal: what moves the decision | the four outcomes from the fixture, the rule and the assumption |
 | 13 | Readiness assessment: what it checks | the eight check groups and how to run it |
 | 14 | The workshop board | two board swimlanes from the Foundations pillar |
@@ -51,7 +51,7 @@ The default build uses only committed files: the screenshot crops in [assets/](a
 
 The screenshots are cropped to the part of the page that tells the story and captured at 2x, so their text stays legible at presentation size. To refresh them after the site changes:
 1. Build and serve the site: in `site/`, run `npm run build`, then `npx astro preview`.
-2. In `site/`, run `node ../docs/deck/capture.mjs http://localhost:4321/foundry-claude-workshop/`. Playwright uses installed Edge by default, bundled Chromium in CI, or the channel set in `PW_CHANNEL`. It writes height-limited, light-theme captures at 1280 CSS pixels wide and 2x to `site/screenshots/deck/` (not committed): `hub.png`, `board.png` and `report.png`, plus `challenge.png`, the first step before any prediction, used uncropped. The board and report use a throwaway workshop ID, so they show no entries.
+2. In `site/`, run `node ../docs/deck/capture.mjs http://localhost:4321/foundry-claude-workshop/`. Playwright uses installed Edge by default, bundled Chromium in CI, or the channel set in `PW_CHANNEL`. It writes height-limited, light-theme captures at 1280 CSS pixels wide (the hub at 1024, so its hero and first lab cards fit one legible crop) and 2x to `site/screenshots/deck/` (not committed): `hub.png`, `board.png` and `report.png`, plus `challenge.png`, the first step before any prediction, used uncropped. The board and report use a throwaway workshop ID, so they show no entries.
 3. Run `python docs/deck/deck.py --refresh-screenshots`. It re-crops the assets with the boxes in `CROPS` in `deck.py` (in CSS pixels, scaled by 2), then rebuilds the deck. If the page layout moved, adjust the boxes first.
 4. Check the new crops before you commit.
 
