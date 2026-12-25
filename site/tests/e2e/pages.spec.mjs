@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+
+const WORKSHOP = 'Claude on Microsoft Foundry Workshop';
+const REPO = 'https://github.com/dhangerkapil/foundry-claude-workshop/blob/main';
 
 // Representative pages: hub, guide, delivery guide, a pillar, a task, the
 // catalog index, what's new, FAQs and the two placeholders.
@@ -40,22 +44,101 @@ for (const [name, path] of PAGES) {
   });
 }
 
-test('hub mirrors the Zero Trust Workshop home', async ({ page }) => {
+test('hub introduces the workshop and links directly to labs and the guide', async ({ page, baseURL, isMobile }) => {
   await page.goto('');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agentic AI Immersion Workshop for Financial Services');
-  for (const label of ['Try the 10-minute challenge', 'Start the labs', 'Read the workshop guide', 'Run the readiness assessment']) {
-    await expect(page.getByRole('link', { name: label }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(WORKSHOP);
+  await expect(page).toHaveTitle(WORKSHOP);
+  for (const property of ['og:title', 'og:site_name']) {
+    await expect(page.locator(`meta[property="${property}"]`)).toHaveAttribute('content', WORKSHOP);
   }
-  await expect(page.getByRole('heading', { name: 'One decision, three tools' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ready to get started?' })).toBeVisible();
-  await expect(page.getByText('NEW', { exact: true })).toBeVisible();
+  const description = await page.locator('meta[name="description"]').getAttribute('content');
+  expect(description).toMatch(/hands-on labs.*Claude on Microsoft Foundry.*synthetic/i);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description);
+  const canonical = new URL(new URL(baseURL).pathname, 'https://dhangerkapil.github.io').href;
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+
+  const main = page.locator('main');
+  await expect(main.getByRole('heading', { name: 'What you will do' })).toBeVisible();
+  const example = main.getByRole('link', { name: 'Lab 02: First call' });
+  await expect(example).toHaveAttribute('href', 'labs/02-first-call/');
+  if (!isMobile) await expect(example).toBeInViewport();
+  await expect(main).toContainText('synthetic data');
+  expect(await main.innerText()).not.toMatch(/[?？]|\b(quiz|vote|predict|allow or deny|readiness assessment)\b/i);
+  await expect(main.locator('input, form, [role="radio"], figure.ws-diagram')).toHaveCount(0);
+  const actions = page.locator('.hero .actions a');
+  await expect(actions).toHaveText(['Start the labs', 'Read the workshop guide']);
+  await expect(actions.first()).toHaveClass(/\bprimary\b/);
+  await expect(actions.last()).toHaveClass(/\bsecondary\b/);
+  for (const [label, path] of [['Start the labs', 'labs/'], ['Read the workshop guide', 'guide/']]) {
+    const link = main.getByRole('link', { name: label, exact: true });
+    await expect(link).toBeVisible();
+    expect(await link.evaluate((a) => a.href)).toBe(new URL(path, baseURL).href);
+  }
+  await actions.last().click();
+  await expect(page).toHaveURL(new URL('guide/', baseURL).href);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workshop guide');
 });
 
-test('guide has the three steps', async ({ page }) => {
+test('Start the labs goes straight to setup and the first Claude notebook', async ({ page }) => {
+  await page.goto('');
+  await page.getByRole('link', { name: 'Start the labs', exact: true }).click();
+  await expect(page).toHaveURL(/\/labs\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hands-on labs');
+  const steps = page.locator('main .sl-markdown-content > ol').first().locator('> li');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0).getByRole('link', { name: /Lab 00/ })).toHaveAttribute('href', `${REPO}/00-setup/README.md`);
+  await expect(steps.nth(0)).toContainText('authorized Azure access');
+  await expect(steps.nth(2)).toContainText(/Optional.*no account/i);
+  await steps.nth(1).getByRole('link', { name: /Lab 02.*Claude call/ }).click();
+  await expect(page).toHaveURL(/\/labs\/02-first-call\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Claude call on Microsoft Foundry');
+  const notebook = '01-messages-api/02-first-call.ipynb';
+  await expect(page.getByRole('link', { name: notebook, exact: true })).toHaveAttribute('href', `${REPO}/${notebook}`);
+});
+
+test('guide has the three steps and a direct download of the public deck', async ({ page, baseURL }) => {
   await page.goto('guide/');
-  for (const h of ['Step 1: Prepare', 'Step 2: Run the immersion', 'Step 3: Build an action plan', 'Help improve the workshop']) {
+  for (const h of ['Step 1: Prepare', 'Step 2: Run the hands-on sessions', 'Step 3: Build an action plan', 'Help improve the workshop']) {
     await expect(page.getByRole('heading', { name: h })).toBeVisible();
+  }
+  const deck = page.getByRole('link', { name: `${WORKSHOP} customer deck (PowerPoint)` });
+  const url = await deck.evaluate((a) => a.href);
+  expect(url).toBe(new URL('downloads/claude-on-microsoft-foundry-workshop.pptx', baseURL).href);
+  const response = await page.request.get(url);
+  expect(response.status()).toBe(200);
+  const source = readFileSync(new URL('../../../docs/deck/agentic-ai-immersion-workshop.pptx', import.meta.url));
+  expect((await response.body()).equals(source)).toBe(true);
+});
+
+test('workshop title fits the header in light and dark themes', async ({ page, isMobile }) => {
+  // Check both header layouts, including either side of the 50rem menu breakpoint.
+  for (const path of ['', 'labs/']) {
+    await page.goto(path);
+    const title = page.locator('header.header .site-title');
+    await expect(title).toHaveAccessibleName(WORKSHOP);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of isMobile ? [320, 360, 375, 385, 799] : [800, 801, 1024, 1366]) {
+      await page.setViewportSize({ width, height: 850 });
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: theme });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const overflow = await title.evaluate((a) => {
+          const rect = a.getBoundingClientRect();
+          const bar = a.closest('header').getBoundingClientRect();
+          const box = a.parentElement;
+          return {
+            above: Math.max(0, bar.top - rect.top),
+            below: Math.max(0, rect.bottom - bar.bottom),
+            title: box.scrollWidth - box.clientWidth,
+            page: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+        const context = `${path || 'hub'} at ${width}px in ${theme} mode`;
+        expect(Math.max(overflow.above, overflow.below, overflow.title), `${context} ${JSON.stringify(overflow)}`).toBeLessThanOrEqual(1);
+        expect(overflow.page, context).toBeLessThanOrEqual(0);
+      }
+    }
   }
 });
 
@@ -118,7 +201,7 @@ async function loadDiagrams(page) {
 // T30: each page embeds its diagram, scaled to the content column, with alt text,
 // a caption, and a link that opens the SVG full size (to zoom on a phone).
 for (const [name, path, diagram] of [
-  ['hub', '', 'reference-architecture'],
+  ['diagrams', 'diagrams/', 'reference-architecture'],
   ['guide', 'guide/', 'engagement-model'],
   ['delivery-guide', 'guide/delivery-guide/', 'engagement-model'],
   ['pillars', 'pillars/', 'pillar-map'],
@@ -158,13 +241,14 @@ test('the text version link lands on the prose equivalent', async ({ page }) => 
   await expect(page.getByRole('heading', { name: '2. Engagement model' })).toBeInViewport();
 });
 
-for (const [name, path] of [['hub', ''], ['guide', 'guide/']]) {
+for (const [name, path] of [['hub', ''], ['guide', 'guide/'], ['diagrams', 'diagrams/']]) {
   test(`screenshot ${name}`, async ({ page }, info) => {
     await page.goto(path);
     const imgs = await loadDiagrams(page);
     // Back to the top, or the sticky header is painted over the page where the scroll stopped.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `screenshots/${name}-${info.project.name}.png`, fullPage: true });
+    if (name === 'hub') return;
     // The figure on its own, with the header hidden so it can't cover the diagram.
     await page.addStyleTag({ content: 'header.header { visibility: hidden !important; }' });
     await imgs.first().locator('xpath=ancestor::figure').screenshot({ path: `screenshots/${name}-diagram-${info.project.name}.png` });

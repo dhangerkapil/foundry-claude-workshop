@@ -356,7 +356,7 @@ export function exportJson(workshopId, state, now = new Date()) {
   return {
     metadata: {
       formatVersion: FORMAT_VERSION,
-      tool: 'Agentic AI Immersion Workshop board',
+      tool: 'Claude on Microsoft Foundry Workshop board',
       workshopId,
       exportedAt: now.toISOString(),
     },

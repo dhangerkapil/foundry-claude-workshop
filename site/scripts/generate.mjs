@@ -13,7 +13,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, '..');
 const repo = resolve(site, '..');
 const docs = join(site, 'src', 'content', 'docs');
-const REPO_URL = 'https://github.com/dhangerkapil/foundry-claude-workshop/blob/main';
+const REPOSITORY = 'https://github.com/dhangerkapil/foundry-claude-workshop';
+const REPO_URL = `${REPOSITORY}/blob/main`;
+const WORKSHOP = 'Claude on Microsoft Foundry Workshop';
 
 export const STATUS_LABELS = {
   'not-reviewed': 'Not Reviewed',
@@ -83,12 +85,17 @@ const yamlStr = (s) => JSON.stringify(String(s));
 const pad = (n) => String(n).padStart(2, '0');
 const figure = (name) => `<div data-diagram="${name}"></div>`;
 
-/** A lab bullet. Built labs with a spec link to their generated page (`toLabs` is the relative path to /labs/), others to GitHub. */
+/** Prefer generated pages, then GitHub. Planned labs have no destination yet. */
+function labLink(lab, label, toLabs = './') {
+  if (!lab?.built) return label;
+  const href = lab.spec ? `${toLabs}${lab.slug}/` : `${REPO_URL}/${lab.path}`;
+  return `[${label}](${href})`;
+}
+
 function labLine(lab, toLabs = '../../labs/') {
   if (!lab) return '';
   const state = lab.built ? 'built' : lab.ext ? 'planned, extension' : 'planned';
-  let link = esc(lab.title);
-  if (lab.built) link = lab.spec ? `[${link}](${toLabs}${lab.slug}/)` : `[${link}](${REPO_URL}/${lab.path})`;
+  const link = labLink(lab, esc(lab.title), toLabs);
   return `- Lab ${pad(lab.n)}: ${link} (${state})`;
 }
 
@@ -154,7 +161,7 @@ export function labPage(lab) {
   const lines = [
     '---',
     `title: ${yamlStr(`Lab ${pad(lab.n)}: ${title}`)}`,
-    `description: ${yamlStr(`Lab ${pad(lab.n)} of the Agentic AI Immersion Workshop: ${title}.`)}`,
+    `description: ${yamlStr(`Lab ${pad(lab.n)} of the ${WORKSHOP}: ${title}.`)}`,
     'audience: customer',
     'sidebar:',
     '  hidden: true',
@@ -288,7 +295,7 @@ function pillarsIndex(catalog) {
   const lines = [
     '---',
     'title: Pillars',
-    'description: The nine pillars of the Agentic AI Immersion Workshop, each with labs and a task catalog.',
+    `description: The nine pillars of the ${WORKSHOP}, each with labs and a task catalog.`,
     'audience: customer',
     'sidebar:',
     '  order: 0',
@@ -339,28 +346,29 @@ function tasksIndex(catalog) {
 }
 
 function labsIndex(catalog, labs) {
+  // Lab 00 is a setup guide. Only count notebooks found on disk.
+  const notebooks = [...labs.values()].filter((lab) => lab.slug);
   const lines = [
     '---',
     'title: Hands-on labs',
-    'description: The workshop labs by pillar, each with its steps and code, and the bank story they follow.',
+    `description: Set up the ${WORKSHOP}, make your first Claude call and explore hands-on labs by pillar.`,
     'audience: customer',
     '---',
     '',
-    'The labs are Jupyter notebooks in the [GitHub repository](https://github.com/dhangerkapil/foundry-claude-workshop); every built lab also has a page here with its steps and code. A lab can appear under more than one pillar. Start with [Lab 00: Setup and preflight](https://github.com/dhangerkapil/foundry-claude-workshop/blob/main/00-setup/README.md), then follow the pillars you chose.',
+    `1. **${labLink(labs.get(0), 'Lab 00: Setup and preflight')}**. Sign in with Microsoft Entra ID and check your Claude deployment. Live labs require authorized Azure access. Preflight makes a model call by default.`,
+    `2. **${labLink(labs.get(2), 'Lab 02: Your first Claude call')}**. Run the notebook in VS Code or Jupyter. Send a synthetic complaint to Claude and inspect the response and token usage.`,
+    `3. **Optional browser practice**. Try the [payment release exercise](../challenge/) in 10 minutes with no account or installation. Follow the case in ${labLink(labs.get(57), 'Lab 57')} and ${labLink(labs.get(62), 'Lab 62')}.`,
+    '',
+    `${labLink(labs.get(1), 'Lab 01')} checks hosting and capacity without calling a model. Browse all ${notebooks.length} notebooks in the [GitHub repository](${REPOSITORY}) or read the steps and code by pillar below. A lab can appear under more than one pillar.`,
     '',
   ];
   // State what is on disk, never a fixed release claim: a lab is "planned"
   // only while its notebook does not exist.
   const notBuilt = [...labs.values()].filter((l) => !l.built).map((l) => pad(l.n));
-  lines.push(
-    ':::note',
-    notBuilt.length
-      ? `Labs ${notBuilt.join(', ')} are marked "planned": their notebooks are not in the repository yet.`
-      : 'Every lab listed here has a notebook in the repository. Short on time or without Azure? Start with the [payment release challenge](../challenge/): ten minutes in the browser, no account, then continue into Labs 57 and 62.',
-    ':::',
-    '',
-  );
-  const folders = [...new Set([...labs.values()].filter((l) => l.built && l.folder).map((l) => l.folder))].sort();
+  if (notBuilt.length) {
+    lines.push(':::note', `Labs ${notBuilt.join(', ')} are marked "planned" because their notebooks are not in the repository yet.`, ':::', '');
+  }
+  const folders = [...new Set(notebooks.map((l) => l.folder))].sort();
   lines.push(
     '## The Meridian story',
     '',
@@ -428,7 +436,7 @@ export function folderPage(folder, text) {
   return [
     '---',
     `title: ${yamlStr(title)}`,
-    `description: ${yamlStr(`The ${folder} lab folder of the Agentic AI Immersion Workshop.`)}`,
+    `description: ${yamlStr(`The ${folder} lab folder of the ${WORKSHOP}.`)}`,
     'audience: customer',
     'sidebar:',
     '  hidden: true',
@@ -488,7 +496,7 @@ export function diagramsPage(text) {
   return [
     '---',
     'title: Workshop diagrams',
-    'description: The reference architecture, engagement model, story spine and pillar map of the Agentic AI Immersion Workshop, each with a text version.',
+    `description: The reference architecture, engagement model, story spine and pillar map of the ${WORKSHOP}, each with a text version.`,
     'audience: customer',
     '---',
     '',
@@ -529,6 +537,10 @@ export function generate() {
   const labs = loadLabs();
   for (const d of ['pillars', 'tasks', 'labs', 'diagrams', join('facilitator', 'run-sheets')]) rmSync(join(docs, d), { recursive: true, force: true });
   mkdirSync(join(site, 'src', 'data'), { recursive: true });
+  // Keep the published GitHub source path stable and give the Pages download the workshop name.
+  const downloads = join(site, 'public', 'downloads');
+  mkdirSync(downloads, { recursive: true });
+  copyFileSync(join(repo, 'docs', 'deck', 'agentic-ai-immersion-workshop.pptx'), join(downloads, 'claude-on-microsoft-foundry-workshop.pptx'));
   const diagrams = copyDiagrams();
   mkdirSync(join(docs, 'diagrams'), { recursive: true });
   writeFileSync(join(docs, 'diagrams', 'index.md'), diagramsPage(diagrams.readme));

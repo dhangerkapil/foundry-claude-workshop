@@ -17,9 +17,8 @@ const BASE = '/foundry-claude-workshop/';
 const readme = readFileSync(join(src, 'README.md'), 'utf8');
 const diagrams = parseDiagramsReadme(readme);
 
-// Where each diagram must appear (the T30 brief).
+// The architecture lives on the diagrams page, outside the introductory hub.
 const PLACEMENTS = {
-  'index.html': ['reference-architecture'],
   'guide/index.html': ['engagement-model'],
   'guide/delivery-guide/index.html': ['engagement-model'],
   'pillars/index.html': ['pillar-map'],
@@ -101,6 +100,7 @@ test('every embedded diagram resolves and carries alt text, a caption and its li
     }
   }
   assert.deepEqual(problems, []);
+  assert.deepEqual(seen['index.html'] ?? [], [], 'the hub should link out to diagrams');
   for (const [page, names] of Object.entries(PLACEMENTS)) {
     for (const n of names) assert.ok(seen[page]?.includes(n), `${page} should embed ${n} (found ${seen[page] ?? 'none'})`);
   }

@@ -1,6 +1,6 @@
 # Workshop diagrams
 
-Four diagrams for the Agentic AI Immersion Workshop for Financial Services: the reference architecture, the engagement model, the Meridian story spine and the pillar map. Each one has an editable draw.io source, an SVG for the site and a PNG (2400 px wide) for slides.
+The Claude on Microsoft Foundry Workshop uses four diagrams to explain the reference architecture, the engagement model, the Meridian story and the nine pillars. Each diagram has an editable draw.io source, an SVG for the site and a PNG (2400 px wide) for slides.
 
 | Diagram | Editable source | SVG | PNG |
 |---|---|---|---|

@@ -1,4 +1,33 @@
-# 🤖 Claude on Microsoft Foundry - Immersion Workshop
+# Claude on Microsoft Foundry Workshop
+
+Build and evaluate applications and agents with Anthropic Claude on Microsoft
+Foundry. Use synthetic banking and insurance data to classify complaints,
+extract structured answers and require human approval before a tool acts.
+
+**[Start the labs](https://dhangerkapil.github.io/foundry-claude-workshop/labs/)** ·
+[Read the workshop guide](https://dhangerkapil.github.io/foundry-claude-workshop/guide/)
+
+## Start here
+
+1. **[Lab 00: Setup and preflight](00-setup/README.md)**. Live labs require
+   authorized Azure access and a Claude deployment. Sign in with Microsoft
+   Entra ID and run preflight. It makes a model call by default.
+2. **[Lab 02: Your first Claude call](01-messages-api/02-first-call.ipynb)**.
+   In VS Code or Jupyter, send a synthetic complaint to Claude and inspect
+   the response, stop reason and token usage.
+
+Without Azure, try the optional [10-minute browser exercise](#optional-payment-release-exercise).
+It needs no account or installation.
+
+[Lab 01](01-messages-api/01-hosting-and-capacity-probe.ipynb) checks hosting
+and capacity without calling a model. The [learning path](#learning-path)
+lists all 62 notebooks. Some labs use a separate model for comparison or
+evaluation, such as the GPT judge in [Lab 54](15-evaluate-observe-improve/54-cloud-fsi-evaluations.ipynb).
+
+[Workshop hub](https://dhangerkapil.github.io/foundry-claude-workshop/) ·
+[Facilitator guide](docs/facilitator/README.md) · [Take-home track](docs/take-home.md)
+
+## Optional payment release exercise
 
 **[Try the 10-minute payment release challenge](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/)**
 
@@ -9,8 +38,6 @@ checking the result.
 
 The browser simulation calls no model and moves no money.
 **No installation, sign-in or Azure account needed.**
-
-## Start here
 
 1. **Test your prediction.** Compare the result and reason, then change one
    input at a time. Name a human owner and download the challenge handoff
@@ -31,12 +58,7 @@ The browser simulation calls no model and moves no money.
    same board, review the [report](https://dhangerkapil.github.io/foundry-claude-workshop/report/?workshop=challenge-a1)
    and export the board for your records.
 
-**Choose a route:** [Workshop hub](https://dhangerkapil.github.io/foundry-claude-workshop/) ·
-[Workshop guide](https://dhangerkapil.github.io/foundry-claude-workshop/guide/) ·
-[Facilitator guide](docs/facilitator/README.md) · [Take-home track](docs/take-home.md).
-For live labs, complete [00 setup and preflight](00-setup/README.md) first.
-Start with [01 hosting and capacity](01-messages-api/01-hosting-and-capacity-probe.ipynb)
-or pick a route through the [62 numbered notebooks](#learning-path).
+## What ran in rehearsal
 
 > **[24 December 2026 rehearsal](docs/delivery/customer-rehearsal.md):** one
 > authorized attempt per launched lab on baseline `c2a4ae6` only. Of 49 launches,
@@ -54,6 +76,8 @@ or pick a route through the [62 numbered notebooks](#learning-path).
 ## Table of contents
 
 - [🚀 Start here](#start-here)
+- [Optional payment release exercise](#optional-payment-release-exercise)
+- [What ran in rehearsal](#what-ran-in-rehearsal)
 - [🎯 Why this workshop exists](#why-this-workshop-exists)
 - [🚧 Workshop scope and boundaries](#workshop-scope-and-boundaries)
 - [🗂️ Repository structure](#repository-structure)
@@ -259,8 +283,8 @@ Review the workarounds and expiry dates alongside the [dated rehearsal results](
 
 ## Learning path
 
-The full catalog is in teaching order. For a shorter workshop, choose a route
-on the [challenge page](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/)
+The full catalog is in teaching order. For a shorter workshop, choose a
+[route for your team](https://dhangerkapil.github.io/foundry-claude-workshop/challenge/#which-route-fits-your-team)
 and check each folder's prerequisites. Use the [24 December rehearsal](docs/delivery/customer-rehearsal.md)
 to choose between live checks and teaching alternatives. Earlier acceptance
 notes describe the [historical release](WORKSHOP-VALIDATION-REPORT.md), not a fresh run.

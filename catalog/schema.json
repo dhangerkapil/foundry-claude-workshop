@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dhangerkapil/foundry-claude-workshop/catalog/schema.json",
-  "title": "Agentic AI Immersion Workshop task catalog (one pillar file)",
+  "title": "Claude on Microsoft Foundry Workshop task catalog (one pillar file)",
   "description": "Fields follow research section 8.6. Statuses are the 13 Zero Trust Workshop project states. ZT AI task IDs are cross-references only; no Zero Trust text is copied.",
   "type": "object",
   "additionalProperties": false,
